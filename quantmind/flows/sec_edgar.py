@@ -61,7 +61,9 @@ async def collect_sec_filing_documents(
             )
         warnings = []
         if not filings:
-            warnings.append("No filings matched the requested forms/date range.")
+            warnings.append(
+                "No filings matched the requested forms/date range."
+            )
         if len(filings) > len(selected):
             warnings.append(
                 f"Fetched {len(selected)} of {len(filings)} matching filings "
