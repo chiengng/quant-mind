@@ -1,4 +1,5 @@
 """Bounded live smoke test for the public SEC EDGAR API."""
+
 import asyncio
 import os
 import sys
