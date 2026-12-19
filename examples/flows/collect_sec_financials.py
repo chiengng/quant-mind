@@ -10,7 +10,10 @@ async def main() -> None:
     cfg = SecFinancialsCfg(user_agent="QuantMind research contact@example.org",
                            start_date=date(2020, 1, 1))
     result = await collect_sec_financials("AAPL", cfg=cfg)
-    print(f"{result.issuer.name}: {len(result.filings)} filings, {len(result.facts)} facts")
+    print(
+        f"{result.issuer.name}: {len(result.filings)} filings, "
+        f"{len(result.facts)} facts"
+    )
     for metric, fact in result.normalized[:20]:
         print(metric, fact.value, fact.unit, fact.end, fact.accession_number)
 
