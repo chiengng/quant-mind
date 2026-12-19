@@ -60,8 +60,7 @@ class SecEdgarParsingTests(unittest.TestCase):
             "reportDate": ["2019-09-30"],
             "form": ["10-Q"],
             "primaryDocument": ["q.htm"],
-            "primaryDocDescription": [""],
-            "acceptanceDateTime": [""],
+            # Historical shards may omit these optional recent columns.
         }
         filings = parse_submissions("1", payload)
         self.assertEqual(filings[0].report_date, date(2019, 9, 30))
