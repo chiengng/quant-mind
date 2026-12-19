@@ -8,10 +8,12 @@ from datetime import date
 from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecInlineXbrlCfg,
 )
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financials,
+    collect_sec_inline_xbrl,
 )
 
 
@@ -63,6 +65,38 @@ async def main() -> int:
         f"PASS: {document.filing.form} primary document: "
         f"{len(document.content)} characters, "
         f"SHA-256 {document.source.sha256}"
+    )
+    inline_cfg = SecInlineXbrlCfg(
+        user_agent=user_agent,
+        start_date=date(2023, 1, 1),
+        end_date=date.today(),
+        max_documents=1,
+        max_document_bytes=30_000_000,
+        min_request_interval_seconds=0.12,
+    )
+    inline_result = await collect_sec_inline_xbrl(
+        "AAPL", cfg=inline_cfg
+    )
+    if not inline_result.documents:
+        raise AssertionError("AAPL returned no Inline XBRL documents")
+    inline_document = inline_result.documents[0]
+    inline_data = inline_document.data
+    if not inline_data.facts or not inline_data.contexts or not inline_data.units:
+        raise AssertionError(
+            "SEC Inline XBRL extraction returned no facts, contexts or units"
+        )
+    numeric_facts = sum(
+        fact.decimal_value is not None for fact in inline_data.facts
+    )
+    if numeric_facts == 0:
+        raise AssertionError(
+            "SEC Inline XBRL extraction returned no safely parsed numeric facts"
+        )
+    print(
+        f"PASS: {inline_document.filing.form} Inline XBRL: "
+        f"{len(inline_data.facts)} facts, {len(inline_data.contexts)} contexts, "
+        f"{len(inline_data.units)} units, {numeric_facts} numeric values; "
+        f"SHA-256 {inline_document.source.sha256}"
     )
     return 0
 
