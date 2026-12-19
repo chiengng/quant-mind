@@ -1,4 +1,5 @@
 """Mocked end-to-end SEC collection flow tests."""
+
 import unittest
 from datetime import date
 
@@ -24,13 +25,19 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
                 "title": "Apple Inc.",
             }
         }
-        submissions = {"filings": {"recent": {
-            "accessionNumber": ["0001"], "filingDate": ["2024-02-01"],
-            "reportDate": ["2023-12-30"], "form": ["10-K"],
-            "primaryDocument": ["aapl.htm"],
-            "primaryDocDescription": ["Annual report"],
-            "acceptanceDateTime": ["20240201120000"],
-        }}}
+        submissions = {
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["0001"],
+                    "filingDate": ["2024-02-01"],
+                    "reportDate": ["2023-12-30"],
+                    "form": ["10-K"],
+                    "primaryDocument": ["aapl.htm"],
+                    "primaryDocDescription": ["Annual report"],
+                    "acceptanceDateTime": ["20240201120000"],
+                }
+            }
+        }
         facts = {
             "facts": {
                 "us-gaap": {
@@ -57,9 +64,11 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
             return_value=httpx.Response(200, json=ticker_payload)
         )
         respx.get(SEC_SUBMISSIONS_URL.format(cik="0000320193")).mock(
-            return_value=httpx.Response(200, json=submissions))
+            return_value=httpx.Response(200, json=submissions)
+        )
         respx.get(SEC_FACTS_URL.format(cik="0000320193")).mock(
-            return_value=httpx.Response(200, json=facts))
+            return_value=httpx.Response(200, json=facts)
+        )
         cfg = SecFinancialsCfg(
             user_agent=headers["User-Agent"], start_date=date(2024, 1, 1)
         )
