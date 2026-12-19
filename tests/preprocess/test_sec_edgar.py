@@ -18,7 +18,7 @@ class SecEdgarParsingTests(unittest.TestCase):
 
     def test_submissions_recent_and_amendment_preserved(self):
         payload = {"filings": {"recent": {
-            "accessionNumber": ["a", "b"],
+            "accessionNumber": ["0001", "0002"],
             "filingDate": ["2024-02-01", "2024-02-02"],
             "reportDate": ["2023-12-31", "2023-12-31"],
             "form": ["10-K", "10-K/A"],
