@@ -4,6 +4,7 @@ The SEC's public JSON APIs require no API key. Values remain Decimal and each
 fact retains its taxonomy, tag, unit, period, accession and filing provenance.
 Company Facts omits custom taxonomy facts and dimensional disclosures.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -68,9 +69,7 @@ _STATEMENT_TAGS = {
     "financing_cash_flow": ("NetCashProvidedByUsedInFinancingActivities",),
 }
 _TAG_TO_METRIC = {
-    tag: metric
-    for metric, tags in _STATEMENT_TAGS.items()
-    for tag in tags
+    tag: metric for metric, tags in _STATEMENT_TAGS.items() for tag in tags
 }
 
 
@@ -175,9 +174,7 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
         raise ValueError("submissions payload has no filing arrays")
     columns = {key: rows.get(key, []) for key in _RECENT_FIELDS}
     lengths = [
-        len(value)
-        for value in columns.values()
-        if isinstance(value, list)
+        len(value) for value in columns.values() if isinstance(value, list)
     ]
     if not lengths:
         return ()
@@ -188,16 +185,27 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
         form = columns["form"][index]
         filed = _parse_date(columns["filingDate"][index])
         document = columns["primaryDocument"][index]
-        if not (isinstance(accession, str) and isinstance(form, str)
-                and filed and isinstance(document, str) and document):
+        if not (
+            isinstance(accession, str)
+            and isinstance(form, str)
+            and filed
+            and isinstance(document, str)
+            and document
+        ):
             continue
         report = _parse_date(columns["reportDate"][index])
         desc = columns["primaryDocDescription"][index]
-        output.append(SecFiling(
-            cik=cik.zfill(10), accession_number=accession, form=form,
-            filing_date=filed, report_date=report, primary_document=document,
-            primary_doc_description=desc if isinstance(desc, str) else None,
-        ))
+        output.append(
+            SecFiling(
+                cik=cik.zfill(10),
+                accession_number=accession,
+                form=form,
+                filing_date=filed,
+                report_date=report,
+                primary_document=document,
+                primary_doc_description=desc if isinstance(desc, str) else None,
+            )
+        )
     return tuple(output)
 
 
@@ -234,28 +242,36 @@ def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
                     if not value.is_finite():
                         continue
                     start = _parse_date(item.get("start"))
-                    facts.append(SecFact(
-                        cik=cik.zfill(10), taxonomy=str(taxonomy), tag=str(tag),
-                        label=label, value=value, unit=str(unit), start=start,
-                        end=end, accession_number=item.get("accn"),
-                        form=item.get("form"),
-                        filed=_parse_date(item.get("filed")),
-                        fiscal_year=(
-                            item.get("fy")
-                            if isinstance(item.get("fy"), int)
-                            else None
-                        ),
-                        fiscal_period=(
-                            item.get("fp")
-                            if isinstance(item.get("fp"), str)
-                            else None
-                        ),
-                        frame=(
-                            item.get("frame")
-                            if isinstance(item.get("frame"), str)
-                            else None
-                        ),
-                    ))
+                    facts.append(
+                        SecFact(
+                            cik=cik.zfill(10),
+                            taxonomy=str(taxonomy),
+                            tag=str(tag),
+                            label=label,
+                            value=value,
+                            unit=str(unit),
+                            start=start,
+                            end=end,
+                            accession_number=item.get("accn"),
+                            form=item.get("form"),
+                            filed=_parse_date(item.get("filed")),
+                            fiscal_year=(
+                                item.get("fy")
+                                if isinstance(item.get("fy"), int)
+                                else None
+                            ),
+                            fiscal_period=(
+                                item.get("fp")
+                                if isinstance(item.get("fp"), str)
+                                else None
+                            ),
+                            frame=(
+                                item.get("frame")
+                                if isinstance(item.get("frame"), str)
+                                else None
+                            ),
+                        )
+                    )
     return tuple(facts)
 
 
@@ -281,23 +297,35 @@ def normalize_sec_facts(
         previous = chosen.get(key)
         if previous is None or rank[fact.tag] < rank[previous[1].tag]:
             chosen[key] = (metric, fact)
-    return tuple(sorted(chosen.values(), key=lambda pair: (
-        pair[0], pair[1].end, pair[1].start or pair[1].end,
-        pair[1].accession_number or "",
-    )))
+    return tuple(
+        sorted(
+            chosen.values(),
+            key=lambda pair: (
+                pair[0],
+                pair[1].end,
+                pair[1].start or pair[1].end,
+                pair[1].accession_number or "",
+            ),
+        )
+    )
 
 
 def filter_sec_filings(
     filings: tuple[SecFiling, ...],
     *,
     forms: tuple[str, ...] = ("10-K", "10-Q"),
-    start_date: date | None = None, end_date: date | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
 ) -> tuple[SecFiling, ...]:
     """Filter filings without collapsing amendments or duplicate periods."""
     allowed = set(forms)
-    return tuple(f for f in filings if f.form in allowed
-                 and (start_date is None or f.filing_date >= start_date)
-                 and (end_date is None or f.filing_date <= end_date))
+    return tuple(
+        f
+        for f in filings
+        if f.form in allowed
+        and (start_date is None or f.filing_date >= start_date)
+        and (end_date is None or f.filing_date <= end_date)
+    )
 
 
 class SecEdgarClient:
@@ -397,7 +425,8 @@ class SecEdgarClient:
             issuer = await self.resolve_ticker(token)
             cik = issuer.cik
         submissions, submissions_source = await self.get_json(
-            SEC_SUBMISSIONS_URL.format(cik=cik))
+            SEC_SUBMISSIONS_URL.format(cik=cik)
+        )
         submission_sources = [submissions_source]
         filing_rows = list(parse_submissions(cik, submissions))
         # Older filing rows live in separate SEC JSON shards. Fetch only
@@ -409,20 +438,19 @@ class SecEdgarClient:
                 if isinstance(filing_index, dict)
                 else {}
             )
-            recent_dates = [
-                parsed for raw in recent_rows.get("filingDate", [])
-                if (parsed := _parse_date(raw)) is not None
-            ] if isinstance(recent_rows, dict) else []
+            recent_dates = (
+                [
+                    parsed
+                    for raw in recent_rows.get("filingDate", [])
+                    if (parsed := _parse_date(raw)) is not None
+                ]
+                if isinstance(recent_rows, dict)
+                else []
+            )
             needs_history = (
                 not recent_dates
-                or (
-                    start_date is not None
-                    and start_date < min(recent_dates)
-                )
-                or (
-                    end_date is not None
-                    and end_date < min(recent_dates)
-                )
+                or (start_date is not None and start_date < min(recent_dates))
+                or (end_date is not None and end_date < min(recent_dates))
             )
             if needs_history:
                 shard_files = (
@@ -443,7 +471,8 @@ class SecEdgarClient:
                     if shard_to and shard_to < start_date:
                         continue
                     shard_payload, shard_source = await self.get_json(
-                        SEC_SUBMISSIONS_FILE_URL.format(name=name))
+                        SEC_SUBMISSIONS_FILE_URL.format(name=name)
+                    )
                     filing_rows.extend(parse_submissions(cik, shard_payload))
                     submission_sources.append(shard_source)
         facts_payload, facts_source = await self.get_json(
@@ -458,9 +487,7 @@ class SecEdgarClient:
         facts = parse_company_facts(cik, facts_payload)
         accessions = {f.accession_number for f in filings}
         facts = tuple(
-            fact
-            for fact in facts
-            if fact.accession_number in accessions
+            fact for fact in facts if fact.accession_number in accessions
         )
         normalized = normalize_sec_facts(facts)
         warnings = []
