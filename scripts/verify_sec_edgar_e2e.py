@@ -74,14 +74,16 @@ async def main() -> int:
         max_document_bytes=30_000_000,
         min_request_interval_seconds=0.12,
     )
-    inline_result = await collect_sec_inline_xbrl(
-        "AAPL", cfg=inline_cfg
-    )
+    inline_result = await collect_sec_inline_xbrl("AAPL", cfg=inline_cfg)
     if not inline_result.documents:
         raise AssertionError("AAPL returned no Inline XBRL documents")
     inline_document = inline_result.documents[0]
     inline_data = inline_document.data
-    if not inline_data.facts or not inline_data.contexts or not inline_data.units:
+    if (
+        not inline_data.facts
+        or not inline_data.contexts
+        or not inline_data.units
+    ):
         raise AssertionError(
             "SEC Inline XBRL extraction returned no facts, contexts or units"
         )
