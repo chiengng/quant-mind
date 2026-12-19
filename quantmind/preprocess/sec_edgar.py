@@ -8,10 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
 import re
-import time
 import threading
+import time
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -267,8 +266,11 @@ def normalize_sec_facts(
     No unit conversion, quarter derivation, or guessing is performed. When
     multiple tags map to one metric/context, preserve the preferred tag order.
     """
-    rank = {tag: index for metric_tags in _STATEMENT_TAGS.values()
-            for index, tag in enumerate(metric_tags)}
+    rank = {
+        tag: index
+        for metric_tags in _STATEMENT_TAGS.values()
+        for index, tag in enumerate(metric_tags)
+    }
     chosen: dict[tuple[Any, ...], tuple[str, SecFact]] = {}
     for fact in facts:
         if fact.taxonomy != "us-gaap" or fact.tag not in _TAG_TO_METRIC:
