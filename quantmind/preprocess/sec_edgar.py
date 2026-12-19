@@ -228,6 +228,7 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
         )
     return tuple(output)
 
+
 def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
     """Parse SEC companyfacts facts while retaining every filing context."""
     if not isinstance(payload, dict) or not isinstance(
