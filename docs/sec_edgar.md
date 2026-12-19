@@ -33,4 +33,4 @@ Run the offline tests with:
 uv run pytest tests/preprocess/test_sec_edgar.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py
 ```
 
-For a bounded live smoke test, set `SEC_USER_AGENT` to a descriptive application name and monitored contact email, then run `uv run python scripts/verify_sec_edgar_e2e.py`. The GitHub Actions E2E workflow reads this value from the repository variable of the same name. The live request is separate from the network-free default verification suite.
+For a bounded live smoke test, set `SEC_USER_AGENT` to a descriptive application name and monitored contact email, then run `uv run python scripts/verify_sec_edgar_e2e.py`. The GitHub Actions E2E workflow uses the project's public contact identity (`QuantMind (sec.identify089@passinbox.com)`) directly, so no repository variable or secret is required. The live request is separate from the network-free default verification suite.
