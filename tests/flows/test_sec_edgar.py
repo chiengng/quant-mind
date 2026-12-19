@@ -245,7 +245,6 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(result.documents[0].source.sha256)
 
-
     @respx.mock
     async def test_collects_inline_xbrl_resources_without_company_facts(self):
         ticker_payload = {
