@@ -735,6 +735,7 @@ class SecEdgarClient:
         max_document_bytes: int,
         max_taxonomy_documents: int,
         max_taxonomy_document_bytes: int,
+        max_taxonomy_total_bytes: int,
     ) -> SecFilingTaxonomy:
         """Resolve local taxonomy schemas and referenced XBRL linkbases.
 
@@ -767,6 +768,7 @@ class SecEdgarClient:
         parsed_schemas = []
         linkbase_refs: list[tuple[str, str]] = []
         fetched_urls: set[str] = set()
+        total_taxonomy_bytes = 0
 
         schema_refs = extract_schema_refs(raw.decode(encoding, errors="replace"))
         if not schema_refs:
@@ -791,14 +793,24 @@ class SecEdgarClient:
             if schema_url in fetched_urls:
                 continue
             fetched_urls.add(schema_url)
+            remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
+            if remaining_bytes <= 0:
+                warnings.append(
+                    "The aggregate taxonomy byte limit was reached; "
+                    "remaining files were not retrieved."
+                )
+                break
             try:
                 schema_raw, _, _, schema_source_url = (
                     await self._get_taxonomy_payload(
                         schema_url,
                         filing_url=resolved_url,
-                        max_bytes=max_taxonomy_document_bytes,
+                        max_bytes=min(
+                            max_taxonomy_document_bytes, remaining_bytes
+                        ),
                     )
                 )
+                total_taxonomy_bytes += len(schema_raw)
                 source = SecSource(
                     url=schema_source_url,
                     sha256=hashlib.sha256(schema_raw).hexdigest(),
@@ -851,14 +863,24 @@ class SecEdgarClient:
             ):
                 continue
             seen_linkbases.add(linkbase_url)
+            remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
+            if remaining_bytes <= 0:
+                warnings.append(
+                    "The aggregate taxonomy byte limit was reached; "
+                    "remaining linkbases were not retrieved."
+                )
+                break
             try:
                 link_raw, _, _, link_source_url = (
                     await self._get_taxonomy_payload(
                         linkbase_url,
                         filing_url=resolved_url,
-                        max_bytes=max_taxonomy_document_bytes,
+                        max_bytes=min(
+                            max_taxonomy_document_bytes, remaining_bytes
+                        ),
                     )
                 )
+                total_taxonomy_bytes += len(link_raw)
                 source = SecSource(
                     url=link_source_url,
                     sha256=hashlib.sha256(link_raw).hexdigest(),
