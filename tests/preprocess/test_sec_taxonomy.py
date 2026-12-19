@@ -3,10 +3,17 @@
 import unittest
 
 from quantmind.preprocess.sec_taxonomy import (
+    TaxonomyConcept,
+    TaxonomyRelationship,
+    build_dimensional_relationship_sets,
+    extract_linkbase_refs,
     extract_schema_refs,
+    extract_taxonomy_linkbase_references,
+    extract_taxonomy_schema_references,
     parse_taxonomy_linkbase,
     parse_taxonomy_schema,
     validate_sec_taxonomy_url,
+    validate_taxonomy_url,
 )
 
 SCHEMA_URL = (
@@ -191,6 +198,211 @@ class TaxonomyParserTests(unittest.TestCase):
             with self.subTest(candidate=candidate):
                 with self.assertRaises(ValueError):
                     validate_sec_taxonomy_url(candidate, SCHEMA_URL)
+
+
+    def test_extracts_imports_includes_and_unlocated_imports(self):
+        source = """\
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+ <xs:import namespace="urn:gaap" schemaLocation="https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd"/>
+ <xs:include schemaLocation="parts/common.xsd"/>
+ <xs:import namespace="urn:unknown"/>
+</xs:schema>
+"""
+        references = extract_taxonomy_schema_references(
+            source, source_url=SCHEMA_URL
+        )
+        self.assertEqual(
+            [reference.kind for reference in references],
+            ["schema_import", "schema_include", "schema_import_missing_location"],
+        )
+        self.assertEqual(references[0].namespace, "urn:gaap")
+        self.assertEqual(references[1].href, "parts/common.xsd")
+        self.assertEqual(references[2].href, "")
+
+    def test_standard_taxonomy_hosts_are_allowlisted_and_http_is_upgraded(self):
+        fasb = validate_taxonomy_url(
+            "http://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd",
+            SCHEMA_URL,
+            SCHEMA_URL,
+        )
+        dei = validate_taxonomy_url(
+            "https://xbrl.sec.gov/dei/2026/dei-2026.xsd",
+            SCHEMA_URL,
+            SCHEMA_URL,
+        )
+        xbrl = validate_taxonomy_url(
+            "http://www.xbrl.org/2003/xbrl-instance-2003-12-31.xsd",
+            SCHEMA_URL,
+            SCHEMA_URL,
+        )
+        self.assertEqual(
+            fasb,
+            "https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd",
+        )
+        self.assertEqual(dei, "https://xbrl.sec.gov/dei/2026/dei-2026.xsd")
+        self.assertEqual(
+            xbrl,
+            "https://www.xbrl.org/2003/xbrl-instance-2003-12-31.xsd",
+        )
+        for candidate in (
+            "https://example.com/evil.xsd",
+            "https://xbrl.fasb.org/private/evil.xsd",
+            "https://xbrl.sec.gov/other/path/evil.zip",
+        ):
+            with self.subTest(candidate=candidate):
+                with self.assertRaises(ValueError):
+                    validate_taxonomy_url(candidate, SCHEMA_URL, SCHEMA_URL)
+
+    def test_discovers_instance_linkbase_refs_and_linkbase_locators(self):
+        html = """
+        <html>
+          <link:schemaRef xlink:href="acme.xsd"/>
+          <link:linkbaseRef xlink:href="extra.xml"/>
+        </html>
+        """
+        self.assertEqual(extract_linkbase_refs(html), ("extra.xml",))
+        source = """\
+<link:linkbase xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+ <link:roleRef xlink:href="roles.xsd#role"/>
+ <link:arcroleRef xlink:href="arcroles.xsd#arcrole"/>
+ <link:presentationLink xlink:role="urn:role:pre">
+  <link:loc xlink:label="item" xlink:href="acme.xsd#Revenue"/>
+ </link:presentationLink>
+</link:linkbase>
+"""
+        references = extract_taxonomy_linkbase_references(
+            source, source_url=LINKBASE_URL
+        )
+        self.assertEqual(
+            [reference.kind for reference in references],
+            ["linkbase_roleRef", "linkbase_arcroleRef", "linkbase_loc"],
+        )
+
+    def test_builds_target_role_aware_dimensional_relationship_sets(self):
+        revenue = "{urn:custom}Revenue"
+        cube = "{urn:custom}StatementTable"
+        axis = "{urn:custom}ProductAxis"
+        domain = "{urn:custom}ProductDomain"
+        member_a = "{urn:custom}HardwareMember"
+        member_b = "{urn:custom}ServicesMember"
+        default_member = "{urn:custom}AllProducts"
+
+        def concept(name, qname, substitution=None):
+            return TaxonomyConcept(
+                name=name,
+                qname=qname,
+                element_id=None,
+                type_qname=None,
+                substitution_group=substitution,
+                period_type="duration",
+                balance=None,
+                abstract=False,
+                nillable=True,
+                source_url=SCHEMA_URL,
+            )
+
+        def arc(arcrole, source, target, role, **attributes):
+            return TaxonomyRelationship(
+                network="definition",
+                link_role=role,
+                arcrole=arcrole,
+                arc_name="definitionArc",
+                from_qname=source,
+                to_qname=target,
+                from_href=None,
+                to_href=None,
+                order="1",
+                weight=None,
+                preferred_label=None,
+                use=attributes.get("use"),
+                priority=attributes.get("priority"),
+                closed=attributes.get("closed"),
+                context_element=attributes.get("context_element"),
+                target_role=attributes.get("target_role"),
+                usable=attributes.get("usable"),
+                source_url=LINKBASE_URL,
+            )
+
+        relationships = (
+            arc(
+                "http://xbrl.org/int/dim/arcrole/all",
+                revenue,
+                cube,
+                "urn:role:statement",
+                target_role="urn:role:cube",
+                closed="true",
+                context_element="scenario",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/hypercube-dimension",
+                cube,
+                axis,
+                "urn:role:cube",
+                target_role="urn:role:domain",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/dimension-domain",
+                axis,
+                domain,
+                "urn:role:domain",
+                target_role="urn:role:members",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/domain-member",
+                domain,
+                member_a,
+                "urn:role:members",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/domain-member",
+                member_a,
+                member_b,
+                "urn:role:members",
+                usable="false",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/dimension-default",
+                axis,
+                default_member,
+                "urn:role:domain",
+            ),
+        )
+        concepts = (
+            concept("Revenue", revenue),
+            concept(
+                "StatementTable",
+                cube,
+                "{http://xbrl.org/2005/xbrldt}hypercubeItem",
+            ),
+            concept(
+                "ProductAxis",
+                axis,
+                "{http://xbrl.org/2005/xbrldt}dimensionItem",
+            ),
+        )
+
+        result = build_dimensional_relationship_sets(relationships, concepts)
+
+        self.assertEqual(len(result), 1)
+        dimensional_set = result[0]
+        self.assertTrue(dimensional_set.complete)
+        self.assertEqual(dimensional_set.primary_item_qname, revenue)
+        self.assertEqual(dimensional_set.hypercube_qname, cube)
+        self.assertTrue(dimensional_set.closed)
+        self.assertEqual(dimensional_set.context_element, "scenario")
+        self.assertEqual(len(dimensional_set.dimensions), 1)
+        dimension = dimensional_set.dimensions[0]
+        self.assertEqual(dimension.dimension_type, "explicit")
+        self.assertEqual(dimension.domain_qname, domain)
+        self.assertEqual(dimension.default_member_qname, default_member)
+        self.assertEqual(
+            [member.qname for member in dimension.members],
+            [member_a, member_b],
+        )
+        self.assertTrue(dimension.members[0].usable)
+        self.assertFalse(dimension.members[1].usable)
+
 
 
 if __name__ == "__main__":
