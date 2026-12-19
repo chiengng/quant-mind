@@ -21,6 +21,7 @@ import httpx
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
+SEC_SUBMISSIONS_FILE_URL = "https://data.sec.gov/submissions/{name}"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 SEC_ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
 _CIK_RE = re.compile(r"^\d{1,10}$")
@@ -301,9 +302,38 @@ class SecEdgarClient:
             cik = issuer.cik
         submissions, submissions_source = await self.get_json(
             SEC_SUBMISSIONS_URL.format(cik=cik))
+        submission_sources = [submissions_source]
+        filing_rows = list(parse_submissions(cik, submissions))
+        # Older filing rows live in separate SEC JSON shards. Fetch only
+        # shards whose advertised date range overlaps the requested window.
+        if start_date is not None:
+            filing_index = submissions.get("filings", {})
+            recent_rows = filing_index.get("recent", {}) if isinstance(filing_index, dict) else {}
+            recent_dates = [
+                parsed for raw in recent_rows.get("filingDate", [])
+                if (parsed := _parse_date(raw)) is not None
+            ] if isinstance(recent_rows, dict) else []
+            if not recent_dates or start_date < min(recent_dates):
+                shard_files = filing_index.get("files", []) if isinstance(filing_index, dict) else []
+                for shard in shard_files:
+                    if not isinstance(shard, dict):
+                        continue
+                    name = shard.get("name")
+                    shard_from = _parse_date(shard.get("filingFrom"))
+                    shard_to = _parse_date(shard.get("filingTo"))
+                    if not isinstance(name, str) or "/" in name or "\\" in name:
+                        continue
+                    if shard_from and end_date and shard_from > end_date:
+                        continue
+                    if shard_to and shard_to < start_date:
+                        continue
+                    shard_payload, shard_source = await self.get_json(
+                        SEC_SUBMISSIONS_FILE_URL.format(name=name))
+                    filing_rows.extend(parse_submissions(cik, shard_payload))
+                    submission_sources.append(shard_source)
         facts_payload, facts_source = await self.get_json(SEC_FACTS_URL.format(cik=cik))
-        filings = filter_sec_filings(parse_submissions(cik, submissions),
-                                     forms=forms, start_date=start_date, end_date=end_date)
+        filings = filter_sec_filings(tuple(filing_rows), forms=forms,
+                                     start_date=start_date, end_date=end_date)
         facts = parse_company_facts(cik, facts_payload)
         accessions = {f.accession_number for f in filings}
         if accessions:
@@ -317,4 +347,4 @@ class SecEdgarClient:
         if not normalized:
             warnings.append("No supported standard US-GAAP tags were normalized.")
         return SecFinancials(issuer, filings, facts, normalized,
-                            (submissions_source, facts_source), tuple(warnings))
+                            tuple([*submission_sources, facts_source]), tuple(warnings))
