@@ -363,6 +363,8 @@ class SecEdgarClient:
         min_interval: float = 0.12,
     ) -> None:
         _, address = parseaddr(user_agent)
+        if not _EMAIL_RE.fullmatch(address):
+            address = user_agent.strip().rsplit(maxsplit=1)[-1].strip("<>")
         if not user_agent.strip() or not _EMAIL_RE.fullmatch(address):
             raise ValueError(
                 "user_agent must identify the application and a contact email"
