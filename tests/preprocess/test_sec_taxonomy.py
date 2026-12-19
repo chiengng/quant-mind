@@ -248,6 +248,7 @@ class TaxonomyParserTests(unittest.TestCase):
             "https://example.com/evil.xsd",
             "https://xbrl.fasb.org/private/evil.xsd",
             "https://xbrl.sec.gov/other/path/evil.zip",
+            "https://xbrl.sec.gov/private/evil.xsd",
         ):
             with self.subTest(candidate=candidate):
                 with self.assertRaises(ValueError):
@@ -356,6 +357,12 @@ class TaxonomyParserTests(unittest.TestCase):
             ),
             arc(
                 "http://xbrl.org/int/dim/arcrole/domain-member",
+                domain,
+                default_member,
+                "urn:role:members",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/domain-member",
                 member_a,
                 member_b,
                 "urn:role:members",
@@ -398,11 +405,12 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(dimension.default_member_qname, default_member)
         self.assertEqual(
             [member.qname for member in dimension.members],
-            [domain, member_a, member_b],
+            [domain, member_a, default_member, member_b],
         )
         self.assertTrue(dimension.members[0].usable)
         self.assertTrue(dimension.members[1].usable)
-        self.assertFalse(dimension.members[2].usable)
+        self.assertTrue(dimension.members[2].usable)
+        self.assertFalse(dimension.members[3].usable)
 
 
 
