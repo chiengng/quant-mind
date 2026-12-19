@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import time
+import threading
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -240,7 +241,7 @@ def filter_sec_filings(
 class SecEdgarClient:
     """Small async SEC client with explicit identity and conservative pacing."""
 
-    _pace_lock = asyncio.Lock()
+    _pace_lock = threading.Lock()
     _next_request_at = 0.0
 
     def __init__(self, *, user_agent: str, timeout: float = 30.0,
@@ -267,11 +268,12 @@ class SecEdgarClient:
     async def get_json(self, url: str) -> tuple[Any, SecSource]:
         if self._client is None:
             raise RuntimeError("SecEdgarClient must be used as an async context manager")
-        async with self._pace_lock:
-            delay = self._next_request_at - time.monotonic()
-            if delay > 0:
-                await asyncio.sleep(delay)
-            type(self)._next_request_at = time.monotonic() + self.min_interval
+        with self._pace_lock:
+            now = time.monotonic()
+            delay = max(0.0, self._next_request_at - now)
+            type(self)._next_request_at = max(now, self._next_request_at) + self.min_interval
+        if delay > 0:
+            await asyncio.sleep(delay)
         response = await self._client.get(url, headers={"User-Agent": self.user_agent})
         response.raise_for_status()
         if len(response.content) > self.max_bytes:
