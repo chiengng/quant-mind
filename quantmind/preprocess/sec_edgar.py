@@ -36,6 +36,7 @@ from quantmind.preprocess.sec_taxonomy import (
     TaxonomyRelationship,
     TaxonomySchema,
     build_dimensional_relationship_sets,
+    extract_linkbase_refs,
     extract_schema_refs,
     extract_taxonomy_linkbase_references,
     parse_taxonomy_linkbase,
@@ -789,7 +790,12 @@ class SecEdgarClient:
                 raw.decode(encoding, errors="replace")
             )
         )
-        linkbase_queue: deque[TaxonomyDtsReference] = deque()
+        linkbase_queue: deque[TaxonomyDtsReference] = deque(
+            TaxonomyDtsReference("instance_linkbase_ref", href, resolved_url)
+            for href in extract_linkbase_refs(
+                raw.decode(encoding, errors="replace")
+            )
+        )
         attempted: set[str] = set()
         total_bytes = 0
         byte_limit_exceeded = False
@@ -807,6 +813,9 @@ class SecEdgarClient:
             reference = (
                 schema_queue.popleft() if is_schema else linkbase_queue.popleft()
             )
+            if not reference.href:
+                warn_unresolved(reference, "schemaLocation was omitted")
+                continue
             try:
                 document_url = validate_taxonomy_url(
                     reference.href, reference.source_url, resolved_url
@@ -853,8 +862,6 @@ class SecEdgarClient:
             taxonomy_sources.append(source)
             if is_schema:
                 schema_raws[source_url] = document_raw
-                if reference.kind == "entry_schema":
-                    entry_urls.append(source_url)
                 try:
                     parsed_schema = parse_taxonomy_schema(
                         document_raw, source_url=source_url
@@ -865,6 +872,8 @@ class SecEdgarClient:
                     )
                     continue
                 warnings.extend(parsed_schema.warnings)
+                if reference.kind == "entry_schema":
+                    entry_urls.append(source_url)
                 for dependency in parsed_schema.schema_references:
                     if dependency.kind == "linkbase_ref":
                         linkbase_queue.append(dependency)
