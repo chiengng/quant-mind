@@ -477,10 +477,10 @@ class SecEdgarClient:
         if byte_limit <= 0:
             raise ValueError("max_bytes must be positive")
         url = filing.document_url
-        await self._pace()
         chunks: list[bytes] = []
         received = 0
         for redirect_count in range(6):
+            await self._pace()
             async with self._client.stream(
                 "GET",
                 url,
@@ -507,7 +507,9 @@ class SecEdgarClient:
                             "allowed SEC URL"
                         )
                     if redirect_count == 5:
-                        raise ValueError("Too many SEC filing document redirects")
+                        raise ValueError(
+                            "Too many SEC filing document redirects"
+                        )
                     url = redirect_url
                     continue
                 response.raise_for_status()
