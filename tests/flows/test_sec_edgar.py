@@ -34,12 +34,21 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         facts = {
             "facts": {
                 "us-gaap": {
-                    "Revenues": {"label": "Revenue", "units": {
-            "USD": [{"val": 100, "start": "2023-01-01", "end": "2023-12-30",
-                        "accn": "0001",
-                        "form": "10-K",
-                        "filed": "2024-02-01",
-                    }]
+                    "Revenues": {
+                        "label": "Revenue",
+                        "units": {
+                            "USD": [
+                                {
+                                    "val": 100,
+                                    "start": "2023-01-01",
+                                    "end": "2023-12-30",
+                                    "accn": "0001",
+                                    "form": "10-K",
+                                    "filed": "2024-02-01",
+                                }
+                            ]
+                        },
+                    }
                 }
             }
         }
