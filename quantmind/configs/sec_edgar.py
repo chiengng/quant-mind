@@ -64,3 +64,10 @@ class SecFinancialsCfg(BaseFlowCfg):
         if value is not None and start is not None and value < start:
             raise ValueError("end_date must be on or after start_date")
         return value
+
+
+class SecFilingDocumentsCfg(SecFinancialsCfg):
+    """Bounds primary filing-document retrieval for one issuer."""
+
+    max_documents: int = Field(default=3, ge=1, le=25)
+    max_document_bytes: int = Field(default=30_000_000, gt=0, le=100_000_000)

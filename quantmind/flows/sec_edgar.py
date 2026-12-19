@@ -1,17 +1,21 @@
-"""Public deterministic SEC financial collection operation."""
+"""Public deterministic SEC financial and filing-document collection flows."""
 
-from quantmind.configs.sec_edgar import SecFinancialsCfg
-from quantmind.preprocess.sec_edgar import SecEdgarClient, SecFinancials
+from quantmind.configs.sec_edgar import (
+    SecFilingDocumentsCfg,
+    SecFinancialsCfg,
+)
+from quantmind.preprocess.sec_edgar import (
+    SecEdgarClient,
+    SecFilingDocument,
+    SecFilingDocuments,
+    SecFinancials,
+)
 
 
 async def collect_sec_financials(
     ticker_or_cik: str, *, cfg: SecFinancialsCfg
 ) -> SecFinancials:
-    """Collect SEC filing metadata and standard Company Facts for one issuer.
-
-    The operation is deterministic and does not invoke an LLM. Network access
-    is limited to SEC public JSON endpoints.
-    """
+    """Collect SEC filing metadata and standard Company Facts for one issuer."""
     async with SecEdgarClient(
         user_agent=cfg.user_agent,
         timeout=cfg.timeout_seconds,
@@ -23,4 +27,49 @@ async def collect_sec_financials(
             forms=cfg.forms,
             start_date=cfg.start_date,
             end_date=cfg.end_date,
+        )
+
+
+async def collect_sec_filing_documents(
+    ticker_or_cik: str, *, cfg: SecFilingDocumentsCfg
+) -> SecFilingDocuments:
+    """Retrieve a bounded set of primary filing documents as Markdown.
+
+    Filing metadata is fetched first; only the configured maximum number of
+    matching documents are downloaded. HTML tables are retained where the
+    extractor can represent them. Each SHA-256 covers original response bytes.
+    """
+    async with SecEdgarClient(
+        user_agent=cfg.user_agent,
+        timeout=cfg.timeout_seconds,
+        max_bytes=cfg.max_response_bytes,
+        min_interval=cfg.min_request_interval_seconds,
+    ) as client:
+        issuer, filings, sources = await client.get_filings(
+            ticker_or_cik,
+            forms=cfg.forms,
+            start_date=cfg.start_date,
+            end_date=cfg.end_date,
+        )
+        selected = filings[: cfg.max_documents]
+        documents: list[SecFilingDocument] = []
+        for filing in selected:
+            documents.append(
+                await client.get_filing_document(
+                    filing, max_bytes=cfg.max_document_bytes
+                )
+            )
+        warnings = []
+        if not filings:
+            warnings.append("No filings matched the requested forms/date range.")
+        if len(filings) > len(selected):
+            warnings.append(
+                f"Fetched {len(selected)} of {len(filings)} matching filings "
+                "because max_documents limits this collection."
+            )
+        return SecFilingDocuments(
+            issuer=issuer,
+            documents=tuple(documents),
+            sources=sources,
+            warnings=tuple(warnings),
         )

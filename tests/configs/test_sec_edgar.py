@@ -5,7 +5,10 @@ from datetime import date
 
 from pydantic import ValidationError
 
-from quantmind.configs.sec_edgar import SecFinancialsCfg
+from quantmind.configs.sec_edgar import (
+    SecFilingDocumentsCfg,
+    SecFinancialsCfg,
+)
 
 
 class SecFinancialsCfgTests(unittest.TestCase):
@@ -34,6 +37,24 @@ class SecFinancialsCfgTests(unittest.TestCase):
             SecFinancialsCfg(
                 user_agent="QuantMind ops@example.org",
                 min_request_interval_seconds=0.01,
+            )
+
+
+
+class SecFilingDocumentsCfgTests(unittest.TestCase):
+    def test_document_limits_have_safe_defaults(self):
+        cfg = SecFilingDocumentsCfg(user_agent="QuantMind ops@example.org")
+        self.assertEqual(cfg.max_documents, 3)
+        self.assertEqual(cfg.max_document_bytes, 30_000_000)
+
+    def test_document_limits_are_bounded(self):
+        with self.assertRaises(ValidationError):
+            SecFilingDocumentsCfg(
+                user_agent="QuantMind ops@example.org", max_documents=26
+            )
+        with self.assertRaises(ValidationError):
+            SecFilingDocumentsCfg(
+                user_agent="QuantMind ops@example.org", max_document_bytes=0
             )
 
 

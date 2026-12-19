@@ -6,9 +6,16 @@ from datetime import date
 import httpx
 import respx
 
-from quantmind.configs.sec_edgar import SecFinancialsCfg
-from quantmind.flows.sec_edgar import collect_sec_financials
+from quantmind.configs.sec_edgar import (
+    SecFilingDocumentsCfg,
+    SecFinancialsCfg,
+)
+from quantmind.flows.sec_edgar import (
+    collect_sec_filing_documents,
+    collect_sec_financials,
+)
 from quantmind.preprocess.sec_edgar import (
+    SEC_ARCHIVES_URL,
     SEC_FACTS_URL,
     SEC_SUBMISSIONS_FILE_URL,
     SEC_SUBMISSIONS_URL,
@@ -176,6 +183,62 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(len(result.sources), 3)
         self.assertTrue(respx.get(shard_url).called)
+
+
+
+    @respx.mock
+    async def test_collects_bounded_primary_filing_document_without_facts(self):
+        ticker_payload = {
+            "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
+        }
+        submissions = {
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["000032019324000001", "000032019324000002"],
+                    "filingDate": ["2024-02-01", "2024-03-01"],
+                    "reportDate": ["2023-12-30", "2024-01-31"],
+                    "form": ["10-K", "10-Q"],
+                    "primaryDocument": ["annual.htm", "quarter.htm"],
+                }
+            }
+        }
+        html = (
+            "<html><body><h1>Business</h1><p>Long description.</p>"
+            "<table><tr><th>Revenue</th><th>Value</th></tr>"
+            "<tr><td>Products</td><td>125</td></tr></table></body></html>"
+        )
+        respx.get(SEC_TICKERS_URL).mock(
+            return_value=httpx.Response(200, json=ticker_payload)
+        )
+        respx.get(SEC_SUBMISSIONS_URL.format(cik="0000320193")).mock(
+            return_value=httpx.Response(200, json=submissions)
+        )
+        document_url = SEC_ARCHIVES_URL.format(
+            cik=320193, accession="000032019324000001",
+            document="annual.htm"
+        )
+        document_route = respx.get(document_url).mock(
+            return_value=httpx.Response(
+                200, text=html, headers={"content-type": "text/html; charset=utf-8"}
+            )
+        )
+        cfg = SecFilingDocumentsCfg(
+            user_agent="QuantMind test test@example.org",
+            start_date=date(2024, 1, 1),
+            max_documents=1,
+        )
+        result = await collect_sec_filing_documents("AAPL", cfg=cfg)
+        self.assertEqual(result.issuer.name, "Apple Inc.")
+        self.assertEqual(len(result.documents), 1)
+        self.assertTrue(document_route.called)
+        self.assertIn("125", result.documents[0].content)
+        self.assertEqual(len(result.sources), 1)
+        self.assertEqual(len(respx.calls), 3)
+        self.assertNotIn(
+            SEC_FACTS_URL.format(cik="0000320193"),
+            [str(call.request.url) for call in respx.calls],
+        )
+        self.assertTrue(result.documents[0].source.sha256)
 
 
 if __name__ == "__main__":

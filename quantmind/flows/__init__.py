@@ -26,7 +26,10 @@ from quantmind.flows.paper import (
     PaperStructureError,
     UnsupportedContentTypeError,
 )
-from quantmind.flows.sec_edgar import collect_sec_financials
+from quantmind.flows.sec_edgar import (
+    collect_sec_filing_documents,
+    collect_sec_financials,
+)
 from quantmind.knowledge import PaperCitationValidationError
 
 __all__ = [
@@ -37,5 +40,6 @@ __all__ = [
     "UnsupportedContentTypeError",
     "batch_run",
     "collect_news",
+    "collect_sec_filing_documents",
     "collect_sec_financials",
 ]
