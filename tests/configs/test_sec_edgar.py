@@ -18,7 +18,7 @@ class SecFinancialsCfgTests(unittest.TestCase):
 
     def test_missing_contact_rejected(self):
         with self.assertRaises(ValidationError):
-            SecFinancialsCfg(user_agent="QuantMind")
+            SecFinancialsCfg(user_agent="QuantMind no contact supplied")
 
     def test_invalid_date_range_rejected(self):
         with self.assertRaises(ValidationError):
