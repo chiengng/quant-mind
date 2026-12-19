@@ -17,6 +17,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -69,6 +70,16 @@ class SecFiling:
     report_date: date | None
     primary_document: str
     primary_doc_description: str | None = None
+
+    @property
+    def document_url(self) -> str:
+        """Return the canonical SEC Archives URL for this filing document."""
+        accession = self.accession_number.replace("-", "")
+        return SEC_ARCHIVES_URL.format(
+            cik=int(self.cik),
+            accession=accession,
+            document=quote(self.primary_document, safe="/"),
+        )
 
 
 @dataclass(frozen=True, slots=True)
