@@ -9,10 +9,12 @@ import respx
 from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecInlineXbrlCfg,
 )
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financials,
+    collect_sec_inline_xbrl,
 )
 from quantmind.preprocess.sec_edgar import (
     SEC_ARCHIVES_URL,
@@ -236,6 +238,79 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("125", result.documents[0].content)
         self.assertEqual(len(result.sources), 1)
         self.assertEqual(len(respx.calls), 3)
+        self.assertNotIn(
+            SEC_FACTS_URL.format(cik="0000320193"),
+            [str(call.request.url) for call in respx.calls],
+        )
+        self.assertTrue(result.documents[0].source.sha256)
+
+
+    @respx.mock
+    async def test_collects_inline_xbrl_resources_without_company_facts(self):
+        ticker_payload = {
+            "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
+        }
+        submissions = {
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["000032019324000001"],
+                    "filingDate": ["2024-02-01"],
+                    "reportDate": ["2023-12-30"],
+                    "form": ["10-K"],
+                    "primaryDocument": ["annual.htm"],
+                }
+            }
+        }
+        html = (
+            '<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" '
+            'xmlns:xbrli="http://www.xbrl.org/2003/instance">'
+            "<ix:header><ix:resources>"
+            '<xbrli:context id="C1"><xbrli:entity>'
+            '<xbrli:identifier scheme="https://www.sec.gov/CIK">320193</xbrli:identifier>'
+            "</xbrli:entity><xbrli:period>"
+            "<xbrli:instant>2023-12-30</xbrli:instant>"
+            "</xbrli:period></xbrli:context>"
+            '<xbrli:unit id="USD"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>'
+            "</ix:resources></ix:header><body>"
+            '<ix:nonFraction name="us-gaap:Assets" contextRef="C1" '
+            'unitRef="USD" format="ixt:numdotdecimal">123.45</ix:nonFraction>'
+            "</body></html>"
+        )
+        respx.get(SEC_TICKERS_URL).mock(
+            return_value=httpx.Response(200, json=ticker_payload)
+        )
+        respx.get(SEC_SUBMISSIONS_URL.format(cik="0000320193")).mock(
+            return_value=httpx.Response(200, json=submissions)
+        )
+        document_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="annual.htm",
+        )
+        document_route = respx.get(document_url).mock(
+            return_value=httpx.Response(
+                200,
+                text=html,
+                headers={"content-type": "text/html; charset=utf-8"},
+            )
+        )
+        cfg = SecInlineXbrlCfg(
+            user_agent="QuantMind test test@example.org",
+            start_date=date(2024, 1, 1),
+            max_documents=1,
+        )
+        result = await collect_sec_inline_xbrl("AAPL", cfg=cfg)
+
+        self.assertEqual(result.issuer.name, "Apple Inc.")
+        self.assertEqual(len(result.documents), 1)
+        self.assertTrue(document_route.called)
+        self.assertEqual(len(result.documents[0].data.facts), 1)
+        self.assertEqual(
+            result.documents[0].data.facts[0].decimal_value, Decimal("123.45")
+        )
+        self.assertEqual(result.documents[0].data.contexts[0].id, "C1")
+        self.assertEqual(result.documents[0].data.units[0].id, "USD")
+        self.assertEqual(len(result.sources), 2)
         self.assertNotIn(
             SEC_FACTS_URL.format(cik="0000320193"),
             [str(call.request.url) for call in respx.calls],
