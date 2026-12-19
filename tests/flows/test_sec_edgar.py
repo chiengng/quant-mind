@@ -184,8 +184,6 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result.sources), 3)
         self.assertTrue(respx.get(shard_url).called)
 
-
-
     @respx.mock
     async def test_collects_bounded_primary_filing_document_without_facts(self):
         ticker_payload = {
@@ -194,7 +192,10 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         submissions = {
             "filings": {
                 "recent": {
-                    "accessionNumber": ["000032019324000001", "000032019324000002"],
+                    "accessionNumber": [
+                        "000032019324000001",
+                        "000032019324000002",
+                    ],
                     "filingDate": ["2024-02-01", "2024-03-01"],
                     "reportDate": ["2023-12-30", "2024-01-31"],
                     "form": ["10-K", "10-Q"],
@@ -214,12 +215,13 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
             return_value=httpx.Response(200, json=submissions)
         )
         document_url = SEC_ARCHIVES_URL.format(
-            cik=320193, accession="000032019324000001",
-            document="annual.htm"
+            cik=320193, accession="000032019324000001", document="annual.htm"
         )
         document_route = respx.get(document_url).mock(
             return_value=httpx.Response(
-                200, text=html, headers={"content-type": "text/html; charset=utf-8"}
+                200,
+                text=html,
+                headers={"content-type": "text/html; charset=utf-8"},
             )
         )
         cfg = SecFilingDocumentsCfg(
