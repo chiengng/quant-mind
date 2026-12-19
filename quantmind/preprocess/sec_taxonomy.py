@@ -668,11 +668,10 @@ def _effective_definition_relationships(
                 (arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)
             ].append(arc)
     effective = []
+
     def priority(arc: TaxonomyRelationship) -> int:
         return (
-            int(arc.priority)
-            if arc.priority and arc.priority.isdigit()
-            else 0
+            int(arc.priority) if arc.priority and arc.priority.isdigit() else 0
         )
 
     for arcs in groups.values():
