@@ -656,13 +656,26 @@ def _effective_definition_relationships(
     relationships: tuple[TaxonomyRelationship, ...],
 ) -> tuple[TaxonomyRelationship, ...]:
     """Apply priority/prohibition to dimensional arc equivalence groups."""
-    groups: dict[tuple[str | None, str | None, str | None, str | None], list] = defaultdict(list)
+    groups: dict[
+        tuple[str | None, str | None, str | None, str | None], list
+    ] = defaultdict(list)
     for arc in relationships:
-        if arc.network == "definition" and arc.arcrole in DIMENSION_ARCROLES and arc.from_qname and arc.to_qname:
-            groups[(arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)].append(arc)
+        if (
+            arc.network == "definition"
+            and arc.arcrole in DIMENSION_ARCROLES
+            and arc.from_qname
+            and arc.to_qname
+        ):
+            groups[
+                (arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)
+            ].append(arc)
     effective = []
     for arcs in groups.values():
-        priority = lambda arc: int(arc.priority) if arc.priority and arc.priority.isdigit() else 0
+        priority = (
+            lambda arc: int(arc.priority)
+            if arc.priority and arc.priority.isdigit()
+            else 0
+        )
         top = [arc for arc in arcs if priority(arc) == max(map(priority, arcs))]
         if not any(arc.use == "prohibited" for arc in top):
             effective.extend(top)
@@ -675,7 +688,9 @@ def build_dimensional_relationship_sets(
 ) -> tuple[TaxonomyDimensionalRelationshipSet, ...]:
     """Traverse targetRole-aware all/notAll dimensional relationship sets."""
     effective = _effective_definition_relationships(relationships)
-    index: dict[tuple[str, str | None, str], list[TaxonomyRelationship]] = defaultdict(list)
+    index: dict[tuple[str, str | None, str], list[TaxonomyRelationship]] = (
+        defaultdict(list)
+    )
     for arc in effective:
         if arc.arcrole and arc.from_qname:
             index[(arc.arcrole, arc.link_role, arc.from_qname)].append(arc)
@@ -705,15 +720,23 @@ def build_dimensional_relationship_sets(
                 return
             active.add(key)
             visited.add(key)
-            for edge in arcs("http://xbrl.org/int/dim/arcrole/domain-member", current_role, node):
+            for edge in arcs(
+                "http://xbrl.org/int/dim/arcrole/domain-member",
+                current_role,
+                node,
+            ):
                 if not edge.to_qname:
                     complete = False
                     warnings.append("Unresolved domain-member endpoint.")
                     continue
-                output.append(TaxonomyDimensionMember(
-                    edge.to_qname, edge.usable not in {"false", "0"},
-                    edge.order, edge.link_role
-                ))
+                output.append(
+                    TaxonomyDimensionMember(
+                        edge.to_qname,
+                        edge.usable not in {"false", "0"},
+                        edge.order,
+                        edge.link_role,
+                    )
+                )
                 walk(edge.to_qname, role_after(edge))
             active.remove(key)
 
@@ -726,12 +749,17 @@ def build_dimensional_relationship_sets(
         "http://xbrl.org/int/dim/arcrole/notAll",
     }
     for primary in effective:
-        if primary.arcrole not in root_arcroles or not primary.from_qname or not primary.to_qname:
+        if (
+            primary.arcrole not in root_arcroles
+            or not primary.from_qname
+            or not primary.to_qname
+        ):
             continue
         role = role_after(primary)
         cube_edges = arcs(
             "http://xbrl.org/int/dim/arcrole/hypercube-dimension",
-            role, primary.to_qname
+            role,
+            primary.to_qname,
         )
         warnings: list[str] = []
         complete = bool(cube_edges)
@@ -747,12 +775,17 @@ def build_dimensional_relationship_sets(
             dim_role = role_after(cube_edge)
             domain_edges = arcs(
                 "http://xbrl.org/int/dim/arcrole/dimension-domain",
-                dim_role, dim_qname
+                dim_role,
+                dim_qname,
             )
             domain = domain_edges[0].to_qname if domain_edges else None
-            domain_role = role_after(domain_edges[0]) if domain_edges else dim_role
+            domain_role = (
+                role_after(domain_edges[0]) if domain_edges else dim_role
+            )
             concept = concept_index.get(dim_qname)
-            dim_type = "typed" if concept and concept.typed_domain_ref else "explicit"
+            dim_type = (
+                "typed" if concept and concept.typed_domain_ref else "explicit"
+            )
             dim_warnings: list[str] = []
             members: tuple[TaxonomyDimensionMember, ...] = ()
             dim_complete = True
@@ -762,7 +795,9 @@ def build_dimensional_relationship_sets(
             if dim_type == "explicit":
                 if domain is None:
                     dim_complete = False
-                    dim_warnings.append("No dimension-domain relationship found.")
+                    dim_warnings.append(
+                        "No dimension-domain relationship found."
+                    )
                 else:
                     domain_edge = domain_edges[0]
                     members, members_complete, member_warnings = member_tree(
@@ -793,7 +828,11 @@ def build_dimensional_relationship_sets(
             default_member = defaults[0].to_qname if defaults else None
             if default_member is not None:
                 default_record = next(
-                    (member for member in members if member.qname == default_member),
+                    (
+                        member
+                        for member in members
+                        if member.qname == default_member
+                    ),
                     None,
                 )
                 if default_record is None:
@@ -811,11 +850,18 @@ def build_dimensional_relationship_sets(
                 dim_warnings.append("Typed dimension has no typedDomainRef.")
             if not dim_complete:
                 complete = False
-            dims.append(TaxonomyDimension(
-                dim_qname, dim_type, domain, default_member, members,
-                dim_complete, tuple(dict.fromkeys(dim_warnings)),
-                typed_domain_ref,
-            ))
+            dims.append(
+                TaxonomyDimension(
+                    dim_qname,
+                    dim_type,
+                    domain,
+                    default_member,
+                    members,
+                    dim_complete,
+                    tuple(dict.fromkeys(dim_warnings)),
+                    typed_domain_ref,
+                )
+            )
         closed = (
             True
             if primary.closed in {"true", "1"}
@@ -826,17 +872,27 @@ def build_dimensional_relationship_sets(
         context_element = primary.context_element
         if closed is None:
             complete = False
-            warnings.append("Hypercube relationship has no valid closed attribute.")
+            warnings.append(
+                "Hypercube relationship has no valid closed attribute."
+            )
         if context_element not in {"segment", "scenario"}:
             complete = False
             warnings.append(
                 "Hypercube relationship has no valid contextElement attribute."
             )
-        result.append(TaxonomyDimensionalRelationshipSet(
-            primary.from_qname, primary.to_qname, primary.link_role,
-            primary.arcrole, closed, context_element, tuple(dims), complete,
-            tuple(warnings)
-        ))
+        result.append(
+            TaxonomyDimensionalRelationshipSet(
+                primary.from_qname,
+                primary.to_qname,
+                primary.link_role,
+                primary.arcrole,
+                closed,
+                context_element,
+                tuple(dims),
+                complete,
+                tuple(warnings),
+            )
+        )
     return tuple(result)
 
 
