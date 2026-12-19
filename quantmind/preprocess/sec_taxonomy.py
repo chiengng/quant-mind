@@ -383,9 +383,12 @@ def _fragment_qname(
 ) -> str | None:
     if not href:
         return None
-    resolved = urljoin(base_url, href)
-    fragment = unquote(urlsplit(resolved).fragment)
-    return fragment_indexes.get(_document_key(resolved), {}).get(fragment)
+    try:
+        resolved = urljoin(base_url, href)
+        fragment = unquote(urlsplit(resolved).fragment)
+        return fragment_indexes.get(_document_key(resolved), {}).get(fragment)
+    except ValueError:
+        return None
 
 
 def _relationship_and_label_data(
