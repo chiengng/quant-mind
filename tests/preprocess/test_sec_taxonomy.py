@@ -199,7 +199,6 @@ class TaxonomyParserTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_sec_taxonomy_url(candidate, SCHEMA_URL)
 
-
     def test_extracts_imports_includes_and_unlocated_imports(self):
         source = """\
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
@@ -416,8 +415,6 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertFalse(dimension.members[2].usable)
         self.assertTrue(dimension.members[3].usable)
 
-
-
     def test_typed_dimension_uses_typed_domain_reference_without_explicit_domain(
         self,
     ):
@@ -491,8 +488,6 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertIsNone(dimension.domain_qname)
         self.assertEqual(dimension.members, ())
         self.assertTrue(dimension.complete)
-
-
 
 if __name__ == "__main__":
     unittest.main()
