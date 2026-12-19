@@ -175,6 +175,7 @@ class _SchemaRefParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.refs: list[str] = []
+        self.linkbase_refs: list[str] = []
 
     def handle_starttag(self, tag, attrs) -> None:
         self._record(tag, attrs)
@@ -183,12 +184,17 @@ class _SchemaRefParser(HTMLParser):
         self._record(tag, attrs)
 
     def _record(self, tag, attrs) -> None:
-        if tag.lower().split(":")[-1] != "schemaref":
+        local_name = tag.lower().split(":")[-1]
+        if local_name not in {"schemaref", "linkbaseref"}:
             return
         values = {key.lower(): value for key, value in attrs}
         href = values.get("xlink:href") or values.get("href")
         if href:
-            self.refs.append(href.strip())
+            if local_name == "schemaref":
+                self.refs.append(href.strip())
+            else:
+                self.linkbase_refs.append(href.strip())
+
 
 
 def extract_schema_refs(source: str | bytes) -> tuple[str, ...]:
@@ -410,6 +416,15 @@ def _relationship_and_label_data(
     return tuple(relationships), tuple(labels)
 
 
+def extract_linkbase_refs(source: str | bytes) -> tuple[str, ...]:
+    """Return unique link:linkbaseRef hrefs from an XBRL instance/Inline filing."""
+    text = source.decode("utf-8", errors="replace") if isinstance(source, bytes) else source
+    parser = _SchemaRefParser()
+    parser.feed(text)
+    parser.close()
+    return tuple(dict.fromkeys(parser.linkbase_refs))
+
+
 def extract_taxonomy_schema_references(
     source: str | bytes, *, source_url: str
 ) -> tuple[TaxonomyDtsReference, ...]:
@@ -420,35 +435,41 @@ def extract_taxonomy_schema_references(
         namespace, local = _split_tag(element.tag)
         if namespace == XSD_NS and local in {"import", "include", "redefine"}:
             location = element.attrib.get("schemaLocation")
-            if location:
-                references.append(TaxonomyDtsReference(
-                    f"schema_{local}", location, source_url,
-                    element.attrib.get("namespace")
-                ))
+            references.append(
+                TaxonomyDtsReference(
+                    f"schema_{local}" if location else f"schema_{local}_missing_location",
+                    location or "",
+                    source_url,
+                    element.attrib.get("namespace"),
+                )
+            )
         elif namespace == LINK_NS and local == "linkbaseRef":
             href = _attr(element, "href")
             if href:
-                references.append(TaxonomyDtsReference(
-                    "linkbase_ref", href, source_url
-                ))
+                references.append(
+                    TaxonomyDtsReference("linkbase_ref", href, source_url)
+                )
     return tuple(references)
 
 
 def extract_taxonomy_linkbase_references(
     source: str | bytes, *, source_url: str
 ) -> tuple[TaxonomyDtsReference, ...]:
-    """Extract linkbase locator, roleRef and arcroleRef dependencies."""
+    """Extract linkbase locator, roleRef, arcroleRef and linkbaseRef dependencies."""
     root, _, _ = _safe_xml_root(source)
     references: list[TaxonomyDtsReference] = []
     for element in root.iter():
         namespace, local = _split_tag(element.tag)
-        if namespace == LINK_NS and local in {"loc", "roleRef", "arcroleRef"}:
+        if namespace == LINK_NS and local in {
+            "loc", "roleRef", "arcroleRef", "linkbaseRef"
+        }:
             href = _attr(element, "href")
             if href:
-                references.append(TaxonomyDtsReference(
-                    f"linkbase_{local}", href, source_url
-                ))
+                references.append(
+                    TaxonomyDtsReference(f"linkbase_{local}", href, source_url)
+                )
     return tuple(references)
+
 
 
 def parse_taxonomy_schema(
@@ -659,6 +680,7 @@ __all__ = [
     "TaxonomyDimensionalRelationshipSet",
     "build_dimensional_relationship_sets",
     "extract_schema_refs",
+    "extract_linkbase_refs",
     "extract_taxonomy_linkbase_references",
     "extract_taxonomy_schema_references",
     "parse_taxonomy_linkbase",
