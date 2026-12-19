@@ -42,6 +42,7 @@ jobs:
 
       - name: Show SEC Ruff formatting diff
         run: |
+          source .venv/bin/activate
           ruff format --diff \
             examples/flows/collect_sec_financials.py \
             quantmind/configs/sec_edgar.py \
