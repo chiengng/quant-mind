@@ -1,32 +1,47 @@
-"""Conservative XBRL taxonomy schema and linkbase extraction.
+"""Conservative XBRL taxonomy and DTS extraction.
 
-This module reads only XML documents supplied by the SEC filing collector.
-It does not resolve XML Schema imports/includes, external taxonomies, DTS
-cycles, taxonomy validation rules, or accounting meaning.
+Parses retrieved schemas/linkbases and derives dimensional relationship sets.
+This is not a validating XBRL processor or an accounting interpretation layer.
 """
 
 from __future__ import annotations
 
 import io
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import Mapping
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 from xml.etree import ElementTree as ET
 
 XSD_NS = "http://www.w3.org/2001/XMLSchema"
 LINK_NS = "http://www.xbrl.org/2003/linkbase"
 XLINK_NS = "http://www.w3.org/1999/xlink"
 XBRLI_NS = "http://www.xbrl.org/2003/instance"
+XBRLDT_NS = "http://xbrl.org/2005/xbrldt"
 XML_NS = "http://www.w3.org/XML/1998/namespace"
-
-_DOCTYPE_OR_ENTITY = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+DOCTYPE_OR_ENTITY = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+SEC_HOSTS = {"www.sec.gov", "sec.gov"}
+STANDARD_PATHS = {
+    "xbrl.fasb.org": ("/us-gaap/", "/srt/", "/dqcrules/"),
+    "xbrl.sec.gov": ("/",),
+    "www.xbrl.org": ("/2003/", "/2005/", "/2006/", "/utr/"),
+    "xbrl.org": ("/2003/", "/2005/", "/2006/", "/utr/"),
+}
+DIMENSION_ARCROLES = {
+    "http://xbrl.org/int/dim/arcrole/all",
+    "http://xbrl.org/int/dim/arcrole/notAll",
+    "http://xbrl.org/int/dim/arcrole/hypercube-dimension",
+    "http://xbrl.org/int/dim/arcrole/dimension-domain",
+    "http://xbrl.org/int/dim/arcrole/domain-member",
+    "http://xbrl.org/int/dim/arcrole/dimension-default",
+}
 
 
 @dataclass(frozen=True, slots=True)
 class TaxonomyConcept:
-    """One XML Schema element declaration used as an XBRL concept."""
+    """One global XML Schema element declaration used as an XBRL concept."""
 
     name: str
     qname: str
@@ -38,11 +53,22 @@ class TaxonomyConcept:
     abstract: bool
     nillable: bool
     source_url: str
+    typed_domain_ref: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyDtsReference:
+    """One schema or linkbase reference discovered in the DTS."""
+
+    kind: str
+    href: str
+    source_url: str
+    namespace: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class TaxonomyRelationship:
-    """One source-preserving arc in a presentation, calculation or definition network."""
+    """One source-preserving arc in an XBRL relationship network."""
 
     network: str
     link_role: str | None
@@ -78,14 +104,53 @@ class TaxonomyLabel:
 
 @dataclass(frozen=True, slots=True)
 class TaxonomySchema:
-    """Concept declarations and linkbase references from one entry schema."""
+    """Concept declarations and references from one taxonomy schema."""
 
     target_namespace: str | None
     concepts: tuple[TaxonomyConcept, ...]
     fragment_map: tuple[tuple[str, str], ...]
     linkbase_refs: tuple[str, ...]
+    schema_references: tuple[TaxonomyDtsReference, ...]
     embedded_relationships: tuple[TaxonomyRelationship, ...]
     embedded_labels: tuple[TaxonomyLabel, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyDimensionMember:
+    """A domain member in a dimensional domain-member network."""
+
+    qname: str
+    usable: bool
+    order: str | None
+    link_role: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyDimension:
+    """An explicit or typed dimension participating in a hypercube."""
+
+    qname: str
+    dimension_type: str
+    domain_qname: str | None
+    default_member_qname: str | None
+    members: tuple[TaxonomyDimensionMember, ...]
+    complete: bool
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyDimensionalRelationshipSet:
+    """A primary-item-to-hypercube relationship set with traversed dimensions."""
+
+    primary_item_qname: str
+    hypercube_qname: str
+    link_role: str | None
+    arcrole: str | None
+    closed: bool
+    context_element: str | None
+    dimensions: tuple[TaxonomyDimension, ...]
+    complete: bool
     warnings: tuple[str, ...]
 
 
@@ -98,6 +163,12 @@ class TaxonomyData:
     relationships: tuple[TaxonomyRelationship, ...]
     labels: tuple[TaxonomyLabel, ...]
     warnings: tuple[str, ...]
+    entry_schema_urls: tuple[str, ...] = ()
+    linkbase_urls: tuple[str, ...] = ()
+    unresolved_references: tuple[TaxonomyDtsReference, ...] = ()
+    dimensional_relationship_sets: tuple[
+        TaxonomyDimensionalRelationshipSet, ...
+    ] = ()
 
 
 class _SchemaRefParser(HTMLParser):
@@ -105,17 +176,13 @@ class _SchemaRefParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.refs: list[str] = []
 
-    def handle_starttag(
-        self, tag: str, attrs: list[tuple[str, str | None]]
-    ) -> None:
+    def handle_starttag(self, tag, attrs) -> None:
         self._record(tag, attrs)
 
-    def handle_startendtag(
-        self, tag: str, attrs: list[tuple[str, str | None]]
-    ) -> None:
+    def handle_startendtag(self, tag, attrs) -> None:
         self._record(tag, attrs)
 
-    def _record(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def _record(self, tag, attrs) -> None:
         if tag.lower().split(":")[-1] != "schemaref":
             return
         values = {key.lower(): value for key, value in attrs}
@@ -126,49 +193,86 @@ class _SchemaRefParser(HTMLParser):
 
 def extract_schema_refs(source: str | bytes) -> tuple[str, ...]:
     """Return unique link:schemaRef href values from filing HTML/XHTML."""
-    text = (
-        source.decode("utf-8", errors="replace")
-        if isinstance(source, bytes)
-        else source
-    )
+    text = source.decode("utf-8", errors="replace") if isinstance(source, bytes) else source
     parser = _SchemaRefParser()
     parser.feed(text)
     parser.close()
     return tuple(dict.fromkeys(ref for ref in parser.refs if ref))
 
 
-def validate_sec_taxonomy_url(url: str, base_url: str) -> str:
-    """Require an HTTPS SEC Archives URL in the filing's exact directory.
+def _decoded_path(url: str) -> str:
+    return unquote(urlsplit(url).path)
 
-    Only documents beside the primary filing are permitted. Encoded path
-    separators, dot segments, credentials, query strings and non-SEC hosts
-    are rejected before a request is made.
-    """
-    joined = urljoin(base_url, url.strip())
-    parsed = urlsplit(joined)
-    path = unquote(parsed.path)
-    base_path = unquote(urlsplit(base_url).path)
-    directory = base_path.rsplit("/", 1)[0] + "/"
-    parts = path.split("/")
+
+def _document_key(url: str) -> str:
+    """Return an origin-sensitive canonical key without a fragment."""
+    parsed = urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    port = parsed.port
+    netloc = host if port in (None, 443) else f"{host}:{port}"
+    return urlunsplit(("https", netloc, _decoded_path(url), "", ""))
+
+
+def _url_parts(url: str) -> tuple[str, str, str]:
+    parsed = urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    path = _decoded_path(url)
     if (
-        parsed.scheme != "https"
-        or parsed.hostname not in {"www.sec.gov", "sec.gov"}
-        or parsed.port not in (None, 443)
+        parsed.scheme.lower() not in {"https", "http"}
+        or not host
         or parsed.username is not None
         or parsed.password is not None
+        or parsed.port not in (None, 80, 443)
         or parsed.query
         or "\\" in path
         or any(ord(char) < 32 for char in path)
-        or any(part in {".", ".."} for part in parts)
-        or not path.startswith(directory)
-        or path.rsplit("/", 1)[0] + "/" != directory
-        or not path.startswith("/Archives/edgar/data/")
+        or any(part in {".", ".."} for part in path.split("/"))
     ):
-        raise ValueError(
-            "Taxonomy URL must be an HTTPS SEC Archives document in the "
-            "filing's accession directory"
-        )
-    return parsed._replace(fragment="").geturl()
+        raise ValueError("Taxonomy URL contains disallowed URL components")
+    return host, path, parsed.scheme.lower()
+
+
+def validate_taxonomy_url(url: str, base_url: str, filing_url: str) -> str:
+    """Allow SEC accession files and a narrow standard-taxonomy host/path set.
+
+    Relative references resolve against the document containing the reference.
+    HTTP is upgraded to HTTPS only for the allowlisted standard taxonomy hosts.
+    """
+    joined = urljoin(base_url, url.strip())
+    host, path, scheme = _url_parts(joined)
+    _, filing_path, _ = _url_parts(filing_url)
+    filing_directory = filing_path.rsplit("/", 1)[0] + "/"
+    if (
+        host in SEC_HOSTS
+        and scheme == "https"
+        and path.startswith("/Archives/edgar/data/")
+        and path.startswith(filing_directory)
+        and path.rsplit("/", 1)[0] + "/" == filing_directory
+    ):
+        suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
+        if suffix not in {"xsd", "xml"}:
+            raise ValueError("SEC taxonomy URL must reference an XSD or XML file")
+        return urlunsplit(("https", host, path, "", ""))
+
+    prefixes = STANDARD_PATHS.get(host, ())
+    if prefixes and any(path.startswith(prefix) for prefix in prefixes):
+        suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
+        if suffix not in {"xsd", "xml"}:
+            raise ValueError("Standard taxonomy URL must reference an XSD or XML file")
+        return urlunsplit(("https", host, path, "", ""))
+
+    raise ValueError(
+        "Taxonomy dependency must be in the filing accession directory or "
+        "an allowlisted standard taxonomy path"
+    )
+
+
+def validate_sec_taxonomy_url(url: str, base_url: str) -> str:
+    """Require an HTTPS SEC Archives URL beside the primary filing."""
+    validated = validate_taxonomy_url(url, base_url, base_url)
+    if (urlsplit(validated).hostname or "").lower() not in SEC_HOSTS:
+        raise ValueError("Taxonomy URL must be an SEC Archives document")
+    return validated
 
 
 def _split_tag(tag: str) -> tuple[str | None, str]:
@@ -178,13 +282,9 @@ def _split_tag(tag: str) -> tuple[str | None, str]:
     return None, tag
 
 
-def _attr(
-    element: ET.Element, local: str, namespace: str = XLINK_NS
-) -> str | None:
+def _attr(element: ET.Element, local: str, namespace: str = XLINK_NS) -> str | None:
     value = element.attrib.get(f"{{{namespace}}}{local}")
-    if value is None:
-        value = element.attrib.get(local)
-    return value
+    return value if value is not None else element.attrib.get(local)
 
 
 def _local_attr(element: ET.Element, local: str) -> str | None:
@@ -226,11 +326,9 @@ def _expanded_qname(
     return f"{{{namespace}}}{lexical}" if namespace else lexical
 
 
-def _safe_xml_root(
-    source: str | bytes,
-) -> tuple[ET.Element, bytes, dict[str, str]]:
+def _safe_xml_root(source: str | bytes) -> tuple[ET.Element, bytes, dict[str, str]]:
     raw = source.encode("utf-8") if isinstance(source, str) else source
-    if _DOCTYPE_OR_ENTITY.search(raw):
+    if DOCTYPE_OR_ENTITY.search(raw):
         raise ValueError("DTD and entity declarations are not accepted")
     namespaces = _namespace_map(raw)
     try:
@@ -248,10 +346,8 @@ def _fragment_qname(
     if not href:
         return None
     resolved = urljoin(base_url, href)
-    parsed = urlsplit(resolved)
-    fragment = unquote(parsed.fragment)
-    path = unquote(parsed.path)
-    return fragment_indexes.get(path, {}).get(fragment)
+    fragment = unquote(urlsplit(resolved).fragment)
+    return fragment_indexes.get(_document_key(resolved), {}).get(fragment)
 
 
 def _relationship_and_label_data(
@@ -280,144 +376,121 @@ def _relationship_and_label_data(
                     locators[label] = href
             elif child_name in {"label", "reference"}:
                 resources[label] = child
-
         for arc in list(extended_link):
             arc_ns, arc_name = _split_tag(arc.tag)
             if arc_ns != LINK_NS or not arc_name.endswith("Arc"):
                 continue
-            from_label = _attr(arc, "from")
-            to_label = _attr(arc, "to")
+            from_label, to_label = _attr(arc, "from"), _attr(arc, "to")
             if not from_label or not to_label:
                 continue
-            from_href = locators.get(from_label)
-            to_href = locators.get(to_label)
-            from_qname = _fragment_qname(
-                from_href, source_url, fragment_indexes
-            )
+            from_href, to_href = locators.get(from_label), locators.get(to_label)
+            from_qname = _fragment_qname(from_href, source_url, fragment_indexes)
             to_qname = _fragment_qname(to_href, source_url, fragment_indexes)
             if arc_name == "labelArc":
                 resource = resources.get(to_label)
-                if resource is not None and from_href:
-                    text = "".join(resource.itertext()).strip()
-                    if text:
-                        labels.append(
-                            TaxonomyLabel(
-                                concept_qname=from_qname,
-                                concept_href=from_href,
-                                role=_attr(resource, "role"),
-                                language=resource.attrib.get(
-                                    f"{{{XML_NS}}}lang"
-                                ),
-                                text=text,
-                                source_url=source_url,
-                            )
-                        )
+                text = "".join(resource.itertext()).strip() if resource is not None else ""
+                if text and from_href:
+                    labels.append(TaxonomyLabel(
+                        from_qname, from_href, _attr(resource, "role"),
+                        resource.attrib.get(f"{{{XML_NS}}}lang"), text, source_url
+                    ))
                 continue
-            if arc_name not in {
-                "presentationArc",
-                "calculationArc",
-                "definitionArc",
-            }:
+            if arc_name not in {"presentationArc", "calculationArc", "definitionArc"}:
                 continue
-            relationships.append(
-                TaxonomyRelationship(
-                    network=network,
-                    link_role=link_role,
-                    arcrole=_attr(arc, "arcrole"),
-                    arc_name=arc_name,
-                    from_qname=from_qname,
-                    to_qname=to_qname,
-                    from_href=from_href,
-                    to_href=to_href,
-                    order=arc.attrib.get("order"),
-                    weight=arc.attrib.get("weight"),
-                    preferred_label=arc.attrib.get("preferredLabel"),
-                    use=arc.attrib.get("use"),
-                    priority=arc.attrib.get("priority"),
-                    closed=_local_attr(arc, "closed"),
-                    context_element=_local_attr(arc, "contextElement"),
-                    target_role=_local_attr(arc, "targetRole"),
-                    usable=_local_attr(arc, "usable"),
-                    source_url=source_url,
-                )
-            )
+            relationships.append(TaxonomyRelationship(
+                network, link_role, _attr(arc, "arcrole"), arc_name,
+                from_qname, to_qname, from_href, to_href,
+                arc.attrib.get("order"), arc.attrib.get("weight"),
+                arc.attrib.get("preferredLabel"), arc.attrib.get("use"),
+                arc.attrib.get("priority"), _local_attr(arc, "closed"),
+                _local_attr(arc, "contextElement"),
+                _local_attr(arc, "targetRole"), _local_attr(arc, "usable"),
+                source_url,
+            ))
     return tuple(relationships), tuple(labels)
 
 
-def parse_taxonomy_schema(
+def extract_taxonomy_schema_references(
     source: str | bytes, *, source_url: str
-) -> TaxonomySchema:
-    """Parse XSD concepts, local linkbase refs and embedded linkbases.
+) -> tuple[TaxonomyDtsReference, ...]:
+    """Extract XML Schema imports/includes/redefines and linkbase references."""
+    root, _, _ = _safe_xml_root(source)
+    references: list[TaxonomyDtsReference] = []
+    for element in root.iter():
+        namespace, local = _split_tag(element.tag)
+        if namespace == XSD_NS and local in {"import", "include", "redefine"}:
+            location = element.attrib.get("schemaLocation")
+            if location:
+                references.append(TaxonomyDtsReference(
+                    f"schema_{local}", location, source_url,
+                    element.attrib.get("namespace")
+                ))
+        elif namespace == LINK_NS and local == "linkbaseRef":
+            href = _attr(element, "href")
+            if href:
+                references.append(TaxonomyDtsReference(
+                    "linkbase_ref", href, source_url
+                ))
+    return tuple(references)
 
-    QName-valued attributes are expanded when their namespace prefix is
-    declared in the schema. Unknown prefixes are retained lexically.
-    """
-    root, _, namespaces = _safe_xml_root(source)
+
+def extract_taxonomy_linkbase_references(
+    source: str | bytes, *, source_url: str
+) -> tuple[TaxonomyDtsReference, ...]:
+    """Extract linkbase locator, roleRef and arcroleRef dependencies."""
+    root, _, _ = _safe_xml_root(source)
+    references: list[TaxonomyDtsReference] = []
+    for element in root.iter():
+        namespace, local = _split_tag(element.tag)
+        if namespace == LINK_NS and local in {"loc", "roleRef", "arcroleRef"}:
+            href = _attr(element, "href")
+            if href:
+                references.append(TaxonomyDtsReference(
+                    f"linkbase_{local}", href, source_url
+                ))
+    return tuple(references)
+
+
+def parse_taxonomy_schema(source: str | bytes, *, source_url: str) -> TaxonomySchema:
+    """Parse global concepts, imports/includes, linkbase refs and embedded arcs."""
+    root, raw, namespaces = _safe_xml_root(source)
     target_namespace = root.attrib.get("targetNamespace")
     fragment_map: dict[str, str] = {}
     concepts: list[TaxonomyConcept] = []
-    linkbase_refs: list[str] = []
-    warnings: list[str] = []
-    # Only direct xs:schema children are global element declarations and
-    # therefore taxonomy concepts; local elements inside complex types are
-    # not independently addressable XBRL concepts.
+    refs = extract_taxonomy_schema_references(raw, source_url=source_url)
+    # Only global direct xs:element declarations are taxonomy concepts.
     for element in list(root):
-        namespace, local = _split_tag(element.tag)
-        if namespace != XSD_NS or local != "element":
-            continue
+        ns, local = _split_tag(element.tag)
         name = element.attrib.get("name")
-        if not name:
+        if ns != XSD_NS or local != "element" or not name:
             continue
         qname = f"{{{target_namespace}}}{name}" if target_namespace else name
         element_id = element.attrib.get("id")
-        concept = TaxonomyConcept(
-            name=name,
-            qname=qname,
-            element_id=element_id,
-            type_qname=_expanded_qname(
-                element.attrib.get("type"), namespaces, target_namespace
-            ),
-            substitution_group=_expanded_qname(
-                element.attrib.get("substitutionGroup"),
-                namespaces,
-                target_namespace,
-            ),
-            period_type=element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
-            balance=element.attrib.get(f"{{{XBRLI_NS}}}balance"),
-            abstract=element.attrib.get("abstract", "false").lower()
-            in {"true", "1"},
-            nillable=element.attrib.get("nillable", "false").lower()
-            in {"true", "1"},
-            source_url=source_url,
-        )
-        concepts.append(concept)
+        concepts.append(TaxonomyConcept(
+            name, qname, element_id,
+            _expanded_qname(element.attrib.get("type"), namespaces, target_namespace),
+            _expanded_qname(element.attrib.get("substitutionGroup"), namespaces, target_namespace),
+            element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
+            element.attrib.get(f"{{{XBRLI_NS}}}balance"),
+            element.attrib.get("abstract", "false").lower() in {"true", "1"},
+            element.attrib.get("nillable", "false").lower() in {"true", "1"},
+            source_url,
+            element.attrib.get(f"{{{XBRLDT_NS}}}typedDomainRef"),
+        ))
         fragment_map[name] = qname
         if element_id:
             fragment_map[element_id] = qname
-
-    for element in root.iter():
-        namespace, local = _split_tag(element.tag)
-        if namespace == LINK_NS and local == "linkbaseRef":
-            href = _attr(element, "href")
-            if href:
-                linkbase_refs.append(href)
-
-    indexes = {unquote(urlsplit(source_url).path): fragment_map}
-    embedded_relationships, embedded_labels = _relationship_and_label_data(
-        root, source_url, indexes
-    )
+    linkbase_refs = tuple(dict.fromkeys(
+        ref.href for ref in refs if ref.kind == "linkbase_ref"
+    ))
+    indexes = {_document_key(source_url): fragment_map}
+    embedded_rels, embedded_labels = _relationship_and_label_data(root, source_url, indexes)
+    warnings = ()
     if not concepts:
-        warnings.append(
-            "Taxonomy schema contained no named element declarations."
-        )
+        warnings = ("Taxonomy schema contained no named global element declarations.",)
     return TaxonomySchema(
-        target_namespace=target_namespace,
-        concepts=tuple(concepts),
-        fragment_map=tuple(fragment_map.items()),
-        linkbase_refs=tuple(dict.fromkeys(linkbase_refs)),
-        embedded_relationships=embedded_relationships,
-        embedded_labels=embedded_labels,
-        warnings=tuple(warnings),
+        target_namespace, tuple(concepts), tuple(fragment_map.items()),
+        linkbase_refs, refs, embedded_rels, embedded_labels, warnings
     )
 
 
@@ -429,21 +502,159 @@ def parse_taxonomy_linkbase(
 ) -> tuple[tuple[TaxonomyRelationship, ...], tuple[TaxonomyLabel, ...]]:
     """Extract presentation, calculation, definition arcs and labels."""
     root, _, _ = _safe_xml_root(source)
-    indexes = {
-        unquote(urlsplit(url).path): fragments
-        for url, fragments in (schemas or {}).items()
-    }
+    indexes = {_document_key(url): fragments for url, fragments in (schemas or {}).items()}
     return _relationship_and_label_data(root, source_url, indexes)
+
+
+def _effective_definition_relationships(
+    relationships: tuple[TaxonomyRelationship, ...],
+) -> tuple[TaxonomyRelationship, ...]:
+    """Apply priority/prohibition to dimensional arc equivalence groups."""
+    groups: dict[tuple[str | None, str | None, str | None, str | None], list] = defaultdict(list)
+    for arc in relationships:
+        if arc.network == "definition" and arc.arcrole in DIMENSION_ARCROLES and arc.from_qname and arc.to_qname:
+            groups[(arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)].append(arc)
+    effective = []
+    for arcs in groups.values():
+        priority = lambda arc: int(arc.priority) if arc.priority and arc.priority.isdigit() else 0
+        top = [arc for arc in arcs if priority(arc) == max(map(priority, arcs))]
+        if not any(arc.use == "prohibited" for arc in top):
+            effective.extend(top)
+    return tuple(effective)
+
+
+def build_dimensional_relationship_sets(
+    relationships: tuple[TaxonomyRelationship, ...],
+    concepts: tuple[TaxonomyConcept, ...],
+) -> tuple[TaxonomyDimensionalRelationshipSet, ...]:
+    """Traverse targetRole-aware all/notAll dimensional relationship sets."""
+    effective = _effective_definition_relationships(relationships)
+    index: dict[tuple[str, str | None, str], list[TaxonomyRelationship]] = defaultdict(list)
+    for arc in effective:
+        if arc.arcrole and arc.from_qname:
+            index[(arc.arcrole, arc.link_role, arc.from_qname)].append(arc)
+    concept_index = {concept.qname: concept for concept in concepts}
+
+    def arcs(arcrole: str, role: str | None, source: str):
+        return tuple(index.get((arcrole, role, source), ()))
+
+    def role_after(arc: TaxonomyRelationship):
+        return arc.target_role or arc.link_role
+
+    def member_tree(domain: str, role: str | None):
+        output: list[TaxonomyDimensionMember] = []
+        warnings: list[str] = []
+        active: set[tuple[str | None, str]] = set()
+        visited: set[tuple[str | None, str]] = set()
+        complete = True
+
+        def walk(node: str, current_role: str | None):
+            nonlocal complete
+            key = (current_role, node)
+            if key in active:
+                complete = False
+                warnings.append(f"Domain-member cycle detected at {node}.")
+                return
+            if key in visited:
+                return
+            active.add(key)
+            visited.add(key)
+            for edge in arcs("http://xbrl.org/int/dim/arcrole/domain-member", current_role, node):
+                if not edge.to_qname:
+                    complete = False
+                    warnings.append("Unresolved domain-member endpoint.")
+                    continue
+                output.append(TaxonomyDimensionMember(
+                    edge.to_qname, edge.usable not in {"false", "0"},
+                    edge.order, edge.link_role
+                ))
+                walk(edge.to_qname, role_after(edge))
+            active.remove(key)
+
+        walk(domain, role)
+        return tuple(output), complete, tuple(dict.fromkeys(warnings))
+
+    result: list[TaxonomyDimensionalRelationshipSet] = []
+    root_arcroles = {
+        "http://xbrl.org/int/dim/arcrole/all",
+        "http://xbrl.org/int/dim/arcrole/notAll",
+    }
+    for primary in effective:
+        if primary.arcrole not in root_arcroles or not primary.from_qname or not primary.to_qname:
+            continue
+        role = role_after(primary)
+        cube_edges = arcs(
+            "http://xbrl.org/int/dim/arcrole/hypercube-dimension",
+            role, primary.to_qname
+        )
+        warnings: list[str] = []
+        complete = bool(cube_edges)
+        if not cube_edges:
+            warnings.append("No hypercube-dimension relationships found.")
+        dims: list[TaxonomyDimension] = []
+        for cube_edge in cube_edges:
+            dim_qname = cube_edge.to_qname
+            if not dim_qname:
+                complete = False
+                warnings.append("Unresolved dimension endpoint.")
+                continue
+            dim_role = role_after(cube_edge)
+            domain_edges = arcs(
+                "http://xbrl.org/int/dim/arcrole/dimension-domain",
+                dim_role, dim_qname
+            )
+            domain = domain_edges[0].to_qname if domain_edges else None
+            domain_role = role_after(domain_edges[0]) if domain_edges else dim_role
+            concept = concept_index.get(dim_qname)
+            dim_type = "typed" if concept and concept.typed_domain_ref else "explicit"
+            dim_warnings: list[str] = []
+            members: tuple[TaxonomyDimensionMember, ...] = ()
+            dim_complete = True
+            if dim_type == "explicit":
+                if domain is None:
+                    dim_complete = False
+                    dim_warnings.append("No dimension-domain relationship found.")
+                else:
+                    members, members_complete, member_warnings = member_tree(domain, domain_role)
+                    dim_complete = dim_complete and members_complete
+                    dim_warnings.extend(member_warnings)
+            defaults = (
+                arcs("http://xbrl.org/int/dim/arcrole/dimension-default",
+                     domain_edges[0].link_role, dim_qname)
+                if domain_edges else ()
+            )
+            default_member = defaults[0].to_qname if defaults else None
+            if not dim_complete:
+                complete = False
+            dims.append(TaxonomyDimension(
+                dim_qname, dim_type, domain, default_member, members,
+                dim_complete, tuple(dim_warnings)
+            ))
+        result.append(TaxonomyDimensionalRelationshipSet(
+            primary.from_qname, primary.to_qname, primary.link_role,
+            primary.arcrole, primary.closed in {"true", "1"},
+            primary.context_element or "segment", tuple(dims), complete,
+            tuple(warnings)
+        ))
+    return tuple(result)
 
 
 __all__ = [
     "TaxonomyConcept",
     "TaxonomyData",
+    "TaxonomyDtsReference",
     "TaxonomyLabel",
     "TaxonomyRelationship",
     "TaxonomySchema",
+    "TaxonomyDimension",
+    "TaxonomyDimensionMember",
+    "TaxonomyDimensionalRelationshipSet",
+    "build_dimensional_relationship_sets",
     "extract_schema_refs",
+    "extract_taxonomy_linkbase_references",
+    "extract_taxonomy_schema_references",
     "parse_taxonomy_linkbase",
     "parse_taxonomy_schema",
     "validate_sec_taxonomy_url",
+    "validate_taxonomy_url",
 ]
