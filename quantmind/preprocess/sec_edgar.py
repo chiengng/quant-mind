@@ -59,7 +59,8 @@ _STATEMENT_TAGS = {
     "long_term_debt": ("LongTermDebt",),
     "stockholders_equity": (
         "StockholdersEquity",
-        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+        "StockholdersEquityIncludingPortionAttributableTo"
+        "NoncontrollingInterest",
     ),
     "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
     "capital_expenditures": ("PaymentsToAcquirePropertyPlantAndEquipment",),
