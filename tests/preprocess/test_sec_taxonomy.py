@@ -489,5 +489,6 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(dimension.members, ())
         self.assertTrue(dimension.complete)
 
+
 if __name__ == "__main__":
     unittest.main()
