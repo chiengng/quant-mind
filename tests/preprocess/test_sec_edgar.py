@@ -183,7 +183,6 @@ class SecEdgarParsingTests(unittest.TestCase):
         self.assertEqual(selected, ())
 
 
-
 class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
     @respx.mock
     async def test_fetch_html_document_extracts_tables_and_hashes_source(self):
@@ -203,12 +202,15 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
             primary_document="aapl-20231230.htm",
         )
         url = SEC_ARCHIVES_URL.format(
-            cik=320193, accession="000032019324000001",
-            document="aapl-20231230.htm"
+            cik=320193,
+            accession="000032019324000001",
+            document="aapl-20231230.htm",
         )
         route = respx.get(url).mock(
             return_value=httpx.Response(
-                200, text=html, headers={"content-type": "text/html; charset=utf-8"}
+                200,
+                text=html,
+                headers={"content-type": "text/html; charset=utf-8"},
             )
         )
         user_agent = "QuantMind test test@example.org"
@@ -223,12 +225,17 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             document.source.sha256, hashlib.sha256(html.encode()).hexdigest()
         )
-        self.assertEqual(route.calls[0].request.headers["User-Agent"], user_agent)
+        self.assertEqual(
+            route.calls[0].request.headers["User-Agent"], user_agent
+        )
 
     async def test_primary_document_path_rejects_traversal(self):
         filing = SecFiling(
-            cik="1", accession_number="0001", form="10-K",
-            filing_date=date(2024, 1, 1), report_date=None,
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
             primary_document="../outside.htm",
         )
         with self.assertRaises(ValueError):
@@ -243,11 +250,14 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
         )
         respx.get(filing.document_url).mock(
             return_value=httpx.Response(
-                200, text="<html><body>Too large</body></html>",
+                200,
+                text="<html><body>Too large</body></html>",
                 headers={"content-type": "text/html"},
             )
         )
-        async with SecEdgarClient(user_agent="QuantMind test test@example.org") as client:
+        async with SecEdgarClient(
+            user_agent="QuantMind test test@example.org"
+        ) as client:
             with self.assertRaisesRegex(ValueError, "exceeds max_bytes"):
                 await client.get_filing_document(filing, max_bytes=8)
 
@@ -260,7 +270,9 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
         )
         respx.get(filing.document_url).mock(
             return_value=httpx.Response(
-                200, content=b"%PDF", headers={"content-type": "application/pdf"}
+                200,
+                content=b"%PDF",
+                headers={"content-type": "application/pdf"},
             )
         )
         async with SecEdgarClient(user_agent="QuantMind test test@example.org") as client:
