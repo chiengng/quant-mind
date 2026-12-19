@@ -82,10 +82,10 @@ class SecInlineXbrlCfg(SecFilingDocumentsCfg):
 class SecTaxonomyCfg(SecInlineXbrlCfg):
     """Bounds taxonomy schemas and linkbases retrieved for a filing."""
 
-    max_taxonomy_documents: int = Field(default=20, ge=1, le=50)
+    max_taxonomy_documents: int = Field(default=50, ge=1, le=100)
     max_taxonomy_document_bytes: int = Field(
-        default=5_000_000, gt=0, le=20_000_000
+        default=15_000_000, gt=0, le=25_000_000
     )
     max_taxonomy_total_bytes: int = Field(
-        default=40_000_000, gt=0, le=100_000_000
+        default=100_000_000, gt=0, le=150_000_000
     )
