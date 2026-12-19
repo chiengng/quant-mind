@@ -1,7 +1,8 @@
 """Configuration for public SEC EDGAR collection."""
 from datetime import date
+from email.utils import parseaddr
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 
 from quantmind.configs.base import BaseFlowCfg
 
@@ -16,6 +17,16 @@ class SecFinancialsCfg(BaseFlowCfg):
     forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A")
     start_date: date | None = None
     end_date: date | None = None
+
+    @field_validator("user_agent")
+    @classmethod
+    def validate_contact(cls, value: str) -> str:
+        import re
+
+        _, address = parseaddr(value)
+        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", address):
+            raise ValueError("user_agent must include a contact email address")
+        return value
 
     @field_validator("forms")
     @classmethod
