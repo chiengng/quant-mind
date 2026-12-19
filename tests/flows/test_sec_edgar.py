@@ -37,6 +37,7 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.normalized[0][1].value, 100)
         self.assertEqual(len(result.sources), 2)
         self.assertEqual(len(respx.calls), 3)
+        self.assertEqual(respx.calls[0].request.headers["User-Agent"], headers["User-Agent"])
 
 
 if __name__ == "__main__":
