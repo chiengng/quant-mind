@@ -405,12 +405,12 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(dimension.default_member_qname, default_member)
         self.assertEqual(
             [member.qname for member in dimension.members],
-            [domain, member_a, default_member, member_b],
+            [domain, member_a, member_b, default_member],
         )
         self.assertTrue(dimension.members[0].usable)
         self.assertTrue(dimension.members[1].usable)
-        self.assertTrue(dimension.members[2].usable)
-        self.assertFalse(dimension.members[3].usable)
+        self.assertFalse(dimension.members[2].usable)
+        self.assertTrue(dimension.members[3].usable)
 
 
 
