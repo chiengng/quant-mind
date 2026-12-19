@@ -72,11 +72,6 @@ class SecInlineXbrlCfgTests(unittest.TestCase):
             )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-
 class SecTaxonomyCfgTests(unittest.TestCase):
     def test_taxonomy_limits_have_bounded_defaults(self):
         cfg = SecTaxonomyCfg(user_agent="QuantMind ops@example.org")
@@ -99,3 +94,8 @@ class SecTaxonomyCfgTests(unittest.TestCase):
                     )
 
 
+
+
+
+if __name__ == "__main__":
+    unittest.main()
