@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecInlineXbrlCfg,
 )
 
 
@@ -54,6 +55,20 @@ class SecFilingDocumentsCfgTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             SecFilingDocumentsCfg(
                 user_agent="QuantMind ops@example.org", max_document_bytes=0
+            )
+
+
+
+class SecInlineXbrlCfgTests(unittest.TestCase):
+    def test_inline_document_limit_defaults_to_one(self):
+        cfg = SecInlineXbrlCfg(user_agent="QuantMind ops@example.org")
+        self.assertEqual(cfg.max_documents, 1)
+        self.assertEqual(cfg.max_document_bytes, 30_000_000)
+
+    def test_inline_document_limit_is_bounded(self):
+        with self.assertRaises(ValidationError):
+            SecInlineXbrlCfg(
+                user_agent="QuantMind ops@example.org", max_documents=11
             )
 
 
