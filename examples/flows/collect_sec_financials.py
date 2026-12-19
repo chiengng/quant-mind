@@ -8,6 +8,7 @@ from quantmind.flows.sec_edgar import collect_sec_financials
 
 
 async def main() -> None:
+    """Run a bounded example collection for Apple's public filings."""
     cfg = SecFinancialsCfg(
         user_agent="QuantMind research contact@example.org",
         start_date=date(2020, 1, 1),
