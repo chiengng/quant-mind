@@ -10,7 +10,7 @@ from quantmind.flows.sec_edgar import collect_sec_financials
 
 
 async def main() -> int:
-    """Run a small live SEC API smoke test when credentials are configured."""
+    """Run a small live SEC API smoke test when a contact identity is configured."""
     user_agent = os.environ.get("SEC_USER_AGENT")
     if not user_agent:
         print(
