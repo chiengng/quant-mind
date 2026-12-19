@@ -1,4 +1,5 @@
 """Configuration validation for SEC collection."""
+
 import unittest
 from datetime import date
 
