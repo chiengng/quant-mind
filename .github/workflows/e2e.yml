@@ -2,7 +2,7 @@ name: e2e
 
 on:
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3]
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
@@ -10,6 +10,8 @@ on:
       - 'quantmind/preprocess/sec_edgar.py'
       - 'quantmind/preprocess/sec_inline_xbrl.py'
       - 'tests/preprocess/test_sec_inline_xbrl.py'
+      - 'quantmind/preprocess/sec_taxonomy.py'
+      - 'tests/preprocess/test_sec_taxonomy.py'
       - 'quantmind/configs/sec_edgar.py'
       - 'quantmind/flows/sec_edgar.py'
       - 'tests/preprocess/test_sec_edgar.py'
@@ -102,6 +104,8 @@ jobs:
               - 'quantmind/preprocess/sec_edgar.py'
               - 'quantmind/preprocess/sec_inline_xbrl.py'
               - 'tests/preprocess/test_sec_inline_xbrl.py'
+              - 'quantmind/preprocess/sec_taxonomy.py'
+              - 'tests/preprocess/test_sec_taxonomy.py'
               - 'quantmind/configs/sec_edgar.py'
               - 'quantmind/flows/sec_edgar.py'
               - 'tests/preprocess/test_sec_edgar.py'
