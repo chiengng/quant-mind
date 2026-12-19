@@ -28,7 +28,11 @@ from quantmind.preprocess.sec_inline_xbrl import (
     parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_taxonomy import (
+    TaxonomyConcept,
     TaxonomyData,
+    TaxonomyLabel,
+    TaxonomyRelationship,
+    TaxonomySchema,
     extract_schema_refs,
     parse_taxonomy_linkbase,
     parse_taxonomy_schema,
@@ -762,12 +766,13 @@ class SecEdgarClient:
         warnings: list[str] = []
         taxonomy_sources: list[SecSource] = []
         schema_urls: list[str] = []
-        concepts = []
-        relationships = []
-        labels = []
-        parsed_schemas = []
+        concepts: list[TaxonomyConcept] = []
+        relationships: list[TaxonomyRelationship] = []
+        labels: list[TaxonomyLabel] = []
+        parsed_schemas: list[tuple[str, TaxonomySchema]] = []
         linkbase_refs: list[tuple[str, str]] = []
         fetched_urls: set[str] = set()
+        attempted_urls: set[str] = set()
         total_taxonomy_bytes = 0
 
         schema_refs = extract_schema_refs(raw.decode(encoding, errors="replace"))
@@ -777,7 +782,7 @@ class SecEdgarClient:
             )
 
         for reference in schema_refs:
-            if len(taxonomy_sources) >= max_taxonomy_documents:
+            if len(attempted_urls) >= max_taxonomy_documents:
                 warnings.append(
                     "The taxonomy document limit was reached while loading "
                     "entry-point schemas."
@@ -790,8 +795,9 @@ class SecEdgarClient:
             except ValueError as exc:
                 warnings.append(f"Skipped schemaRef {reference!r}: {exc}")
                 continue
-            if schema_url in fetched_urls:
+            if schema_url in attempted_urls:
                 continue
+            attempted_urls.add(schema_url)
             fetched_urls.add(schema_url)
             remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
             if remaining_bytes <= 0:
@@ -824,6 +830,8 @@ class SecEdgarClient:
                 warnings.append(
                     f"Could not resolve taxonomy schema {schema_url}: {exc}"
                 )
+                if "exceeds max_bytes" in str(exc):
+                    break
                 continue
             schema_urls.append(schema_source_url)
             parsed_schemas.append((schema_source_url, schema))
@@ -842,7 +850,7 @@ class SecEdgarClient:
         }
         seen_linkbases: set[str] = set()
         for reference, schema_url in linkbase_refs:
-            if len(taxonomy_sources) >= max_taxonomy_documents:
+            if len(attempted_urls) >= max_taxonomy_documents:
                 warnings.append(
                     "The taxonomy document limit was reached; some linkbases "
                     "were not retrieved."
@@ -858,11 +866,13 @@ class SecEdgarClient:
                 )
                 continue
             if (
-                linkbase_url in fetched_urls
+                linkbase_url in attempted_urls
                 or linkbase_url in seen_linkbases
             ):
                 continue
             seen_linkbases.add(linkbase_url)
+            attempted_urls.add(linkbase_url)
+            fetched_urls.add(linkbase_url)
             remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
             if remaining_bytes <= 0:
                 warnings.append(
@@ -897,6 +907,8 @@ class SecEdgarClient:
                     f"Could not resolve taxonomy linkbase "
                     f"{linkbase_url}: {exc}"
                 )
+                if "exceeds max_bytes" in str(exc):
+                    break
                 continue
             relationships.extend(link_relationships)
             labels.extend(link_labels)
