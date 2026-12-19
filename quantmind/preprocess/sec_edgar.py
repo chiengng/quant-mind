@@ -609,6 +609,12 @@ class SecEdgarClient:
                     )
                     filing_rows.extend(parse_submissions(cik, shard_payload))
                     submission_sources.append(shard_source)
+        filings = filter_sec_filings(
+            tuple(filing_rows),
+            forms=forms,
+            start_date=start_date,
+            end_date=end_date,
+        )
         return issuer, filings, tuple(submission_sources)
 
     async def collect(
