@@ -23,8 +23,8 @@ SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 SEC_ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
-_CIK_RE = re.compile(r"^\\d{1,10}$")
-_EMAIL_RE = re.compile(r"^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+_CIK_RE = re.compile(r"^\d{1,10}$")
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 _RECENT_FIELDS = ("accessionNumber", "filingDate", "reportDate", "form",
                   "primaryDocument", "primaryDocDescription", "acceptanceDateTime")
 _STATEMENT_TAGS = {
