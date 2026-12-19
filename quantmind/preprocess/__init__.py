@@ -68,18 +68,26 @@ from quantmind.preprocess.sec_edgar import (
     SecFiling,
     SecFilingDocument,
     SecFilingDocuments,
+    SecFilingTaxonomy,
     SecFinancials,
     SecInlineXbrlCollection,
     SecInlineXbrlDocument,
-    SecFilingTaxonomy,
-    SecTaxonomyCollection,
     SecIssuer,
     SecSource,
+    SecTaxonomyCollection,
     filter_sec_filings,
     normalize_sec_facts,
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+)
+from quantmind.preprocess.sec_inline_xbrl import (
+    InlineXbrlContext,
+    InlineXbrlData,
+    InlineXbrlDimension,
+    InlineXbrlFact,
+    InlineXbrlUnit,
+    parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyConcept,
@@ -91,14 +99,6 @@ from quantmind.preprocess.sec_taxonomy import (
     parse_taxonomy_linkbase,
     parse_taxonomy_schema,
     validate_sec_taxonomy_url,
-)
-from quantmind.preprocess.sec_inline_xbrl import (
-    InlineXbrlContext,
-    InlineXbrlData,
-    InlineXbrlDimension,
-    InlineXbrlFact,
-    InlineXbrlUnit,
-    parse_inline_xbrl,
 )
 from quantmind.preprocess.time import (
     business_days_between,
