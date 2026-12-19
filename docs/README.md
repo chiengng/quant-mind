@@ -19,7 +19,7 @@ harness.
 | Source-first paper flow | `quantmind.flows.PaperFlow` | `PaperFlow(PaperSemanticCfg)`; `build()`: `PaperInput` | `PaperSemanticResult` | [Persist and search a paper](../examples/flows/paper.py) | [Paper flow design](../contexts/design/flow/paper.md) |
 | Paper structure build | `quantmind.flows.PaperFlow` | `PaperFlow(PaperStructureCfg)`; `build()`: `PaperInput` | `PaperStructureTree` (self-contained) | [Build and retrieve](../examples/mind/paper_structure_retrieval.py) | [Structure retrieval design](../contexts/design/mind/retrieval.md) |
 | Reasoning-based retrieval (agentic) | `quantmind.mind.AgenticRetriever` | `AgenticRetriever(RetrievalCfg)`; `retrieve()`: one `StructureTree` + question (no library) | `list[RetrievalEvidence]` | [Build and retrieve](../examples/mind/paper_structure_retrieval.py) | [Structure retrieval design](../contexts/design/mind/retrieval.md) |
-| News collection | `quantmind.flows.collect_news` | `NewsWindow`, `NewsCollectionCfg` | `NewsBatch` from `quantmind.preprocess` | [Collect news](../examples/flows/collect_news.py) | [News collection design](../contexts/design/flow/news.md) |
+| SEC financial collection | `quantmind.flows.collect_sec_financials` | Ticker or CIK; `SecFinancialsCfg` with contact User-Agent and optional date/form filters | `SecFinancials` with filings, Decimal facts, normalized US-GAAP metrics, source hashes and warnings | [Collect SEC financials](../examples/flows/collect_sec_financials.py) | [SEC EDGAR guide](sec_edgar.md) |\n| News collection | `quantmind.flows.collect_news` | `NewsWindow`, `NewsCollectionCfg` | `NewsBatch` from `quantmind.preprocess` | [Collect news](../examples/flows/collect_news.py) | [News collection design](../contexts/design/flow/news.md) |
 | Bounded fan-out | `quantmind.flows.batch_run` | Operation inputs and shared config | `BatchResult` | [README usage](../README.md#-usage-examples) | API docstrings |
 | Local semantic search | `quantmind.library.LocalKnowledgeLibrary` | `BaseKnowledge` or `PaperSemanticResult`, `SemanticQuery` | `list[SemanticHit]` | [Library example](../examples/library/README.md) | [Library guide](library.md) |
 | Page-aware document RAG | `quantmind.rag.chunk_parsed_document`, `quantmind.rag.retrieve_parsed_document` | `ParsedDocument`, splitter config, and query | `tuple[ParsedDocumentHit, ...]` | [Paper RAG](../examples/rag/paper.py) | [Document RAG design](../contexts/design/rag/document.md) |
@@ -33,11 +33,11 @@ contracts from the canonical layer shown in the catalog.
 
 | Source | Source selection | Operation | Live-network component smoke test |
 |---|---|---|---|
-| PR Newswire | `NewsWindow(source="pr-newswire", ...)` | `collect_news` | `python scripts/verify_news_e2e.py` |
+| SEC EDGAR | Ticker or CIK via SEC submissions and Company Facts JSON | `collect_sec_financials` | `python scripts/verify_sec_edgar_e2e.py` (set `SEC_USER_AGENT`) |\n| PR Newswire | `NewsWindow(source="pr-newswire", ...)` | `collect_news` | `python scripts/verify_news_e2e.py` |
 | arXiv Transformer PDF | `ArxivIdentifier(id="1706.03762v7")` | `PaperFlow(PaperSemanticCfg).build`, persistence, reopen, search, and resolution | `python scripts/verify_pdf_rag_e2e.py` |
 | Golden paper PDF (structure) | `LocalFilePath(...golden/paper.pdf)` | `PaperFlow.build`, standalone `put`/`open_structure`, and `AgenticRetriever.retrieve` | `python scripts/verify_structure_e2e.py` |
 
-The PR Newswire smoke test checks the public RSS feed, a complete preceding
+The SEC smoke test checks a bounded AAPL filing/facts collection against the public SEC APIs. Set `SEC_USER_AGENT` to an application name and monitored contact email; the script skips cleanly when it is absent.\n\nThe PR Newswire smoke test checks the public RSS feed, a complete preceding
 24-hour listing window, and ticker-hint recall on a bounded sample of up to 25
 article pages. The `news` job in `.github/workflows/e2e.yml` runs daily, on
 manual dispatch, and only on pull requests that change its dependency paths.
