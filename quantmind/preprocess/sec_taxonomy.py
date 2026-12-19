@@ -500,7 +500,11 @@ def _relationship_and_label_data(
 
 def extract_linkbase_refs(source: str | bytes) -> tuple[str, ...]:
     """Return unique link:linkbaseRef hrefs from an XBRL instance/Inline filing."""
-    text = source.decode("utf-8", errors="replace") if isinstance(source, bytes) else source
+    text = (
+        source.decode("utf-8", errors="replace")
+        if isinstance(source, bytes)
+        else source
+    )
     parser = _SchemaRefParser()
     parser.feed(text)
     parser.close()
@@ -519,7 +523,11 @@ def extract_taxonomy_schema_references(
             location = element.attrib.get("schemaLocation")
             references.append(
                 TaxonomyDtsReference(
-                    f"schema_{local}" if location else f"schema_{local}_missing_location",
+                    (
+                        f"schema_{local}"
+                        if location
+                        else f"schema_{local}_missing_location"
+                    ),
                     location or "",
                     source_url,
                     element.attrib.get("namespace"),
@@ -543,7 +551,10 @@ def extract_taxonomy_linkbase_references(
     for element in root.iter():
         namespace, local = _split_tag(element.tag)
         if namespace == LINK_NS and local in {
-            "loc", "roleRef", "arcroleRef", "linkbaseRef"
+            "loc",
+            "roleRef",
+            "arcroleRef",
+            "linkbaseRef",
         }:
             href = _attr(element, "href")
             if href:
@@ -551,7 +562,6 @@ def extract_taxonomy_linkbase_references(
                     TaxonomyDtsReference(f"linkbase_{local}", href, source_url)
                 )
     return tuple(references)
-
 
 
 def parse_taxonomy_schema(
@@ -574,35 +584,57 @@ def parse_taxonomy_schema(
             continue
         qname = f"{{{target_namespace}}}{name}" if target_namespace else name
         element_id = element.attrib.get("id")
-        concepts.append(TaxonomyConcept(
-            name, qname, element_id,
-            _expanded_qname(element.attrib.get("type"), namespaces, target_namespace),
-            _expanded_qname(element.attrib.get("substitutionGroup"), namespaces, target_namespace),
-            element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
-            element.attrib.get(f"{{{XBRLI_NS}}}balance"),
-            element.attrib.get("abstract", "false").lower() in {"true", "1"},
-            element.attrib.get("nillable", "false").lower() in {"true", "1"},
-            source_url,
-            element.attrib.get(f"{{{XBRLDT_NS}}}typedDomainRef"),
-        ))
+        concepts.append(
+            TaxonomyConcept(
+                name,
+                qname,
+                element_id,
+                _expanded_qname(
+                    element.attrib.get("type"), namespaces, target_namespace
+                ),
+                _expanded_qname(
+                    element.attrib.get("substitutionGroup"),
+                    namespaces,
+                    target_namespace,
+                ),
+                element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
+                element.attrib.get(f"{{{XBRLI_NS}}}balance"),
+                element.attrib.get("abstract", "false").lower() in {"true", "1"},
+                element.attrib.get("nillable", "false").lower() in {"true", "1"},
+                source_url,
+                element.attrib.get(f"{{{XBRLDT_NS}}}typedDomainRef"),
+            )
+        )
         fragment_map[name] = qname
         if element_id:
             fragment_map[element_id] = qname
-    linkbase_refs = tuple(dict.fromkeys(
-        ref.href for ref in refs if ref.kind == "linkbase_ref"
-    ))
+    linkbase_refs = tuple(
+        dict.fromkeys(ref.href for ref in refs if ref.kind == "linkbase_ref")
+    )
     indexes = {
-        _document_key(url): fragments for url, fragments in (schemas or {}).items()
+        _document_key(url): fragments
+        for url, fragments in (schemas or {}).items()
     }
     indexes[_document_key(source_url)] = fragment_map
-    embedded_rels, embedded_labels = _relationship_and_label_data(root, source_url, indexes)
+    embedded_rels, embedded_labels = _relationship_and_label_data(
+        root, source_url, indexes
+    )
     warnings = ()
     if not concepts:
-        warnings = ("Taxonomy schema contained no named global element declarations.",)
+        warnings = (
+            "Taxonomy schema contained no named global element declarations.",
+        )
     return TaxonomySchema(
-        target_namespace, tuple(concepts), tuple(fragment_map.items()),
-        linkbase_refs, refs, embedded_rels, embedded_labels, warnings
+        target_namespace,
+        tuple(concepts),
+        tuple(fragment_map.items()),
+        linkbase_refs,
+        refs,
+        embedded_rels,
+        embedded_labels,
+        warnings,
     )
+
 
 
 def parse_taxonomy_linkbase(
@@ -613,7 +645,10 @@ def parse_taxonomy_linkbase(
 ) -> tuple[tuple[TaxonomyRelationship, ...], tuple[TaxonomyLabel, ...]]:
     """Extract presentation, calculation, definition arcs and labels."""
     root, _, _ = _safe_xml_root(source)
-    indexes = {_document_key(url): fragments for url, fragments in (schemas or {}).items()}
+    indexes = {
+        _document_key(url): fragments
+        for url, fragments in (schemas or {}).items()
+    }
     return _relationship_and_label_data(root, source_url, indexes)
 
 
