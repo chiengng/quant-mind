@@ -40,15 +40,6 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --frozen --extra dev
 
-      - name: Show pending Ruff formatting diffs
-        run: |
-          uv run ruff format --diff \
-            quantmind/preprocess/sec_edgar.py \
-            quantmind/preprocess/sec_taxonomy.py \
-            scripts/verify_sec_edgar_e2e.py \
-            tests/flows/test_sec_edgar.py \
-            tests/preprocess/test_sec_taxonomy.py
-
       - name: Run file-hygiene hooks
         run: |
           source .venv/bin/activate
