@@ -1023,8 +1023,11 @@ class SecEdgarClient:
                     schemas=schema_indexes,
                 )
             except ValueError as exc:
-                warnings.append(
-                    f"Could not parse taxonomy linkbase {source_url}: {exc}"
+                warn_unresolved(
+                    TaxonomyDtsReference(
+                        "linkbase_parse_error", source_url, source_url
+                    ),
+                    str(exc),
                 )
                 continue
             relationships.extend(link_relationships)
