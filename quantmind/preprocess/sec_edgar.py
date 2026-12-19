@@ -909,7 +909,15 @@ class SecEdgarClient:
                 for dependency in extract_taxonomy_linkbase_references(
                     document_raw, source_url=source_url
                 ):
-                    suffix = urlsplit(urljoin(source_url, dependency.href)).path.lower()
+                    try:
+                        suffix = urlsplit(
+                            urljoin(source_url, dependency.href)
+                        ).path.lower()
+                    except ValueError:
+                        warn_unresolved(
+                            dependency, "DTS reference contains invalid URL syntax"
+                        )
+                        continue
                     if suffix.endswith(".xsd"):
                         enqueue(schema_queue, dependency)
                     elif suffix.endswith(".xml"):
@@ -933,9 +941,15 @@ class SecEdgarClient:
                     )
                     continue
                 for dependency in dependencies:
-                    suffix = urlsplit(
-                        urljoin(source_url, dependency.href)
-                    ).path.lower()
+                    try:
+                        suffix = urlsplit(
+                            urljoin(source_url, dependency.href)
+                        ).path.lower()
+                    except ValueError:
+                        warn_unresolved(
+                            dependency, "DTS reference contains invalid URL syntax"
+                        )
+                        continue
                     if suffix.endswith(".xsd"):
                         enqueue(schema_queue, dependency)
                     elif suffix.endswith(".xml"):
