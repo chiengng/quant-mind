@@ -172,7 +172,7 @@ class TaxonomyDimensionalRelationshipSet:
     hypercube_qname: str
     link_role: str | None
     arcrole: str | None
-    closed: bool
+    closed: bool | None
     context_element: str | None
     dimensions: tuple[TaxonomyDimension, ...]
     complete: bool
@@ -731,10 +731,25 @@ def build_dimensional_relationship_sets(
                 dim_complete, tuple(dict.fromkeys(dim_warnings)),
                 typed_domain_ref,
             ))
+        closed = (
+            True
+            if primary.closed in {"true", "1"}
+            else False
+            if primary.closed in {"false", "0"}
+            else None
+        )
+        context_element = primary.context_element
+        if closed is None:
+            complete = False
+            warnings.append("Hypercube relationship has no valid closed attribute.")
+        if context_element not in {"segment", "scenario"}:
+            complete = False
+            warnings.append(
+                "Hypercube relationship has no valid contextElement attribute."
+            )
         result.append(TaxonomyDimensionalRelationshipSet(
             primary.from_qname, primary.to_qname, primary.link_role,
-            primary.arcrole, primary.closed in {"true", "1"},
-            primary.context_element or "segment", tuple(dims), complete,
+            primary.arcrole, closed, context_element, tuple(dims), complete,
             tuple(warnings)
         ))
     return tuple(result)
