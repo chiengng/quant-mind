@@ -58,7 +58,6 @@ class SecFilingDocumentsCfgTests(unittest.TestCase):
             )
 
 
-
 class SecInlineXbrlCfgTests(unittest.TestCase):
     def test_inline_document_limit_defaults_to_one(self):
         cfg = SecInlineXbrlCfg(user_agent="QuantMind ops@example.org")
