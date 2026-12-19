@@ -262,6 +262,30 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
                 await client.get_filing_document(filing, max_bytes=8)
 
     @respx.mock
+    async def test_external_redirect_is_rejected_without_following_it(self):
+        filing = SecFiling(
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
+            primary_document="report.htm",
+        )
+        route = respx.get(filing.document_url).mock(
+            return_value=httpx.Response(
+                302,
+                headers={"location": "https://example.com/redirected.htm"},
+            )
+        )
+        async with SecEdgarClient(
+            user_agent="QuantMind test test@example.org"
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "redirect target"):
+                await client.get_filing_document(filing)
+        self.assertTrue(route.called)
+        self.assertEqual(len(respx.calls), 1)
+
+    @respx.mock
     async def test_unsupported_document_content_type_rejected(self):
         filing = SecFiling(
             cik="1", accession_number="0001", form="10-K",
