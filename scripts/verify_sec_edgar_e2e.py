@@ -14,9 +14,11 @@ async def main() -> int:
     user_agent = os.environ.get("SEC_USER_AGENT")
     if not user_agent:
         print(
-            "SKIP: set SEC_USER_AGENT to an application name and contact email."
+            "ERROR: SEC_USER_AGENT is required; configure it as a GitHub "
+            "Actions secret or set it in the local environment.",
+            file=sys.stderr,
         )
-        return 0
+        return 2
     cfg = SecFinancialsCfg(
         user_agent=user_agent,
         start_date=date(2023, 1, 1),
