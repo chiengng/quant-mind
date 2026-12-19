@@ -27,6 +27,13 @@ from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlData,
     parse_inline_xbrl,
 )
+from quantmind.preprocess.sec_taxonomy import (
+    TaxonomyData,
+    extract_schema_refs,
+    parse_taxonomy_linkbase,
+    parse_taxonomy_schema,
+    validate_sec_taxonomy_url,
+)
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
@@ -199,6 +206,26 @@ class SecInlineXbrlCollection:
 
     issuer: SecIssuer
     documents: tuple[SecInlineXbrlDocument, ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecFilingTaxonomy:
+    """Taxonomy concepts and relationships resolved for one SEC filing."""
+
+    filing: SecFiling
+    data: TaxonomyData
+    source: SecSource
+    taxonomy_sources: tuple[SecSource, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecTaxonomyCollection:
+    """Taxonomy extraction results for a bounded set of issuer filings."""
+
+    issuer: SecIssuer
+    documents: tuple[SecFilingTaxonomy, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 
@@ -559,6 +586,71 @@ class SecEdgarClient:
                 return b"".join(chunks), content_type, encoding, resolved_url
         raise ValueError("Too many SEC filing document redirects")
 
+    async def _get_taxonomy_payload(
+        self,
+        url: str,
+        *,
+        filing_url: str,
+        max_bytes: int,
+    ) -> tuple[bytes, str, str, str]:
+        """Fetch a taxonomy file from the SEC filing's own accession folder."""
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        if max_bytes <= 0:
+            raise ValueError("max_bytes must be positive")
+        url = validate_sec_taxonomy_url(url, filing_url)
+        chunks: list[bytes] = []
+        received = 0
+        for redirect_count in range(6):
+            await self._pace()
+            async with self._client.stream(
+                "GET",
+                url,
+                headers={"User-Agent": self.user_agent},
+                follow_redirects=False,
+            ) as response:
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if not location:
+                        raise ValueError(
+                            "SEC taxonomy redirect omitted its Location"
+                        )
+                    redirect_url = urljoin(str(response.url), location)
+                    if redirect_count == 5:
+                        raise ValueError("Too many SEC taxonomy redirects")
+                    url = validate_sec_taxonomy_url(
+                        redirect_url, filing_url
+                    )
+                    continue
+                response.raise_for_status()
+                resolved_url = validate_sec_taxonomy_url(
+                    str(response.url), filing_url
+                )
+                async for chunk in response.aiter_bytes():
+                    received += len(chunk)
+                    if received > max_bytes:
+                        raise ValueError(
+                            "SEC taxonomy document exceeds "
+                            f"max_bytes={max_bytes}"
+                        )
+                    chunks.append(chunk)
+                content_type = (
+                    response.headers.get("content-type", "")
+                    .split(";", 1)[0]
+                    .strip()
+                    .lower()
+                )
+                encoding = response.encoding or "utf-8"
+                return (
+                    b"".join(chunks),
+                    content_type,
+                    encoding,
+                    resolved_url,
+                )
+        raise ValueError("Too many SEC taxonomy redirects")
+
     async def get_filing_document(
         self,
         filing: SecFiling,
@@ -634,6 +726,180 @@ class SecEdgarClient:
             filing=filing,
             data=data,
             source=source,
+        )
+
+    async def get_filing_taxonomy(
+        self,
+        filing: SecFiling,
+        *,
+        max_document_bytes: int,
+        max_taxonomy_documents: int,
+        max_taxonomy_document_bytes: int,
+    ) -> SecFilingTaxonomy:
+        """Resolve local taxonomy schemas and referenced XBRL linkbases.
+
+        Schema and linkbase references are restricted to HTTPS documents in
+        the primary filing's SEC accession directory. XML DTD/entity
+        declarations are rejected by the parser; imports and external DTS
+        dependencies are deliberately not followed.
+        """
+        raw, content_type, encoding, resolved_url = (
+            await self._get_filing_payload(
+                filing, max_bytes=max_document_bytes
+            )
+        )
+        if content_type not in {"text/html", "application/xhtml+xml"}:
+            raise ValueError(
+                "SEC taxonomy discovery requires an HTML/XHTML filing, "
+                f"received {content_type or 'unknown'}"
+            )
+        primary_source = SecSource(
+            url=resolved_url,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        warnings: list[str] = []
+        taxonomy_sources: list[SecSource] = []
+        schema_urls: list[str] = []
+        concepts = []
+        relationships = []
+        labels = []
+        parsed_schemas = []
+        linkbase_refs: list[tuple[str, str]] = []
+        fetched_urls: set[str] = set()
+
+        schema_refs = extract_schema_refs(raw.decode(encoding, errors="replace"))
+        if not schema_refs:
+            warnings.append(
+                "The primary filing contains no discoverable link:schemaRef."
+            )
+
+        for reference in schema_refs:
+            if len(taxonomy_sources) >= max_taxonomy_documents:
+                warnings.append(
+                    "The taxonomy document limit was reached while loading "
+                    "entry-point schemas."
+                )
+                break
+            try:
+                schema_url = validate_sec_taxonomy_url(
+                    reference, resolved_url
+                )
+            except ValueError as exc:
+                warnings.append(f"Skipped schemaRef {reference!r}: {exc}")
+                continue
+            if schema_url in fetched_urls:
+                continue
+            fetched_urls.add(schema_url)
+            try:
+                schema_raw, _, _, schema_source_url = (
+                    await self._get_taxonomy_payload(
+                        schema_url,
+                        filing_url=resolved_url,
+                        max_bytes=max_taxonomy_document_bytes,
+                    )
+                )
+                source = SecSource(
+                    url=schema_source_url,
+                    sha256=hashlib.sha256(schema_raw).hexdigest(),
+                    retrieved_at=datetime.now(timezone.utc).isoformat(),
+                )
+                taxonomy_sources.append(source)
+                schema = parse_taxonomy_schema(
+                    schema_raw, source_url=schema_source_url
+                )
+            except (httpx.HTTPError, ValueError) as exc:
+                warnings.append(
+                    f"Could not resolve taxonomy schema {schema_url}: {exc}"
+                )
+                continue
+            schema_urls.append(schema_source_url)
+            parsed_schemas.append((schema_source_url, schema))
+            concepts.extend(schema.concepts)
+            relationships.extend(schema.embedded_relationships)
+            labels.extend(schema.embedded_labels)
+            warnings.extend(schema.warnings)
+            linkbase_refs.extend(
+                (reference, schema_source_url)
+                for reference in schema.linkbase_refs
+            )
+
+        fragment_indexes = {
+            schema_url: dict(schema.fragment_map)
+            for schema_url, schema in parsed_schemas
+        }
+        seen_linkbases: set[str] = set()
+        for reference, schema_url in linkbase_refs:
+            if len(taxonomy_sources) >= max_taxonomy_documents:
+                warnings.append(
+                    "The taxonomy document limit was reached; some linkbases "
+                    "were not retrieved."
+                )
+                break
+            try:
+                linkbase_url = validate_sec_taxonomy_url(
+                    reference, schema_url
+                )
+            except ValueError as exc:
+                warnings.append(
+                    f"Skipped linkbaseRef {reference!r}: {exc}"
+                )
+                continue
+            if (
+                linkbase_url in fetched_urls
+                or linkbase_url in seen_linkbases
+            ):
+                continue
+            seen_linkbases.add(linkbase_url)
+            try:
+                link_raw, _, _, link_source_url = (
+                    await self._get_taxonomy_payload(
+                        linkbase_url,
+                        filing_url=resolved_url,
+                        max_bytes=max_taxonomy_document_bytes,
+                    )
+                )
+                source = SecSource(
+                    url=link_source_url,
+                    sha256=hashlib.sha256(link_raw).hexdigest(),
+                    retrieved_at=datetime.now(timezone.utc).isoformat(),
+                )
+                taxonomy_sources.append(source)
+                link_relationships, link_labels = parse_taxonomy_linkbase(
+                    link_raw,
+                    source_url=link_source_url,
+                    schemas=fragment_indexes,
+                )
+            except (httpx.HTTPError, ValueError) as exc:
+                warnings.append(
+                    f"Could not resolve taxonomy linkbase "
+                    f"{linkbase_url}: {exc}"
+                )
+                continue
+            relationships.extend(link_relationships)
+            labels.extend(link_labels)
+
+        if not schema_urls:
+            warnings.append(
+                "No SEC-hosted taxonomy entry-point schema was resolved."
+            )
+        if not relationships and not labels:
+            warnings.append(
+                "No presentation, calculation, definition or label "
+                "relationships were extracted from local linkbases."
+            )
+        data = TaxonomyData(
+            schema_urls=tuple(schema_urls),
+            concepts=tuple(concepts),
+            relationships=tuple(relationships),
+            labels=tuple(labels),
+            warnings=tuple(warnings),
+        )
+        return SecFilingTaxonomy(
+            filing=filing,
+            data=data,
+            source=primary_source,
+            taxonomy_sources=tuple(taxonomy_sources),
         )
 
     async def resolve_ticker(self, ticker: str) -> SecIssuer:
