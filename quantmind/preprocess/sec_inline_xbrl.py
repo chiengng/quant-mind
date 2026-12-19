@@ -202,8 +202,7 @@ def _collect_inline_prefixes(root: _Node) -> set[str]:
 
 def _is_inline(node: _Node, local: str, inline_prefixes: set[str]) -> bool:
     return (
-        _local_name(node.tag) == local
-        and _prefix(node.tag) in inline_prefixes
+        _local_name(node.tag) == local and _prefix(node.tag) in inline_prefixes
     )
 
 
@@ -264,9 +263,7 @@ def _transformed_decimal(
             r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?",
             candidate,
         )
-        parsed = (
-            _simple_decimal(candidate.replace(",", "")) if valid else None
-        )
+        parsed = _simple_decimal(candidate.replace(",", "")) if valid else None
     elif fmt.endswith("numcommadecimal"):
         candidate = lexical.replace(" ", "")
         valid = re.fullmatch(
@@ -305,9 +302,7 @@ def _read_contexts(
         if not context_id:
             continue
         entity = _first_descendant(node, "entity")
-        identifier = (
-            _first_descendant(entity, "identifier") if entity else None
-        )
+        identifier = _first_descendant(entity, "identifier") if entity else None
         period = _first_descendant(node, "period")
         period_values: dict[str, str | None] = {
             "startdate": None,
@@ -397,9 +392,7 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
             if denominator_node
             else ()
         )
-        units.append(
-            InlineXbrlUnit(unit_id, (), numerator, denominator)
-        )
+        units.append(InlineXbrlUnit(unit_id, (), numerator, denominator))
     return tuple(units)
 
 
@@ -490,9 +483,7 @@ def _parse_facts(
         else:
             raw_value = _continued_text(node, continuations, inline_prefixes)
             decimal_value = (
-                _transformed_decimal(
-                    raw_value, format_name, scale, sign
-                )
+                _transformed_decimal(raw_value, format_name, scale, sign)
                 if local == "nonfraction"
                 and scale_valid
                 and sign in {None, "-", "+"}
@@ -570,10 +561,7 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
         for fact in facts
     ):
         warnings.append("One or more facts reference an unresolved context.")
-    if any(
-        fact.unit_ref and fact.unit_ref not in unit_ids
-        for fact in facts
-    ):
+    if any(fact.unit_ref and fact.unit_ref not in unit_ids for fact in facts):
         warnings.append("One or more facts reference an unresolved unit.")
     if any(
         fact.fact_type == "nonfraction"
