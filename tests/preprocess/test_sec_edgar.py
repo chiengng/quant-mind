@@ -24,6 +24,10 @@ class SecEdgarParsingTests(unittest.TestCase):
         filings = parse_submissions("320193", payload)
         self.assertEqual(len(filings), 2)
         self.assertEqual(filings[1].form, "10-K/A")
+        self.assertEqual(
+            filings[0].document_url,
+            "https://www.sec.gov/Archives/edgar/data/320193/0001/a.htm",
+        )
         self.assertEqual(len(filter_sec_filings(filings, forms=("10-K", "10-K/A"))), 2)
 
     def test_historical_shard_top_level_arrays(self):
