@@ -197,11 +197,14 @@ def _local_attr(element: ET.Element, local: str) -> str | None:
 
 
 def _namespace_map(source: bytes) -> dict[str, str]:
+    """Read namespace bindings in scope at the schema document root."""
     namespaces: dict[str, str] = {}
     try:
-        for _, item in ET.iterparse(
-            io.BytesIO(source), events=("start-ns",)
+        for event, item in ET.iterparse(
+            io.BytesIO(source), events=("start-ns", "start")
         ):
+            if event == "start":
+                break
             prefix, uri = item
             namespaces[prefix or ""] = uri
     except ET.ParseError:
