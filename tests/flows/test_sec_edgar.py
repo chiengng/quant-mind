@@ -499,7 +499,173 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(external_route.called)
         self.assertEqual(len(result.documents[0].taxonomy_sources), 0)
         self.assertTrue(
-            any("Skipped schemaRef" in warning for warning in result.warnings)
+            any("Unresolved entry_schema" in warning for warning in result.warnings)
+        )
+
+
+    @respx.mock
+    async def test_resolves_imported_standard_schemas_and_cross_schema_locators(self):
+        ticker_payload = {
+            "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
+        }
+        submissions = {
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["000032019324000001"],
+                    "filingDate": ["2024-02-01"],
+                    "reportDate": ["2023-12-30"],
+                    "form": ["10-K"],
+                    "primaryDocument": ["annual.htm"],
+                }
+            }
+        }
+        html = (
+            '<html xmlns:link="http://www.xbrl.org/2003/linkbase" '
+            'xmlns:xlink="http://www.w3.org/1999/xlink">'
+            '<link:schemaRef xlink:href="acme.xsd"/>'
+            "</html>"
+        )
+        local_schema = """\
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+ xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ targetNamespace="urn:acme">
+ <xs:import namespace="http://fasb.org/us-gaap/2026"
+  schemaLocation="https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd"/>
+ <xs:element id="CustomRevenue" name="CustomRevenue" type="xs:string"/>
+ <xs:annotation><xs:appinfo>
+  <link:linkbaseRef xlink:href="acme_pre.xml"/>
+ </xs:appinfo></xs:annotation>
+</xs:schema>
+"""
+        gaap_schema = """\
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+ targetNamespace="http://fasb.org/us-gaap/2026">
+ <xs:import namespace="http://xbrl.sec.gov/dei/2026"
+  schemaLocation="https://xbrl.sec.gov/dei/2026/dei-2026.xsd"/>
+ <xs:element id="Revenue" name="Revenue" type="xs:decimal"/>
+</xs:schema>
+"""
+        dei_schema = """\
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+ targetNamespace="http://xbrl.sec.gov/dei/2026">
+ <xs:element id="EntityRegistrantName" name="EntityRegistrantName"
+  type="xs:string"/>
+</xs:schema>
+"""
+        linkbase = """\
+<link:linkbase xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+ <link:roleRef xlink:href="https://xbrl.sec.gov/dei/2026/dei-2026.xsd#role"/>
+ <link:presentationLink xlink:type="extended" xlink:role="urn:role:stmt">
+  <link:loc xlink:label="gaap"
+   xlink:href="https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd#Revenue"/>
+  <link:loc xlink:label="custom" xlink:href="acme.xsd#CustomRevenue"/>
+  <link:loc xlink:label="blocked"
+   xlink:href="https://example.com/evil.xsd#Nope"/>
+  <link:presentationArc xlink:from="gaap" xlink:to="custom"
+   xlink:arcrole="http://www.xbrl.org/2003/arcrole/parent-child"
+   order="1"/>
+ </link:presentationLink>
+</link:linkbase>
+"""
+        respx.get(SEC_TICKERS_URL).mock(
+            return_value=httpx.Response(200, json=ticker_payload)
+        )
+        respx.get(SEC_SUBMISSIONS_URL.format(cik="0000320193")).mock(
+            return_value=httpx.Response(200, json=submissions)
+        )
+        document_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="annual.htm",
+        )
+        schema_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="acme.xsd",
+        )
+        linkbase_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="acme_pre.xml",
+        )
+        gaap_url = (
+            "https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd"
+        )
+        dei_url = "https://xbrl.sec.gov/dei/2026/dei-2026.xsd"
+
+        respx.get(document_url).mock(
+            return_value=httpx.Response(
+                200, text=html, headers={"content-type": "text/html"}
+            )
+        )
+        respx.get(schema_url).mock(
+            return_value=httpx.Response(
+                200, text=local_schema,
+                headers={"content-type": "application/xml"},
+            )
+        )
+        gaap_route = respx.get(gaap_url).mock(
+            return_value=httpx.Response(
+                200, text=gaap_schema,
+                headers={"content-type": "application/xml"},
+            )
+        )
+        dei_route = respx.get(dei_url).mock(
+            return_value=httpx.Response(
+                200, text=dei_schema,
+                headers={"content-type": "application/xml"},
+            )
+        )
+        respx.get(linkbase_url).mock(
+            return_value=httpx.Response(
+                200, text=linkbase,
+                headers={"content-type": "application/xml"},
+            )
+        )
+        blocked_route = respx.get("https://example.com/evil.xsd").mock(
+            return_value=httpx.Response(200, text="<xs:schema/>")
+        )
+        cfg = SecTaxonomyCfg(
+            user_agent="QuantMind test test@example.org",
+            start_date=date(2024, 1, 1),
+            max_documents=1,
+        )
+
+        result = await collect_sec_taxonomy("AAPL", cfg=cfg)
+
+        data = result.documents[0].data
+        self.assertTrue(gaap_route.called)
+        self.assertTrue(dei_route.called)
+        self.assertFalse(blocked_route.called)
+        self.assertEqual(len(data.schema_urls), 3)
+        self.assertEqual(len(data.entry_schema_urls), 1)
+        self.assertEqual(len(data.linkbase_urls), 1)
+        self.assertEqual(len(data.concepts), 3)
+        self.assertEqual(len(data.relationships), 1)
+        relationship = data.relationships[0]
+        self.assertEqual(
+            relationship.from_qname,
+            "{http://fasb.org/us-gaap/2026}Revenue",
+        )
+        self.assertEqual(
+            relationship.to_qname,
+            "{urn:acme}CustomRevenue",
+        )
+        self.assertTrue(
+            any(
+                "example.com" in reference.href
+                for reference in data.unresolved_references
+            )
+        )
+        self.assertEqual(len(result.documents[0].taxonomy_sources), 4)
+        self.assertTrue(
+            all(
+                call.request.headers["User-Agent"]
+                == "QuantMind test test@example.org"
+                for call in respx.calls
+            )
         )
 
 
