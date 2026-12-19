@@ -221,10 +221,13 @@ class _SchemaRefParser(HTMLParser):
                 self.linkbase_refs.append(href.strip())
 
 
-
 def extract_schema_refs(source: str | bytes) -> tuple[str, ...]:
     """Return unique link:schemaRef href values from filing HTML/XHTML."""
-    text = source.decode("utf-8", errors="replace") if isinstance(source, bytes) else source
+    text = (
+        source.decode("utf-8", errors="replace")
+        if isinstance(source, bytes)
+        else source
+    )
     parser = _SchemaRefParser()
     parser.feed(text)
     parser.close()
@@ -253,7 +256,9 @@ def _url_parts(url: str) -> tuple[str, str, str]:
         host = (parsed.hostname or "").lower()
         port = parsed.port
     except ValueError as exc:
-        raise ValueError("Taxonomy URL contains invalid authority syntax") from exc
+        raise ValueError(
+            "Taxonomy URL contains invalid authority syntax"
+        ) from exc
     path = _decoded_path(url)
     if (
         parsed.scheme.lower() not in {"https", "http"}
@@ -289,14 +294,18 @@ def validate_taxonomy_url(url: str, base_url: str, filing_url: str) -> str:
     ):
         suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
         if suffix not in {"xsd", "xml"}:
-            raise ValueError("SEC taxonomy URL must reference an XSD or XML file")
+            raise ValueError(
+                "SEC taxonomy URL must reference an XSD or XML file"
+            )
         return urlunsplit(("https", host, path, "", ""))
 
     prefixes = STANDARD_PATHS.get(host, ())
     if prefixes and any(path.startswith(prefix) for prefix in prefixes):
         suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
         if suffix not in {"xsd", "xml"}:
-            raise ValueError("Standard taxonomy URL must reference an XSD or XML file")
+            raise ValueError(
+                "Standard taxonomy URL must reference an XSD or XML file"
+            )
         return urlunsplit(("https", host, path, "", ""))
 
     raise ValueError(
@@ -320,7 +329,9 @@ def _split_tag(tag: str) -> tuple[str | None, str]:
     return None, tag
 
 
-def _attr(element: ET.Element, local: str, namespace: str = XLINK_NS) -> str | None:
+def _attr(
+    element: ET.Element, local: str, namespace: str = XLINK_NS
+) -> str | None:
     value = element.attrib.get(f"{{{namespace}}}{local}")
     return value if value is not None else element.attrib.get(local)
 
@@ -364,7 +375,9 @@ def _expanded_qname(
     return f"{{{namespace}}}{lexical}" if namespace else lexical
 
 
-def _safe_xml_root(source: str | bytes) -> tuple[ET.Element, bytes, dict[str, str]]:
+def _safe_xml_root(
+    source: str | bytes,
+) -> tuple[ET.Element, bytes, dict[str, str]]:
     raw = source.encode("utf-8") if isinstance(source, str) else source
     if DOCTYPE_OR_ENTITY.search(raw):
         raise ValueError("DTD and entity declarations are not accepted")
