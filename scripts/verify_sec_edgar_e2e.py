@@ -137,7 +137,9 @@ async def main() -> int:
     if len(taxonomy_document.taxonomy_sources) != (
         len(taxonomy_data.schema_urls) + len(taxonomy_data.linkbase_urls)
     ):
-        raise AssertionError("DTS source metadata does not match retrieved files")
+        raise AssertionError(
+            "DTS source metadata does not match retrieved files"
+        )
     print(
         f"PASS: {taxonomy_document.filing.form} DTS: "
         f"{len(taxonomy_data.entry_schema_urls)} entry schemas, "
