@@ -1,0 +1,537 @@
+"""Source-faithful extraction of facts and resources from Inline XBRL HTML."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from html.parser import HTMLParser
+from typing import TypeAlias
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlDimension:
+    """One explicit or typed dimension attached to an XBRL context."""
+
+    axis: str
+    member: str
+    kind: str
+    location: str
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlContext:
+    """Entity, period and dimensional information for one context ID."""
+
+    id: str
+    entity_scheme: str | None
+    entity_identifier: str | None
+    period_start: str | None
+    period_end: str | None
+    period_instant: str | None
+    dimensions: tuple[InlineXbrlDimension, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlUnit:
+    """A simple or compound XBRL unit definition."""
+
+    id: str
+    measures: tuple[str, ...]
+    numerator: tuple[str, ...]
+    denominator: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlFact:
+    """One fact as tagged in Inline XBRL, with conservative numeric parsing."""
+
+    id: str | None
+    name: str | None
+    fact_type: str
+    context_ref: str | None
+    unit_ref: str | None
+    raw_value: str
+    decimal_value: Decimal | None
+    decimals: str | None
+    precision: str | None
+    scale: int | None
+    sign: str | None
+    format: str | None
+    is_nil: bool
+    hidden: bool
+    continued_at: str | None
+    tuple_ref: str | None
+    tuple_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlData:
+    """Facts, contexts, units and parser diagnostics from one inline document."""
+
+    contexts: tuple[InlineXbrlContext, ...]
+    units: tuple[InlineXbrlUnit, ...]
+    facts: tuple[InlineXbrlFact, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(slots=True)
+class _Node:
+    tag: str
+    attrs: dict[str, str | None]
+    children: list[_Node | str]
+
+
+_NodeChild: TypeAlias = _Node | str
+_VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
+}
+_NUMBER_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
+
+
+class _DocumentParser(HTMLParser):
+    """Build a small tolerant tree without fetching or expanding external data."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.root = _Node("#document", {}, [])
+        self.stack = [self.root]
+
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        node = _Node(tag.lower(), dict(attrs), [])
+        self.stack[-1].children.append(node)
+        if tag.lower() not in _VOID_TAGS:
+            self.stack.append(node)
+
+    def handle_startendtag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
+        node = _Node(tag.lower(), dict(attrs), [])
+        self.stack[-1].children.append(node)
+
+    def handle_endtag(self, tag: str) -> None:
+        target = tag.lower()
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == target:
+                del self.stack[index:]
+                return
+
+    def handle_data(self, data: str) -> None:
+        if data:
+            self.stack[-1].children.append(data)
+
+
+def _local_name(tag: str) -> str:
+    return tag.rsplit(":", 1)[-1].lower()
+
+
+def _prefix(tag: str) -> str | None:
+    return tag.split(":", 1)[0].lower() if ":" in tag else None
+
+
+def _attribute(node: _Node, name: str) -> str | None:
+    return node.attrs.get(name.lower())
+
+
+def _walk(
+    node: _Node, ancestors: tuple[_Node, ...] = ()
+):
+    """Yield every node with the ancestors that contain it."""
+    yield node, ancestors
+    next_ancestors = (*ancestors, node)
+    for child in node.children:
+        if isinstance(child, _Node):
+            yield from _walk(child, next_ancestors)
+
+
+def _descendants(node: _Node, local_name: str) -> list[_Node]:
+    return [
+        item
+        for item, _ in _walk(node)
+        if item is not node and _local_name(item.tag) == local_name
+    ]
+
+
+def _first_descendant(node: _Node, local_name: str) -> _Node | None:
+    matches = _descendants(node, local_name)
+    return matches[0] if matches else None
+
+
+def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
+    """Collect textual descendants, omitting ix:exclude subtrees."""
+    pieces: list[str] = []
+    for child in node.children:
+        if isinstance(child, str):
+            pieces.append(child)
+            continue
+        if (
+            exclude_ix
+            and _local_name(child.tag) == "exclude"
+            and _prefix(child.tag) in {"ix", "i"}
+        ):
+            continue
+        pieces.append(_node_text(child, exclude_ix=exclude_ix))
+    return "".join(pieces).replace("\xa0", " ").strip()
+
+
+def _collect_inline_prefixes(root: _Node) -> set[str]:
+    prefixes = {"ix"}
+    for node, _ in _walk(root):
+        for key, value in node.attrs.items():
+            if key.startswith("xmlns:") and value:
+                if "inlinexbrl" in value.lower():
+                    prefixes.add(key.split(":", 1)[1].lower())
+    return prefixes
+
+
+def _is_inline(node: _Node, local: str, inline_prefixes: set[str]) -> bool:
+    return (
+        _local_name(node.tag) == local
+        and _prefix(node.tag) in inline_prefixes
+    )
+
+
+def _simple_decimal(value: str) -> Decimal | None:
+    normalized = value.strip().replace("\u2212", "-")
+    if not _NUMBER_RE.fullmatch(normalized):
+        return None
+    try:
+        result = Decimal(normalized)
+    except InvalidOperation:
+        return None
+    return result if result.is_finite() else None
+
+
+def _transformed_decimal(
+    value: str, format_name: str | None, scale: int | None, sign: str | None
+) -> Decimal | None:
+    """Parse only numeric forms that can be interpreted without guessing."""
+    lexical = value.strip().replace("\xa0", " ").replace("\u202f", " ")
+    fmt = (format_name or "").rsplit(":", 1)[-1].lower()
+    parsed: Decimal | None
+
+    if not fmt:
+        parsed = _simple_decimal(lexical)
+    elif fmt.endswith("fixedzero"):
+        parsed = Decimal(0)
+    elif fmt.endswith("numdotdecimal"):
+        candidate = lexical.replace(",", "").replace(" ", "")
+        parsed = _simple_decimal(candidate)
+    elif fmt.endswith("numcommadecimal"):
+        candidate = lexical.replace(".", "").replace(" ", "").replace(",", ".")
+        parsed = _simple_decimal(candidate)
+    else:
+        # Dates, booleans, percentages, words and unimplemented registry
+        # transforms are retained lexically but not coerced into a Decimal.
+        return None
+
+    if parsed is None:
+        return None
+    if sign == "-":
+        parsed = -abs(parsed)
+    elif sign == "+":
+        parsed = abs(parsed)
+    if scale is not None:
+        parsed *= Decimal(10) ** scale
+    return parsed if parsed.is_finite() else None
+
+
+def _read_contexts(
+    root: _Node,
+) -> tuple[InlineXbrlContext, ...]:
+    contexts: list[InlineXbrlContext] = []
+    for node, _ in _walk(root):
+        if _local_name(node.tag) != "context":
+            continue
+        context_id = _attribute(node, "id")
+        if not context_id:
+            continue
+        entity = _first_descendant(node, "entity")
+        identifier = (
+            _first_descendant(entity, "identifier") if entity else None
+        )
+        period = _first_descendant(node, "period")
+        period_values: dict[str, str | None] = {
+            "startdate": None,
+            "enddate": None,
+            "instant": None,
+        }
+        if period is not None:
+            for child, _ in _walk(period):
+                local = _local_name(child.tag)
+                if local in period_values and period_values[local] is None:
+                    period_values[local] = _node_text(child)
+
+        dimensions: list[InlineXbrlDimension] = []
+        for member, ancestors in _walk(node):
+            local = _local_name(member.tag)
+            if local not in {"explicitmember", "typedmember"}:
+                continue
+            axis = _attribute(member, "dimension")
+            if not axis:
+                continue
+            location = "context"
+            for ancestor in reversed(ancestors):
+                ancestor_local = _local_name(ancestor.tag)
+                if ancestor_local in {"segment", "scenario"}:
+                    location = ancestor_local
+                    break
+            dimensions.append(
+                InlineXbrlDimension(
+                    axis=axis,
+                    member=_node_text(member),
+                    kind="explicit" if local == "explicitmember" else "typed",
+                    location=location,
+                )
+            )
+        contexts.append(
+            InlineXbrlContext(
+                id=context_id,
+                entity_scheme=(
+                    _attribute(identifier, "scheme") if identifier else None
+                ),
+                entity_identifier=(
+                    _node_text(identifier) if identifier else None
+                ),
+                period_start=period_values["startdate"],
+                period_end=period_values["enddate"],
+                period_instant=period_values["instant"],
+                dimensions=tuple(dimensions),
+            )
+        )
+    return tuple(contexts)
+
+
+def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
+    units: list[InlineXbrlUnit] = []
+    for node, _ in _walk(root):
+        if _local_name(node.tag) != "unit":
+            continue
+        unit_id = _attribute(node, "id")
+        if not unit_id:
+            continue
+        divide = _first_descendant(node, "divide")
+        if divide is None:
+            measures = tuple(
+                _node_text(item)
+                for item in _descendants(node, "measure")
+                if _node_text(item)
+            )
+            units.append(InlineXbrlUnit(unit_id, measures, (), ()))
+            continue
+        numerator_node = _first_descendant(divide, "unitnumerator")
+        denominator_node = _first_descendant(divide, "unitdenominator")
+        numerator = (
+            tuple(
+                _node_text(item)
+                for item in _descendants(numerator_node, "measure")
+                if _node_text(item)
+            )
+            if numerator_node
+            else ()
+        )
+        denominator = (
+            tuple(
+                _node_text(item)
+                for item in _descendants(denominator_node, "measure")
+                if _node_text(item)
+            )
+            if denominator_node
+            else ()
+        )
+        units.append(
+            InlineXbrlUnit(unit_id, (), numerator, denominator)
+        )
+    return tuple(units)
+
+
+def _continued_text(
+    node: _Node,
+    continuation_index: dict[str, _Node],
+    inline_prefixes: set[str],
+) -> str:
+    """Read a fact value and its continuation chain, guarding cycles."""
+    value = _node_text(node)
+    reference = _attribute(node, "continuedat")
+    seen: set[str] = set()
+    for _ in range(50):
+        if not reference:
+            break
+        if reference in seen:
+            break
+        seen.add(reference)
+        continuation = continuation_index.get(reference)
+        if continuation is None:
+            break
+        value += _node_text(continuation)
+        reference = _attribute(continuation, "continuedat")
+    return value
+
+
+def _parse_facts(
+    root: _Node, inline_prefixes: set[str]
+) -> tuple[InlineXbrlFact, ...]:
+    nodes = list(_walk(root))
+    continuations = {
+        _attribute(node, "id"): node
+        for node, _ in nodes
+        if _is_inline(node, "continuation", inline_prefixes)
+        and _attribute(node, "id")
+    }
+    facts: list[InlineXbrlFact] = []
+    for node, ancestors in nodes:
+        local = _local_name(node.tag)
+        if local not in {"nonfraction", "nonnumeric", "fraction"}:
+            continue
+        if _prefix(node.tag) not in inline_prefixes:
+            continue
+
+        format_name = _attribute(node, "format")
+        scale_text = _attribute(node, "scale")
+        scale: int | None = None
+        if scale_text is not None:
+            try:
+                scale = int(scale_text)
+            except ValueError:
+                scale = None
+        sign = _attribute(node, "sign")
+        numerator: str | None = None
+        denominator: str | None = None
+        if local == "fraction":
+            numerator_node = _first_descendant(node, "numerator")
+            denominator_node = _first_descendant(node, "denominator")
+            numerator = _node_text(numerator_node) if numerator_node else None
+            denominator = (
+                _node_text(denominator_node) if denominator_node else None
+            )
+            raw_value = (
+                f"{numerator}/{denominator}"
+                if numerator is not None and denominator is not None
+                else _node_text(node)
+            )
+            parsed_numerator = _simple_decimal(numerator or "")
+            parsed_denominator = _simple_decimal(denominator or "")
+            decimal_value = None
+            if parsed_numerator is not None and parsed_denominator:
+                if parsed_denominator != 0:
+                    decimal_value = parsed_numerator / parsed_denominator
+                    if sign == "-":
+                        decimal_value = -abs(decimal_value)
+        else:
+            raw_value = _continued_text(node, continuations, inline_prefixes)
+            decimal_value = (
+                _transformed_decimal(
+                    raw_value, format_name, scale, sign
+                )
+                if local == "nonfraction"
+                else None
+            )
+
+        is_nil = (_attribute(node, "xsi:nil") or "").lower() in {
+            "true",
+            "1",
+        } or (_attribute(node, "nil") or "").lower() in {"true", "1"}
+        if is_nil:
+            decimal_value = None
+        hidden = any(
+            _is_inline(ancestor, "hidden", inline_prefixes)
+            for ancestor in ancestors
+        )
+        facts.append(
+            InlineXbrlFact(
+                id=_attribute(node, "id"),
+                name=_attribute(node, "name"),
+                fact_type=local,
+                context_ref=_attribute(node, "contextref"),
+                unit_ref=_attribute(node, "unitref"),
+                raw_value=raw_value,
+                decimal_value=decimal_value,
+                decimals=_attribute(node, "decimals"),
+                precision=_attribute(node, "precision"),
+                scale=scale,
+                sign=sign,
+                format=format_name,
+                is_nil=is_nil,
+                hidden=hidden,
+                continued_at=_attribute(node, "continuedat"),
+                tuple_ref=_attribute(node, "tupleref"),
+                tuple_id=_attribute(node, "tupleid"),
+            )
+        )
+    return tuple(facts)
+
+
+def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
+    """Extract Inline XBRL facts, contexts and units from an SEC filing document.
+
+    The parser preserves lexical values and XBRL attributes. Decimal coercion
+    is intentionally limited to unformatted decimal strings and the common
+    num-dot-decimal / num-comma-decimal transformations. Other formats remain
+    available in raw_value and format without speculative conversion.
+    """
+    if isinstance(source, bytes):
+        text = source.decode("utf-8", errors="replace")
+    else:
+        text = source
+    if not text.strip():
+        return InlineXbrlData((), (), (), ("The filing document is empty.",))
+
+    parser = _DocumentParser()
+    parser.feed(text)
+    parser.close()
+    inline_prefixes = _collect_inline_prefixes(parser.root)
+    contexts = _read_contexts(parser.root)
+    units = _read_units(parser.root)
+    facts = _parse_facts(parser.root, inline_prefixes)
+
+    warnings: list[str] = []
+    if not facts:
+        warnings.append("No Inline XBRL facts were found in the document.")
+    if not contexts:
+        warnings.append("No XBRL contexts were found in the document.")
+    if not units and any(fact.unit_ref for fact in facts):
+        warnings.append("Facts reference units but no XBRL units were found.")
+    context_ids = {context.id for context in contexts}
+    unit_ids = {unit.id for unit in units}
+    if any(
+        fact.context_ref and fact.context_ref not in context_ids
+        for fact in facts
+    ):
+        warnings.append("One or more facts reference an unresolved context.")
+    if any(
+        fact.unit_ref and fact.unit_ref not in unit_ids
+        for fact in facts
+    ):
+        warnings.append("One or more facts reference an unresolved unit.")
+    if any(
+        fact.fact_type == "nonfraction"
+        and fact.format
+        and fact.decimal_value is None
+        and not fact.is_nil
+        for fact in facts
+    ):
+        warnings.append(
+            "Some numeric facts use transformations that are not converted; "
+            "their raw values and format attributes are preserved."
+        )
+    return InlineXbrlData(
+        contexts=contexts,
+        units=units,
+        facts=facts,
+        warnings=tuple(warnings),
+    )
