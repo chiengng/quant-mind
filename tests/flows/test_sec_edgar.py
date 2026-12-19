@@ -84,9 +84,10 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
             respx.calls[0].request.headers["User-Agent"], headers["User-Agent"]
         )
 
-
     @respx.mock
-    async def test_historical_shard_with_end_date_only_is_loaded_and_filtered(self):
+    async def test_historical_shard_with_end_date_only_is_loaded_and_filtered(
+        self,
+    ):
         ticker_payload = {
             "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
         }
@@ -166,10 +167,13 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
 
         result = await collect_sec_financials("AAPL", cfg=cfg)
 
-        self.assertEqual([filing.accession_number for filing in result.filings],
-                         ["historical"])
-        self.assertEqual([fact.accession_number for fact in result.facts],
-                         ["historical"])
+        self.assertEqual(
+            [filing.accession_number for filing in result.filings],
+            ["historical"],
+        )
+        self.assertEqual(
+            [fact.accession_number for fact in result.facts], ["historical"]
+        )
         self.assertEqual(len(result.sources), 3)
         self.assertTrue(respx.get(shard_url).called)
 
