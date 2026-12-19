@@ -319,7 +319,6 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(result.documents[0].source.sha256)
 
-
     @respx.mock
     async def test_collects_local_taxonomy_schema_and_linkbase(self):
         ticker_payload = {
@@ -435,7 +434,9 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(document.data.labels[0].text, "Revenue")
         self.assertEqual(len(document.taxonomy_sources), 2)
         self.assertTrue(document.source.sha256)
-        self.assertTrue(all(source.sha256 for source in document.taxonomy_sources))
+        self.assertTrue(
+            all(source.sha256 for source in document.taxonomy_sources)
+        )
         self.assertEqual(len(result.sources), 4)
         self.assertEqual(
             [call.request.headers["User-Agent"] for call in respx.calls],
