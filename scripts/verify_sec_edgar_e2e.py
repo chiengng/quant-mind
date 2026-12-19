@@ -9,11 +9,13 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
+    SecTaxonomyCfg,
 )
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financials,
     collect_sec_inline_xbrl,
+    collect_sec_taxonomy,
 )
 
 
@@ -100,6 +102,42 @@ async def main() -> int:
         f"{len(inline_data.units)} units, {numeric_facts} numeric values; "
         f"SHA-256 {inline_document.source.sha256}"
     )
+
+    taxonomy_cfg = SecTaxonomyCfg(
+        user_agent=user_agent,
+        start_date=date(2023, 1, 1),
+        end_date=date.today(),
+        max_documents=1,
+        max_taxonomy_documents=20,
+        max_taxonomy_document_bytes=5_000_000,
+        max_taxonomy_total_bytes=40_000_000,
+        min_request_interval_seconds=0.12,
+    )
+    taxonomy_result = await collect_sec_taxonomy("AAPL", cfg=taxonomy_cfg)
+    if not taxonomy_result.documents:
+        raise AssertionError("AAPL returned no taxonomy collection result")
+    taxonomy_document = taxonomy_result.documents[0]
+    taxonomy_data = taxonomy_document.data
+    if not taxonomy_data.schema_urls or not taxonomy_data.concepts:
+        raise AssertionError(
+            "SEC taxonomy extraction returned no entry schema or concepts"
+        )
+    if not taxonomy_data.relationships or not taxonomy_data.labels:
+        raise AssertionError(
+            "SEC taxonomy extraction returned no relationships or labels"
+        )
+    if not taxonomy_document.taxonomy_sources or any(
+        not source.sha256 for source in taxonomy_document.taxonomy_sources
+    ):
+        raise AssertionError("SEC taxonomy source hashes are missing")
+    print(
+        f"PASS: {taxonomy_document.filing.form} taxonomy: "
+        f"{len(taxonomy_data.concepts)} concepts, "
+        f"{len(taxonomy_data.relationships)} relationships, "
+        f"{len(taxonomy_data.labels)} labels, "
+        f"{len(taxonomy_document.taxonomy_sources)} schema/linkbase documents"
+    )
+
     return 0
 
 
