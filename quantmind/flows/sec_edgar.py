@@ -79,7 +79,6 @@ async def collect_sec_filing_documents(
         )
 
 
-
 async def collect_sec_inline_xbrl(
     ticker_or_cik: str, *, cfg: SecInlineXbrlCfg
 ) -> SecInlineXbrlCollection:
@@ -111,7 +110,9 @@ async def collect_sec_inline_xbrl(
             )
         warnings = []
         if not filings:
-            warnings.append("No filings matched the requested forms/date range.")
+            warnings.append(
+                "No filings matched the requested forms/date range."
+            )
         if len(filings) > len(selected):
             warnings.append(
                 f"Fetched {len(selected)} of {len(filings)} matching filings "
@@ -126,7 +127,10 @@ async def collect_sec_inline_xbrl(
             issuer=issuer,
             documents=tuple(documents),
             sources=tuple(
-                [*submission_sources, *(document.source for document in documents)]
+                [
+                    *submission_sources,
+                    *(document.source for document in documents),
+                ]
             ),
             warnings=tuple(warnings),
         )
