@@ -784,28 +784,46 @@ class SecEdgarClient:
         entry_urls: list[str] = []
         schema_raws: dict[str, bytes] = {}
         linkbase_raws: dict[str, bytes] = {}
-        schema_queue = deque(
-            TaxonomyDtsReference("entry_schema", href, resolved_url)
-            for href in extract_schema_refs(
-                raw.decode(encoding, errors="replace")
-            )
-        )
-        linkbase_queue: deque[TaxonomyDtsReference] = deque(
-            TaxonomyDtsReference("instance_linkbase_ref", href, resolved_url)
-            for href in extract_linkbase_refs(
-                raw.decode(encoding, errors="replace")
-            )
-        )
+        schema_queue: deque[TaxonomyDtsReference] = deque()
+        linkbase_queue: deque[TaxonomyDtsReference] = deque()
         attempted: set[str] = set()
         total_bytes = 0
         byte_limit_exceeded = False
         limit_exceeded = False
+        reference_limit = max_taxonomy_documents * 20
+        references_queued = 0
 
         def warn_unresolved(reference: TaxonomyDtsReference, reason: str) -> None:
             unresolved.append(reference)
             warnings.append(
                 f"Unresolved {reference.kind} {reference.href!r} "
                 f"from {reference.source_url}: {reason}"
+            )
+
+        def enqueue(
+            queue: deque[TaxonomyDtsReference],
+            reference: TaxonomyDtsReference,
+        ) -> None:
+            nonlocal references_queued
+            if references_queued >= reference_limit:
+                warn_unresolved(
+                    reference,
+                    "the DTS reference discovery limit was reached",
+                )
+                return
+            queue.append(reference)
+            references_queued += 1
+
+        filing_text = raw.decode(encoding, errors="replace")
+        for href in extract_schema_refs(filing_text):
+            enqueue(
+                schema_queue,
+                TaxonomyDtsReference("entry_schema", href, resolved_url),
+            )
+        for href in extract_linkbase_refs(filing_text):
+            enqueue(
+                linkbase_queue,
+                TaxonomyDtsReference("instance_linkbase_ref", href, resolved_url),
             )
 
         while schema_queue or linkbase_queue:
@@ -827,11 +845,17 @@ class SecEdgarClient:
                 continue
             if len(attempted) >= max_taxonomy_documents:
                 limit_exceeded = True
+                warn_unresolved(
+                    reference, "the taxonomy document limit was reached"
+                )
                 break
             attempted.add(document_url)
             remaining = max_taxonomy_total_bytes - total_bytes
             if remaining <= 0:
                 byte_limit_exceeded = True
+                warn_unresolved(
+                    reference, "the aggregate taxonomy byte limit was reached"
+                )
                 break
             try:
                 document_raw, _, _, source_url = (
@@ -846,8 +870,8 @@ class SecEdgarClient:
                 )
                 total_bytes += len(document_raw)
             except (httpx.HTTPError, ValueError) as exc:
-                warnings.append(
-                    f"Could not retrieve DTS document {document_url}: {exc}"
+                warn_unresolved(
+                    reference, f"could not retrieve {document_url}: {exc}"
                 )
                 if "exceeds max_bytes" in str(exc):
                     byte_limit_exceeded = True
@@ -867,8 +891,9 @@ class SecEdgarClient:
                         document_raw, source_url=source_url
                     )
                 except ValueError as exc:
-                    warnings.append(
-                        f"Could not parse taxonomy schema {source_url}: {exc}"
+                    warn_unresolved(
+                        reference,
+                        f"could not parse taxonomy schema {source_url}: {exc}",
                     )
                     continue
                 warnings.extend(parsed_schema.warnings)
@@ -876,9 +901,9 @@ class SecEdgarClient:
                     entry_urls.append(source_url)
                 for dependency in parsed_schema.schema_references:
                     if dependency.kind == "linkbase_ref":
-                        linkbase_queue.append(dependency)
+                        enqueue(linkbase_queue, dependency)
                     else:
-                        schema_queue.append(dependency)
+                        enqueue(schema_queue, dependency)
                 # Embedded linkbases may point to other schema fragments or
                 # linkbase documents; include their loc/role references too.
                 for dependency in extract_taxonomy_linkbase_references(
@@ -886,9 +911,9 @@ class SecEdgarClient:
                 ):
                     suffix = urlsplit(urljoin(source_url, dependency.href)).path.lower()
                     if suffix.endswith(".xsd"):
-                        schema_queue.append(dependency)
+                        enqueue(schema_queue, dependency)
                     elif suffix.endswith(".xml"):
-                        linkbase_queue.append(dependency)
+                        enqueue(linkbase_queue, dependency)
                     else:
                         warn_unresolved(
                             dependency,
@@ -901,9 +926,10 @@ class SecEdgarClient:
                         document_raw, source_url=source_url
                     )
                 except ValueError as exc:
-                    warnings.append(
-                        f"Could not inspect linkbase dependencies in "
-                        f"{source_url}: {exc}"
+                    warn_unresolved(
+                        reference,
+                        f"could not inspect linkbase dependencies in "
+                        f"{source_url}: {exc}",
                     )
                     continue
                 for dependency in dependencies:
@@ -911,15 +937,25 @@ class SecEdgarClient:
                         urljoin(source_url, dependency.href)
                     ).path.lower()
                     if suffix.endswith(".xsd"):
-                        schema_queue.append(dependency)
+                        enqueue(schema_queue, dependency)
                     elif suffix.endswith(".xml"):
-                        linkbase_queue.append(dependency)
+                        enqueue(linkbase_queue, dependency)
                     else:
                         warn_unresolved(
                             dependency,
                             "DTS reference does not identify an XSD/XML document",
                         )
 
+        if limit_exceeded or byte_limit_exceeded:
+            reason = (
+                "the taxonomy document limit was reached"
+                if limit_exceeded
+                else "the aggregate or per-document byte limit was reached"
+            )
+            for pending in (*schema_queue, *linkbase_queue):
+                warn_unresolved(pending, reason)
+            schema_queue.clear()
+            linkbase_queue.clear()
         if limit_exceeded:
             warnings.append(
                 "The taxonomy document limit was reached; DTS dependencies "
