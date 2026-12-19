@@ -23,6 +23,10 @@ from urllib.parse import quote, urljoin, urlsplit
 import httpx
 
 from quantmind.preprocess.format.html import html_to_markdown
+from quantmind.preprocess.sec_inline_xbrl import (
+    InlineXbrlData,
+    parse_inline_xbrl,
+)
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
@@ -176,6 +180,25 @@ class SecFilingDocuments:
 
     issuer: SecIssuer
     documents: tuple[SecFilingDocument, ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecInlineXbrlDocument:
+    """Inline XBRL facts and resources extracted from one primary filing."""
+
+    filing: SecFiling
+    data: InlineXbrlData
+    source: SecSource
+
+
+@dataclass(frozen=True, slots=True)
+class SecInlineXbrlCollection:
+    """Inline XBRL extraction results for a bounded set of issuer filings."""
+
+    issuer: SecIssuer
+    documents: tuple[SecInlineXbrlDocument, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 
@@ -462,13 +485,13 @@ class SecEdgarClient:
         )
         return payload, source
 
-    async def get_filing_document(
+    async def _get_filing_payload(
         self,
         filing: SecFiling,
         *,
         max_bytes: int | None = None,
-    ) -> SecFilingDocument:
-        """Download and extract one filing's SEC-hosted primary document."""
+    ) -> tuple[bytes, str, str, str]:
+        """Fetch bounded original bytes, constraining redirects to SEC HTTPS."""
         if self._client is None:
             raise RuntimeError(
                 "SecEdgarClient must be used as an async context manager"
@@ -533,10 +556,19 @@ class SecEdgarClient:
                 )
                 encoding = response.encoding or "utf-8"
                 resolved_url = str(response.url)
-                break
-        else:
-            raise ValueError("Too many SEC filing document redirects")
+                return b"".join(chunks), content_type, encoding, resolved_url
+        raise ValueError("Too many SEC filing document redirects")
 
+    async def get_filing_document(
+        self,
+        filing: SecFiling,
+        *,
+        max_bytes: int | None = None,
+    ) -> SecFilingDocument:
+        """Download and extract one filing's SEC-hosted primary document."""
+        raw, content_type, encoding, resolved_url = (
+            await self._get_filing_payload(filing, max_bytes=max_bytes)
+        )
         if content_type not in {
             "text/html",
             "application/xhtml+xml",
@@ -547,7 +579,6 @@ class SecEdgarClient:
             raise ValueError(
                 f"Unsupported SEC filing content type: {content_type or 'unknown'}"
             )
-        raw = b"".join(chunks)
         source_text = raw.decode(encoding, errors="replace")
         if content_type in {"text/html", "application/xhtml+xml"}:
             extracted = await html_to_markdown(
@@ -569,6 +600,33 @@ class SecEdgarClient:
             filing=filing,
             content=extracted,
             content_type=content_type,
+            source=source,
+        )
+
+    async def get_filing_inline_xbrl(
+        self,
+        filing: SecFiling,
+        *,
+        max_bytes: int | None = None,
+    ) -> SecInlineXbrlDocument:
+        """Fetch and parse the original Inline XBRL markup for one filing."""
+        raw, content_type, encoding, resolved_url = (
+            await self._get_filing_payload(filing, max_bytes=max_bytes)
+        )
+        if content_type not in {"text/html", "application/xhtml+xml"}:
+            raise ValueError(
+                "Inline XBRL extraction requires an HTML/XHTML SEC filing "
+                f"document, received {content_type or 'unknown'}"
+            )
+        data = parse_inline_xbrl(raw.decode(encoding, errors="replace"))
+        source = SecSource(
+            url=resolved_url,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        return SecInlineXbrlDocument(
+            filing=filing,
+            data=data,
             source=source,
         )
 
