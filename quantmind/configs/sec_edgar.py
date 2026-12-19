@@ -1,6 +1,7 @@
 """Configuration for public SEC EDGAR collection."""
 from datetime import date
 from email.utils import parseaddr
+import re
 
 from pydantic import Field, ValidationInfo, field_validator
 
@@ -21,10 +22,8 @@ class SecFinancialsCfg(BaseFlowCfg):
     @field_validator("user_agent")
     @classmethod
     def validate_contact(cls, value: str) -> str:
-        import re
-
         _, address = parseaddr(value)
-        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", address):
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", address):
             raise ValueError("user_agent must include a contact email address")
         return value
 
@@ -38,7 +37,7 @@ class SecFinancialsCfg(BaseFlowCfg):
 
     @field_validator("end_date")
     @classmethod
-    def date_range_requires_valid_start(cls, value: date | None, info):
+    def date_range_requires_valid_start(cls, value: date | None, info: ValidationInfo):
         start = info.data.get("start_date")
         if value is not None and start is not None and value < start:
             raise ValueError("end_date must be on or after start_date")
