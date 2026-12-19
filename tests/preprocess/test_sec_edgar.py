@@ -291,8 +291,11 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
     @respx.mock
     async def test_unsupported_document_content_type_rejected(self):
         filing = SecFiling(
-            cik="1", accession_number="0001", form="10-K",
-            filing_date=date(2024, 1, 1), report_date=None,
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
             primary_document="report.pdf",
         )
         respx.get(filing.document_url).mock(
