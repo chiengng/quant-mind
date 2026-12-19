@@ -62,14 +62,6 @@ from quantmind.preprocess.outline import (
     OutlineSignals,
     extract_outline_signals,
 )
-from quantmind.preprocess.sec_inline_xbrl import (
-    InlineXbrlContext,
-    InlineXbrlData,
-    InlineXbrlDimension,
-    InlineXbrlFact,
-    InlineXbrlUnit,
-    parse_inline_xbrl,
-)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -86,6 +78,14 @@ from quantmind.preprocess.sec_edgar import (
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+)
+from quantmind.preprocess.sec_inline_xbrl import (
+    InlineXbrlContext,
+    InlineXbrlData,
+    InlineXbrlDimension,
+    InlineXbrlFact,
+    InlineXbrlUnit,
+    parse_inline_xbrl,
 )
 from quantmind.preprocess.time import (
     business_days_between,
