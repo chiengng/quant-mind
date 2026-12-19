@@ -1,4 +1,5 @@
 """Public deterministic SEC financial collection operation."""
+
 from quantmind.configs.sec_edgar import SecFinancialsCfg
 from quantmind.preprocess.sec_edgar import SecEdgarClient, SecFinancials
 
