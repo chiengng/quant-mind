@@ -2,7 +2,7 @@ name: ci
 
 on:
   pull_request:
-    branches: [master]
+    branches: [master, feat/sec-edgar-phase1]
   push:
     branches: [master]
   workflow_dispatch:
@@ -44,15 +44,6 @@ jobs:
         run: |
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
-
-      - name: Show Ruff formatting diff (temporary)
-        run: |
-          .venv/bin/ruff format --diff \
-            quantmind/flows/sec_edgar.py \
-            quantmind/preprocess/sec_edgar.py \
-            tests/configs/test_sec_edgar.py \
-            tests/flows/test_sec_edgar.py \
-            tests/preprocess/test_sec_edgar.py || true
 
       - name: Run deterministic verification
         run: bash scripts/verify.sh
