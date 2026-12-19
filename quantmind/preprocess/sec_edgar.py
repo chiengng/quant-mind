@@ -609,6 +609,12 @@ class SecEdgarClient:
                     )
                     filing_rows.extend(parse_submissions(cik, shard_payload))
                     submission_sources.append(shard_source)
+        filings = filter_sec_filings(
+            tuple(filing_rows),
+            forms=forms,
+            start_date=start_date,
+            end_date=end_date,
+        )
         return issuer, filings, tuple(submission_sources)
 
     async def collect(
@@ -629,12 +635,6 @@ class SecEdgarClient:
         cik = issuer.cik
         facts_payload, facts_source = await self.get_json(
             SEC_FACTS_URL.format(cik=cik)
-        )
-        filings = filter_sec_filings(
-            tuple(filing_rows),
-            forms=forms,
-            start_date=start_date,
-            end_date=end_date,
         )
         facts = parse_company_facts(cik, facts_payload)
         accessions = {f.accession_number for f in filings}
