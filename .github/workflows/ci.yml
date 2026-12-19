@@ -45,5 +45,8 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
+      - name: Show Ruff import fix (temporary)
+        run: .venv/bin/ruff check --select I --fix --diff tests/preprocess/test_sec_inline_xbrl.py || true
+
       - name: Run deterministic verification
         run: bash scripts/verify.sh
