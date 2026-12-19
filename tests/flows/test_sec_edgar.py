@@ -11,11 +11,13 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
+    SecTaxonomyCfg,
 )
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financials,
     collect_sec_inline_xbrl,
+    collect_sec_taxonomy,
 )
 from quantmind.preprocess.sec_edgar import (
     SEC_ARCHIVES_URL,
@@ -316,6 +318,188 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
             [str(call.request.url) for call in respx.calls],
         )
         self.assertTrue(result.documents[0].source.sha256)
+
+
+    @respx.mock
+    async def test_collects_local_taxonomy_schema_and_linkbase(self):
+        ticker_payload = {
+            "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
+        }
+        submissions = {
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["000032019324000001"],
+                    "filingDate": ["2024-02-01"],
+                    "reportDate": ["2023-12-30"],
+                    "form": ["10-K"],
+                    "primaryDocument": ["annual.htm"],
+                }
+            }
+        }
+        html = (
+            '<html xmlns:link="http://www.xbrl.org/2003/linkbase" '
+            'xmlns:xlink="http://www.w3.org/1999/xlink">'
+            '<link:schemaRef xlink:type="simple" xlink:href="acme.xsd"/>'
+            "</html>"
+        )
+        schema = """\
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+ xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xbrli="http://www.xbrl.org/2003/instance"
+ targetNamespace="urn:acme">
+ <xs:element id="Revenue" name="Revenue" type="xbrli:monetaryItemType"
+  substitutionGroup="xbrli:item" xbrli:periodType="duration"/>
+ <xs:element id="Cost" name="Cost" type="xbrli:monetaryItemType"
+  substitutionGroup="xbrli:item" xbrli:periodType="duration"/>
+ <xs:annotation><xs:appinfo>
+  <link:linkbaseRef xlink:type="simple" xlink:href="acme_pre.xml"/>
+ </xs:appinfo></xs:annotation>
+</xs:schema>
+"""
+        linkbase = """\
+<link:linkbase xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink">
+ <link:presentationLink xlink:type="extended" xlink:role="urn:role:stmt">
+  <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
+  <link:loc xlink:label="cost" xlink:href="acme.xsd#Cost"/>
+  <link:presentationArc xlink:from="revenue" xlink:to="cost"
+   xlink:arcrole="http://www.xbrl.org/2003/arcrole/parent-child"
+   order="1"/>
+ </link:presentationLink>
+ <link:labelLink xlink:type="extended" xlink:role="urn:role:labels">
+  <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
+  <link:label xlink:label="label-en"
+   xlink:role="http://www.xbrl.org/2003/role/label"
+   xml:lang="en">Revenue</link:label>
+  <link:labelArc xlink:from="revenue" xlink:to="label-en"
+   xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-label"/>
+ </link:labelLink>
+</link:linkbase>
+"""
+        respx.get(SEC_TICKERS_URL).mock(
+            return_value=httpx.Response(200, json=ticker_payload)
+        )
+        respx.get(SEC_SUBMISSIONS_URL.format(cik="0000320193")).mock(
+            return_value=httpx.Response(200, json=submissions)
+        )
+        document_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="annual.htm",
+        )
+        schema_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="acme.xsd",
+        )
+        linkbase_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="acme_pre.xml",
+        )
+        document_route = respx.get(document_url).mock(
+            return_value=httpx.Response(
+                200, text=html, headers={"content-type": "text/html"}
+            )
+        )
+        schema_route = respx.get(schema_url).mock(
+            return_value=httpx.Response(
+                200, text=schema, headers={"content-type": "application/xml"}
+            )
+        )
+        linkbase_route = respx.get(linkbase_url).mock(
+            return_value=httpx.Response(
+                200,
+                text=linkbase,
+                headers={"content-type": "application/xml"},
+            )
+        )
+        cfg = SecTaxonomyCfg(
+            user_agent="QuantMind test test@example.org",
+            start_date=date(2024, 1, 1),
+            max_documents=1,
+        )
+
+        result = await collect_sec_taxonomy("AAPL", cfg=cfg)
+
+        self.assertEqual(len(result.documents), 1)
+        document = result.documents[0]
+        self.assertTrue(document_route.called)
+        self.assertTrue(schema_route.called)
+        self.assertTrue(linkbase_route.called)
+        self.assertEqual(len(document.data.concepts), 2)
+        self.assertEqual(len(document.data.relationships), 1)
+        self.assertEqual(document.data.relationships[0].network, "presentation")
+        self.assertEqual(document.data.relationships[0].order, "1")
+        self.assertEqual(document.data.labels[0].text, "Revenue")
+        self.assertEqual(len(document.taxonomy_sources), 2)
+        self.assertTrue(document.source.sha256)
+        self.assertTrue(all(source.sha256 for source in document.taxonomy_sources))
+        self.assertEqual(len(result.sources), 4)
+        self.assertEqual(
+            [call.request.headers["User-Agent"] for call in respx.calls],
+            ["QuantMind test test@example.org"] * 5,
+        )
+        self.assertNotIn(
+            SEC_FACTS_URL.format(cik="0000320193"),
+            [str(call.request.url) for call in respx.calls],
+        )
+
+    @respx.mock
+    async def test_external_schema_ref_is_skipped_without_a_request(self):
+        ticker_payload = {
+            "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
+        }
+        submissions = {
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["000032019324000001"],
+                    "filingDate": ["2024-02-01"],
+                    "reportDate": ["2023-12-30"],
+                    "form": ["10-K"],
+                    "primaryDocument": ["annual.htm"],
+                }
+            }
+        }
+        html = (
+            '<html xmlns:link="http://www.xbrl.org/2003/linkbase" '
+            'xmlns:xlink="http://www.w3.org/1999/xlink">'
+            '<link:schemaRef xlink:href="https://example.com/evil.xsd"/>'
+            "</html>"
+        )
+        respx.get(SEC_TICKERS_URL).mock(
+            return_value=httpx.Response(200, json=ticker_payload)
+        )
+        respx.get(SEC_SUBMISSIONS_URL.format(cik="0000320193")).mock(
+            return_value=httpx.Response(200, json=submissions)
+        )
+        document_url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="annual.htm",
+        )
+        respx.get(document_url).mock(
+            return_value=httpx.Response(
+                200, text=html, headers={"content-type": "text/html"}
+            )
+        )
+        external_route = respx.get("https://example.com/evil.xsd").mock(
+            return_value=httpx.Response(200, text="<schema/>")
+        )
+        cfg = SecTaxonomyCfg(
+            user_agent="QuantMind test test@example.org",
+            start_date=date(2024, 1, 1),
+            max_documents=1,
+        )
+
+        result = await collect_sec_taxonomy("AAPL", cfg=cfg)
+
+        self.assertFalse(external_route.called)
+        self.assertEqual(len(result.documents[0].taxonomy_sources), 0)
+        self.assertTrue(
+            any("Skipped schemaRef" in warning for warning in result.warnings)
+        )
 
 
 if __name__ == "__main__":
