@@ -6,6 +6,14 @@ on:
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
+      - 'scripts/verify_sec_edgar_e2e.py'
+      - 'quantmind/preprocess/sec_edgar.py'
+      - 'quantmind/configs/sec_edgar.py'
+      - 'quantmind/flows/sec_edgar.py'
+      - 'tests/preprocess/test_sec_edgar.py'
+      - 'tests/configs/test_sec_edgar.py'
+      - 'tests/flows/test_sec_edgar.py'
+      - 'docs/sec_edgar.md'
       - 'quantmind/preprocess/_news_types.py'
       - 'quantmind/preprocess/clean.py'
       - 'quantmind/preprocess/news.py'
@@ -52,6 +60,7 @@ jobs:
       news: ${{ steps.filter.outputs.news }}
       paper_semantic: ${{ steps.filter.outputs.paper_semantic }}
       structure: ${{ steps.filter.outputs.structure }}
+      sec_edgar: ${{ steps.filter.outputs.sec_edgar }}
 
     steps:
       - name: Checkout
@@ -84,6 +93,17 @@ jobs:
               - 'quantmind/preprocess/fetch/arxiv.py'
               - 'quantmind/preprocess/format/pdf.py'
               - 'quantmind/rag/**'
+              - 'pyproject.toml'
+            sec_edgar:
+              - '.github/workflows/e2e.yml'
+              - 'scripts/verify_sec_edgar_e2e.py'
+              - 'quantmind/preprocess/sec_edgar.py'
+              - 'quantmind/configs/sec_edgar.py'
+              - 'quantmind/flows/sec_edgar.py'
+              - 'tests/preprocess/test_sec_edgar.py'
+              - 'tests/configs/test_sec_edgar.py'
+              - 'tests/flows/test_sec_edgar.py'
+              - 'docs/sec_edgar.md'
               - 'pyproject.toml'
             structure:
               - '.github/workflows/e2e.yml'
@@ -217,3 +237,35 @@ jobs:
       - name: Run live structure-retrieval E2E
         if: steps.openrouter.outputs.available == 'true'
         run: .venv/bin/python scripts/verify_structure_e2e.py
+
+  sec-edgar:
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.sec_edgar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install project runtime dependencies
+        run: uv sync --frozen
+
+      - name: Run bounded SEC EDGAR smoke test
+        run: .venv/bin/python scripts/verify_sec_edgar_e2e.py
