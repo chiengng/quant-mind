@@ -213,7 +213,11 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertEqual(
             [reference.kind for reference in references],
-            ["schema_import", "schema_include", "schema_import_missing_location"],
+            [
+                "schema_import",
+                "schema_include",
+                "schema_import_missing_location",
+            ],
         )
         self.assertEqual(references[0].namespace, "urn:gaap")
         self.assertEqual(references[1].href, "parts/common.xsd")
@@ -414,7 +418,9 @@ class TaxonomyParserTests(unittest.TestCase):
 
 
 
-    def test_typed_dimension_uses_typed_domain_reference_without_explicit_domain(self):
+    def test_typed_dimension_uses_typed_domain_reference_without_explicit_domain(
+        self,
+    ):
         typed_axis = "{urn:custom}ProductAxis"
         revenue = "{urn:custom}Revenue"
         cube = "{urn:custom}StatementTable"
