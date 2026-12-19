@@ -437,31 +437,65 @@ def _relationship_and_label_data(
             from_label, to_label = _attr(arc, "from"), _attr(arc, "to")
             if not from_label or not to_label:
                 continue
-            from_href, to_href = locators.get(from_label), locators.get(to_label)
-            from_qname = _fragment_qname(from_href, source_url, fragment_indexes)
-            to_qname = _fragment_qname(to_href, source_url, fragment_indexes)
+            from_href, to_href = (
+                locators.get(from_label),
+                locators.get(to_label),
+            )
+            from_qname = _fragment_qname(
+                from_href, source_url, fragment_indexes
+            )
+            to_qname = _fragment_qname(
+                to_href, source_url, fragment_indexes
+            )
             if arc_name == "labelArc":
                 resource = resources.get(to_label)
-                text = "".join(resource.itertext()).strip() if resource is not None else ""
-                if text and from_href:
-                    labels.append(TaxonomyLabel(
-                        from_qname, from_href, _attr(resource, "role"),
-                        resource.attrib.get(f"{{{XML_NS}}}lang"), text, source_url
-                    ))
+                text_value = (
+                    "".join(resource.itertext()).strip()
+                    if resource is not None
+                    else ""
+                )
+                if text_value and from_href and resource is not None:
+                    labels.append(
+                        TaxonomyLabel(
+                            from_qname,
+                            from_href,
+                            _attr(resource, "role"),
+                            resource.attrib.get(f"{{{XML_NS}}}lang"),
+                            text_value,
+                            source_url,
+                        )
+                    )
                 continue
-            if arc_name not in {"presentationArc", "calculationArc", "definitionArc"}:
+            if arc_name not in {
+                "presentationArc",
+                "calculationArc",
+                "definitionArc",
+            }:
                 continue
-            relationships.append(TaxonomyRelationship(
-                network, link_role, _attr(arc, "arcrole"), arc_name,
-                from_qname, to_qname, from_href, to_href,
-                arc.attrib.get("order"), arc.attrib.get("weight"),
-                arc.attrib.get("preferredLabel"), arc.attrib.get("use"),
-                arc.attrib.get("priority"), _local_attr(arc, "closed"),
-                _local_attr(arc, "contextElement"),
-                _local_attr(arc, "targetRole"), _local_attr(arc, "usable"),
-                source_url,
-            ))
+            relationships.append(
+                TaxonomyRelationship(
+                    network,
+                    link_role,
+                    _attr(arc, "arcrole"),
+                    arc_name,
+                    from_qname,
+                    to_qname,
+                    from_href,
+                    to_href,
+                    arc.attrib.get("order"),
+                    arc.attrib.get("weight"),
+                    arc.attrib.get("preferredLabel"),
+                    arc.attrib.get("use"),
+                    arc.attrib.get("priority"),
+                    _local_attr(arc, "closed"),
+                    _local_attr(arc, "contextElement"),
+                    _local_attr(arc, "targetRole"),
+                    _local_attr(arc, "usable"),
+                    source_url,
+                )
+            )
     return tuple(relationships), tuple(labels)
+
 
 
 def extract_linkbase_refs(source: str | bytes) -> tuple[str, ...]:
