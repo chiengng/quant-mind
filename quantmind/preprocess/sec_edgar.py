@@ -771,9 +771,9 @@ class SecEdgarClient:
         labels: list[TaxonomyLabel] = []
         parsed_schemas: list[tuple[str, TaxonomySchema]] = []
         linkbase_refs: list[tuple[str, str]] = []
-        fetched_urls: set[str] = set()
         attempted_urls: set[str] = set()
         total_taxonomy_bytes = 0
+        byte_limit_exceeded = False
 
         schema_refs = extract_schema_refs(raw.decode(encoding, errors="replace"))
         if not schema_refs:
@@ -798,7 +798,6 @@ class SecEdgarClient:
             if schema_url in attempted_urls:
                 continue
             attempted_urls.add(schema_url)
-            fetched_urls.add(schema_url)
             remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
             if remaining_bytes <= 0:
                 warnings.append(
@@ -831,6 +830,7 @@ class SecEdgarClient:
                     f"Could not resolve taxonomy schema {schema_url}: {exc}"
                 )
                 if "exceeds max_bytes" in str(exc):
+                    byte_limit_exceeded = True
                     break
                 continue
             schema_urls.append(schema_source_url)
@@ -848,8 +848,9 @@ class SecEdgarClient:
             schema_url: dict(schema.fragment_map)
             for schema_url, schema in parsed_schemas
         }
-        seen_linkbases: set[str] = set()
         for reference, schema_url in linkbase_refs:
+            if byte_limit_exceeded:
+                break
             if len(attempted_urls) >= max_taxonomy_documents:
                 warnings.append(
                     "The taxonomy document limit was reached; some linkbases "
@@ -865,14 +866,9 @@ class SecEdgarClient:
                     f"Skipped linkbaseRef {reference!r}: {exc}"
                 )
                 continue
-            if (
-                linkbase_url in attempted_urls
-                or linkbase_url in seen_linkbases
-            ):
+            if linkbase_url in attempted_urls:
                 continue
-            seen_linkbases.add(linkbase_url)
             attempted_urls.add(linkbase_url)
-            fetched_urls.add(linkbase_url)
             remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
             if remaining_bytes <= 0:
                 warnings.append(
@@ -908,6 +904,7 @@ class SecEdgarClient:
                     f"{linkbase_url}: {exc}"
                 )
                 if "exceeds max_bytes" in str(exc):
+                    byte_limit_exceeded = True
                     break
                 continue
             relationships.extend(link_relationships)
