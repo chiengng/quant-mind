@@ -402,7 +402,7 @@ class SecEdgarClient:
         filing_rows = list(parse_submissions(cik, submissions))
         # Older filing rows live in separate SEC JSON shards. Fetch only
         # shards whose advertised date range overlaps the requested window.
-        if start_date is not None:
+        if start_date is not None or end_date is not None:
             filing_index = submissions.get("filings", {})
             recent_rows = (
                 filing_index.get("recent", {})
@@ -413,7 +413,18 @@ class SecEdgarClient:
                 parsed for raw in recent_rows.get("filingDate", [])
                 if (parsed := _parse_date(raw)) is not None
             ] if isinstance(recent_rows, dict) else []
-            if not recent_dates or start_date < min(recent_dates):
+            needs_history = (
+                not recent_dates
+                or (
+                    start_date is not None
+                    and start_date < min(recent_dates)
+                )
+                or (
+                    end_date is not None
+                    and end_date < min(recent_dates)
+                )
+            )
+            if needs_history:
                 shard_files = (
                     filing_index.get("files", [])
                     if isinstance(filing_index, dict)
@@ -446,12 +457,11 @@ class SecEdgarClient:
         )
         facts = parse_company_facts(cik, facts_payload)
         accessions = {f.accession_number for f in filings}
-        if accessions:
-            facts = tuple(
-                fact
-                for fact in facts
-                if fact.accession_number in accessions
-            )
+        facts = tuple(
+            fact
+            for fact in facts
+            if fact.accession_number in accessions
+        )
         normalized = normalize_sec_facts(facts)
         warnings = []
         if not filings:
