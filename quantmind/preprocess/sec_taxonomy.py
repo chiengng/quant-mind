@@ -444,9 +444,7 @@ def _relationship_and_label_data(
             from_qname = _fragment_qname(
                 from_href, source_url, fragment_indexes
             )
-            to_qname = _fragment_qname(
-                to_href, source_url, fragment_indexes
-            )
+            to_qname = _fragment_qname(to_href, source_url, fragment_indexes)
             if arc_name == "labelArc":
                 resource = resources.get(to_label)
                 text_value = (
@@ -495,7 +493,6 @@ def _relationship_and_label_data(
                 )
             )
     return tuple(relationships), tuple(labels)
-
 
 
 def extract_linkbase_refs(source: str | bytes) -> tuple[str, ...]:
@@ -599,8 +596,10 @@ def parse_taxonomy_schema(
                 ),
                 element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
                 element.attrib.get(f"{{{XBRLI_NS}}}balance"),
-                element.attrib.get("abstract", "false").lower() in {"true", "1"},
-                element.attrib.get("nillable", "false").lower() in {"true", "1"},
+                element.attrib.get("abstract", "false").lower()
+                in {"true", "1"},
+                element.attrib.get("nillable", "false").lower()
+                in {"true", "1"},
                 source_url,
                 element.attrib.get(f"{{{XBRLDT_NS}}}typedDomainRef"),
             )
@@ -634,7 +633,6 @@ def parse_taxonomy_schema(
         embedded_labels,
         warnings,
     )
-
 
 
 def parse_taxonomy_linkbase(
