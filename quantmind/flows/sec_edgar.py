@@ -138,7 +138,6 @@ async def collect_sec_inline_xbrl(
         )
 
 
-
 async def collect_sec_taxonomy(
     ticker_or_cik: str, *, cfg: SecTaxonomyCfg
 ) -> SecTaxonomyCollection:
