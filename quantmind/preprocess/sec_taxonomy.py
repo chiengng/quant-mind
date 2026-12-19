@@ -451,7 +451,12 @@ def extract_taxonomy_linkbase_references(
     return tuple(references)
 
 
-def parse_taxonomy_schema(source: str | bytes, *, source_url: str) -> TaxonomySchema:
+def parse_taxonomy_schema(
+    source: str | bytes,
+    *,
+    source_url: str,
+    schemas: Mapping[str, Mapping[str, str]] | None = None,
+) -> TaxonomySchema:
     """Parse global concepts, imports/includes, linkbase refs and embedded arcs."""
     root, raw, namespaces = _safe_xml_root(source)
     target_namespace = root.attrib.get("targetNamespace")
@@ -483,7 +488,10 @@ def parse_taxonomy_schema(source: str | bytes, *, source_url: str) -> TaxonomySc
     linkbase_refs = tuple(dict.fromkeys(
         ref.href for ref in refs if ref.kind == "linkbase_ref"
     ))
-    indexes = {_document_key(source_url): fragment_map}
+    indexes = {
+        _document_key(url): fragments for url, fragments in (schemas or {}).items()
+    }
+    indexes[_document_key(source_url)] = fragment_map
     embedded_rels, embedded_labels = _relationship_and_label_data(root, source_url, indexes)
     warnings = ()
     if not concepts:
