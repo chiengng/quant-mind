@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from html.parser import HTMLParser
-from typing import TypeAlias
+from typing import Iterator, TypeAlias
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +151,7 @@ def _attribute(node: _Node, name: str) -> str | None:
 
 def _walk(
     node: _Node, ancestors: tuple[_Node, ...] = ()
-):
+) -> Iterator[tuple[_Node, tuple[_Node, ...]]]:
     """Yield every node with the ancestors that contain it."""
     yield node, ancestors
     next_ancestors = (*ancestors, node)
@@ -223,6 +224,7 @@ def _transformed_decimal(
     """Parse only numeric forms that can be interpreted without guessing."""
     lexical = value.strip().replace("\xa0", " ").replace("\u202f", " ")
     fmt = (format_name or "").rsplit(":", 1)[-1].lower()
+    fmt = fmt.replace("-", "").replace("_", "")
     parsed: Decimal | None
 
     if not fmt:
@@ -230,11 +232,25 @@ def _transformed_decimal(
     elif fmt.endswith("fixedzero"):
         parsed = Decimal(0)
     elif fmt.endswith("numdotdecimal"):
-        candidate = lexical.replace(",", "").replace(" ", "")
-        parsed = _simple_decimal(candidate)
+        candidate = lexical.replace(" ", "")
+        valid = re.fullmatch(
+            r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?",
+            candidate,
+        )
+        parsed = (
+            _simple_decimal(candidate.replace(",", "")) if valid else None
+        )
     elif fmt.endswith("numcommadecimal"):
-        candidate = lexical.replace(".", "").replace(" ", "").replace(",", ".")
-        parsed = _simple_decimal(candidate)
+        candidate = lexical.replace(" ", "")
+        valid = re.fullmatch(
+            r"(?:[0-9]+|[0-9]{1,3}(?:\\.[0-9]{3})+)(?:,[0-9]+)?",
+            candidate,
+        )
+        parsed = (
+            _simple_decimal(candidate.replace(".", "").replace(",", "."))
+            if valid
+            else None
+        )
     else:
         # Dates, booleans, percentages, words and unimplemented registry
         # transforms are retained lexically but not coerced into a Decimal.
@@ -275,7 +291,7 @@ def _read_contexts(
             for child, _ in _walk(period):
                 local = _local_name(child.tag)
                 if local in period_values and period_values[local] is None:
-                    period_values[local] = _node_text(child)
+                    period_values[local] = _node_text(child).strip()
 
         dimensions: list[InlineXbrlDimension] = []
         for member, ancestors in _walk(node):
@@ -294,7 +310,7 @@ def _read_contexts(
             dimensions.append(
                 InlineXbrlDimension(
                     axis=axis,
-                    member=_node_text(member),
+                    member=_node_text(member).strip(),
                     kind="explicit" if local == "explicitmember" else "typed",
                     location=location,
                 )
@@ -306,7 +322,7 @@ def _read_contexts(
                     _attribute(identifier, "scheme") if identifier else None
                 ),
                 entity_identifier=(
-                    _node_text(identifier) if identifier else None
+                    _node_text(identifier).strip() if identifier else None
                 ),
                 period_start=period_values["startdate"],
                 period_end=period_values["enddate"],
@@ -328,9 +344,9 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
         divide = _first_descendant(node, "divide")
         if divide is None:
             measures = tuple(
-                _node_text(item)
+                _node_text(item).strip()
                 for item in _descendants(node, "measure")
-                if _node_text(item)
+                if _node_text(item).strip()
             )
             units.append(InlineXbrlUnit(unit_id, measures, (), ()))
             continue
@@ -338,18 +354,18 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
         denominator_node = _first_descendant(divide, "unitdenominator")
         numerator = (
             tuple(
-                _node_text(item)
+                _node_text(item).strip()
                 for item in _descendants(numerator_node, "measure")
-                if _node_text(item)
+                if _node_text(item).strip()
             )
             if numerator_node
             else ()
         )
         denominator = (
             tuple(
-                _node_text(item)
+                _node_text(item).strip()
                 for item in _descendants(denominator_node, "measure")
-                if _node_text(item)
+                if _node_text(item).strip()
             )
             if denominator_node
             else ()
@@ -380,7 +396,7 @@ def _continued_text(
             break
         value += _node_text(continuation)
         reference = _attribute(continuation, "continuedat")
-    return value
+    return value.strip()
 
 
 def _parse_facts(
@@ -404,20 +420,27 @@ def _parse_facts(
         format_name = _attribute(node, "format")
         scale_text = _attribute(node, "scale")
         scale: int | None = None
+        scale_valid = True
         if scale_text is not None:
             try:
                 scale = int(scale_text)
             except ValueError:
-                scale = None
+                scale_valid = False
+            if scale is not None and abs(scale) > 100:
+                scale_valid = False
         sign = _attribute(node, "sign")
         numerator: str | None = None
         denominator: str | None = None
         if local == "fraction":
             numerator_node = _first_descendant(node, "numerator")
             denominator_node = _first_descendant(node, "denominator")
-            numerator = _node_text(numerator_node) if numerator_node else None
+            numerator = (
+                _node_text(numerator_node).strip() if numerator_node else None
+            )
             denominator = (
-                _node_text(denominator_node) if denominator_node else None
+                _node_text(denominator_node).strip()
+                if denominator_node
+                else None
             )
             raw_value = (
                 f"{numerator}/{denominator}"
@@ -439,6 +462,8 @@ def _parse_facts(
                     raw_value, format_name, scale, sign
                 )
                 if local == "nonfraction"
+                and scale_valid
+                and sign in {None, "-", "+"}
                 else None
             )
 
