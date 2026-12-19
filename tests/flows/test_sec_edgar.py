@@ -499,12 +499,17 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(external_route.called)
         self.assertEqual(len(result.documents[0].taxonomy_sources), 0)
         self.assertTrue(
-            any("Unresolved entry_schema" in warning for warning in result.warnings)
+            any(
+                "Unresolved entry_schema" in warning
+                for warning in result.warnings
+            )
         )
 
 
     @respx.mock
-    async def test_resolves_imported_standard_schemas_and_cross_schema_locators(self):
+    async def test_resolves_imported_standard_schemas_and_cross_schema_locators(
+        self,
+    ):
         ticker_payload = {
             "0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}
         }
@@ -590,9 +595,7 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
             accession="000032019324000001",
             document="acme_pre.xml",
         )
-        gaap_url = (
-            "https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd"
-        )
+        gaap_url = "https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd"
         dei_url = "https://xbrl.sec.gov/dei/2026/dei-2026.xsd"
 
         respx.get(document_url).mock(
@@ -602,25 +605,29 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         respx.get(schema_url).mock(
             return_value=httpx.Response(
-                200, text=local_schema,
+                200,
+                text=local_schema,
                 headers={"content-type": "application/xml"},
             )
         )
         gaap_route = respx.get(gaap_url).mock(
             return_value=httpx.Response(
-                200, text=gaap_schema,
+                200,
+                text=gaap_schema,
                 headers={"content-type": "application/xml"},
             )
         )
         dei_route = respx.get(dei_url).mock(
             return_value=httpx.Response(
-                200, text=dei_schema,
+                200,
+                text=dei_schema,
                 headers={"content-type": "application/xml"},
             )
         )
         respx.get(linkbase_url).mock(
             return_value=httpx.Response(
-                200, text=linkbase,
+                200,
+                text=linkbase,
                 headers={"content-type": "application/xml"},
             )
         )
