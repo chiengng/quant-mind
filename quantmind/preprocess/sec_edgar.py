@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections import deque
 import re
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -29,7 +29,6 @@ from quantmind.preprocess.sec_inline_xbrl import (
     parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_taxonomy import (
-    TaxonomyConcept,
     TaxonomyData,
     TaxonomyDtsReference,
     TaxonomyLabel,
