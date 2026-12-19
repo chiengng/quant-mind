@@ -1,0 +1,35 @@
+"""Bounded live smoke test for the public SEC EDGAR API."""
+import asyncio
+import os
+import sys
+from datetime import date
+
+from quantmind.configs.sec_edgar import SecFinancialsCfg
+from quantmind.flows.sec_edgar import collect_sec_financials
+
+
+async def main() -> int:
+    user_agent = os.environ.get("SEC_USER_AGENT")
+    if not user_agent:
+        print("SKIP: set SEC_USER_AGENT to an application name and contact email.")
+        return 0
+    cfg = SecFinancialsCfg(
+        user_agent=user_agent,
+        start_date=date(2023, 1, 1),
+        end_date=date.today(),
+        min_request_interval_seconds=0.12,
+    )
+    result = await collect_sec_financials("AAPL", cfg=cfg)
+    if not result.filings:
+        raise AssertionError("AAPL returned no matching SEC filings")
+    if not result.sources or any(not source.sha256 for source in result.sources):
+        raise AssertionError("SEC source hashes are missing")
+    print(
+        f"PASS: {result.issuer.name}: {len(result.filings)} filings, "
+        f"{len(result.facts)} facts, {len(result.normalized)} normalized metrics"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
