@@ -966,7 +966,8 @@ class SecEdgarClient:
                         ).path.lower()
                     except ValueError:
                         warn_unresolved(
-                            dependency, "DTS reference contains invalid URL syntax"
+                            dependency,
+                            "DTS reference contains invalid URL syntax",
                         )
                         continue
                     if suffix.endswith(".xsd"):
