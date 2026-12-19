@@ -106,7 +106,9 @@ class SecFiling:
             or any(part in {"", ".", ".."} for part in parts)
             or any(ord(char) < 32 for char in document)
         ):
-            raise ValueError("primary_document must be a safe relative SEC path")
+            raise ValueError(
+                "primary_document must be a safe relative SEC path"
+            )
         accession = self.accession_number.replace("-", "")
         if not re.fullmatch(r"\d{1,20}", accession):
             raise ValueError("accession_number must contain only SEC digits")
@@ -156,6 +158,7 @@ class SecFinancials:
     normalized: tuple[tuple[str, SecFact], ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
+
 
 @dataclass(frozen=True, slots=True)
 class SecFilingDocument:
@@ -483,7 +486,9 @@ class SecEdgarClient:
             response.raise_for_status()
             host = urlsplit(str(response.url)).hostname
             if host not in {"www.sec.gov", "sec.gov"}:
-                raise ValueError("SEC filing document redirected outside sec.gov")
+                raise ValueError(
+                    "SEC filing document redirected outside sec.gov"
+                )
             async for chunk in response.aiter_bytes():
                 received += len(chunk)
                 if received > byte_limit:
@@ -520,7 +525,9 @@ class SecEdgarClient:
             extracted = source_text.replace("\r\n", "\n").replace("\r", "\n")
         extracted = extracted.strip()
         if not extracted:
-            raise ValueError("SEC filing document contained no extractable text")
+            raise ValueError(
+                "SEC filing document contained no extractable text"
+            )
         source = SecSource(
             url=resolved_url,
             sha256=hashlib.sha256(raw).hexdigest(),
