@@ -2,6 +2,7 @@
 
 import unittest
 from datetime import date
+from decimal import Decimal
 
 import httpx
 import respx
