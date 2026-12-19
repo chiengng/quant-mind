@@ -5,7 +5,6 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_inline_xbrl import parse_inline_xbrl
 
-
 IXBRL_FIXTURE = """
 <html
  xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
