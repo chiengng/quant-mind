@@ -161,6 +161,7 @@ class TaxonomyDimension:
     members: tuple[TaxonomyDimensionMember, ...]
     complete: bool
     warnings: tuple[str, ...]
+    typed_domain_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -670,25 +671,65 @@ def build_dimensional_relationship_sets(
             dim_warnings: list[str] = []
             members: tuple[TaxonomyDimensionMember, ...] = ()
             dim_complete = True
+            typed_domain_ref = (
+                concept.typed_domain_ref if concept is not None else None
+            )
             if dim_type == "explicit":
                 if domain is None:
                     dim_complete = False
                     dim_warnings.append("No dimension-domain relationship found.")
                 else:
-                    members, members_complete, member_warnings = member_tree(domain, domain_role)
+                    domain_edge = domain_edges[0]
+                    members, members_complete, member_warnings = member_tree(
+                        domain, domain_role
+                    )
+                    # xbrldt:usable on dimension-domain governs the domain
+                    # concept itself, not only its descendants.
+                    members = (
+                        TaxonomyDimensionMember(
+                            domain,
+                            domain_edge.usable not in {"false", "0"},
+                            domain_edge.order,
+                            domain_edge.link_role,
+                        ),
+                        *members,
+                    )
                     dim_complete = dim_complete and members_complete
                     dim_warnings.extend(member_warnings)
             defaults = (
-                arcs("http://xbrl.org/int/dim/arcrole/dimension-default",
-                     domain_edges[0].link_role, dim_qname)
-                if domain_edges else ()
+                arcs(
+                    "http://xbrl.org/int/dim/arcrole/dimension-default",
+                    domain_edges[0].link_role,
+                    dim_qname,
+                )
+                if domain_edges
+                else ()
             )
             default_member = defaults[0].to_qname if defaults else None
+            if default_member is not None:
+                default_record = next(
+                    (member for member in members if member.qname == default_member),
+                    None,
+                )
+                if default_record is None:
+                    dim_warnings.append(
+                        "Default member is not in the dimension domain tree."
+                    )
+                elif not default_record.usable:
+                    dim_warnings.append(
+                        "Default member is marked unusable; dimensional metadata "
+                        "is incomplete for validation use."
+                    )
+                    dim_complete = False
+            if dim_type == "typed" and not typed_domain_ref:
+                dim_complete = False
+                dim_warnings.append("Typed dimension has no typedDomainRef.")
             if not dim_complete:
                 complete = False
             dims.append(TaxonomyDimension(
                 dim_qname, dim_type, domain, default_member, members,
-                dim_complete, tuple(dim_warnings)
+                dim_complete, tuple(dict.fromkeys(dim_warnings)),
+                typed_domain_ref,
             ))
         result.append(TaxonomyDimensionalRelationshipSet(
             primary.from_qname, primary.to_qname, primary.link_role,
