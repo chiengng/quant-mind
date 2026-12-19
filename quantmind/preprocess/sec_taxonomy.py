@@ -668,13 +668,16 @@ def _effective_definition_relationships(
                 (arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)
             ].append(arc)
     effective = []
-    for arcs in groups.values():
-        priority = (
-            lambda arc: int(arc.priority)
+    def priority(arc: TaxonomyRelationship) -> int:
+        return (
+            int(arc.priority)
             if arc.priority and arc.priority.isdigit()
             else 0
         )
-        top = [arc for arc in arcs if priority(arc) == max(map(priority, arcs))]
+
+    for arcs in groups.values():
+        highest_priority = max(map(priority, arcs))
+        top = [arc for arc in arcs if priority(arc) == highest_priority]
         if not any(arc.use == "prohibited" for arc in top):
             effective.extend(top)
     return tuple(effective)
