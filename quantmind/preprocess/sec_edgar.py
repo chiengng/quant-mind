@@ -12,11 +12,10 @@ import json
 import re
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from typing import Any
-from urllib.parse import quote
 
 import httpx
 
@@ -277,7 +276,7 @@ class SecEdgarClient:
         raw = response.content
         payload = response.json()
         source = SecSource(url=url, sha256=hashlib.sha256(raw).hexdigest(),
-                           retrieved_at=date.today().isoformat())
+                           retrieved_at=datetime.now(timezone.utc).isoformat())
         return payload, source
 
     async def resolve_ticker(self, ticker: str) -> SecIssuer:
