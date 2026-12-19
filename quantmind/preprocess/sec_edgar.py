@@ -793,10 +793,20 @@ class SecEdgarClient:
         limit_exceeded = False
         reference_limit = max_taxonomy_documents * 20
         references_queued = 0
+        unresolved_limit_reached = False
 
         def warn_unresolved(
             reference: TaxonomyDtsReference, reason: str
         ) -> None:
+            nonlocal unresolved_limit_reached
+            if len(unresolved) >= reference_limit:
+                if not unresolved_limit_reached:
+                    warnings.append(
+                        "The unresolved DTS reference output limit was "
+                        "reached; additional references were omitted."
+                    )
+                    unresolved_limit_reached = True
+                return
             unresolved.append(reference)
             warnings.append(
                 f"Unresolved {reference.kind} {reference.href!r} "
