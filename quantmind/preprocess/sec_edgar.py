@@ -18,7 +18,7 @@ from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from types import TracebackType
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
 
@@ -480,30 +480,58 @@ class SecEdgarClient:
         await self._pace()
         chunks: list[bytes] = []
         received = 0
-        async with self._client.stream(
-            "GET", url, headers={"User-Agent": self.user_agent}
-        ) as response:
-            response.raise_for_status()
-            host = urlsplit(str(response.url)).hostname
-            if host not in {"www.sec.gov", "sec.gov"}:
-                raise ValueError(
-                    "SEC filing document redirected outside sec.gov"
-                )
-            async for chunk in response.aiter_bytes():
-                received += len(chunk)
-                if received > byte_limit:
+        for redirect_count in range(6):
+            async with self._client.stream(
+                "GET",
+                url,
+                headers={"User-Agent": self.user_agent},
+                follow_redirects=False,
+            ) as response:
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if not location:
+                        response.raise_for_status()
+                    redirect_url = urljoin(str(response.url), location)
+                    parsed_url = urlsplit(redirect_url)
+                    if (
+                        parsed_url.scheme != "https"
+                        or parsed_url.hostname not in {"www.sec.gov", "sec.gov"}
+                        or parsed_url.port not in (None, 443)
+                        or parsed_url.username is not None
+                        or parsed_url.password is not None
+                    ):
+                        raise ValueError(
+                            "SEC filing document redirect target is not an "
+                            "allowed SEC URL"
+                        )
+                    if redirect_count == 5:
+                        raise ValueError("Too many SEC filing document redirects")
+                    url = redirect_url
+                    continue
+                response.raise_for_status()
+                host = urlsplit(str(response.url)).hostname
+                if host not in {"www.sec.gov", "sec.gov"}:
                     raise ValueError(
-                        f"SEC filing document exceeds max_bytes={byte_limit}"
+                        "SEC filing document redirected outside sec.gov"
                     )
-                chunks.append(chunk)
-            content_type = (
-                response.headers.get("content-type", "")
-                .split(";", 1)[0]
-                .strip()
-                .lower()
-            )
-            encoding = response.encoding or "utf-8"
-            resolved_url = str(response.url)
+                async for chunk in response.aiter_bytes():
+                    received += len(chunk)
+                    if received > byte_limit:
+                        raise ValueError(
+                            f"SEC filing document exceeds max_bytes={byte_limit}"
+                        )
+                    chunks.append(chunk)
+                content_type = (
+                    response.headers.get("content-type", "")
+                    .split(";", 1)[0]
+                    .strip()
+                    .lower()
+                )
+                encoding = response.encoding or "utf-8"
+                resolved_url = str(response.url)
+                break
+        else:
+            raise ValueError("Too many SEC filing document redirects")
 
         if content_type not in {
             "text/html",
