@@ -4,6 +4,7 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
+    SecTaxonomyCfg,
 )
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
@@ -11,6 +12,7 @@ from quantmind.preprocess.sec_edgar import (
     SecFilingDocuments,
     SecFinancials,
     SecInlineXbrlCollection,
+    SecTaxonomyCollection,
 )
 
 
@@ -130,6 +132,77 @@ async def collect_sec_inline_xbrl(
                 [
                     *submission_sources,
                     *(document.source for document in documents),
+                ]
+            ),
+            warnings=tuple(warnings),
+        )
+
+
+
+async def collect_sec_taxonomy(
+    ticker_or_cik: str, *, cfg: SecTaxonomyCfg
+) -> SecTaxonomyCollection:
+    """Collect local taxonomy concepts and relationships for SEC filings.
+
+    Only schema and linkbase documents referenced from the filing's own SEC
+    accession directory are retrieved. External taxonomy dependencies are
+    left unresolved and reported in warnings.
+    """
+    async with SecEdgarClient(
+        user_agent=cfg.user_agent,
+        timeout=cfg.timeout_seconds,
+        max_bytes=cfg.max_response_bytes,
+        min_interval=cfg.min_request_interval_seconds,
+    ) as client:
+        issuer, filings, submission_sources = await client.get_filings(
+            ticker_or_cik,
+            forms=cfg.forms,
+            start_date=cfg.start_date,
+            end_date=cfg.end_date,
+        )
+        selected = filings[: cfg.max_documents]
+        documents = []
+        for filing in selected:
+            documents.append(
+                await client.get_filing_taxonomy(
+                    filing,
+                    max_document_bytes=cfg.max_document_bytes,
+                    max_taxonomy_documents=cfg.max_taxonomy_documents,
+                    max_taxonomy_document_bytes=(
+                        cfg.max_taxonomy_document_bytes
+                    ),
+                    max_taxonomy_total_bytes=cfg.max_taxonomy_total_bytes,
+                )
+            )
+        warnings = []
+        if not filings:
+            warnings.append(
+                "No filings matched the requested forms/date range."
+            )
+        if len(filings) > len(selected):
+            warnings.append(
+                f"Fetched {len(selected)} of {len(filings)} matching filings "
+                "because max_documents limits this collection."
+            )
+        for document in documents:
+            warnings.extend(
+                f"{document.filing.accession_number}: {warning}"
+                for warning in document.data.warnings
+            )
+        return SecTaxonomyCollection(
+            issuer=issuer,
+            documents=tuple(documents),
+            sources=tuple(
+                [
+                    *submission_sources,
+                    *(
+                        source
+                        for document in documents
+                        for source in (
+                            document.source,
+                            *document.taxonomy_sources,
+                        )
+                    ),
                 ]
             ),
             warnings=tuple(warnings),
