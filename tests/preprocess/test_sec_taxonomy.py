@@ -10,8 +10,7 @@ from quantmind.preprocess.sec_taxonomy import (
 )
 
 SCHEMA_URL = (
-    "https://www.sec.gov/Archives/edgar/data/320193/"
-    "000032019324000001/acme.xsd"
+    "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/acme.xsd"
 )
 LINKBASE_URL = (
     "https://www.sec.gov/Archives/edgar/data/320193/"
@@ -88,9 +87,7 @@ class TaxonomyParserTests(unittest.TestCase):
           <link:schemaRef xlink:href="other.xsd"/>
         </body></html>
         """
-        self.assertEqual(
-            extract_schema_refs(html), ("acme.xsd", "other.xsd")
-        )
+        self.assertEqual(extract_schema_refs(html), ("acme.xsd", "other.xsd"))
 
     def test_extracts_concept_definitions_and_linkbase_references(self):
         result = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
