@@ -566,9 +566,12 @@ class SecEdgarClient:
         max_bytes: int | None = None,
     ) -> SecFilingDocument:
         """Download and extract one filing's SEC-hosted primary document."""
-        raw, content_type, encoding, resolved_url = (
-            await self._get_filing_payload(filing, max_bytes=max_bytes)
-        )
+        (
+            raw,
+            content_type,
+            encoding,
+            resolved_url,
+        ) = await self._get_filing_payload(filing, max_bytes=max_bytes)
         if content_type not in {
             "text/html",
             "application/xhtml+xml",
@@ -610,9 +613,12 @@ class SecEdgarClient:
         max_bytes: int | None = None,
     ) -> SecInlineXbrlDocument:
         """Fetch and parse the original Inline XBRL markup for one filing."""
-        raw, content_type, encoding, resolved_url = (
-            await self._get_filing_payload(filing, max_bytes=max_bytes)
-        )
+        (
+            raw,
+            content_type,
+            encoding,
+            resolved_url,
+        ) = await self._get_filing_payload(filing, max_bytes=max_bytes)
         if content_type not in {"text/html", "application/xhtml+xml"}:
             raise ValueError(
                 "Inline XBRL extraction requires an HTML/XHTML SEC filing "
