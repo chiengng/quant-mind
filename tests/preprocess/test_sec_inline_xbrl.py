@@ -69,8 +69,12 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(instant.period_instant, "2024-12-31")
         self.assertEqual(len(duration.dimensions), 2)
         self.assertEqual(duration.dimensions[0].kind, "explicit")
-        self.assertEqual(duration.dimensions[0].axis, "us-gaap:StatementBusinessSegmentsAxis")
-        self.assertEqual(duration.dimensions[0].member, "us-gaap:DomesticMember")
+        self.assertEqual(
+            duration.dimensions[0].axis, "us-gaap:StatementBusinessSegmentsAxis"
+        )
+        self.assertEqual(
+            duration.dimensions[0].member, "us-gaap:DomesticMember"
+        )
         self.assertEqual(duration.dimensions[0].location, "segment")
         self.assertEqual(duration.dimensions[1].kind, "typed")
         self.assertEqual(duration.dimensions[1].member, "Widgets")
@@ -88,7 +92,10 @@ class InlineXbrlParsingTests(unittest.TestCase):
         facts = {fact.id: fact for fact in result.facts}
 
         revenue = facts["fact-revenue"]
-        self.assertEqual(revenue.name, "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax")
+        self.assertEqual(
+            revenue.name,
+            "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        )
         self.assertEqual(revenue.raw_value, "1,234.50")
         self.assertEqual(revenue.decimal_value, Decimal("1234500000.00"))
         self.assertEqual(revenue.decimals, "-6")
@@ -120,12 +127,16 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(fact.format, "ixt:fixedFalse")
         self.assertEqual(fact.raw_value, "false")
         self.assertIsNone(fact.decimal_value)
-        self.assertTrue(any("transformations" in warning for warning in result.warnings))
+        self.assertTrue(
+            any("transformations" in warning for warning in result.warnings)
+        )
 
     def test_missing_resources_and_empty_documents_return_warnings(self):
         empty = parse_inline_xbrl("<html><body>No XBRL here</body></html>")
         self.assertEqual(empty.facts, ())
-        self.assertTrue(any("No Inline XBRL facts" in warning for warning in empty.warnings))
+        self.assertTrue(
+            any("No Inline XBRL facts" in warning for warning in empty.warnings)
+        )
         blank = parse_inline_xbrl("")
         self.assertTrue(blank.warnings)
 
