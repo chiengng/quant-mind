@@ -79,7 +79,6 @@ class SecInlineXbrlCfg(SecFilingDocumentsCfg):
     max_documents: int = Field(default=1, ge=1, le=10)
 
 
-
 class SecTaxonomyCfg(SecInlineXbrlCfg):
     """Bounds taxonomy schemas and linkbases retrieved for a filing."""
 
