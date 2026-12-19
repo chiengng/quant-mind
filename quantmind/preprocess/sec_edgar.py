@@ -624,9 +624,7 @@ class SecEdgarClient:
                     redirect_url = urljoin(str(response.url), location)
                     if redirect_count == 5:
                         raise ValueError("Too many SEC taxonomy redirects")
-                    url = validate_sec_taxonomy_url(
-                        redirect_url, filing_url
-                    )
+                    url = validate_sec_taxonomy_url(redirect_url, filing_url)
                     continue
                 response.raise_for_status()
                 resolved_url = validate_sec_taxonomy_url(
@@ -748,11 +746,12 @@ class SecEdgarClient:
         declarations are rejected by the parser; imports and external DTS
         dependencies are deliberately not followed.
         """
-        raw, content_type, encoding, resolved_url = (
-            await self._get_filing_payload(
-                filing, max_bytes=max_document_bytes
-            )
-        )
+        (
+            raw,
+            content_type,
+            encoding,
+            resolved_url,
+        ) = await self._get_filing_payload(filing, max_bytes=max_document_bytes)
         if content_type not in {"text/html", "application/xhtml+xml"}:
             raise ValueError(
                 "SEC taxonomy discovery requires an HTML/XHTML filing, "
@@ -775,7 +774,9 @@ class SecEdgarClient:
         total_taxonomy_bytes = 0
         byte_limit_exceeded = False
 
-        schema_refs = extract_schema_refs(raw.decode(encoding, errors="replace"))
+        schema_refs = extract_schema_refs(
+            raw.decode(encoding, errors="replace")
+        )
         if not schema_refs:
             warnings.append(
                 "The primary filing contains no discoverable link:schemaRef."
@@ -789,9 +790,7 @@ class SecEdgarClient:
                 )
                 break
             try:
-                schema_url = validate_sec_taxonomy_url(
-                    reference, resolved_url
-                )
+                schema_url = validate_sec_taxonomy_url(reference, resolved_url)
             except ValueError as exc:
                 warnings.append(f"Skipped schemaRef {reference!r}: {exc}")
                 continue
@@ -806,14 +805,15 @@ class SecEdgarClient:
                 )
                 break
             try:
-                schema_raw, _, _, schema_source_url = (
-                    await self._get_taxonomy_payload(
-                        schema_url,
-                        filing_url=resolved_url,
-                        max_bytes=min(
-                            max_taxonomy_document_bytes, remaining_bytes
-                        ),
-                    )
+                (
+                    schema_raw,
+                    _,
+                    _,
+                    schema_source_url,
+                ) = await self._get_taxonomy_payload(
+                    schema_url,
+                    filing_url=resolved_url,
+                    max_bytes=min(max_taxonomy_document_bytes, remaining_bytes),
                 )
                 total_taxonomy_bytes += len(schema_raw)
                 source = SecSource(
@@ -858,13 +858,9 @@ class SecEdgarClient:
                 )
                 break
             try:
-                linkbase_url = validate_sec_taxonomy_url(
-                    reference, schema_url
-                )
+                linkbase_url = validate_sec_taxonomy_url(reference, schema_url)
             except ValueError as exc:
-                warnings.append(
-                    f"Skipped linkbaseRef {reference!r}: {exc}"
-                )
+                warnings.append(f"Skipped linkbaseRef {reference!r}: {exc}")
                 continue
             if linkbase_url in attempted_urls:
                 continue
@@ -877,14 +873,15 @@ class SecEdgarClient:
                 )
                 break
             try:
-                link_raw, _, _, link_source_url = (
-                    await self._get_taxonomy_payload(
-                        linkbase_url,
-                        filing_url=resolved_url,
-                        max_bytes=min(
-                            max_taxonomy_document_bytes, remaining_bytes
-                        ),
-                    )
+                (
+                    link_raw,
+                    _,
+                    _,
+                    link_source_url,
+                ) = await self._get_taxonomy_payload(
+                    linkbase_url,
+                    filing_url=resolved_url,
+                    max_bytes=min(max_taxonomy_document_bytes, remaining_bytes),
                 )
                 total_taxonomy_bytes += len(link_raw)
                 source = SecSource(
@@ -900,8 +897,7 @@ class SecEdgarClient:
                 )
             except (httpx.HTTPError, ValueError) as exc:
                 warnings.append(
-                    f"Could not resolve taxonomy linkbase "
-                    f"{linkbase_url}: {exc}"
+                    f"Could not resolve taxonomy linkbase {linkbase_url}: {exc}"
                 )
                 if "exceeds max_bytes" in str(exc):
                     byte_limit_exceeded = True
