@@ -490,7 +490,9 @@ class SecEdgarClient:
                 if response.is_redirect:
                     location = response.headers.get("location")
                     if not location:
-                        response.raise_for_status()
+                        raise ValueError(
+                            "SEC filing document redirect omitted its Location"
+                        )
                     redirect_url = urljoin(str(response.url), location)
                     parsed_url = urlsplit(redirect_url)
                     if (
