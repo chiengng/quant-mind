@@ -353,39 +353,46 @@ def parse_taxonomy_schema(
     concepts: list[TaxonomyConcept] = []
     linkbase_refs: list[str] = []
     warnings: list[str] = []
+    # Only direct xs:schema children are global element declarations and
+    # therefore taxonomy concepts; local elements inside complex types are
+    # not independently addressable XBRL concepts.
+    for element in list(root):
+        namespace, local = _split_tag(element.tag)
+        if namespace != XSD_NS or local != "element":
+            continue
+        name = element.attrib.get("name")
+        if not name:
+            continue
+        qname = f"{{{target_namespace}}}{name}" if target_namespace else name
+        element_id = element.attrib.get("id")
+        concept = TaxonomyConcept(
+            name=name,
+            qname=qname,
+            element_id=element_id,
+            type_qname=_expanded_qname(
+                element.attrib.get("type"), namespaces, target_namespace
+            ),
+            substitution_group=_expanded_qname(
+                element.attrib.get("substitutionGroup"),
+                namespaces,
+                target_namespace,
+            ),
+            period_type=element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
+            balance=element.attrib.get(f"{{{XBRLI_NS}}}balance"),
+            abstract=element.attrib.get("abstract", "false").lower()
+            in {"true", "1"},
+            nillable=element.attrib.get("nillable", "false").lower()
+            in {"true", "1"},
+            source_url=source_url,
+        )
+        concepts.append(concept)
+        fragment_map[name] = qname
+        if element_id:
+            fragment_map[element_id] = qname
+
     for element in root.iter():
         namespace, local = _split_tag(element.tag)
-        if namespace == XSD_NS and local == "element":
-            name = element.attrib.get("name")
-            if not name:
-                continue
-            qname = f"{{{target_namespace}}}{name}" if target_namespace else name
-            element_id = element.attrib.get("id")
-            concept = TaxonomyConcept(
-                name=name,
-                qname=qname,
-                element_id=element_id,
-                type_qname=_expanded_qname(
-                    element.attrib.get("type"), namespaces, target_namespace
-                ),
-                substitution_group=_expanded_qname(
-                    element.attrib.get("substitutionGroup"),
-                    namespaces,
-                    target_namespace,
-                ),
-                period_type=element.attrib.get(f"{{{XBRLI_NS}}}periodType"),
-                balance=element.attrib.get(f"{{{XBRLI_NS}}}balance"),
-                abstract=element.attrib.get("abstract", "false").lower()
-                in {"true", "1"},
-                nillable=element.attrib.get("nillable", "false").lower()
-                in {"true", "1"},
-                source_url=source_url,
-            )
-            concepts.append(concept)
-            fragment_map[name] = qname
-            if element_id:
-                fragment_map[element_id] = qname
-        elif namespace == LINK_NS and local == "linkbaseRef":
+        if namespace == LINK_NS and local == "linkbaseRef":
             href = _attr(element, "href")
             if href:
                 linkbase_refs.append(href)
