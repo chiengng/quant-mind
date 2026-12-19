@@ -31,14 +31,11 @@ SEC_ARCHIVES_URL = (
 )
 _CIK_RE = re.compile(r"^\d{1,10}$")
 _EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-_RECENT_FIELDS = (
+_REQUIRED_SUBMISSION_FIELDS = (
     "accessionNumber",
     "filingDate",
-    "reportDate",
     "form",
     "primaryDocument",
-    "primaryDocDescription",
-    "acceptanceDateTime",
 )
 _STATEMENT_TAGS = {
     "revenue": (
@@ -75,6 +72,8 @@ _TAG_TO_METRIC = {
 
 @dataclass(frozen=True, slots=True)
 class SecIssuer:
+    """SEC registrant identity resolved from ticker metadata or a CIK."""
+
     cik: str
     name: str
     ticker: str | None = None
@@ -83,6 +82,8 @@ class SecIssuer:
 
 @dataclass(frozen=True, slots=True)
 class SecFiling:
+    """Filing metadata with the original SEC accession and document path."""
+
     cik: str
     accession_number: str
     form: str
@@ -104,6 +105,8 @@ class SecFiling:
 
 @dataclass(frozen=True, slots=True)
 class SecFact:
+    """One Company Facts observation with its source filing context."""
+
     cik: str
     taxonomy: str
     tag: str
@@ -122,6 +125,8 @@ class SecFact:
 
 @dataclass(frozen=True, slots=True)
 class SecSource:
+    """Provenance and content hash for one retrieved SEC response."""
+
     url: str
     sha256: str
     retrieved_at: str
@@ -129,6 +134,8 @@ class SecSource:
 
 @dataclass(frozen=True, slots=True)
 class SecFinancials:
+    """Collected issuer filings, facts, normalized metrics, and provenance."""
+
     issuer: SecIssuer
     filings: tuple[SecFiling, ...]
     facts: tuple[SecFact, ...]
@@ -165,20 +172,35 @@ def parse_ticker_mapping(payload: Any) -> dict[str, SecIssuer]:
 
 
 def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
-    """Parse both the recent submissions object and historical shard arrays."""
+    """Parse recent submissions and historical shards into filing records.
+
+    SEC historical shards do not necessarily include every optional column
+    present in the recent-submissions response, so only core columns determine
+    the number of usable rows.
+    """
     if not isinstance(payload, dict):
         raise ValueError("submissions payload must be a JSON object")
-    recent = payload.get("filings", {}).get("recent")
+    filing_index = payload.get("filings")
+    recent = (
+        filing_index.get("recent")
+        if isinstance(filing_index, dict)
+        else None
+    )
     rows = recent if isinstance(recent, dict) else payload
     if not isinstance(rows, dict):
         raise ValueError("submissions payload has no filing arrays")
-    columns = {key: rows.get(key, []) for key in _RECENT_FIELDS}
-    lengths = [
-        len(value) for value in columns.values() if isinstance(value, list)
-    ]
-    if not lengths:
-        return ()
-    count = min(lengths)
+    columns = {
+        key: rows.get(key, []) for key in _REQUIRED_SUBMISSION_FIELDS
+    }
+    if any(not isinstance(value, list) for value in columns.values()):
+        raise ValueError("submissions payload has invalid filing arrays")
+    count = min(len(value) for value in columns.values())
+    report_dates = rows.get("reportDate", [])
+    descriptions = rows.get("primaryDocDescription", [])
+    if not isinstance(report_dates, list):
+        report_dates = []
+    if not isinstance(descriptions, list):
+        descriptions = []
     output: list[SecFiling] = []
     for index in range(count):
         accession = columns["accessionNumber"][index]
@@ -193,8 +215,10 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
             and document
         ):
             continue
-        report = _parse_date(columns["reportDate"][index])
-        desc = columns["primaryDocDescription"][index]
+        report = _parse_date(
+            report_dates[index] if index < len(report_dates) else None
+        )
+        desc = descriptions[index] if index < len(descriptions) else None
         output.append(
             SecFiling(
                 cik=cik.zfill(10),
@@ -207,7 +231,6 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
             )
         )
     return tuple(output)
-
 
 def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
     """Parse SEC companyfacts facts while retaining every filing context."""
@@ -468,7 +491,7 @@ class SecEdgarClient:
                         continue
                     if shard_from and end_date and shard_from > end_date:
                         continue
-                    if shard_to and shard_to < start_date:
+                    if shard_to and start_date and shard_to < start_date:
                         continue
                     shard_payload, shard_source = await self.get_json(
                         SEC_SUBMISSIONS_FILE_URL.format(name=name)
