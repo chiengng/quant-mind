@@ -763,11 +763,12 @@ class SecEdgarClient:
         allowlist are fetched. All network transfers use SEC pacing and byte
         limits; unsupported references remain visible as unresolved warnings.
         """
-        raw, content_type, encoding, resolved_url = (
-            await self._get_filing_payload(
-                filing, max_bytes=max_document_bytes
-            )
-        )
+        (
+            raw,
+            content_type,
+            encoding,
+            resolved_url,
+        ) = await self._get_filing_payload(filing, max_bytes=max_document_bytes)
         if content_type not in {"text/html", "application/xhtml+xml"}:
             raise ValueError(
                 "SEC taxonomy discovery requires HTML/XHTML, received "
@@ -793,7 +794,9 @@ class SecEdgarClient:
         reference_limit = max_taxonomy_documents * 20
         references_queued = 0
 
-        def warn_unresolved(reference: TaxonomyDtsReference, reason: str) -> None:
+        def warn_unresolved(
+            reference: TaxonomyDtsReference, reason: str
+        ) -> None:
             unresolved.append(reference)
             warnings.append(
                 f"Unresolved {reference.kind} {reference.href!r} "
@@ -823,13 +826,17 @@ class SecEdgarClient:
         for href in extract_linkbase_refs(filing_text):
             enqueue(
                 linkbase_queue,
-                TaxonomyDtsReference("instance_linkbase_ref", href, resolved_url),
+                TaxonomyDtsReference(
+                    "instance_linkbase_ref", href, resolved_url
+                ),
             )
 
         while schema_queue or linkbase_queue:
             is_schema = bool(schema_queue)
             reference = (
-                schema_queue.popleft() if is_schema else linkbase_queue.popleft()
+                schema_queue.popleft()
+                if is_schema
+                else linkbase_queue.popleft()
             )
             if not reference.href:
                 warn_unresolved(reference, "schemaLocation was omitted")
@@ -858,15 +865,16 @@ class SecEdgarClient:
                 )
                 break
             try:
-                document_raw, _, _, source_url = (
-                    await self._get_taxonomy_payload(
-                        document_url,
-                        base_url=reference.source_url,
-                        filing_url=resolved_url,
-                        max_bytes=min(
-                            max_taxonomy_document_bytes, remaining
-                        ),
-                    )
+                (
+                    document_raw,
+                    _,
+                    _,
+                    source_url,
+                ) = await self._get_taxonomy_payload(
+                    document_url,
+                    base_url=reference.source_url,
+                    filing_url=resolved_url,
+                    max_bytes=min(max_taxonomy_document_bytes, remaining),
                 )
                 total_bytes += len(document_raw)
             except (httpx.HTTPError, ValueError) as exc:
@@ -915,7 +923,8 @@ class SecEdgarClient:
                         ).path.lower()
                     except ValueError:
                         warn_unresolved(
-                            dependency, "DTS reference contains invalid URL syntax"
+                            dependency,
+                            "DTS reference contains invalid URL syntax",
                         )
                         continue
                     if suffix.endswith(".xsd"):
