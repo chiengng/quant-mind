@@ -182,16 +182,12 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
         raise ValueError("submissions payload must be a JSON object")
     filing_index = payload.get("filings")
     recent = (
-        filing_index.get("recent")
-        if isinstance(filing_index, dict)
-        else None
+        filing_index.get("recent") if isinstance(filing_index, dict) else None
     )
     rows = recent if isinstance(recent, dict) else payload
     if not isinstance(rows, dict):
         raise ValueError("submissions payload has no filing arrays")
-    columns = {
-        key: rows.get(key, []) for key in _REQUIRED_SUBMISSION_FIELDS
-    }
+    columns = {key: rows.get(key, []) for key in _REQUIRED_SUBMISSION_FIELDS}
     if any(not isinstance(value, list) for value in columns.values()):
         raise ValueError("submissions payload has invalid filing arrays")
     count = min(len(value) for value in columns.values())
