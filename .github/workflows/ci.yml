@@ -40,6 +40,9 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --frozen --extra dev
 
+      - name: Show taxonomy Ruff formatting diff
+        run: uv run ruff format --diff quantmind/preprocess/sec_taxonomy.py
+
       - name: Run file-hygiene hooks
         run: |
           source .venv/bin/activate
