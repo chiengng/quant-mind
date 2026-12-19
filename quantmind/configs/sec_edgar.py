@@ -1,7 +1,8 @@
 """Configuration for public SEC EDGAR collection."""
+
+import re
 from datetime import date
 from email.utils import parseaddr
-import re
 
 from pydantic import Field, ValidationInfo, field_validator
 
@@ -11,7 +12,10 @@ from quantmind.configs.base import BaseFlowCfg
 class SecFinancialsCfg(BaseFlowCfg):
     """Controls deterministic collection from the free SEC JSON APIs."""
 
-    user_agent: str = Field(min_length=8, description="Application name and monitored contact email")
+    user_agent: str = Field(
+        min_length=8,
+        description="Application name and monitored contact email",
+    )
     timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     max_response_bytes: int = Field(default=100_000_000, gt=0)
     min_request_interval_seconds: float = Field(default=0.12, ge=0.1)
@@ -22,22 +26,40 @@ class SecFinancialsCfg(BaseFlowCfg):
     @field_validator("user_agent")
     @classmethod
     def validate_contact(cls, value: str) -> str:
+        """Require an identifiable application and contact email."""
         _, address = parseaddr(value)
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", address):
-            raise ValueError("user_agent must include a contact email address")
+            raise ValueError(
+                "user_agent must include a contact email address"
+            )
         return value
 
     @field_validator("forms")
     @classmethod
     def validate_forms(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        allowed = {"10-K", "10-Q", "10-K/A", "10-Q/A", "20-F", "20-F/A", "40-F", "40-F/A"}
+        """Restrict collection to supported annual and quarterly forms."""
+        allowed = {
+            "10-K",
+            "10-Q",
+            "10-K/A",
+            "10-Q/A",
+            "20-F",
+            "20-F/A",
+            "40-F",
+            "40-F/A",
+        }
         if not value or any(form not in allowed for form in value):
-            raise ValueError("forms must contain supported annual or quarterly SEC forms")
+            raise ValueError(
+                "forms must contain supported annual or quarterly SEC forms"
+            )
         return value
 
     @field_validator("end_date")
     @classmethod
-    def date_range_requires_valid_start(cls, value: date | None, info: ValidationInfo):
+    def date_range_requires_valid_start(
+        cls, value: date | None, info: ValidationInfo
+    ) -> date | None:
+        """Reject an end date earlier than the configured start date."""
         start = info.data.get("start_date")
         if value is not None and start is not None and value < start:
             raise ValueError("end_date must be on or after start_date")
