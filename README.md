@@ -56,6 +56,10 @@ The people who build these refinement flows are increasingly agents — coding a
 
 This is the substance shipped as the NeurIPS 2025 GenAI-in-Finance workshop paper (**arXiv:2509.21507**). The always-current statement lives in [`contexts/design/positioning.md`](contexts/design/positioning.md).
 
+### 🏛️ SEC EDGAR (preview)
+
+The fork now includes a deterministic, free SEC EDGAR ingestion path for filing metadata and standard XBRL Company Facts. It preserves Decimal values, accession-level provenance, filing forms, and reporting periods. See [SEC EDGAR ingestion](docs/sec_edgar.md) for the API, limitations, and example.
+
 ### 🧠 The Vision
 
 **Harness engineering — any agent → domain specialist.**
