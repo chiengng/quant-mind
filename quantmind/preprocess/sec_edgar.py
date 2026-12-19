@@ -25,13 +25,26 @@ SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 SEC_SUBMISSIONS_FILE_URL = "https://data.sec.gov/submissions/{name}"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
-SEC_ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
+SEC_ARCHIVES_URL = (
+    "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
+)
 _CIK_RE = re.compile(r"^\d{1,10}$")
 _EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-_RECENT_FIELDS = ("accessionNumber", "filingDate", "reportDate", "form",
-                  "primaryDocument", "primaryDocDescription", "acceptanceDateTime")
+_RECENT_FIELDS = (
+    "accessionNumber",
+    "filingDate",
+    "reportDate",
+    "form",
+    "primaryDocument",
+    "primaryDocDescription",
+    "acceptanceDateTime",
+)
 _STATEMENT_TAGS = {
-    "revenue": ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"),
+    "revenue": (
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+        "SalesRevenueNet",
+    ),
     "cost_of_revenue": ("CostOfRevenue", "CostOfGoodsAndServicesSold"),
     "gross_profit": ("GrossProfit",),
     "operating_income": ("OperatingIncomeLoss",),
@@ -44,13 +57,20 @@ _STATEMENT_TAGS = {
     "current_debt": ("LongTermDebtCurrent",),
     "long_term_debt_noncurrent": ("LongTermDebtNoncurrent",),
     "long_term_debt": ("LongTermDebt",),
-    "stockholders_equity": ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
+    "stockholders_equity": (
+        "StockholdersEquity",
+        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    ),
     "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
     "capital_expenditures": ("PaymentsToAcquirePropertyPlantAndEquipment",),
     "investing_cash_flow": ("NetCashProvidedByUsedInInvestingActivities",),
     "financing_cash_flow": ("NetCashProvidedByUsedInFinancingActivities",),
 }
-_TAG_TO_METRIC = {tag: metric for metric, tags in _STATEMENT_TAGS.items() for tag in tags}
+_TAG_TO_METRIC = {
+    tag: metric
+    for metric, tags in _STATEMENT_TAGS.items()
+    for tag in tags
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,7 +158,9 @@ def parse_ticker_mapping(payload: Any) -> dict[str, SecIssuer]:
         cik = str(item.get("cik_str", "")).strip()
         name = str(item.get("title", "")).strip()
         if ticker and _CIK_RE.fullmatch(cik) and name:
-            result[ticker] = SecIssuer(cik=cik.zfill(10), name=name, ticker=ticker)
+            result[ticker] = SecIssuer(
+                cik=cik.zfill(10), name=name, ticker=ticker
+            )
     return result
 
 
@@ -151,7 +173,11 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
     if not isinstance(rows, dict):
         raise ValueError("submissions payload has no filing arrays")
     columns = {key: rows.get(key, []) for key in _RECENT_FIELDS}
-    lengths = [len(value) for value in columns.values() if isinstance(value, list)]
+    lengths = [
+        len(value)
+        for value in columns.values()
+        if isinstance(value, list)
+    ]
     if not lengths:
         return ()
     count = min(lengths)
@@ -176,14 +202,18 @@ def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
 
 def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
     """Parse SEC companyfacts facts while retaining every filing context."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("facts"), dict):
+    if not isinstance(payload, dict) or not isinstance(
+        payload.get("facts"), dict
+    ):
         raise ValueError("Company Facts payload must contain a facts object")
     facts: list[SecFact] = []
     for taxonomy, namespace in payload["facts"].items():
         if not isinstance(namespace, dict):
             continue
         for tag, definition in namespace.items():
-            if not isinstance(definition, dict) or not isinstance(definition.get("units"), dict):
+            if not isinstance(definition, dict) or not isinstance(
+                definition.get("units"), dict
+            ):
                 continue
             label = str(definition.get("label") or tag)
             for unit, observations in definition["units"].items():
@@ -207,15 +237,30 @@ def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
                         cik=cik.zfill(10), taxonomy=str(taxonomy), tag=str(tag),
                         label=label, value=value, unit=str(unit), start=start,
                         end=end, accession_number=item.get("accn"),
-                        form=item.get("form"), filed=_parse_date(item.get("filed")),
-                        fiscal_year=item.get("fy") if isinstance(item.get("fy"), int) else None,
-                        fiscal_period=item.get("fp") if isinstance(item.get("fp"), str) else None,
-                        frame=item.get("frame") if isinstance(item.get("frame"), str) else None,
+                        form=item.get("form"),
+                        filed=_parse_date(item.get("filed")),
+                        fiscal_year=(
+                            item.get("fy")
+                            if isinstance(item.get("fy"), int)
+                            else None
+                        ),
+                        fiscal_period=(
+                            item.get("fp")
+                            if isinstance(item.get("fp"), str)
+                            else None
+                        ),
+                        frame=(
+                            item.get("frame")
+                            if isinstance(item.get("frame"), str)
+                            else None
+                        ),
                     ))
     return tuple(facts)
 
 
-def normalize_sec_facts(facts: tuple[SecFact, ...]) -> tuple[tuple[str, SecFact], ...]:
+def normalize_sec_facts(
+    facts: tuple[SecFact, ...],
+) -> tuple[tuple[str, SecFact], ...]:
     """Map known US-GAAP tags to conservative canonical metric names.
 
     No unit conversion, quarter derivation, or guessing is performed. When
@@ -239,7 +284,9 @@ def normalize_sec_facts(facts: tuple[SecFact, ...]) -> tuple[tuple[str, SecFact]
 
 
 def filter_sec_filings(
-    filings: tuple[SecFiling, ...], *, forms: tuple[str, ...] = ("10-K", "10-Q"),
+    filings: tuple[SecFiling, ...],
+    *,
+    forms: tuple[str, ...] = ("10-K", "10-Q"),
     start_date: date | None = None, end_date: date | None = None,
 ) -> tuple[SecFiling, ...]:
     """Filter filings without collapsing amendments or duplicate periods."""
@@ -255,20 +302,32 @@ class SecEdgarClient:
     _pace_lock = threading.Lock()
     _next_request_at = 0.0
 
-    def __init__(self, *, user_agent: str, timeout: float = 30.0,
-                 max_bytes: int = 100_000_000, min_interval: float = 0.12) -> None:
+    def __init__(
+        self,
+        *,
+        user_agent: str,
+        timeout: float = 30.0,
+        max_bytes: int = 100_000_000,
+        min_interval: float = 0.12,
+    ) -> None:
         _, address = parseaddr(user_agent)
         if not user_agent.strip() or not _EMAIL_RE.fullmatch(address):
-            raise ValueError("user_agent must identify the application and a contact email")
+            raise ValueError(
+                "user_agent must identify the application and a contact email"
+            )
         if timeout <= 0 or max_bytes <= 0 or min_interval < 0.1:
-            raise ValueError("timeout/max_bytes must be positive and min_interval >= 0.1")
+            raise ValueError(
+                "timeout/max_bytes must be positive and min_interval >= 0.1"
+            )
         self.user_agent, self.timeout = user_agent, timeout
         self.max_bytes, self.min_interval = max_bytes, min_interval
         self._client: httpx.AsyncClient | None = None
         self._tickers: dict[str, SecIssuer] | None = None
 
     async def __aenter__(self) -> "SecEdgarClient":
-        self._client = httpx.AsyncClient(timeout=self.timeout, follow_redirects=True)
+        self._client = httpx.AsyncClient(
+            timeout=self.timeout, follow_redirects=True
+        )
         return self
 
     async def __aexit__(self, *args: Any) -> None:
@@ -278,14 +337,20 @@ class SecEdgarClient:
 
     async def get_json(self, url: str) -> tuple[Any, SecSource]:
         if self._client is None:
-            raise RuntimeError("SecEdgarClient must be used as an async context manager")
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
         with self._pace_lock:
             now = time.monotonic()
             delay = max(0.0, self._next_request_at - now)
-            type(self)._next_request_at = max(now, self._next_request_at) + self.min_interval
+            type(self)._next_request_at = (
+                max(now, self._next_request_at) + self.min_interval
+            )
         if delay > 0:
             await asyncio.sleep(delay)
-        response = await self._client.get(url, headers={"User-Agent": self.user_agent})
+        response = await self._client.get(
+            url, headers={"User-Agent": self.user_agent}
+        )
         response.raise_for_status()
         if len(response.content) > self.max_bytes:
             raise ValueError(f"SEC response exceeds max_bytes={self.max_bytes}")
@@ -304,8 +369,11 @@ class SecEdgarClient:
         except KeyError as exc:
             raise LookupError(f"SEC ticker not found: {ticker}") from exc
 
-    async def collect(self, ticker_or_cik: str, *,
-                      forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A"),
+    async def collect(
+        self,
+        ticker_or_cik: str,
+        *,
+        forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A"),
                       start_date: date | None = None,
                       end_date: date | None = None) -> SecFinancials:
         token = ticker_or_cik.strip()
@@ -323,13 +391,21 @@ class SecEdgarClient:
         # shards whose advertised date range overlaps the requested window.
         if start_date is not None:
             filing_index = submissions.get("filings", {})
-            recent_rows = filing_index.get("recent", {}) if isinstance(filing_index, dict) else {}
+            recent_rows = (
+                filing_index.get("recent", {})
+                if isinstance(filing_index, dict)
+                else {}
+            )
             recent_dates = [
                 parsed for raw in recent_rows.get("filingDate", [])
                 if (parsed := _parse_date(raw)) is not None
             ] if isinstance(recent_rows, dict) else []
             if not recent_dates or start_date < min(recent_dates):
-                shard_files = filing_index.get("files", []) if isinstance(filing_index, dict) else []
+                shard_files = (
+                    filing_index.get("files", [])
+                    if isinstance(filing_index, dict)
+                    else []
+                )
                 for shard in shard_files:
                     if not isinstance(shard, dict):
                         continue
@@ -346,7 +422,9 @@ class SecEdgarClient:
                         SEC_SUBMISSIONS_FILE_URL.format(name=name))
                     filing_rows.extend(parse_submissions(cik, shard_payload))
                     submission_sources.append(shard_source)
-        facts_payload, facts_source = await self.get_json(SEC_FACTS_URL.format(cik=cik))
+        facts_payload, facts_source = await self.get_json(
+            SEC_FACTS_URL.format(cik=cik)
+        )
         filings = filter_sec_filings(tuple(filing_rows), forms=forms,
                                      start_date=start_date, end_date=end_date)
         facts = parse_company_facts(cik, facts_payload)
@@ -356,10 +434,22 @@ class SecEdgarClient:
         normalized = normalize_sec_facts(facts)
         warnings = []
         if not filings:
-            warnings.append("No filings matched the requested forms/date range.")
+            warnings.append(
+                "No filings matched the requested forms/date range."
+            )
         if not facts:
-            warnings.append("No Company Facts observations matched the selected filings.")
+            warnings.append(
+                "No Company Facts observations matched the selected filings."
+            )
         if not normalized:
-            warnings.append("No supported standard US-GAAP tags were normalized.")
-        return SecFinancials(issuer, filings, facts, normalized,
-                            tuple([*submission_sources, facts_source]), tuple(warnings))
+            warnings.append(
+                "No supported standard US-GAAP tags were normalized."
+            )
+        return SecFinancials(
+            issuer,
+            filings,
+            facts,
+            normalized,
+            tuple([*submission_sources, facts_source]),
+            tuple(warnings),
+        )
