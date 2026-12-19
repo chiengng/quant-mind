@@ -174,7 +174,7 @@ def _first_descendant(node: _Node, local_name: str) -> _Node | None:
 
 
 def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
-    """Collect textual descendants, omitting ix:exclude subtrees."""
+    """Collect textual descendants while preserving source whitespace."""
     pieces: list[str] = []
     for child in node.children:
         if isinstance(child, str):
@@ -187,7 +187,7 @@ def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
         ):
             continue
         pieces.append(_node_text(child, exclude_ix=exclude_ix))
-    return "".join(pieces).replace("\xa0", " ").strip()
+    return "".join(pieces).replace("\xa0", " ")
 
 
 def _collect_inline_prefixes(root: _Node) -> set[str]:
@@ -234,7 +234,7 @@ def _transformed_decimal(
     elif fmt.endswith("numdotdecimal"):
         candidate = lexical.replace(" ", "")
         valid = re.fullmatch(
-            r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?",
+            r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?",
             candidate,
         )
         parsed = (
@@ -243,7 +243,7 @@ def _transformed_decimal(
     elif fmt.endswith("numcommadecimal"):
         candidate = lexical.replace(" ", "")
         valid = re.fullmatch(
-            r"(?:[0-9]+|[0-9]{1,3}(?:\\.[0-9]{3})+)(?:,[0-9]+)?",
+            r"(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?",
             candidate,
         )
         parsed = (
@@ -445,7 +445,7 @@ def _parse_facts(
             raw_value = (
                 f"{numerator}/{denominator}"
                 if numerator is not None and denominator is not None
-                else _node_text(node)
+                else _node_text(node).strip()
             )
             parsed_numerator = _simple_decimal(numerator or "")
             parsed_denominator = _simple_decimal(denominator or "")
