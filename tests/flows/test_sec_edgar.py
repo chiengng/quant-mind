@@ -505,7 +505,6 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
             )
         )
 
-
     @respx.mock
     async def test_resolves_imported_standard_schemas_and_cross_schema_locators(
         self,
