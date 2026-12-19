@@ -40,7 +40,6 @@ class SecFinancialsCfgTests(unittest.TestCase):
             )
 
 
-
 class SecFilingDocumentsCfgTests(unittest.TestCase):
     def test_document_limits_have_safe_defaults(self):
         cfg = SecFilingDocumentsCfg(user_agent="QuantMind ops@example.org")
