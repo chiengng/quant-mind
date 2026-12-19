@@ -21,7 +21,7 @@ XLINK_NS = "http://www.w3.org/1999/xlink"
 XBRLI_NS = "http://www.xbrl.org/2003/instance"
 XML_NS = "http://www.w3.org/XML/1998/namespace"
 
-_DOCTYPE_OR_ENTITY = re.compile(br"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_DOCTYPE_OR_ENTITY = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,9 +115,7 @@ class _SchemaRefParser(HTMLParser):
     ) -> None:
         self._record(tag, attrs)
 
-    def _record(
-        self, tag: str, attrs: list[tuple[str, str | None]]
-    ) -> None:
+    def _record(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag.lower().split(":")[-1] != "schemaref":
             return
         values = {key.lower(): value for key, value in attrs}
@@ -228,7 +226,9 @@ def _expanded_qname(
     return f"{{{namespace}}}{lexical}" if namespace else lexical
 
 
-def _safe_xml_root(source: str | bytes) -> tuple[ET.Element, bytes, dict[str, str]]:
+def _safe_xml_root(
+    source: str | bytes,
+) -> tuple[ET.Element, bytes, dict[str, str]]:
     raw = source.encode("utf-8") if isinstance(source, str) else source
     if _DOCTYPE_OR_ENTITY.search(raw):
         raise ValueError("DTD and entity declarations are not accepted")
@@ -407,7 +407,9 @@ def parse_taxonomy_schema(
         root, source_url, indexes
     )
     if not concepts:
-        warnings.append("Taxonomy schema contained no named element declarations.")
+        warnings.append(
+            "Taxonomy schema contained no named element declarations."
+        )
     return TaxonomySchema(
         target_namespace=target_namespace,
         concepts=tuple(concepts),
