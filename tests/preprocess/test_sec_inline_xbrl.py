@@ -1,7 +1,7 @@
 """Offline tests for source-faithful Inline XBRL parsing."""
 
-from decimal import Decimal
 import unittest
+from decimal import Decimal
 
 from quantmind.preprocess.sec_inline_xbrl import parse_inline_xbrl
 
