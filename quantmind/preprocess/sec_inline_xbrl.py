@@ -218,6 +218,33 @@ def _simple_decimal(value: str) -> Decimal | None:
     return result if result.is_finite() else None
 
 
+def _exact_fraction_decimal(
+    numerator: Decimal, denominator: Decimal
+) -> Decimal | None:
+    """Return an exact finite Decimal for a rational with a 2/5 denominator."""
+    if denominator == 0:
+        return None
+    ratio = Fraction(numerator) / Fraction(denominator)
+    remaining = ratio.denominator
+    twos = 0
+    fives = 0
+    while remaining % 2 == 0:
+        remaining //= 2
+        twos += 1
+    while remaining % 5 == 0:
+        remaining //= 5
+        fives += 1
+    if remaining != 1:
+        return None
+    scale = max(twos, fives)
+    if scale > 28:
+        return None
+    scaled_numerator = ratio.numerator
+    scaled_numerator *= 2 ** (scale - twos)
+    scaled_numerator *= 5 ** (scale - fives)
+    return Decimal(scaled_numerator).scaleb(-scale)
+
+
 def _transformed_decimal(
     value: str, format_name: str | None, scale: int | None, sign: str | None
 ) -> Decimal | None:
@@ -403,12 +430,12 @@ def _parse_facts(
     root: _Node, inline_prefixes: set[str]
 ) -> tuple[InlineXbrlFact, ...]:
     nodes = list(_walk(root))
-    continuations = {
-        _attribute(node, "id"): node
-        for node, _ in nodes
-        if _is_inline(node, "continuation", inline_prefixes)
-        and _attribute(node, "id")
-    }
+    continuations: dict[str, _Node] = {}
+    for node, _ in nodes:
+        if _is_inline(node, "continuation", inline_prefixes):
+            continuation_id = _attribute(node, "id")
+            if continuation_id:
+                continuations[continuation_id] = node
     facts: list[InlineXbrlFact] = []
     for node, ancestors in nodes:
         local = _local_name(node.tag)
@@ -450,11 +477,16 @@ def _parse_facts(
             parsed_numerator = _simple_decimal(numerator or "")
             parsed_denominator = _simple_decimal(denominator or "")
             decimal_value = None
-            if parsed_numerator is not None and parsed_denominator:
-                if parsed_denominator != 0:
-                    decimal_value = parsed_numerator / parsed_denominator
-                    if sign == "-":
-                        decimal_value = -abs(decimal_value)
+            if (
+                parsed_numerator is not None
+                and parsed_denominator is not None
+                and sign in {None, "-", "+"}
+            ):
+                decimal_value = _exact_fraction_decimal(
+                    parsed_numerator, parsed_denominator
+                )
+                if decimal_value is not None and sign == "-":
+                    decimal_value = -abs(decimal_value)
         else:
             raw_value = _continued_text(node, continuations, inline_prefixes)
             decimal_value = (
