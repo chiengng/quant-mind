@@ -2,7 +2,7 @@ name: e2e
 
 on:
   pull_request:
-    branches: [master]
+    branches: [master, feat/sec-edgar-phase1]
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
