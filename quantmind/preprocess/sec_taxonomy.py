@@ -159,6 +159,8 @@ def validate_sec_taxonomy_url(url: str, base_url: str) -> str:
         or parsed.username is not None
         or parsed.password is not None
         or parsed.query
+        or "\\" in path
+        or any(ord(char) < 32 for char in path)
         or any(part in {".", ".."} for part in parts)
         or not path.startswith(directory)
         or path.rsplit("/", 1)[0] + "/" != directory
