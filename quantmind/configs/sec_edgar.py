@@ -29,9 +29,7 @@ class SecFinancialsCfg(BaseFlowCfg):
         """Require an identifiable application and contact email."""
         _, address = parseaddr(value)
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", address):
-            raise ValueError(
-                "user_agent must include a contact email address"
-            )
+            raise ValueError("user_agent must include a contact email address")
         return value
 
     @field_validator("forms")
