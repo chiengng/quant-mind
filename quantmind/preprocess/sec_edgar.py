@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from collections import deque
 import re
 import threading
 import time
@@ -30,13 +31,16 @@ from quantmind.preprocess.sec_inline_xbrl import (
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyConcept,
     TaxonomyData,
+    TaxonomyDtsReference,
     TaxonomyLabel,
     TaxonomyRelationship,
     TaxonomySchema,
+    build_dimensional_relationship_sets,
     extract_schema_refs,
+    extract_taxonomy_linkbase_references,
     parse_taxonomy_linkbase,
     parse_taxonomy_schema,
-    validate_sec_taxonomy_url,
+    validate_taxonomy_url,
 )
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
