@@ -29,6 +29,7 @@ from quantmind.flows.paper import (
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financials,
+    collect_sec_inline_xbrl,
 )
 from quantmind.knowledge import PaperCitationValidationError
 
@@ -42,4 +43,5 @@ __all__ = [
     "collect_news",
     "collect_sec_filing_documents",
     "collect_sec_financials",
+    "collect_sec_inline_xbrl",
 ]
