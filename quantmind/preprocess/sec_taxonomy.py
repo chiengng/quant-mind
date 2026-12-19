@@ -25,9 +25,33 @@ DOCTYPE_OR_ENTITY = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 SEC_HOSTS = {"www.sec.gov", "sec.gov"}
 STANDARD_PATHS = {
     "xbrl.fasb.org": ("/us-gaap/", "/srt/", "/dqcrules/"),
-    "xbrl.sec.gov": ("/",),
-    "www.xbrl.org": ("/2003/", "/2005/", "/2006/", "/utr/"),
-    "xbrl.org": ("/2003/", "/2005/", "/2006/", "/utr/"),
+    "xbrl.sec.gov": (
+        "/dei/",
+        "/country/",
+        "/currency/",
+        "/exch/",
+        "/naics/",
+        "/sic/",
+        "/stpr/",
+        "/rr/",
+    ),
+    "www.xbrl.org": (
+        "/2003/",
+        "/2005/",
+        "/2006/",
+        "/dtr/",
+        "/lrr/",
+        "/utr/",
+    ),
+    "xbrl.org": (
+        "/2003/",
+        "/2005/",
+        "/2006/",
+        "/dtr/",
+        "/lrr/",
+        "/utr/",
+    ),
+    "xbrl.ifrs.org": ("/taxonomy/",),
 }
 DIMENSION_ARCROLES = {
     "http://xbrl.org/int/dim/arcrole/all",
@@ -212,23 +236,30 @@ def _decoded_path(url: str) -> str:
 
 def _document_key(url: str) -> str:
     """Return an origin-sensitive canonical key without a fragment."""
-    parsed = urlsplit(url)
-    host = (parsed.hostname or "").lower()
-    port = parsed.port
+    try:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return ""
     netloc = host if port in (None, 443) else f"{host}:{port}"
     return urlunsplit(("https", netloc, _decoded_path(url), "", ""))
 
 
 def _url_parts(url: str) -> tuple[str, str, str]:
-    parsed = urlsplit(url)
-    host = (parsed.hostname or "").lower()
+    try:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Taxonomy URL contains invalid authority syntax") from exc
     path = _decoded_path(url)
     if (
         parsed.scheme.lower() not in {"https", "http"}
         or not host
         or parsed.username is not None
         or parsed.password is not None
-        or parsed.port not in (None, 80, 443)
+        or port not in (None, 80, 443)
         or parsed.query
         or "\\" in path
         or any(ord(char) < 32 for char in path)
