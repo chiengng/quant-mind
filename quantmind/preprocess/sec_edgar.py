@@ -359,8 +359,11 @@ class SecEdgarClient:
             raise ValueError(f"SEC response exceeds max_bytes={self.max_bytes}")
         raw = response.content
         payload = response.json()
-        source = SecSource(url=url, sha256=hashlib.sha256(raw).hexdigest(),
-                           retrieved_at=datetime.now(timezone.utc).isoformat())
+        source = SecSource(
+            url=url,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
         return payload, source
 
     async def resolve_ticker(self, ticker: str) -> SecIssuer:
@@ -377,8 +380,9 @@ class SecEdgarClient:
         ticker_or_cik: str,
         *,
         forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A"),
-                      start_date: date | None = None,
-                      end_date: date | None = None) -> SecFinancials:
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> SecFinancials:
         token = ticker_or_cik.strip()
         if _CIK_RE.fullmatch(token):
             cik = token.zfill(10)
@@ -428,12 +432,20 @@ class SecEdgarClient:
         facts_payload, facts_source = await self.get_json(
             SEC_FACTS_URL.format(cik=cik)
         )
-        filings = filter_sec_filings(tuple(filing_rows), forms=forms,
-                                     start_date=start_date, end_date=end_date)
+        filings = filter_sec_filings(
+            tuple(filing_rows),
+            forms=forms,
+            start_date=start_date,
+            end_date=end_date,
+        )
         facts = parse_company_facts(cik, facts_payload)
         accessions = {f.accession_number for f in filings}
         if accessions:
-            facts = tuple(f for f in facts if f.accession_number in accessions)
+            facts = tuple(
+                fact
+                for fact in facts
+                if fact.accession_number in accessions
+            )
         normalized = normalize_sec_facts(facts)
         warnings = []
         if not filings:
