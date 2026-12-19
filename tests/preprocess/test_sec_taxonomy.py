@@ -398,10 +398,85 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(dimension.default_member_qname, default_member)
         self.assertEqual(
             [member.qname for member in dimension.members],
-            [member_a, member_b],
+            [domain, member_a, member_b],
         )
         self.assertTrue(dimension.members[0].usable)
-        self.assertFalse(dimension.members[1].usable)
+        self.assertTrue(dimension.members[1].usable)
+        self.assertFalse(dimension.members[2].usable)
+
+
+
+    def test_typed_dimension_uses_typed_domain_reference_without_explicit_domain(self):
+        typed_axis = "{urn:custom}ProductAxis"
+        revenue = "{urn:custom}Revenue"
+        cube = "{urn:custom}StatementTable"
+
+        concepts = (
+            TaxonomyConcept(
+                name="ProductAxis",
+                qname=typed_axis,
+                element_id=None,
+                type_qname="{http://www.w3.org/2001/XMLSchema}string",
+                substitution_group="{http://xbrl.org/2005/xbrldt}dimensionItem",
+                period_type="instant",
+                balance=None,
+                abstract=False,
+                nillable=True,
+                source_url=SCHEMA_URL,
+                typed_domain_ref="product-domain.xsd#ProductDomain",
+            ),
+        )
+
+        def arc(arcrole, source, target, role, **attributes):
+            return TaxonomyRelationship(
+                network="definition",
+                link_role=role,
+                arcrole=arcrole,
+                arc_name="definitionArc",
+                from_qname=source,
+                to_qname=target,
+                from_href=None,
+                to_href=None,
+                order="1",
+                weight=None,
+                preferred_label=None,
+                use=None,
+                priority=None,
+                closed=attributes.get("closed"),
+                context_element=attributes.get("context_element"),
+                target_role=attributes.get("target_role"),
+                usable=None,
+                source_url=LINKBASE_URL,
+            )
+
+        relationships = (
+            arc(
+                "http://xbrl.org/int/dim/arcrole/all",
+                revenue,
+                cube,
+                "urn:role:stmt",
+                closed="true",
+                context_element="segment",
+                target_role="urn:role:cube",
+            ),
+            arc(
+                "http://xbrl.org/int/dim/arcrole/hypercube-dimension",
+                cube,
+                typed_axis,
+                "urn:role:cube",
+            ),
+        )
+        result = build_dimensional_relationship_sets(relationships, concepts)
+        self.assertEqual(len(result), 1)
+        dimension = result[0].dimensions[0]
+        self.assertEqual(dimension.dimension_type, "typed")
+        self.assertEqual(
+            dimension.typed_domain_ref,
+            "product-domain.xsd#ProductDomain",
+        )
+        self.assertIsNone(dimension.domain_qname)
+        self.assertEqual(dimension.members, ())
+        self.assertTrue(dimension.complete)
 
 
 
