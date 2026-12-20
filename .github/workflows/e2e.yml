@@ -299,7 +299,7 @@ jobs:
         run: .venv/bin/python scripts/verify_sec_edgar_e2e.py
 
   format-diff-phase10:
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 10
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.number == 10)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
