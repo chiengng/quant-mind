@@ -118,6 +118,7 @@ async def collect_sec_filing_archive(
                     max_archive_uncompressed_bytes=(
                         cfg.max_archive_uncompressed_bytes
                     ),
+                    retain_raw_content=cfg.retain_raw_content,
                 )
             )
         warnings = []
