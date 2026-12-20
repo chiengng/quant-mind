@@ -94,6 +94,12 @@ async def search_sec_beneficial_ownership(
             if len(unique) >= cfg.max_hits:
                 break
 
+        if len(unique) >= cfg.max_hits and not any(
+            "max_hits" in warning for warning in warnings
+        ):
+            warnings.append(
+                f"Stopped at max_hits={cfg.max_hits}; additional matches may exist."
+            )
         if not unique:
             warnings.append(
                 "No Schedule 13D/G documents matched the supplied search terms."
