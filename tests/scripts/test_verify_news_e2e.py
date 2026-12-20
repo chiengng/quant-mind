@@ -1,20 +1,24 @@
 import unittest
-from types import SimpleNamespace
 
+from quantmind.preprocess._news_types import NewsFailure
+from quantmind.preprocess.pr_newswire import PRNewswireDiscovery
 from scripts.verify_news_e2e import _is_transient_provider_outage
 
 
-def _discovery(status: int, *, page_count: int = 0):
-    return SimpleNamespace(
+def _discovery(status: int, *, page_count: int = 0) -> PRNewswireDiscovery:
+    failure = NewsFailure(
+        source="pr-newswire",
+        stage="discovery_fetch",
+        source_url="https://www.prnewswire.com/news-releases/news-releases-list/",
+        item_id=None,
+        error_type="http_status",
+        message=f"Client error '{status} Test status'",
+    )
+    return PRNewswireDiscovery(
         observations=(),
+        failures=(failure,),
         page_count=page_count,
-        failures=(
-            SimpleNamespace(
-                stage="discovery_fetch",
-                error_type="http_status",
-                message=f"Client error '{status} Test status'",
-            ),
-        ),
+        complete=False,
     )
 
 
