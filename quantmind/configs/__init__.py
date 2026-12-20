@@ -14,6 +14,7 @@ from quantmind.configs.news import NewsCollectionCfg, NewsWindow
 from quantmind.configs.paper import PaperInput, PaperSemanticCfg
 from quantmind.configs.retrieval import RetrievalCfg
 from quantmind.configs.sec_edgar import (
+    SecFilingArchiveCfg,
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
@@ -32,6 +33,7 @@ __all__ = [
     "PaperInput",
     "PaperStructureCfg",
     "RetrievalCfg",
+    "SecFilingArchiveCfg",
     "SecFilingDocumentsCfg",
     "SecFinancialsCfg",
     "SecInlineXbrlCfg",
