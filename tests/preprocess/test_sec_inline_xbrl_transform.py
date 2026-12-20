@@ -11,6 +11,57 @@ IXT = "http://www.xbrl.org/inlineXBRL/transformation/2022-02-16"
 SEC = "https://www.sec.gov/inlineXBRL/transformation/2015-08-31"
 
 
+class InlineXbrlParserTransformIntegrationTests(unittest.TestCase):
+    def test_parser_resolves_format_qnames_and_records_transform_status(self):
+        from quantmind.preprocess.sec_inline_xbrl import parse_inline_xbrl
+
+        source = """\
+<html
+ xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+ xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2022-02-16"
+ xmlns:ixt-sec="https://www.sec.gov/inlineXBRL/transformation/2015-08-31">
+ <ix:nonFraction id="fact-revenue" name="ex:Revenue"
+  contextRef="FY" unitRef="USD" format="ixt:num-dot-decimal"
+  scale="3">1,234.56</ix:nonFraction>
+ <ix:nonNumeric id="fact-quarter" name="ex:QuarterEnd"
+  contextRef="FY" format="ixt-sec:datequarterend">
+  Fourth Quarter 2024
+ </ix:nonNumeric>
+ <ix:nonNumeric id="fact-unknown" name="ex:Unsupported"
+  contextRef="FY" format="other:num-dot-decimal">
+  1,000
+ </ix:nonNumeric>
+</html>
+"""
+        result = parse_inline_xbrl(source)
+        facts = {fact.id: fact for fact in result.facts}
+
+        revenue = facts["fact-revenue"]
+        self.assertEqual(
+            revenue.format_namespace,
+            "http://www.xbrl.org/inlineXBRL/transformation/2022-02-16",
+        )
+        self.assertEqual(revenue.transformation_status, "transformed")
+        self.assertEqual(revenue.transformed_value, "1234560")
+        self.assertEqual(revenue.decimal_value, Decimal("1234560"))
+
+        quarter = facts["fact-quarter"]
+        self.assertEqual(
+            quarter.format_namespace,
+            "https://www.sec.gov/inlineXBRL/transformation/2015-08-31",
+        )
+        self.assertEqual(quarter.transformed_value, "2024-12-31")
+        self.assertEqual(quarter.transformation_status, "transformed")
+
+        unsupported = facts["fact-unknown"]
+        self.assertEqual(
+            unsupported.transformation_status, "unsupported_namespace"
+        )
+        self.assertIsNone(unsupported.transformed_value)
+        self.assertEqual(unsupported.raw_value.strip(), "1,000")
+        self.assertTrue(result.warnings)
+
+
 class InlineXbrlTransformTests(unittest.TestCase):
     def test_numeric_formats_apply_sign_and_scale_exactly(self):
         dot = transform_inline_xbrl_value(
