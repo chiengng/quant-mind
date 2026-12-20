@@ -172,7 +172,7 @@ class SecResearchInput:
     matched_terms: tuple[str, ...]
     source_url: str
     source_sha256: str
-    source_retrieved_at: str
+    source_retrieved_at: str = ""
 
 
 @dataclass(frozen=True, slots=True)
