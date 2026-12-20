@@ -60,7 +60,9 @@ def _safe_archive_name(value: Any) -> str | None:
     if "\\" in value or value.startswith("/") or value.startswith("\\"):
         return None
     path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in value.split("/")):
+    if path.is_absolute() or any(
+        part in {"", ".", ".."} for part in value.split("/")
+    ):
         return None
     if path.as_posix() != value or not path.name:
         return None
@@ -76,7 +78,9 @@ def parse_filing_archive_index(
     try:
         payload = json.loads(source)
     except (TypeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"Invalid SEC filing archive index JSON: {exc}") from exc
+        raise ValueError(
+            f"Invalid SEC filing archive index JSON: {exc}"
+        ) from exc
     directory = payload.get("directory") if isinstance(payload, dict) else None
     items = directory.get("item") if isinstance(directory, dict) else None
     if not isinstance(items, list):
@@ -91,7 +95,9 @@ def parse_filing_archive_index(
             continue
         name = _safe_archive_name(item.get("name"))
         if name is None:
-            warnings.append("Ignored an SEC archive entry with an unsafe filename.")
+            warnings.append(
+                "Ignored an SEC archive entry with an unsafe filename."
+            )
             continue
         if name in _EXCLUDED_INDEX_FILES:
             continue
@@ -108,7 +114,9 @@ def parse_filing_archive_index(
                 if size < 0:
                     raise ValueError
             except (TypeError, ValueError):
-                warnings.append(f"Invalid file size for SEC archive entry {name!r}.")
+                warnings.append(
+                    f"Invalid file size for SEC archive entry {name!r}."
+                )
                 size = None
         file_type = item.get("type")
         modified = item.get("last-modified")
@@ -302,7 +310,8 @@ def _office_text(
                 or re.fullmatch(
                     r"word/(?:header|footer)\d+\.xml", item.filename
                 )
-                or item.filename in {
+                or item.filename
+                in {
                     "word/footnotes.xml",
                     "word/endnotes.xml",
                     "word/comments.xml",
@@ -331,16 +340,12 @@ def _office_text(
         for info in selected:
             if not _safe_zip_member(info.filename):
                 continue
-            xml = _read_zip_member(
-                archive, info, max_uncompressed_bytes
-            )
+            xml = _read_zip_member(archive, info, max_uncompressed_bytes)
             root = _parse_xml(xml)
             texts = [
                 node.text.strip()
                 for node in root.iter()
-                if node.tag.endswith("}t")
-                and node.text
-                and node.text.strip()
+                if node.tag.endswith("}t") and node.text and node.text.strip()
             ]
             if texts:
                 output.append(f"## {info.filename}\n{' '.join(texts)}")
