@@ -2,8 +2,6 @@
 
 from datetime import date
 
-from quantmind.configs import SecFinancialsCfg
-from quantmind.flows import collect_sec_financials
 from quantmind.preprocess import (
     compare_sec_evidence_coverage,
     index_sec_evidence_coverage,
