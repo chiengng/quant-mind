@@ -80,7 +80,7 @@ class InlineXbrlFootnote:
     language: str | None
     title: str | None
     continued_at: str | None
-    attributes: tuple[tuple[str, str], ...] = ()
+    attributes: tuple[tuple[str, str | None], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,8 +95,8 @@ class InlineXbrlLegacyFootnote:
     language: str | None
     title: str | None
     link_role: str | None
-    attributes: tuple[tuple[str, str], ...]
-    link_attributes: tuple[tuple[str, str], ...]
+    attributes: tuple[tuple[str, str | None], ...]
+    link_attributes: tuple[tuple[str, str | None], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,8 +111,8 @@ class InlineXbrlLegacyFootnoteLocator:
     role: str | None
     title: str | None
     link_role: str | None
-    attributes: tuple[tuple[str, str], ...]
-    link_attributes: tuple[tuple[str, str], ...]
+    attributes: tuple[tuple[str, str | None], ...]
+    link_attributes: tuple[tuple[str, str | None], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +129,8 @@ class InlineXbrlLegacyFootnoteRelationship:
     to_footnote_resource_ids: tuple[str, ...]
     unresolved_from_refs: tuple[str, ...] = ()
     unresolved_to_refs: tuple[str, ...] = ()
-    attributes: tuple[tuple[str, str], ...] = ()
-    link_attributes: tuple[tuple[str, str], ...] = ()
+    attributes: tuple[tuple[str, str | None], ...] = ()
+    link_attributes: tuple[tuple[str, str | None], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
