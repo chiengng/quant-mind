@@ -44,7 +44,7 @@ _STATE_CODES = {
     "rhode island": "RI", "south carolina": "SC", "south dakota": "SD",
     "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT",
     "virginia": "VA", "washington": "WA", "west virginia": "WV",
-    "wisconsin": "WI", "wyoming": "WY", "united states": "X1",
+    "wisconsin": "WI", "wyoming": "WY",
     "ontario": "ON", "ontario, canada": "ON", "alberta": "AB",
     "alberta, canada": "AB", "british columbia": "BC",
     "british columbia, canada": "BC", "manitoba": "MB",
@@ -541,8 +541,6 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         key = lexical.casefold().strip()
         result = _EDGAR_COUNTRY_CODES.get(key)
         if result is None:
-            result = _STATE_CODES.get(key)
-        if result is None:
             result = {
                 "ontario": "A6", "alberta": "A0",
                 "british columbia": "A1", "manitoba": "A2",
@@ -551,6 +549,8 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
                 "quebec": "A8", "québec": "A8", "saskatchewan": "A9",
                 "yukon": "B0",
             }.get(key)
+        if result is None:
+            result = _STATE_CODES.get(key)
         return (result, None) if result else (None, None)
     if name == "entityfilercategoryen":
         result = _FILER_CATEGORIES.get(lexical.casefold().strip())
