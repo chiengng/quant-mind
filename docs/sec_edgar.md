@@ -194,9 +194,11 @@ declarations are rejected. Cycles and duplicate document references are
 bounded by canonical URL tracking; excessive reference fan-out, document
 count, or bytes are reported as unresolved.
 
-Presentation, calculation and definition arcs retain their role, arcrole,
-endpoint hrefs/QNames, order, weight, preferred label and dimensional
-attributes. The collector builds role-qualified relationship networks with
+Presentation, calculation, definition and generic XLink arcs retain their
+role, arcrole, endpoint hrefs/QNames, order, weight, preferred label and
+original attributes. The collector recognizes XLink extended links, locators,
+resources and arcs even when a generic link uses a custom XML namespace. It
+builds role-qualified relationship networks with
 effective arcs after priority/prohibition handling, root concepts, and detected
 directed cycles. Calculation weights and presentation order remain attached
 to their original arcs. XSD `roleType` and `arcroleType` declarations preserve
