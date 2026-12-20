@@ -115,6 +115,7 @@ class XbrlInstanceTuple:
     parent_tuple_key: str | None
     child_fact_keys: tuple[str, ...]
     child_tuple_keys: tuple[str, ...]
+    child_order: tuple[tuple[str, str], ...]
     attributes: tuple[tuple[str, str], ...]
     serialized_xml: str
 
@@ -475,10 +476,11 @@ def _parse_facts_and_tuples(
         container: ET.Element,
         parent_tuple_key: str | None,
         inherited_language: str | None,
-    ) -> tuple[list[str], list[str]]:
+    ) -> tuple[list[str], list[str], list[tuple[str, str]]]:
         nonlocal fact_counter, tuple_counter
         child_fact_keys: list[str] = []
         child_tuple_keys: list[str] = []
+        child_order: list[tuple[str, str]] = []
         for child in list(container):
             namespace, local = _split_tag(child.tag)
             if namespace in {XBRLI_NS, LINK_NS}:
@@ -547,6 +549,7 @@ def _parse_facts_and_tuples(
                 )
                 facts.append(fact)
                 child_fact_keys.append(fact_key)
+                child_order.append(("item", fact_key))
                 continue
 
             if local in {
@@ -568,13 +571,18 @@ def _parse_facts_and_tuples(
                 "serialized_xml": _serialized(child),
                 "child_fact_keys": (),
                 "child_tuple_keys": (),
+                "child_order": (),
             }
             tuple_records.append(record)
-            nested_facts, nested_tuples = visit(child, tuple_key, language)
+            nested_facts, nested_tuples, nested_order = visit(
+                child, tuple_key, language
+            )
             record["child_fact_keys"] = tuple(nested_facts)
             record["child_tuple_keys"] = tuple(nested_tuples)
+            record["child_order"] = tuple(nested_order)
             child_tuple_keys.append(tuple_key)
-        return child_fact_keys, child_tuple_keys
+            child_order.append(("tuple", tuple_key))
+        return child_fact_keys, child_tuple_keys, child_order
 
     visit(root, None, root.attrib.get(f"{{{XML_NS}}}lang"))
     tuples = tuple(
@@ -589,6 +597,7 @@ def _parse_facts_and_tuples(
             ),
             child_fact_keys=tuple(record["child_fact_keys"]),  # type: ignore[arg-type]
             child_tuple_keys=tuple(record["child_tuple_keys"]),  # type: ignore[arg-type]
+            child_order=tuple(record["child_order"]),  # type: ignore[arg-type]
             attributes=tuple(record["attributes"]),  # type: ignore[arg-type]
             serialized_xml=str(record["serialized_xml"]),
         )
