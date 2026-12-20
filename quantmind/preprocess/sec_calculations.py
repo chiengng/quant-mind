@@ -14,6 +14,13 @@ from typing import Any, Iterable
 from quantmind.preprocess.sec_taxonomy import TaxonomyRelationship
 
 CALCULATION_ARCROLE = "http://www.xbrl.org/2003/arcrole/summation-item"
+CALCULATION_ARCROLES = frozenset(
+    {
+        CALCULATION_ARCROLE,
+        "https://xbrl.org/2023/arcrole/summation-item",
+        "http://xbrl.org/2023/arcrole/summation-item",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,7 +240,7 @@ def _network_relationships(
         tuple[str | None, str | None], list[TaxonomyRelationship]
     ] = {}
     for relationship in relationships:
-        if relationship.arcrole != CALCULATION_ARCROLE:
+        if relationship.arcrole not in CALCULATION_ARCROLES:
             continue
         if relationship.network != "calculation":
             continue
@@ -429,6 +436,7 @@ def check_instance_calculations(
 
 __all__ = [
     "CALCULATION_ARCROLE",
+    "CALCULATION_ARCROLES",
     "CalculationAnalysis",
     "CalculationFactCheck",
     "CalculationFactRecord",
