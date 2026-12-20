@@ -312,6 +312,13 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --frozen --extra dev
 
+      - name: Show Ruff import-order changes
+        run: >
+          .venv/bin/ruff check --fix --diff
+          quantmind/preprocess/__init__.py
+          quantmind/preprocess/sec_edgar.py
+          || true
+
       - name: Emit Ruff formatting diff
         run: >
           .venv/bin/ruff format --diff
