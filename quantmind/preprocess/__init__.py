@@ -62,6 +62,13 @@ from quantmind.preprocess.outline import (
     OutlineSignals,
     extract_outline_signals,
 )
+from quantmind.preprocess.sec_capital_structure_risk import (
+    CapitalStructureRiskCategory,
+    CapitalStructureRiskSourceKind,
+    SecCapitalStructureRiskIndex,
+    SecCapitalStructureRiskLead,
+    index_sec_capital_structure_risk,
+)
 from quantmind.preprocess.sec_calculations import (
     CALCULATION_ARCROLE,
     CALCULATION_ARCROLES,
@@ -216,6 +223,11 @@ from quantmind.preprocess.time import (
 
 __all__ = [
     "ArxivIdParseError",
+    "CapitalStructureRiskCategory",
+    "CapitalStructureRiskSourceKind",
+    "SecCapitalStructureRiskIndex",
+    "SecCapitalStructureRiskLead",
+    "index_sec_capital_structure_risk",,
     "BoundingBox",
     "BodySource",
     "CrossrefMetadata",
