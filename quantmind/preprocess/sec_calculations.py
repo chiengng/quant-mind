@@ -77,7 +77,7 @@ def _decimal(value: object) -> Decimal | None:
 
 
 def _accuracy_interval(fact: CalculationFactRecord) -> Decimal | None:
-    """Return the maximum absolute rounding error implied by decimals/precision."""
+    """Return the maximum absolute rounding error implied by fact accuracy."""
     for lexical, is_decimals in (
         (fact.decimals, True),
         (fact.precision, False),
@@ -103,7 +103,9 @@ def _accuracy_interval(fact: CalculationFactRecord) -> Decimal | None:
     return None
 
 
-def _dimension_signature(context: object) -> tuple[tuple[str, str, str, str], ...]:
+def _dimension_signature(
+    context: object,
+) -> tuple[tuple[str, str, str, str], ...]:
     dimensions = getattr(context, "dimensions", ()) or ()
     records: list[tuple[str, str, str, str]] = []
     for dimension in dimensions:
@@ -118,13 +120,18 @@ def _dimension_signature(context: object) -> tuple[tuple[str, str, str, str], ..
             or getattr(dimension, "member_xml", None)
             or ""
         )
-        kind = getattr(dimension, "kind", "typed" if getattr(dimension, "member_xml", None) else "explicit")
+        default_kind = (
+            "typed" if getattr(dimension, "member_xml", None) else "explicit"
+        )
+        kind = getattr(dimension, "kind", default_kind)
         location = getattr(dimension, "location", "")
         records.append((str(axis), str(kind), str(member), str(location)))
     return tuple(sorted(records))
 
 
-def _context_signatures(contexts: Iterable[object]) -> dict[str, tuple[Any, ...]]:
+def _context_signatures(
+    contexts: Iterable[object],
+) -> dict[str, tuple[Any, ...]]:
     result: dict[str, tuple[Any, ...]] = {}
     for context in contexts:
         identifier = getattr(context, "id", None)
@@ -189,7 +196,11 @@ def _facts_from_data(data: object) -> tuple[CalculationFactRecord, ...]:
             CalculationFactRecord(
                 str(key),
                 str(concept),
-                contexts.get(str(context_ref)) if context_ref is not None else None,
+                (
+                    contexts.get(str(context_ref))
+                    if context_ref is not None
+                    else None
+                ),
                 units.get(str(unit_ref)) if unit_ref is not None else None,
                 value,
                 getattr(fact, "decimals", None),
@@ -201,12 +212,16 @@ def _facts_from_data(data: object) -> tuple[CalculationFactRecord, ...]:
     return tuple(records)
 
 
-def calculation_facts_from_inline(data: object) -> tuple[CalculationFactRecord, ...]:
+def calculation_facts_from_inline(
+    data: object,
+) -> tuple[CalculationFactRecord, ...]:
     """Normalize facts, contexts and units from an Inline XBRL document."""
     return _facts_from_data(data)
 
 
-def calculation_facts_from_instance(data: object) -> tuple[CalculationFactRecord, ...]:
+def calculation_facts_from_instance(
+    data: object,
+) -> tuple[CalculationFactRecord, ...]:
     """Normalize facts, contexts and units from a native XBRL instance."""
     return _facts_from_data(data)
 
@@ -214,7 +229,9 @@ def calculation_facts_from_instance(data: object) -> tuple[CalculationFactRecord
 def _network_relationships(
     relationships: Iterable[TaxonomyRelationship],
 ) -> dict[tuple[str | None, str | None], tuple[TaxonomyRelationship, ...]]:
-    grouped: dict[tuple[str | None, str | None], list[TaxonomyRelationship]] = {}
+    grouped: dict[
+        tuple[str | None, str | None], list[TaxonomyRelationship]
+    ] = {}
     for relationship in relationships:
         if relationship.arcrole != CALCULATION_ARCROLE:
             continue
@@ -240,11 +257,19 @@ def _check_parent(
     facts: tuple[CalculationFactRecord, ...],
     parent: CalculationFactRecord,
 ) -> CalculationFactCheck:
-    edges = [edge for edge in relationships if edge.from_qname == parent.concept_qname]
+    edges = [
+        edge
+        for edge in relationships
+        if edge.from_qname == parent.concept_qname
+    ]
     if not edges:
         return CalculationFactCheck(
             parent.fact_key, parent.concept_qname, "no_child_relationships",
-            None, parent.value, None, None, warnings=("No child arcs were found for this parent fact.",),
+            None,
+            parent.value,
+            None,
+            None,
+            warnings=("No child arcs were found for this parent fact.",),
         )
     if parent.is_nil or parent.value is None:
         return CalculationFactCheck(
@@ -270,7 +295,9 @@ def _check_parent(
         child_qname = edge.to_qname
         weight = _decimal(edge.weight)
         if not child_qname or weight is None:
-            warnings.append("A calculation arc has an unresolved endpoint or invalid weight.")
+            warnings.append(
+                "A calculation arc has an unresolved endpoint or invalid weight."
+            )
             continue
         candidates = [
             item for item in facts
@@ -280,7 +307,9 @@ def _check_parent(
         if not candidates:
             missing.append(child_qname)
             continue
-        matching_units = [item for item in candidates if _unit_compatible(parent, item)]
+        matching_units = [
+            item for item in candidates if _unit_compatible(parent, item)
+        ]
         if not matching_units:
             incompatible.append(child_qname)
             continue
@@ -314,12 +343,19 @@ def _check_parent(
         status = "consistent" if difference <= tolerance else "inconsistent"
         return CalculationFactCheck(
             parent.fact_key, parent.concept_qname, status, expected,
-            parent.value, difference, tolerance, tuple(child_keys), tuple(warnings),
+            parent.value,
+            difference,
+            tolerance,
+            tuple(child_keys),
+            tuple(warnings),
         )
 
     difference = abs(parent.value - expected) if child_keys else None
     return CalculationFactCheck(
-        parent.fact_key, parent.concept_qname, status, expected if child_keys else None,
+        parent.fact_key,
+        parent.concept_qname,
+        status,
+        expected if child_keys else None,
         parent.value, difference, tolerance, tuple(child_keys), tuple(warnings),
     )
 
@@ -328,7 +364,7 @@ def check_calculation_relationships(
     relationships: Iterable[TaxonomyRelationship],
     facts: Iterable[CalculationFactRecord],
 ) -> CalculationAnalysis:
-    """Compare reported parent facts with weighted child facts by XBRL aspects."""
+    """Compare parent facts with weighted children by XBRL aspects."""
     fact_records = tuple(facts)
     grouped = _network_relationships(relationships)
     if not grouped:
@@ -353,7 +389,9 @@ def check_calculation_relationships(
     return CalculationAnalysis(tuple(networks))
 
 
-def _effective_calculation_relationships(taxonomy: object) -> tuple[TaxonomyRelationship, ...]:
+def _effective_calculation_relationships(
+    taxonomy: object,
+) -> tuple[TaxonomyRelationship, ...]:
     networks = getattr(taxonomy, "relationship_networks", ()) or ()
     effective: list[TaxonomyRelationship] = []
     if networks:
@@ -365,7 +403,9 @@ def _effective_calculation_relationships(taxonomy: object) -> tuple[TaxonomyRela
     return tuple(effective)
 
 
-def check_inline_calculations(taxonomy: object, data: object) -> CalculationAnalysis:
+def check_inline_calculations(
+    taxonomy: object, data: object
+) -> CalculationAnalysis:
     """Run calculation checks for an Inline XBRL filing extraction."""
     return check_calculation_relationships(
         _effective_calculation_relationships(taxonomy),
@@ -373,7 +413,9 @@ def check_inline_calculations(taxonomy: object, data: object) -> CalculationAnal
     )
 
 
-def check_instance_calculations(taxonomy: object, data: object) -> CalculationAnalysis:
+def check_instance_calculations(
+    taxonomy: object, data: object
+) -> CalculationAnalysis:
     """Run calculation checks for a native XBRL instance extraction."""
     return check_calculation_relationships(
         _effective_calculation_relationships(taxonomy),
