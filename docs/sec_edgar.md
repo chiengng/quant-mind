@@ -296,7 +296,21 @@ rows per table have separate limits. Tables retain original field names
 truncation are surfaced as warnings. No rows from amendments are silently
 deduplicated or consolidated.
 
-## Greenwald research-input index\n\nThe Financial Statement and Notes parser retains the raw SEC tables. For a\nquery-friendly evidence layer, use\n`index_sec_financial_statement_notes(collection)` from\n`quantmind.preprocess`. It joins NUM and TXT observations to their SUB filing\nrecord, TAG definition and DIM segments. Each record keeps its source lexical\nvalue, tag/version, custom-taxonomy flag, label/description, units, reporting\nperiod, dimensions, archive URL and SHA-256. Broad topic labels are discovery\nhints only; they do not decide whether a fact is economically relevant or\ncalculate a Greenwald valuation. Unclassified facts are retained. See the\n[Greenwald research-input guide](greenwald_research_inputs.md) and runnable\n[research-input example](../examples/flows/sec_financial_statement_research_inputs.py).\n\n## Primary filing-document extraction
+## Greenwald research-input index
+
+The Financial Statement and Notes parser retains the raw SEC tables. For a
+query-friendly evidence layer, use
+`index_sec_financial_statement_notes(collection)` from
+`quantmind.preprocess`. It joins NUM and TXT observations to their SUB filing
+record, TAG definition and DIM segments. Each record keeps its source lexical
+value, tag/version, custom-taxonomy flag, label/description, units, reporting
+period, dimensions, archive URL and SHA-256. Broad topic labels are discovery
+hints only; they do not decide whether a fact is economically relevant or
+calculate a Greenwald valuation. Unclassified facts are retained. See the
+[Greenwald research-input guide](greenwald_research_inputs.md) and runnable
+[research-input example](../examples/flows/sec_financial_statement_research_inputs.py).
+
+## Primary filing-document extraction
 
 Use `collect_sec_filing_documents` to fetch and extract the original primary filing documents linked from SEC submissions. It does not retrieve the Company Facts JSON, so it is a separate, smaller operation.
 
