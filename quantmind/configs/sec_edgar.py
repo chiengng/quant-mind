@@ -105,3 +105,4 @@ class SecFilingArchiveCfg(SecFinancialsCfg):
     max_archive_uncompressed_bytes: int = Field(
         default=150_000_000, gt=0, le=500_000_000
     )
+    retain_raw_content: bool = True
