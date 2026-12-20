@@ -14,7 +14,7 @@ from quantmind.preprocess.sec_edgar import (
 )
 
 CIK = "0000320193"
-ACCESSION = "000032019324000001"
+ACCESSION = "0000320193-24-000001"
 BASE = (
     "https://www.sec.gov/Archives/edgar/data/320193/"
     "000032019324000001/"
