@@ -111,7 +111,9 @@ def _financials(
 
 
 def _notes() -> SecFinancialStatementNotesCollection:
-    source = _source("https://www.sec.gov/files/dera/2024q4_notes.zip", "b" * 64)
+    source = _source(
+        "https://www.sec.gov/files/dera/2024q4_notes.zip", "b" * 64
+    )
     sub = SecFinancialStatementNotesTable(
         "sub",
         (
@@ -223,18 +225,23 @@ class SecEvidenceCoverageTests(unittest.TestCase):
 
         notes = report.by_source_kind("financial_statement_notes_archives")
         self.assertIsNotNone(notes)
-        self.assertEqual(notes.metrics, (
-            ("dataset_count", 1),
-            ("dataset_accession_count_sum", 2),
-            ("truncated_table_count", 1),
-            ("missing_sub_table_count", 0),
-        ))
+        self.assertEqual(
+            notes.metrics,
+            (
+                ("dataset_count", 1),
+                ("dataset_accession_count_sum", 2),
+                ("truncated_table_count", 1),
+                ("missing_sub_table_count", 0),
+            ),
+        )
 
         archive = report.by_source_kind("filing_archive")
         self.assertIsNotNone(archive)
         self.assertEqual(dict(archive.metrics)["manifest_listed_file_count"], 4)
         self.assertEqual(dict(archive.metrics)["selected_artifact_count"], 1)
-        self.assertEqual(dict(archive.metrics)["unselected_manifest_file_count"], 3)
+        self.assertEqual(
+            dict(archive.metrics)["unselected_manifest_file_count"], 3
+        )
         self.assertEqual(dict(archive.metrics)["artifact_error_count"], 1)
         self.assertIn("archive artifact byte limit reached", report.warnings)
         self.assertTrue(any("8-K" in warning for warning in report.warnings))
@@ -259,7 +266,9 @@ class SecEvidenceCoverageTests(unittest.TestCase):
                 "0000000123-24-000002",
             ),
         )
-        self.assertTrue(any("outside" in warning for warning in report.warnings))
+        self.assertTrue(
+            any("outside" in warning for warning in report.warnings)
+        )
 
     def test_refresh_diff_finds_new_accessions_and_changed_source_hash(self):
         old = index_sec_evidence_coverage(financials=_financials())
@@ -300,7 +309,10 @@ class SecEvidenceCoverageTests(unittest.TestCase):
         )
         self.assertEqual(report.requested_forms_not_observed, ("8-K",))
         self.assertTrue(
-            any("not proof that no SEC filings exist" in item for item in report.warnings)
+            any(
+                "not proof that no SEC filings exist" in item
+                for item in report.warnings
+            )
         )
 
     def test_rejects_mixed_issuer_inputs_and_invalid_scope(self):
