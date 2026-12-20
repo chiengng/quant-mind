@@ -841,86 +841,17 @@ def parse_taxonomy_linkbase(
 def _effective_definition_relationships(
     relationships: tuple[TaxonomyRelationship, ...],
 ) -> tuple[TaxonomyRelationship, ...]:
-    """Apply priority/prohibition to dimensional arc equivalence groups."""
-    groups: dict[
-        tuple[str | None, str | None, str | None, str | None], list
-    ] = defaultdict(list)
-    for arc in relationships:
+    """Return effective dimensional definition arcs after precedence rules."""
+    return tuple(
+        arc
+        for arc in _effective_relationships(relationships)
         if (
             arc.network == "definition"
             and arc.arcrole in DIMENSION_ARCROLES
             and arc.from_qname
             and arc.to_qname
-        ):
-            groups[
-                (arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)
-            ].append(arc)
-    effective = []
-
-    def priority(arc: TaxonomyRelationship) -> int:
-        return (
-            int(arc.priority) if arc.priority and arc.priority.isdigit() else 0
         )
-
-    for arcs in groups.values():
-        highest_priority = max(map(priority, arcs))
-        top = [arc for arc in arcs if priority(arc) == highest_priority]
-        if not any(arc.use == "prohibited" for arc in top):
-            effective.extend(top)
-    return tuple(effective)
-
-
-def _effective_relationships(
-    relationships: tuple[TaxonomyRelationship, ...],
-) -> tuple[TaxonomyRelationship, ...]:
-    """Apply XBRL arc priority and prohibition within equivalent arc groups."""
-    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(list)
-    for arc in relationships:
-        key = (
-            arc.network,
-            arc.link_role,
-            arc.arcrole,
-            arc.arc_name,
-            (
-                urljoin(arc.source_url, arc.from_href)
-                if arc.from_href
-                else arc.from_qname
-            ),
-            (
-                urljoin(arc.source_url, arc.to_href)
-                if arc.to_href
-                else arc.to_qname
-            ),
-            arc.order,
-            arc.weight,
-            arc.preferred_label,
-            arc.closed,
-            arc.context_element,
-            arc.target_role,
-            arc.usable,
-            tuple(
-                (name, value)
-                for name, value in arc.attributes
-                if _split_tag(name)[0] != XLINK_NS
-                and _split_tag(name)[1] not in {"use", "priority"}
-            ),
-        )
-        groups[key].append(arc)
-
-    effective: list[TaxonomyRelationship] = []
-    for arcs in groups.values():
-        def get_priority(arc: TaxonomyRelationship) -> int:
-            try:
-                return int(arc.priority or "0")
-            except ValueError:
-                return 0
-
-        highest_priority = max(get_priority(arc) for arc in arcs)
-        top = [arc for arc in arcs if get_priority(arc) == highest_priority]
-        if any(arc.use == "prohibited" for arc in top):
-            continue
-        effective.extend(top)
-    return tuple(effective)
+    )
 
 
 def build_taxonomy_relationship_networks(
@@ -928,8 +859,10 @@ def build_taxonomy_relationship_networks(
 ) -> tuple[TaxonomyRelationshipNetwork, ...]:
     """Build role-qualified relationship graphs and detect directed cycles.
 
-    The output retains effective arcs, roots and cycle paths. It does not
-    evaluate calculation values or infer presentation semantics.
+    The output retains effective arcs, roots and cycle paths. Completeness
+    denotes resolved endpoints only; cycle legality depends on arcrole rules.
+    This builder does not evaluate calculation values or infer presentation
+    semantics.
     """
     effective = _effective_relationships(relationships)
     grouped: dict[
@@ -998,7 +931,6 @@ def build_taxonomy_relationship_networks(
                     active.pop()
                     active_index.pop(node, None)
         if cycles:
-            complete = False
             warnings.append(
                 f"{len(cycles)} directed relationship cycle(s) detected."
             )
