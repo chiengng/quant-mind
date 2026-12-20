@@ -29,6 +29,7 @@ from quantmind.preprocess.sec_inline_xbrl import (
     parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_filing_archive import (
+    SecFilingArchiveEntry,
     extract_filing_artifact,
     parse_filing_archive_index,
 )
@@ -640,7 +641,7 @@ class SecEdgarClient:
         """Return the exact SEC accession directory for one filing."""
         try:
             accession = filing.accession_number.replace("-", "")
-            if not re.fullmatch(r"\\d{1,20}", accession):
+            if not re.fullmatch(r"\d{1,20}", accession):
                 raise ValueError("Invalid SEC accession number")
             directory_path = (
                 f"/Archives/edgar/data/{int(filing.cik)}/{accession}/"
@@ -674,8 +675,7 @@ class SecEdgarClient:
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
         archive_directory = self._filing_archive_directory_url(filing)
-        directory_parts = urlsplit(archive_directory)
-        directory_path = directory_parts.path
+        directory_path = urlsplit(archive_directory).path
 
         def validate(candidate: str) -> str:
             try:
@@ -912,7 +912,7 @@ class SecEdgarClient:
         accession_text_name = f"{filing.accession_number}.txt"
         primary_name = filing.primary_document
 
-        def priority(entry) -> tuple[int, str]:
+        def priority(entry: SecFilingArchiveEntry) -> tuple[int, str]:
             name = entry.name
             lowered = name.lower()
             if name == primary_name:
