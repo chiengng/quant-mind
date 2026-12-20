@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-import quantmind.preprocess.sec_edgar as sec_edgar
+from .sec_edgar import SecFiling, SecSource
 
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
@@ -35,7 +35,7 @@ class SecOwnershipSearchHit:
     display_names: tuple[str, ...]
     document_url: str
     query: str
-    source: sec_edgar.sec_edgar.SecSource
+    source: sec_edgar.SecSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +47,7 @@ class SecOwnershipSearchPage:
     total: int
     total_relation: str
     hits: tuple[SecOwnershipSearchHit, ...]
-    source: sec_edgar.SecSource
+    source: SecSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +57,7 @@ class SecOwnershipSearchCollection:
     queries: tuple[str, ...]
     pages: tuple[SecOwnershipSearchPage, ...]
     hits: tuple[SecOwnershipSearchHit, ...]
-    sources: tuple[sec_edgar.SecSource, ...]
+    sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 
 
@@ -82,7 +82,7 @@ def parse_sec_ownership_search_page(
     *,
     query: str,
     offset: int,
-    source: sec_edgar.sec_edgar.SecSource,
+    source: sec_edgar.SecSource,
 ) -> SecOwnershipSearchPage:
     """Parse one EFTS page while retaining each document and filing locator.
 
@@ -145,7 +145,7 @@ def parse_sec_ownership_search_page(
         if not accession_digits.isdigit():
             continue
         report_date = _date(source_row.get("period_ending"))
-        filing = sec_edgar.SecFiling(
+        filing = SecFiling(
             cik=ciks[0],
             accession_number=accession,
             form=form,
