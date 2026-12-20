@@ -14,7 +14,8 @@ IXBRL_FIXTURE = """
  xmlns:us-gaap="http://fasb.org/us-gaap/2024"
  xmlns:example="urn:example"
  xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
- xmlns:dei="http://xbrl.sec.gov/dei/2024">
+ xmlns:dei="http://xbrl.sec.gov/dei/2024"
+ xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12">
  <ix:header>
   <ix:resources>
    <xbrli:context id="C-DURATION">
