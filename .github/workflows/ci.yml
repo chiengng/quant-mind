@@ -47,3 +47,5 @@ jobs:
 
       - name: Run deterministic verification
         run: bash scripts/verify.sh
+
+# Phase 19 adds cross-filer beneficial-ownership discovery.
