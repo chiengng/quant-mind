@@ -19,7 +19,8 @@ class InlineXbrlParserTransformIntegrationTests(unittest.TestCase):
 <html
  xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
  xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2022-02-16"
- xmlns:ixt-sec="https://www.sec.gov/inlineXBRL/transformation/2015-08-31">
+ xmlns:ixt-sec="https://www.sec.gov/inlineXBRL/transformation/2015-08-31"
+ xmlns:other="urn:unsupported-format">
  <ix:nonFraction id="fact-revenue" name="ex:Revenue"
   contextRef="FY" unitRef="USD" format="ixt:num-dot-decimal"
   scale="3">1,234.56</ix:nonFraction>
