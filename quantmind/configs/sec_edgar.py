@@ -126,9 +126,7 @@ class SecFinancialsCfg(BaseFlowCfg):
             "DEFC14C",
             "PREM14A",
             "PREM14C",
-            "PREC14A",
             "PREC14C",
-            "PRER14A",
             "PRER14C",
         }
         if not value or any(form not in allowed for form in value):
