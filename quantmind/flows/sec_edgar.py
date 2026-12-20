@@ -83,7 +83,6 @@ async def collect_sec_filing_documents(
         )
 
 
-
 async def collect_sec_filing_archive(
     ticker_or_cik: str, *, cfg: SecFilingArchiveCfg
 ) -> SecFilingArchiveCollection:
