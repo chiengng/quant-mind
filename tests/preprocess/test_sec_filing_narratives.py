@@ -224,7 +224,7 @@ This table reports beneficial ownership and voting power.
         self.assertEqual(section.filename, "ex99.htm")
         self.assertFalse(section.is_primary)
         self.assertIn("8-K", section.form)
-        self.assertIn("risk_and_contingencies", section.topics)
+        self.assertIn("material_events_and_disclosures", section.topics)
         self.assertTrue(
             any("logo.png" in warning for warning in result.warnings)
         )
