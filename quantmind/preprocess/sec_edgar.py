@@ -34,11 +34,8 @@ from quantmind.preprocess.sec_filing_archive import (
     parse_filing_archive_index,
 )
 from quantmind.preprocess.sec_taxonomy import (
-    TaxonomyArcroleDefinition,
     TaxonomyData,
     TaxonomyReference,
-    TaxonomyRelationshipNetwork,
-    TaxonomyRoleDefinition,
     TaxonomyDtsReference,
     TaxonomyLabel,
     TaxonomyRelationship,
