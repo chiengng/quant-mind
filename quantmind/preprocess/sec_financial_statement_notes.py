@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import BinaryIO, Callable
 
-from quantmind.preprocess.sec_edgar import SecIssuer
+from quantmind.preprocess.sec_edgar import SecIssuer, SecSource
 
 _DATA_TABLES = ("sub", "num", "txt", "tag", "dim", "ren", "pre", "cal")
 
@@ -46,7 +46,7 @@ class SecFinancialStatementNotesTable:
 class SecFinancialStatementNotesDataset:
     """Issuer-filtered tables from one SEC-published period archive."""
 
-    source: object
+    source: SecSource
     accession_count: int
     tables: tuple[SecFinancialStatementNotesTable, ...]
     warnings: tuple[str, ...]
@@ -55,6 +55,20 @@ class SecFinancialStatementNotesDataset:
         """Return a table by its SEC short name (SUB, NUM, TXT, etc.)."""
         target = name.strip().lower()
         return next((table for table in self.tables if table.name == target), None)
+
+
+@dataclass(frozen=True, slots=True)
+class SecFinancialStatementNotesCollection:
+    """Financial Statement and Notes archives collected for one issuer."""
+
+    issuer: SecIssuer
+    datasets: tuple[SecFinancialStatementNotesDataset, ...]
+    warnings: tuple[str, ...]
+
+    @property
+    def sources(self) -> tuple[SecSource, ...]:
+        """Return the SEC ZIP source records in dataset order."""
+        return tuple(dataset.source for dataset in self.datasets)
 
 
 def _parse_filed_date(value: str | None) -> date | None:
