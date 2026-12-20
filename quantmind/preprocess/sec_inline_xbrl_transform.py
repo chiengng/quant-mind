@@ -45,14 +45,14 @@ _STATE_CODES = {
     "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT",
     "virginia": "VA", "washington": "WA", "west virginia": "WV",
     "wisconsin": "WI", "wyoming": "WY", "united states": "X1",
-    "ontario": "A6", "ontario, canada": "A6", "alberta": "A0",
-    "alberta, canada": "A0", "british columbia": "A1",
-    "british columbia, canada": "A1", "manitoba": "A2",
-    "manitoba, canada": "A2", "quebec": "A8", "québec": "A8",
-    "quebec, canada": "A8", "nova scotia": "A5",
-    "new brunswick": "A3", "saskatchewan": "A9",
-    "newfoundland": "A4", "prince edward island": "A7",
-    "yukon": "B0", "canada": "Z4",
+    "ontario": "ON", "ontario, canada": "ON", "alberta": "AB",
+    "alberta, canada": "AB", "british columbia": "BC",
+    "british columbia, canada": "BC", "manitoba": "MB",
+    "manitoba, canada": "MB", "quebec": "QC", "québec": "QC",
+    "quebec, canada": "QC", "nova scotia": "NS",
+    "new brunswick": "NB", "saskatchewan": "SK",
+    "newfoundland": "NL", "newfoundland and labrador": "NL", "prince edward island": "PE",
+    "yukon": "YT", "northwest territories": "NT", "nunavut": "NU",
 }
 _COUNTRY_CODES = {
     "united states": "US", "united states of america": "US",
@@ -85,17 +85,17 @@ _EXCHANGE_CODES = {
     "nasdaq": "NASDAQ", "nasdaq stock market": "NASDAQ",
     "nasdaq global select market": "NASDAQ", "nasdaq global market": "NASDAQ",
     "nasdaq capital market": "NASDAQ", "new york stock exchange": "NYSE",
-    "nyse": "NYSE", "nyse arca": "NYSEARCA",
-    "nyse american": "NYSEAMER", "nyse american llc": "NYSEAMER",
-    "nyse mkt": "NYSEAMER", "nyse national": "NY.N",
-    "nasdaq bx": "BX", "nasdaq ise": "ISE",
-    "nasdaq mrx": "MRX", "nasdaq phlx": "PHLX",
-    "box exchange llc": "BOX", "cboe": "CBOE",
-    "cboe exchange, inc.": "CBOE", "cboe c2": "C2",
-    "cboe byx": "BYX", "cboe bzx": "BZX",
-    "edga": "EDGA", "edgx": "EDGX",
-    "investors exchange": "IEX", "miami international securities exchange": "MIAX",
-    "miax pearl": "PEARL", "chicago stock exchange": "CHX",
+    "nyse": "NYSE", "nyse arca": "NYSEArca",
+    "nyse american": "NYSEAMER", "nyse american llc": "NYSEAMER", "nyse american llc": "NYSEAMER",
+    "nyse mkt": "NYSEAMER", "nyse national": "NYSENAT",
+    "nasdaq bx": "BX", "nasdaq bx, inc.": "BX", "nasdaq ise": "ISE", "nasdaq gemx": "GEMX",
+    "nasdaq mrx": "MRX", "nasdaq phlx": "Phlx", "nasdaq phlx llc": "Phlx",
+    "box exchange llc": "BOX", "box exchange": "BOX", "cboe": "CBOE", "cboe exchange, inc.": "CBOE",
+    "cboe exchange, inc.": "CBOE", "cboe c2": "C2", "cboe c2 exchange, inc.": "C2",
+    "cboe byx": "CboeBYX", "cboe bzx": "CboeBZX",
+    "edga": "CboeEDGA", "edgx": "CboeEDGX",
+    "investors exchange": "IEX", "investors exchange llc": "IEX", "miami international securities exchange": "MIAX",
+    "miax pearl": "PEARL", "miax pearl, llc": "PEARL", "chicago stock exchange": "CHX", "chicago stock exchange, inc.": "CHX",
     "national stock exchange": "NSX", "finra": "FINRA",
 }
 _FILER_CATEGORIES = {
@@ -201,7 +201,10 @@ def _number_words(value: str) -> int | None:
     for word in words:
         if word == "and":
             continue
-        if word in _NUMBERS:
+        if word.isdigit():
+            current += int(word)
+            seen = True
+        elif word in _NUMBERS:
             current += _NUMBERS[word]
             seen = True
         elif word == "hundred":
@@ -255,16 +258,25 @@ def _parse_english_date(value: str, *, day_first: bool) -> str | None:
 
 def _quarter_end(value: str) -> str | None:
     text = re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
-    match = re.fullmatch(r"(?:q([1-4])\s+(\d{4})|(\d{4})\s+q([1-4]))", text)
+    match = re.fullmatch(
+        r"(?:q([1-4])\s+(\d{4})|(\d{4})\s+q([1-4])|"
+        r"([1-4])(?:st|nd|rd|th)?\s+quarter\s+(\d{4})|"
+        r"(\d{4})\s+([1-4])(?:st|nd|rd|th)?\s+quarter|"
+        r"last\s+quarter\s+(\d{4}))",
+        text,
+    )
     if not match:
-        match = re.fullmatch(r"(\d{4})\s*[-/]?\s*q([1-4])", value.lower().strip())
-        if not match:
-            return None
-        year, quarter = int(match.group(1)), int(match.group(2))
-    elif match.group(1):
+        return None
+    if match.group(1):
         quarter, year = int(match.group(1)), int(match.group(2))
-    else:
+    elif match.group(3):
         year, quarter = int(match.group(3)), int(match.group(4))
+    elif match.group(5):
+        quarter, year = int(match.group(5)), int(match.group(6))
+    elif match.group(7):
+        year, quarter = int(match.group(7)), int(match.group(8))
+    else:
+        year, quarter = int(match.group(9)), 4
     month = quarter * 3
     day = 31 if month in {3, 12} else 30
     return date(year, month, day).isoformat()
@@ -326,7 +338,7 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
     if name in {"booleantrue", "booleanfalse"}:
         return ("true" if name.endswith("true") else "false"), None
     if name in {"boolballotbox", "yesnoballotbox"}:
-        if lexical in {"☒", "☑", "✓", "✔", "☐", "□", "☒ " }:
+        if lexical in {"☒", "☑", "✓", "✔", "☐", "□"}:
             checked = lexical in {"☒", "☑", "✓", "✔"}
             if name == "boolballotbox":
                 return ("true" if checked else "false"), None
@@ -348,20 +360,62 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         number = _decimal(lexical)
         if number is None:
             return None, None
-        amount = format(number, "f")
-        unit = {
-            "durday": f"{amount}D",
-            "durhour": f"PT{amount}H",
-            "durmonth": f"{amount}M",
-            "durweek": f"{amount}W",
-            "duryear": f"{amount}Y",
-        }[name]
-        return "P" + unit if not unit.startswith("PT") else unit, None
+        sign_prefix = "-" if number < 0 else ""
+        number = abs(number)
+        if name == "durhour":
+            amount = format(number, "f").rstrip("0").rstrip(".")
+            return f"{sign_prefix}PT{amount or '0'}H", None
+        if name == "durday":
+            days = int(number.to_integral_value(rounding="ROUND_HALF_UP"))
+            return f"{sign_prefix}P{days}D", None
+        if name == "durweek":
+            days = int(
+                (number * 7).to_integral_value(rounding="ROUND_HALF_UP")
+            )
+            return f"{sign_prefix}P{days}D", None
+        if name == "durmonth":
+            months = int(number)
+            days = int(
+                ((number - months) * 30).to_integral_value(
+                    rounding="ROUND_HALF_UP"
+                )
+            )
+            if days == 30:
+                months += 1
+                days = 0
+            suffix = f"{days}D" if days else ""
+            return f"{sign_prefix}P{months}M{suffix}", None
+        years = int(number)
+        month_value = (number - years) * 12
+        months = int(month_value)
+        days = int(
+            ((month_value - months) * 30).to_integral_value(
+                rounding="ROUND_HALF_UP"
+            )
+        )
+        if days == 30:
+            months += 1
+            days = 0
+        if months == 12:
+            years += 1
+            months = 0
+        parts = (f"{years}Y" if years else "")
+        parts += f"{months}M" if months else ""
+        parts += f"{days}D" if days else ""
+        return f"{sign_prefix}P{parts or '0D'}", None
     if name == "durwordsen":
         result = _duration_words(lexical)
         return (result, None) if result else (None, None)
     if name in {"exchnameen", "exchname"}:
-        result = _EXCHANGE_CODES.get(lexical.casefold().strip())
+        normalized = re.sub(r"^the\\s+", "", lexical.casefold().strip())
+        result = _EXCHANGE_CODES.get(normalized)
+        if result is None:
+            shortened = re.sub(
+                r"(?:,?\\s+(?:llc|inc\\.?|ltd\\.?|limited|corporation))$",
+                "",
+                normalized,
+            ).strip()
+            result = _EXCHANGE_CODES.get(shortened)
         return (result, None) if result else (None, None)
     if name == "stateprovnameen":
         result = _STATE_CODES.get(lexical.casefold().strip())
@@ -370,9 +424,19 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         result = _COUNTRY_CODES.get(lexical.casefold().strip())
         return (result, None) if result else (None, None)
     if name == "edgarprovcountryen":
-        result = _EDGAR_COUNTRY_CODES.get(lexical.casefold().strip())
+        key = lexical.casefold().strip()
+        result = _EDGAR_COUNTRY_CODES.get(key)
         if result is None:
-            result = _STATE_CODES.get(lexical.casefold().strip())
+            result = _STATE_CODES.get(key)
+        if result is None:
+            result = {
+                "ontario": "A6", "alberta": "A0",
+                "british columbia": "A1", "manitoba": "A2",
+                "new brunswick": "A3", "newfoundland": "A4",
+                "nova scotia": "A5", "prince edward island": "A7",
+                "quebec": "A8", "québec": "A8", "saskatchewan": "A9",
+                "yukon": "B0",
+            }.get(key)
         return (result, None) if result else (None, None)
     if name == "entityfilercategoryen":
         result = _FILER_CATEGORIES.get(lexical.casefold().strip())
