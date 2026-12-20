@@ -1,7 +1,9 @@
 import pytest
 from pydantic import ValidationError
 
-from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
+from quantmind.configs.sec_ownership_search import (
+    SecBeneficialOwnershipSearchCfg,
+)
 
 
 def test_beneficial_ownership_search_config_accepts_cross_filer_queries():
