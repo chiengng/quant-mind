@@ -256,9 +256,12 @@ def _fraction_decimal(
     if denominator == 0:
         return None
     for value in (numerator, denominator):
+        exponent = value.as_tuple().exponent
         if (
-            len(value.as_tuple().digits) > _MAX_NUMERIC_LEXICAL_LENGTH
-            or abs(value.as_tuple().exponent) > _MAX_DECIMAL_ADJUSTED_EXPONENT
+            not value.is_finite()
+            or len(value.as_tuple().digits) > _MAX_NUMERIC_LEXICAL_LENGTH
+            or not isinstance(exponent, int)
+            or abs(exponent) > _MAX_DECIMAL_ADJUSTED_EXPONENT
         ):
             return None
     ratio = Fraction(numerator) / Fraction(denominator)
@@ -680,7 +683,6 @@ def _parse_footnote_links(
         if xlink_type not in {None, "extended"}:
             continue
         link_role = link.attrib.get(f"{{{XLINK_NS}}}role")
-        link_attributes = tuple(sorted(link.attrib.items()))
         locator_map: dict[str, list[tuple[str, str]]] = {}
         locator_labels: set[str] = set()
         resources: dict[str, list[str]] = {}
