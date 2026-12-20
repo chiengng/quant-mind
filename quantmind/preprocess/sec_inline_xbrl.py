@@ -83,6 +83,39 @@ class InlineXbrlFootnote:
 
 
 @dataclass(frozen=True, slots=True)
+class InlineXbrlLegacyFootnote:
+    """A fact-linked footnote resource from an XBRL 2.1 footnoteLink."""
+
+    resource_id: str
+    element_id: str | None
+    label: str
+    value: str
+    role: str | None
+    language: str | None
+    title: str | None
+    link_role: str | None
+    attributes: tuple[tuple[str, str], ...]
+    link_attributes: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlLegacyFootnoteRelationship:
+    """An XBRL 2.1 footnoteArc linking fact locators to footnote resources."""
+
+    from_refs: tuple[str, ...]
+    to_refs: tuple[str, ...]
+    arcrole: str | None
+    link_role: str | None
+    order: str | None
+    from_fact_ids: tuple[str, ...]
+    to_footnote_resource_ids: tuple[str, ...]
+    unresolved_from_refs: tuple[str, ...] = ()
+    unresolved_to_refs: tuple[str, ...] = ()
+    attributes: tuple[tuple[str, str], ...] = ()
+    link_attributes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class InlineXbrlTuple:
     """Tuple declaration and its explicitly or structurally associated members."""
 
@@ -124,6 +157,10 @@ class InlineXbrlData:
     footnotes: tuple[InlineXbrlFootnote, ...] = ()
     relationships: tuple[InlineXbrlRelationship, ...] = ()
     tuples: tuple[InlineXbrlTuple, ...] = ()
+    legacy_footnotes: tuple[InlineXbrlLegacyFootnote, ...] = ()
+    legacy_footnote_relationships: tuple[
+        InlineXbrlLegacyFootnoteRelationship, ...
+    ] = ()
 
 
 @dataclass(slots=True)
