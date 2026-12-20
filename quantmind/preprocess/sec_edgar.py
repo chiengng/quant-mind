@@ -625,9 +625,7 @@ class SecEdgarClient:
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
         self._validate_fsn_dataset_url(url)
-        spool = tempfile.SpooledTemporaryFile(
-            max_size=32_000_000, mode="w+b"
-        )
+        spool = tempfile.SpooledTemporaryFile(max_size=32_000_000, mode="w+b")
         digest = hashlib.sha256()
         received = 0
         try:
