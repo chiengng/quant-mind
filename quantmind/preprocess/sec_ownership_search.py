@@ -12,7 +12,10 @@ from datetime import date
 from typing import Any
 from urllib.parse import quote
 
-from quantmind.preprocess.sec_edgar import SEC_ARCHIVES_URL, SecSource
+from quantmind.preprocess.sec_edgar import (
+    SEC_ARCHIVES_URL,
+    SecSource,
+)
 
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
