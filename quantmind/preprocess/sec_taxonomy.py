@@ -898,6 +898,12 @@ def _effective_relationships(
             arc.context_element,
             arc.target_role,
             arc.usable,
+            tuple(
+                (name, value)
+                for name, value in arc.attributes
+                if _split_tag(name)[0] != XLINK_NS
+                and _split_tag(name)[1] not in {"use", "priority"}
+            ),
         )
         groups[key].append(arc)
 
