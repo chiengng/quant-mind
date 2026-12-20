@@ -28,7 +28,6 @@ from quantmind.preprocess.sec_xbrl_instance import (
 )
 
 
-
 async def collect_sec_financials(
     ticker_or_cik: str, *, cfg: SecFinancialsCfg
 ) -> SecFinancials:
@@ -92,7 +91,6 @@ async def collect_sec_filing_documents(
             sources=sources,
             warnings=tuple(warnings),
         )
-
 
 
 async def collect_sec_filing_archive(
