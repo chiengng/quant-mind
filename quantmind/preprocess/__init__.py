@@ -92,8 +92,8 @@ from quantmind.preprocess.sec_filing_archive import (
     parse_filing_archive_index,
 )
 from quantmind.preprocess.sec_inline_xbrl_transform import (
-    InlineXbrlTransformResult,
     SUPPORTED_TRANSFORMATION_NAMESPACES,
+    InlineXbrlTransformResult,
     normalize_transformation_name,
     transform_inline_xbrl_value,
 )
