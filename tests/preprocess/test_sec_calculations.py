@@ -9,6 +9,8 @@ from quantmind.preprocess.sec_calculations import (
     calculation_facts_from_inline,
     calculation_facts_from_instance,
     check_calculation_relationships,
+    check_inline_calculations,
+    check_instance_calculations,
 )
 from quantmind.preprocess.sec_taxonomy import TaxonomyRelationship
 
@@ -303,6 +305,99 @@ class CalculationDiagnosticsTests(unittest.TestCase):
             inline_records[0].unit_signature, ("measure", ("{urn:iso}USD",))
         )
         self.assertEqual(native_records[0], inline_records[0])
+
+    def test_inline_and_native_check_helpers_use_effective_networks(self):
+        relationship = self.relationships[0]
+        effective = SimpleNamespace(
+            network="calculation",
+            relationships=(relationship,),
+        )
+        taxonomy = SimpleNamespace(
+            relationships=self.relationships,
+            relationship_networks=(effective,),
+        )
+        context = SimpleNamespace(
+            id="ctx",
+            entity_scheme=CONTEXT[0],
+            entity_identifier=CONTEXT[1],
+            period_start=CONTEXT[2],
+            period_end=CONTEXT[3],
+            period_instant=CONTEXT[4],
+            period_forever=CONTEXT[5],
+            dimensions=(),
+        )
+        unit = SimpleNamespace(
+            id="usd",
+            measures=("USD",),
+            numerator=(),
+            denominator=(),
+        )
+        parent = SimpleNamespace(
+            id="parent",
+            name=self.parent,
+            concept_qname=self.parent,
+            context_ref="ctx",
+            unit_ref="usd",
+            decimal_value=Decimal("10"),
+            decimals="0",
+            precision=None,
+            is_nil=False,
+        )
+        child = SimpleNamespace(
+            id="child",
+            name=self.first,
+            concept_qname=self.first,
+            context_ref="ctx",
+            unit_ref="usd",
+            decimal_value=Decimal("10"),
+            decimals="0",
+            precision=None,
+            is_nil=False,
+        )
+        inline_data = SimpleNamespace(
+            contexts=(context,),
+            units=(unit,),
+            facts=(parent, child),
+        )
+        inline_result = check_inline_calculations(taxonomy, inline_data)
+        self.assertEqual(len(inline_result.networks[0].checks), 1)
+        self.assertEqual(
+            inline_result.networks[0].checks[0].status,
+            "consistent",
+        )
+
+        native_parent = SimpleNamespace(
+            fact_key="native-parent",
+            id="parent",
+            concept_qname=self.parent,
+            context_ref="ctx",
+            unit_ref="usd",
+            decimal_value=Decimal("10"),
+            decimals="0",
+            precision=None,
+            is_nil=False,
+        )
+        native_child = SimpleNamespace(
+            fact_key="native-child",
+            id="child",
+            concept_qname=self.first,
+            context_ref="ctx",
+            unit_ref="usd",
+            decimal_value=Decimal("10"),
+            decimals="0",
+            precision=None,
+            is_nil=False,
+        )
+        native_data = SimpleNamespace(
+            contexts=(context,),
+            units=(unit,),
+            facts=(native_parent, native_child),
+        )
+        native_result = check_instance_calculations(taxonomy, native_data)
+        self.assertEqual(
+            native_result.networks[0].checks[0].status,
+            "consistent",
+        )
 
     def test_no_calculation_network_returns_a_warning(self):
         result = check_calculation_relationships((), ())
