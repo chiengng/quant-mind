@@ -265,7 +265,7 @@ def _html_footnotes(
     accession, cik, _, form, filed, report, filename = _metadata(record)
     source_url, source_sha, retrieved = _source_values(record)
     result: list[SecFilingFootnoteEvidence] = []
-    for element in root.xpath("//*[@id or @class]"):
+    for element in root.xpath("self::*[@id or @class] | .//*[@id or @class]"):
         element_id = str(element.get("id") or "")
         class_name = str(element.get("class") or "")
         marker = f"{element_id} {class_name}"
@@ -340,7 +340,7 @@ def _html_tables(
     source_url, source_sha, retrieved = _source_values(record)
     tables: list[SecFilingTableEvidence] = []
     warnings: list[str] = []
-    nodes = root.xpath(".//table")
+    nodes = root.xpath("self::table | .//table")
     for table_number, table in enumerate(nodes, start=1):
         if len(tables) >= max_tables:
             warnings.append(
