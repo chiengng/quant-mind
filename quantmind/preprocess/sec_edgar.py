@@ -613,7 +613,7 @@ class SecEdgarClient:
             or parsed.username is not None
             or parsed.password is not None
             or not re.fullmatch(
-                re.escape(path_prefix) + r"[A-Za-z0-9_-]+\\.zip",
+                re.escape(path_prefix) + r"[A-Za-z0-9_-]+\.zip",
                 parsed.path,
                 flags=re.IGNORECASE,
             )
