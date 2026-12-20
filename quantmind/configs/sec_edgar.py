@@ -107,6 +107,7 @@ class SecFilingArchiveCfg(SecFinancialsCfg):
     )
     retain_raw_content: bool = True
 
+
 class SecXbrlInstanceCfg(SecFilingArchiveCfg):
     """Bounds extraction of native XBRL instance XML from filing archives."""
 
