@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any\nfrom urllib.parse import quote
 
 from quantmind.preprocess.sec_edgar import SEC_ARCHIVES_URL, SecSource
 
@@ -145,7 +145,7 @@ def parse_sec_ownership_search_page(
         url = SEC_ARCHIVES_URL.format(
             cik=int(ciks[0]),
             accession=accession_digits,
-            document=filename,
+            document=quote(filename, safe=""),
         )
         display_names = source_row.get("display_names")
         if not isinstance(display_names, list):
