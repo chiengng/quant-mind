@@ -37,6 +37,9 @@ SCHEMA = """\
  <xs:element id="Revenue" name="Revenue"
   type="xbrli:monetaryItemType" substitutionGroup="xbrli:item"
   xbrli:periodType="duration" xbrli:balance="credit"/>
+ <xs:element id="Cost" name="Cost"
+  type="xbrli:monetaryItemType" substitutionGroup="xbrli:item"
+  xbrli:periodType="duration" xbrli:balance="debit"/>
  <xs:element id="ProductAxis" name="ProductAxis"
   type="xbrli:stringItemType" substitutionGroup="xbrldt:dimensionItem"
   xbrli:periodType="instant" abstract="true"/>
@@ -167,8 +170,8 @@ class TaxonomyParserTests(unittest.TestCase):
   <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
   <link:reference xlink:label="ref1" xlink:role="urn:role:authoritative"
    xml:lang="en">
-   <ref:Name>Accounting Standards Codification</ref:Name>
-   <ref:Paragraph>606-10-25-1</ref:Paragraph>
+   <ref:Name source="FASB">Accounting Standards Codification</ref:Name>
+   <ref:Paragraph kind="section">606-10-25-1</ref:Paragraph>
   </link:reference>
   <link:referenceArc xlink:from="revenue" xlink:to="ref1"
    xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-reference"/>
