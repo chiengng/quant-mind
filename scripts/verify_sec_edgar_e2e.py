@@ -11,6 +11,7 @@ from quantmind.configs.sec_edgar import (
     SecFinancialsCfg,
     SecInlineXbrlCfg,
     SecTaxonomyCfg,
+    SecXbrlInstanceCfg,
 )
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
@@ -18,6 +19,7 @@ from quantmind.flows.sec_edgar import (
     collect_sec_financials,
     collect_sec_inline_xbrl,
     collect_sec_taxonomy,
+    collect_sec_xbrl_instances,
 )
 
 
@@ -213,6 +215,61 @@ async def main() -> int:
         f"{extracted_count} with extracted text, "
         f"{archive_document.downloaded_bytes} bytes downloaded, "
         f"statuses={status_counts}"
+    )
+
+    instance_cfg = SecXbrlInstanceCfg(
+        user_agent=user_agent,
+        start_date=date(2023, 1, 1),
+        end_date=date.today(),
+        max_documents=1,
+        max_artifacts=25,
+        max_manifest_entries=5_000,
+        max_artifact_bytes=30_000_000,
+        max_total_artifact_bytes=150_000_000,
+        max_archive_entries=2_000,
+        max_archive_uncompressed_bytes=150_000_000,
+        max_instance_documents=100,
+        min_request_interval_seconds=0.12,
+    )
+    instance_result = await collect_sec_xbrl_instances(
+        "AAPL", cfg=instance_cfg
+    )
+    if not instance_result.documents:
+        raise AssertionError(
+            "AAPL returned no native XBRL instance XML documents"
+        )
+    instance_document_count = 0
+    instance_fact_count = 0
+    instance_context_count = 0
+    instance_unit_count = 0
+    instance_tuple_count = 0
+    instance_footnote_count = 0
+    for instance_document in instance_result.documents:
+        if not instance_document.source.sha256:
+            raise AssertionError("Native XBRL instance source hash is missing")
+        data = instance_document.data
+        instance_document_count += 1
+        instance_fact_count += len(data.facts)
+        instance_context_count += len(data.contexts)
+        instance_unit_count += len(data.units)
+        instance_tuple_count += len(data.tuples)
+        instance_footnote_count += len(data.footnotes)
+    if (
+        instance_fact_count == 0
+        or instance_context_count == 0
+        or instance_unit_count == 0
+    ):
+        raise AssertionError(
+            "Native XBRL instance extraction returned no facts, contexts or units"
+        )
+    print(
+        "PASS: native XBRL instances: "
+        f"{instance_document_count} documents, "
+        f"{instance_fact_count} facts, "
+        f"{instance_context_count} contexts, "
+        f"{instance_unit_count} units, "
+        f"{instance_tuple_count} tuples, "
+        f"{instance_footnote_count} footnotes"
     )
 
     return 0
