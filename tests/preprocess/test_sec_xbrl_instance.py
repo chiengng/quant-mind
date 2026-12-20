@@ -115,8 +115,12 @@ class XbrlInstanceParserTests(unittest.TestCase):
         explicit = duration.dimensions[0]
         self.assertEqual(explicit.kind, "explicit")
         self.assertEqual(explicit.location, "segment")
-        self.assertEqual(explicit.axis_expanded, "{urn:example:issuer}ProductAxis")
-        self.assertEqual(explicit.member_expanded, "{urn:example:issuer}Widgets")
+        self.assertEqual(
+            explicit.axis_expanded, "{urn:example:issuer}ProductAxis"
+        )
+        self.assertEqual(
+            explicit.member_expanded, "{urn:example:issuer}Widgets"
+        )
 
         typed = duration.dimensions[1]
         self.assertEqual(typed.kind, "typed")
@@ -136,7 +140,9 @@ class XbrlInstanceParserTests(unittest.TestCase):
             simple.measures_expanded,
             ("{http://www.xbrl.org/2003/iso4217}USD",),
         )
-        compound = next(unit for unit in result.units if unit.id == "USDPerShare")
+        compound = next(
+            unit for unit in result.units if unit.id == "USDPerShare"
+        )
         self.assertEqual(compound.numerator, ("iso4217:USD",))
         self.assertEqual(compound.denominator, ("xbrli:shares",))
 
@@ -188,10 +194,10 @@ class XbrlInstanceParserTests(unittest.TestCase):
                 ("item", facts["fact-title"].fact_key),
             ),
         )
+        self.assertEqual(compensation.parent_tuple_key, executive.tuple_key)
         self.assertEqual(
-            compensation.parent_tuple_key, executive.tuple_key
+            facts["fact-salary"].parent_tuple_key, compensation.tuple_key
         )
-        self.assertEqual(facts["fact-salary"].parent_tuple_key, compensation.tuple_key)
 
     def test_extracts_fact_and_tuple_footnote_links(self):
         result = parse_xbrl_instance(INSTANCE)
@@ -251,9 +257,7 @@ class XbrlInstanceParserTests(unittest.TestCase):
         self.assertTrue(
             any("unresolved unit" in item for item in result.warnings)
         )
-        self.assertTrue(
-            any("schemaRef" in item for item in result.warnings)
-        )
+        self.assertTrue(any("schemaRef" in item for item in result.warnings))
 
     def test_rejects_non_instance_and_dtd_documents(self):
         with self.assertRaisesRegex(ValueError, "not an XBRL instance"):
@@ -269,20 +273,28 @@ class XbrlInstanceParserTests(unittest.TestCase):
 class XbrlInstanceZipTests(unittest.TestCase):
     def test_extracts_only_safe_xml_members_from_xbrl_zip(self):
         archive_bytes = io.BytesIO()
-        with zipfile.ZipFile(archive_bytes, "w", zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(
+            archive_bytes, "w", zipfile.ZIP_DEFLATED
+        ) as archive:
             archive.writestr("reports/instance.xbrl", INSTANCE)
             archive.writestr("taxonomy/issuer.xsd", "<schema/>")
             archive.writestr("../escape.xml", "<xbrl/>")
             archive.writestr("image/logo.png", b"\x89PNG")
-        members, warnings = extract_xbrl_instance_members(archive_bytes.getvalue())
-        self.assertEqual([name for name, _ in members], ["reports/instance.xbrl"])
+        members, warnings = extract_xbrl_instance_members(
+            archive_bytes.getvalue()
+        )
+        self.assertEqual(
+            [name for name, _ in members], ["reports/instance.xbrl"]
+        )
         self.assertTrue(any("unsafe" in item for item in warnings))
         result = parse_xbrl_instance(members[0][1])
         self.assertEqual(len(result.facts), 8)
 
     def test_enforces_zip_member_count_and_uncompressed_byte_budgets(self):
         archive_bytes = io.BytesIO()
-        with zipfile.ZipFile(archive_bytes, "w", zipfile.ZIP_DEFLATED) as archive:
+        with zipfile.ZipFile(
+            archive_bytes, "w", zipfile.ZIP_DEFLATED
+        ) as archive:
             archive.writestr("one.xml", INSTANCE)
             archive.writestr("two.xbrl", INSTANCE)
         raw = archive_bytes.getvalue()
