@@ -119,8 +119,8 @@ from quantmind.preprocess.sec_inline_xbrl import (
     parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_inline_xbrl_transform import (
-    InlineXbrlTransformResult,
     SUPPORTED_TRANSFORMATION_NAMESPACES,
+    InlineXbrlTransformResult,
     normalize_transformation_name,
     transform_inline_xbrl_value,
 )
