@@ -479,30 +479,47 @@ def _relationship_and_label_data(
     source_url: str,
     fragment_indexes: Mapping[str, Mapping[str, str]],
 ) -> tuple[tuple[TaxonomyRelationship, ...], tuple[TaxonomyLabel, ...]]:
+    """Extract standard and generic XLink relationships and taxonomy labels."""
     relationships: list[TaxonomyRelationship] = []
     labels: list[TaxonomyLabel] = []
     for extended_link in root.iter():
-        namespace, link_name = _split_tag(extended_link.tag)
-        if namespace != LINK_NS or not link_name.endswith("Link"):
+        _, link_name = _split_tag(extended_link.tag)
+        if (
+            _attr(extended_link, "type") != "extended"
+            and not (
+                _split_tag(extended_link.tag)[0] == LINK_NS
+                and link_name.endswith("Link")
+            )
+        ):
             continue
         network = link_name.removesuffix("Link").lower()
         link_role = _attr(extended_link, "role")
         locators: dict[str, str] = {}
         resources: dict[str, ET.Element] = {}
         for child in list(extended_link):
-            child_ns, child_name = _split_tag(child.tag)
             label = _attr(child, "label")
-            if child_ns != LINK_NS or not label:
+            if not label:
                 continue
-            if child_name == "loc":
+            _, child_name = _split_tag(child.tag)
+            xlink_type = _attr(child, "type")
+            if xlink_type == "locator" or (
+                _split_tag(child.tag)[0] == LINK_NS and child_name == "loc"
+            ):
                 href = _attr(child, "href")
                 if href:
                     locators[label] = href
-            elif child_name in {"label", "reference"}:
+            elif xlink_type == "resource" or (
+                _split_tag(child.tag)[0] == LINK_NS
+                and child_name in {"label", "reference"}
+            ):
                 resources[label] = child
         for arc in list(extended_link):
-            arc_ns, arc_name = _split_tag(arc.tag)
-            if arc_ns != LINK_NS or not arc_name.endswith("Arc"):
+            _, arc_name = _split_tag(arc.tag)
+            xlink_type = _attr(arc, "type")
+            if xlink_type != "arc" and not (
+                _split_tag(arc.tag)[0] == LINK_NS
+                and arc_name.endswith("Arc")
+            ):
                 continue
             from_label, to_label = _attr(arc, "from"), _attr(arc, "to")
             if not from_label or not to_label:
@@ -538,11 +555,7 @@ def _relationship_and_label_data(
                         )
                     )
                 continue
-            if arc_name not in {
-                "presentationArc",
-                "calculationArc",
-                "definitionArc",
-            }:
+            if arc_name == "referenceArc":
                 continue
             relationships.append(
                 TaxonomyRelationship(
