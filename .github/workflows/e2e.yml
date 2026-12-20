@@ -327,6 +327,6 @@ jobs:
 
       - name: Run SEC calculation and Inline XBRL unit tests
         run: >
-          .venv/bin/python -m pytest -q
+          .venv/bin/python -m pytest -q --no-cov
           tests/preprocess/test_sec_calculations.py
           tests/preprocess/test_sec_inline_xbrl.py
