@@ -658,6 +658,7 @@ def _archive_documents(
     documents: list[_NarrativeDocument] = []
     warnings = list(collection.warnings)
     for archive in collection.documents:
+        warnings.extend(archive.warnings)
         accession_text_name = (
             f"{archive.filing.accession_number.replace('-', '')}.txt"
         )
