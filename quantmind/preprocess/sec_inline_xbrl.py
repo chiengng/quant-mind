@@ -64,6 +64,53 @@ class InlineXbrlFact:
     continued_at: str | None
     tuple_ref: str | None
     tuple_id: str | None
+    tuple_order: str | None = None
+    target: str | None = None
+    footnote_refs: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlFootnote:
+    """One Inline XBRL footnote resource and its preserved text value."""
+
+    id: str
+    value: str
+    role: str
+    language: str | None
+    title: str | None
+    continued_at: str | None
+    attributes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlTuple:
+    """Tuple declaration and its explicitly or structurally associated members."""
+
+    id: str | None
+    name: str | None
+    tuple_id: str | None
+    tuple_ref: str | None
+    order: str | None
+    target: str | None
+    hidden: bool
+    member_fact_ids: tuple[str, ...] = ()
+    member_tuple_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlRelationship:
+    """One Inline XBRL 1.1 relationship between facts and/or footnotes."""
+
+    from_refs: tuple[str, ...]
+    to_refs: tuple[str, ...]
+    arcrole: str
+    link_role: str
+    order: str | None
+    from_fact_ids: tuple[str, ...]
+    to_fact_ids: tuple[str, ...]
+    to_footnote_ids: tuple[str, ...]
+    unresolved_from_refs: tuple[str, ...] = ()
+    unresolved_to_refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +121,9 @@ class InlineXbrlData:
     units: tuple[InlineXbrlUnit, ...]
     facts: tuple[InlineXbrlFact, ...]
     warnings: tuple[str, ...]
+    footnotes: tuple[InlineXbrlFootnote, ...] = ()
+    relationships: tuple[InlineXbrlRelationship, ...] = ()
+    tuples: tuple[InlineXbrlTuple, ...] = ()
 
 
 @dataclass(slots=True)
