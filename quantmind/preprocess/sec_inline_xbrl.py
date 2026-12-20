@@ -100,6 +100,21 @@ class InlineXbrlLegacyFootnote:
 
 
 @dataclass(frozen=True, slots=True)
+class InlineXbrlLegacyFootnoteLocator:
+    """One locator and its original XLink attributes in a footnoteLink."""
+
+    locator_id: str
+    label: str | None
+    href: str | None
+    fact_id: str | None
+    role: str | None
+    title: str | None
+    link_role: str | None
+    attributes: tuple[tuple[str, str], ...]
+    link_attributes: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
 class InlineXbrlLegacyFootnoteRelationship:
     """An XBRL 2.1 footnoteArc linking fact locators to footnote resources."""
 
@@ -159,6 +174,7 @@ class InlineXbrlData:
     relationships: tuple[InlineXbrlRelationship, ...] = ()
     tuples: tuple[InlineXbrlTuple, ...] = ()
     legacy_footnotes: tuple[InlineXbrlLegacyFootnote, ...] = ()
+    legacy_footnote_locators: tuple[InlineXbrlLegacyFootnoteLocator, ...] = ()
     legacy_footnote_relationships: tuple[
         InlineXbrlLegacyFootnoteRelationship, ...
     ] = ()
@@ -543,6 +559,7 @@ def _read_legacy_footnotes(
     facts: tuple[InlineXbrlFact, ...],
 ) -> tuple[
     tuple[InlineXbrlLegacyFootnote, ...],
+    tuple[InlineXbrlLegacyFootnoteLocator, ...],
     tuple[InlineXbrlLegacyFootnoteRelationship, ...],
     tuple[str, ...],
 ]:
@@ -551,9 +568,11 @@ def _read_legacy_footnotes(
         fact.id for fact in facts if fact.id is not None
     }
     footnotes: list[InlineXbrlLegacyFootnote] = []
+    locators_out: list[InlineXbrlLegacyFootnoteLocator] = []
     relationships: list[InlineXbrlLegacyFootnoteRelationship] = []
     warnings: list[str] = []
     resource_counter = 0
+    locator_counter = 0
 
     for link_node, _ in _walk(root):
         if (
@@ -584,10 +603,28 @@ def _read_legacy_footnotes(
                     continue
                 locator_labels.add(label)
                 href = _xlink_attribute(child, "href")
-                if href and href.startswith("#"):
-                    fragment = unquote(href[1:])
-                    if fragment in fact_ids:
-                        locators.setdefault(label, []).append(fragment)
+                fragment = (
+                    unquote(href[1:])
+                    if href and href.startswith("#")
+                    else None
+                )
+                fact_id = fragment if fragment in fact_ids else None
+                locator_counter += 1
+                locators_out.append(
+                    InlineXbrlLegacyFootnoteLocator(
+                        locator_id=f"legacy-footnote-locator-{locator_counter}",
+                        label=label,
+                        href=href,
+                        fact_id=fact_id,
+                        role=_xlink_attribute(child, "role"),
+                        title=_xlink_attribute(child, "title"),
+                        link_role=link_role,
+                        attributes=tuple(sorted(child.attrs.items())),
+                        link_attributes=link_attributes,
+                    )
+                )
+                if fact_id is not None:
+                    locators.setdefault(label, []).append(fact_id)
                 continue
 
             if local != "footnote" or (
@@ -670,6 +707,7 @@ def _read_legacy_footnotes(
 
     return (
         tuple(footnotes),
+        tuple(locators_out),
         tuple(relationships),
         tuple(dict.fromkeys(warnings)),
     )
@@ -1078,6 +1116,7 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     footnotes = _read_footnotes(parser.root, inline_prefixes)
     (
         legacy_footnotes,
+        legacy_footnote_locators,
         legacy_footnote_relationships,
         legacy_footnote_warnings,
     ) = _read_legacy_footnotes(parser.root, facts)
@@ -1140,5 +1179,6 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
         relationships=relationships,
         tuples=tuples,
         legacy_footnotes=legacy_footnotes,
+        legacy_footnote_locators=legacy_footnote_locators,
         legacy_footnote_relationships=legacy_footnote_relationships,
     )
