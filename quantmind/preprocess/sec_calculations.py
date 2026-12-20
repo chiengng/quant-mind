@@ -289,12 +289,14 @@ def _check_parent(
     nil: list[str] = []
     incompatible: list[str] = []
     ambiguous: list[str] = []
+    unresolved: list[str] = []
     warnings: list[str] = []
 
     for edge in edges:
         child_qname = edge.to_qname
         weight = _decimal(edge.weight)
         if not child_qname or weight is None:
+            unresolved.append(parent.concept_qname)
             warnings.append(
                 "Calculation arc has an unresolved endpoint or invalid weight."
             )
@@ -328,7 +330,9 @@ def _check_parent(
         elif tolerance is not None:
             tolerance += abs(weight) * child_accuracy
 
-    if ambiguous:
+    if unresolved:
+        status = "indeterminate_relationships"
+    elif ambiguous:
         status = "ambiguous_child_facts"
     elif nil:
         status = "nil_child_facts"
