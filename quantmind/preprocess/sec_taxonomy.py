@@ -802,6 +802,9 @@ def parse_taxonomy_schema(
         warnings = (
             "Taxonomy schema contained no named global element declarations.",
         )
+    role_definitions, arcrole_definitions = (
+        extract_taxonomy_role_definitions(raw, source_url=source_url)
+    )
     return TaxonomySchema(
         target_namespace,
         tuple(concepts),
@@ -811,6 +814,8 @@ def parse_taxonomy_schema(
         embedded_rels,
         embedded_labels,
         warnings,
+        role_definitions,
+        arcrole_definitions,
     )
 
 
@@ -859,6 +864,143 @@ def _effective_definition_relationships(
         if not any(arc.use == "prohibited" for arc in top):
             effective.extend(top)
     return tuple(effective)
+
+
+def _effective_relationships(
+    relationships: tuple[TaxonomyRelationship, ...],
+) -> tuple[TaxonomyRelationship, ...]:
+    """Apply XBRL arc priority and prohibition within equivalent arc groups."""
+    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(list)
+    for arc in relationships:
+        key = (
+            arc.network,
+            arc.link_role,
+            arc.arcrole,
+            arc.arc_name,
+            arc.from_qname,
+            arc.to_qname,
+            arc.order,
+            arc.weight,
+            arc.preferred_label,
+            arc.closed,
+            arc.context_element,
+            arc.target_role,
+            arc.usable,
+        )
+        groups[key].append(arc)
+
+    effective: list[TaxonomyRelationship] = []
+    for arcs in groups.values():
+        def get_priority(arc: TaxonomyRelationship) -> int:
+            try:
+                return int(arc.priority or "0")
+            except ValueError:
+                return 0
+
+        highest_priority = max(get_priority(arc) for arc in arcs)
+        top = [arc for arc in arcs if get_priority(arc) == highest_priority]
+        if any(arc.use == "prohibited" for arc in top):
+            continue
+        effective.extend(top)
+    return tuple(effective)
+
+
+def build_taxonomy_relationship_networks(
+    relationships: tuple[TaxonomyRelationship, ...],
+) -> tuple[TaxonomyRelationshipNetwork, ...]:
+    """Build role-qualified relationship graphs and detect directed cycles.
+
+    The output retains effective arcs, roots and cycle paths. It does not
+    evaluate calculation values or infer presentation semantics.
+    """
+    effective = _effective_relationships(relationships)
+    grouped: dict[
+        tuple[str, str | None, str | None], list[TaxonomyRelationship]
+    ] = {}
+    for arc in effective:
+        key = (arc.network, arc.link_role, arc.arcrole)
+        grouped.setdefault(key, []).append(arc)
+
+    networks: list[TaxonomyRelationshipNetwork] = []
+    for (network, link_role, arcrole), arcs in grouped.items():
+        adjacency: dict[str, list[str]] = defaultdict(list)
+        nodes: list[str] = []
+        incoming: set[str] = set()
+        outgoing: set[str] = set()
+        warnings: list[str] = []
+        complete = True
+        for arc in arcs:
+            if not arc.from_qname or not arc.to_qname:
+                complete = False
+                warnings.append(
+                    "A relationship has an unresolved locator endpoint."
+                )
+                continue
+            if arc.from_qname not in nodes:
+                nodes.append(arc.from_qname)
+            if arc.to_qname not in nodes:
+                nodes.append(arc.to_qname)
+            adjacency[arc.from_qname].append(arc.to_qname)
+            outgoing.add(arc.from_qname)
+            incoming.add(arc.to_qname)
+
+        roots = tuple(node for node in nodes if node not in incoming)
+        states: dict[str, int] = {}
+        cycles: list[tuple[str, ...]] = []
+        cycle_keys: set[frozenset[str]] = set()
+        for start in nodes:
+            if states.get(start, 0) != 0:
+                continue
+            stack: list[tuple[str, int]] = [(start, 0)]
+            active: list[str] = [start]
+            active_index: dict[str, int] = {start: 0}
+            states[start] = 1
+            while stack:
+                node, edge_index = stack[-1]
+                children = adjacency.get(node, ())
+                if edge_index < len(children):
+                    child = children[edge_index]
+                    stack[-1] = (node, edge_index + 1)
+                    child_state = states.get(child, 0)
+                    if child_state == 0:
+                        states[child] = 1
+                        active_index[child] = len(active)
+                        active.append(child)
+                        stack.append((child, 0))
+                    elif child_state == 1:
+                        cycle_start = active_index[child]
+                        cycle = (*active[cycle_start:], child)
+                        key = frozenset(cycle[:-1])
+                        if key not in cycle_keys:
+                            cycle_keys.add(key)
+                            cycles.append(cycle)
+                else:
+                    stack.pop()
+                    states[node] = 2
+                    active.pop()
+                    active_index.pop(node, None)
+        if cycles:
+            complete = False
+            warnings.append(
+                f"{len(cycles)} directed relationship cycle(s) detected."
+            )
+        if not roots and nodes:
+            warnings.append(
+                "The network has no root concepts; it may be cyclic."
+            )
+        networks.append(
+            TaxonomyRelationshipNetwork(
+                network=network,
+                link_role=link_role,
+                arcrole=arcrole,
+                relationships=tuple(arcs),
+                roots=roots,
+                cycles=tuple(cycles),
+                complete=complete,
+                warnings=tuple(dict.fromkeys(warnings)),
+            )
+        )
+    return tuple(networks)
 
 
 def build_dimensional_relationship_sets(
