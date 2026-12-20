@@ -45,8 +45,5 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
-      - name: Inspect narrative formatter diffs
-        run: .venv/bin/ruff format --diff quantmind/preprocess/sec_filing_narratives.py tests/preprocess/test_sec_filing_narratives.py || true
-
       - name: Run deterministic verification
         run: bash scripts/verify.sh
