@@ -331,6 +331,12 @@ jobs:
           tests/preprocess/test_sec_calculations.py
           tests/preprocess/test_sec_inline_xbrl.py
 
+      - name: Show Ruff import-order fix
+        run: >
+          .venv/bin/ruff check --fix --diff
+          quantmind/preprocess/sec_inline_xbrl.py
+          || true
+
       - name: Lint calculation and Inline XBRL changes
         run: >
           .venv/bin/ruff check
