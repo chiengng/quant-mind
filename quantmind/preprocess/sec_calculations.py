@@ -296,7 +296,7 @@ def _check_parent(
         weight = _decimal(edge.weight)
         if not child_qname or weight is None:
             warnings.append(
-                "A calculation arc has an unresolved endpoint or invalid weight."
+                "Calculation arc has an unresolved endpoint or invalid weight."
             )
             continue
         candidates = [
