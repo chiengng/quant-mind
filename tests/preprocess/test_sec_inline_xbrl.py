@@ -243,10 +243,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(tuple_relationship.from_tuple_ids, ("tuple-record",))
         self.assertFalse(tuple_relationship.unresolved_from_refs)
         self.assertTrue(
-            any(
-                "legacy footnoteArc" in warning
-                for warning in result.warnings
-            )
+            any("legacy footnoteArc" in warning for warning in result.warnings)
         )
 
     def test_extracts_footnotes_relationships_and_tuple_memberships(self):
@@ -299,9 +296,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertIn("Additional detail", english.value)
         self.assertIn("continued text", english.value)
         self.assertNotIn("printed-only text", english.value)
-        self.assertEqual(
-            english.role, "https://example.test/role/explanation"
-        )
+        self.assertEqual(english.role, "https://example.test/role/explanation")
         self.assertEqual(english.language, "en")
         self.assertEqual(result.footnotes[1].language, "fr")
 
