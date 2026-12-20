@@ -36,7 +36,8 @@ contexts/
 │   ├── preprocess/sec_research_inputs.md ← SEC evidence index for Greenwald research
 │   ├── preprocess/sec_filing_narratives.md ← Narrative section index and SEC evidence locators
 │   ├── preprocess/sec_ownership_search.md ← Cross-filer Schedule 13D/G candidate discovery
-│   ├── preprocess/sec_filing_coverage.md ← SEC filing form coverage for capital structure and transactions\n│   ├── preprocess/sec_unified_financial_evidence.md ← Unified Company Facts, notes and XBRL evidence index
+│   ├── preprocess/sec_filing_coverage.md ← SEC filing form coverage for capital structure and transactions
+│   ├── preprocess/sec_unified_financial_evidence.md ← Unified Company Facts, notes and XBRL evidence index
 │   ├── rag/document.md         ← deterministic chunking + BM25
 │   └── utils/
 │       ├── structured_output.md ← structured-output contract
