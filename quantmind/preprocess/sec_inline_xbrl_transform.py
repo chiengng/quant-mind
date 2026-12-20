@@ -667,7 +667,7 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
             amount = format(number, "f").rstrip("0").rstrip(".")
             return f"{sign_prefix}PT{amount or '0'}H", None
         if name == "durday":
-            days = int(number.to_integral_value(rounding="ROUND_HALF_UP"))
+            days = int(number.to_integral_value(rounding="ROUND_UP"))
             return f"{sign_prefix}P{days}D", None
         if name == "durweek":
             days = int((number * 7).to_integral_value(rounding="ROUND_HALF_UP"))
