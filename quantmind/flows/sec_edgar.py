@@ -4,9 +4,9 @@ import hashlib
 
 from quantmind.configs.sec_edgar import (
     SecFilingArchiveCfg,
-    SecFinancialStatementNotesCfg,
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecFinancialStatementNotesCfg,
     SecInlineXbrlCfg,
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
@@ -20,9 +20,9 @@ from quantmind.preprocess.sec_edgar import (
     SecInlineXbrlCollection,
     SecSource,
     SecTaxonomyCollection,
+    SecIssuer,
     SecXbrlInstanceCollection,
     SecXbrlInstanceDocument,
-    SecIssuer,
 )
 from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesCollection,
