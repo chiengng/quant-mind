@@ -163,7 +163,9 @@ def _dates(values: tuple[str | None, ...]) -> tuple[str | None, str | None]:
 
 
 def _forms(values: tuple[str, ...]) -> tuple[str, ...]:
-    return tuple(sorted({value.strip().upper() for value in values if value.strip()}))
+    return tuple(
+        sorted({value.strip().upper() for value in values if value.strip()})
+    )
 
 
 def _artifact(
@@ -207,7 +209,9 @@ def _source_coverage(
     warnings: tuple[str, ...] = (),
     metrics: tuple[tuple[str, int], ...] = (),
 ) -> SecEvidenceSourceCoverage:
-    accessions = tuple(sorted({item.accession for item in observations if item.accession}))
+    accessions = tuple(
+        sorted({item.accession for item in observations if item.accession})
+    )
     filing_dates = _dates(tuple(item.filed for item in observations))
     report_periods = _dates(tuple(item.report_period for item in observations))
     forms = _forms(tuple(item.form for item in observations))
@@ -288,14 +292,17 @@ def _snapshot_hash(
         "start_date": start_date,
         "end_date": end_date,
     }
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    encoded = json.dumps(
+        payload, sort_keys=True, separators=(",", ":")
+    ).encode()
     return hashlib.sha256(encoded).hexdigest()
 
 
 def index_sec_evidence_coverage(
     *,
     financials: SecFinancials | None = None,
-    financial_statement_notes: SecFinancialStatementNotesCollection | None = None,
+    financial_statement_notes: SecFinancialStatementNotesCollection
+    | None = None,
     financial_statement_notes_index: SecResearchInputIndex | None = None,
     financial_evidence: SecUnifiedFinancialEvidenceIndex | None = None,
     filing_archive: SecFilingArchiveCollection | None = None,
@@ -314,12 +321,18 @@ def index_sec_evidence_coverage(
     such SEC filing exists. Archive artifact limits, missing extraction,
     missing source provenance and parser warnings remain visible.
     """
-    if start_date is not None and end_date is not None and start_date > end_date:
+    if (
+        start_date is not None
+        and end_date is not None
+        and start_date > end_date
+    ):
         raise ValueError("start_date must be on or before end_date")
 
     issuer_candidates: list[tuple[str, str]] = []
     if financials is not None:
-        issuer_candidates.append((financials.issuer.cik, financials.issuer.name))
+        issuer_candidates.append(
+            (financials.issuer.cik, financials.issuer.name)
+        )
     if financial_statement_notes is not None:
         issuer_candidates.append(
             (
@@ -339,15 +352,28 @@ def index_sec_evidence_coverage(
             (financial_evidence.issuer_cik, financial_evidence.issuer_name)
         )
     if filing_archive is not None:
-        issuer_candidates.append((filing_archive.issuer.cik, filing_archive.issuer.name))
+        issuer_candidates.append(
+            (filing_archive.issuer.cik, filing_archive.issuer.name)
+        )
     if filing_narratives is not None:
-        issuer_candidates.append((filing_narratives.issuer_cik, filing_narratives.issuer_name))
+        issuer_candidates.append(
+            (filing_narratives.issuer_cik, filing_narratives.issuer_name)
+        )
     if filing_tables is not None:
-        issuer_candidates.append((filing_tables.issuer_cik, filing_tables.issuer_name))
+        issuer_candidates.append(
+            (filing_tables.issuer_cik, filing_tables.issuer_name)
+        )
     if capital_structure_risk is not None:
-        issuer_candidates.append((capital_structure_risk.issuer_cik, capital_structure_risk.issuer_name))
+        issuer_candidates.append(
+            (
+                capital_structure_risk.issuer_cik,
+                capital_structure_risk.issuer_name,
+            )
+        )
     if not issuer_candidates:
-        raise ValueError("at least one SEC evidence collection must be provided")
+        raise ValueError(
+            "at least one SEC evidence collection must be provided"
+        )
 
     issuer_cik, issuer_name = issuer_candidates[0]
     expected_cik = _cik_key(issuer_cik)
@@ -369,11 +395,13 @@ def index_sec_evidence_coverage(
         all_observations.extend(observations)
         warnings.extend(financials.warnings)
         submission_sources = tuple(
-            source for source in financials.sources
+            source
+            for source in financials.sources
             if "submissions" in source.url.casefold()
         )
         fact_sources = tuple(
-            source for source in financials.sources
+            source
+            for source in financials.sources
             if "companyfacts" in source.url.casefold()
         )
         for index, source in enumerate(submission_sources):
@@ -393,7 +421,8 @@ def index_sec_evidence_coverage(
                 )
             )
         other_sources = tuple(
-            source for source in financials.sources
+            source
+            for source in financials.sources
             if source not in (*submission_sources, *fact_sources)
         )
         for index, source in enumerate(other_sources):
@@ -443,7 +472,7 @@ def index_sec_evidence_coverage(
         truncated_tables = 0
         missing_tables = 0
         notes_warnings = list(financial_statement_notes.warnings)
-        for dataset_index, dataset in enumerate(financial_statement_notes.datasets):
+        for dataset in financial_statement_notes.datasets:
             accession_counts += dataset.accession_count
             notes_warnings.extend(dataset.warnings)
             sub = dataset.table("sub")
@@ -550,12 +579,9 @@ def index_sec_evidence_coverage(
         ):
             if kind == "company_facts" and financials is not None:
                 continue
-            if (
-                kind == "financial_statement_notes"
-                and (
-                    financial_statement_notes is not None
-                    or financial_statement_notes_index is not None
-                )
+            if kind == "financial_statement_notes" and (
+                financial_statement_notes is not None
+                or financial_statement_notes_index is not None
             ):
                 continue
             records = financial_evidence.by_source_kind(kind)
@@ -564,7 +590,9 @@ def index_sec_evidence_coverage(
                     accession=item.accession_number or "",
                     form=item.form or "",
                     filed=item.filing_date or "",
-                    report_period=item.report_date or item.period_end or item.period_instant,
+                    report_period=item.report_date
+                    or item.period_end
+                    or item.period_instant,
                 )
                 for item in records
             )
@@ -616,7 +644,9 @@ def index_sec_evidence_coverage(
         all_observations.extend(observations)
         warnings.extend(filing_archive.warnings)
         archive_warnings: list[str] = list(filing_archive.warnings)
-        listed = selected = failed = missing_source = missing_content = missing_primary = 0
+        listed = selected = failed = missing_source = missing_content = (
+            missing_primary
+        ) = 0
         for archive in filing_archive.documents:
             archive_warnings.extend(archive.warnings)
             listed += archive.listed_file_count
@@ -628,7 +658,11 @@ def index_sec_evidence_coverage(
                     failed += 1
                 if artifact.source is None:
                     missing_source += 1
-                if not artifact.content and artifact.raw_content is None and not artifact.error:
+                if (
+                    not artifact.content
+                    and artifact.raw_content is None
+                    and not artifact.error
+                ):
                     missing_content += 1
                 if artifact.source is not None:
                     artifacts.append(
@@ -662,7 +696,8 @@ def index_sec_evidence_coverage(
                 observations=observations,
                 record_count=selected,
                 artifact_count=sum(
-                    archive.listed_file_count >= 0 for archive in filing_archive.documents
+                    archive.listed_file_count >= 0
+                    for archive in filing_archive.documents
                 ),
                 missing_provenance_count=missing_source,
                 warnings=tuple(archive_warnings),
@@ -670,7 +705,10 @@ def index_sec_evidence_coverage(
                     ("archive_filing_count", len(filing_archive.documents)),
                     ("manifest_listed_file_count", listed),
                     ("selected_artifact_count", selected),
-                    ("unselected_manifest_file_count", max(0, listed - selected)),
+                    (
+                        "unselected_manifest_file_count",
+                        max(0, listed - selected),
+                    ),
                     ("artifact_error_count", failed),
                     ("artifact_missing_source_count", missing_source),
                     ("artifact_missing_text_or_raw_count", missing_content),
@@ -705,8 +743,14 @@ def index_sec_evidence_coverage(
                 ),
                 warnings=filing_narratives.warnings,
                 metrics=(
-                    ("source_document_count", filing_narratives.source_document_count),
-                    ("unclassified_section_count", filing_narratives.unclassified_section_count),
+                    (
+                        "source_document_count",
+                        filing_narratives.source_document_count,
+                    ),
+                    (
+                        "unclassified_section_count",
+                        filing_narratives.unclassified_section_count,
+                    ),
                 ),
             )
         )
@@ -751,16 +795,28 @@ def index_sec_evidence_coverage(
                 kind="filing_tables",
                 available=True,
                 observations=observations,
-                record_count=len(filing_tables.tables) + len(filing_tables.footnotes),
-                artifact_count=sum(item.source_url is not None for item in filing_tables.tables)
-                + sum(item.source_url is not None for item in filing_tables.footnotes),
-                missing_provenance_count=sum(item.source_url is None for item in filing_tables.tables)
-                + sum(item.source_url is None for item in filing_tables.footnotes),
+                record_count=len(filing_tables.tables)
+                + len(filing_tables.footnotes),
+                artifact_count=sum(
+                    item.source_url is not None for item in filing_tables.tables
+                )
+                + sum(
+                    item.source_url is not None for item in filing_tables.footnotes
+                ),
+                missing_provenance_count=sum(
+                    item.source_url is None for item in filing_tables.tables
+                )
+                + sum(
+                    item.source_url is None for item in filing_tables.footnotes
+                ),
                 warnings=filing_tables.warnings,
                 metrics=(
                     ("table_count", len(filing_tables.tables)),
                     ("footnote_count", len(filing_tables.footnotes)),
-                    ("truncated_table_count", sum(item.truncated for item in filing_tables.tables)),
+                    (
+                        "truncated_table_count",
+                        sum(item.truncated for item in filing_tables.tables),
+                    ),
                 ),
             )
         )
@@ -803,12 +859,24 @@ def index_sec_evidence_coverage(
                 available=True,
                 observations=observations,
                 record_count=len(capital_structure_risk.leads),
-                artifact_count=sum(item.source_url is not None for item in capital_structure_risk.leads),
-                missing_provenance_count=sum(item.source_url is None for item in capital_structure_risk.leads),
+                artifact_count=sum(
+                    item.source_url is not None
+                    for item in capital_structure_risk.leads
+                ),
+                missing_provenance_count=sum(
+                    item.source_url is None
+                    for item in capital_structure_risk.leads
+                ),
                 warnings=capital_structure_risk.warnings,
                 metrics=(
                     ("lead_count", capital_structure_risk.lead_count),
-                    ("risk_category_count", sum(count > 0 for _, count in capital_structure_risk.category_counts)),
+                    (
+                        "risk_category_count",
+                        sum(
+                            count > 0
+                            for _, count in capital_structure_risk.category_counts
+                        ),
+                    ),
                 ),
             )
         )
@@ -832,15 +900,15 @@ def index_sec_evidence_coverage(
                     )
                 )
 
-    all_observations = [
-        item for item in all_observations if item.accession
-    ]
+    all_observations = [item for item in all_observations if item.accession]
     filing_accessions = tuple(
         sorted({item.accession for item in all_observations})
     )
     observed_forms = _forms(tuple(item.form for item in all_observations))
     requested = _forms(requested_forms)
-    not_observed = tuple(form for form in requested if form not in observed_forms)
+    not_observed = tuple(
+        form for form in requested if form not in observed_forms
+    )
     amendments = tuple(
         sorted(
             {
@@ -856,8 +924,16 @@ def index_sec_evidence_coverage(
                 item.accession
                 for item in all_observations
                 if (
-                    (start_date is not None and item.filed and item.filed < start_date.isoformat())
-                    or (end_date is not None and item.filed and item.filed > end_date.isoformat())
+                    (
+                        start_date is not None
+                        and item.filed
+                        and item.filed < start_date.isoformat()
+                    )
+                    or (
+                        end_date is not None
+                        and item.filed
+                        and item.filed > end_date.isoformat()
+                    )
                 )
             }
         )
@@ -952,8 +1028,12 @@ def compare_sec_evidence_coverage(
         issuer_cik=current.issuer_cik,
         previous_snapshot_sha256=previous.snapshot_sha256,
         current_snapshot_sha256=current.snapshot_sha256,
-        newly_observed_accessions=tuple(sorted(current_accessions - previous_accessions)),
-        no_longer_observed_accessions=tuple(sorted(previous_accessions - current_accessions)),
+        newly_observed_accessions=tuple(
+            sorted(current_accessions - previous_accessions)
+        ),
+        no_longer_observed_accessions=tuple(
+            sorted(previous_accessions - current_accessions)
+        ),
         newly_observed_artifacts=new_artifacts,
         no_longer_observed_artifacts=missing_artifacts,
         changed_artifacts=changed,
@@ -961,7 +1041,9 @@ def compare_sec_evidence_coverage(
             "No-longer-observed accessions and artifacts may reflect changed date/form "
             "filters or collection limits; they must not be interpreted as deleted "
             "or withdrawn SEC filings.",
-        ) if missing_artifacts or previous_accessions - current_accessions else (),
+        )
+        if missing_artifacts or previous_accessions - current_accessions
+        else (),
     )
 
 
