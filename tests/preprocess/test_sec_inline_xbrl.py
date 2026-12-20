@@ -130,6 +130,73 @@ class InlineXbrlParsingTests(unittest.TestCase):
             any("transformations" in warning for warning in result.warnings)
         )
 
+    def test_extracts_legacy_xbrl_footnote_links_and_fact_targets(self):
+        source = """
+        <html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+          xmlns:link="http://www.xbrl.org/2003/linkbase"
+          xmlns:xlink="http://www.w3.org/1999/xlink">
+          <ix:nonFraction id="fact-a" name="ex:Revenue"
+            contextRef="ctx" unitRef="usd">123</ix:nonFraction>
+          <ix:nonFraction id="fact-b" name="ex:Assets"
+            contextRef="ctx" unitRef="usd">456</ix:nonFraction>
+          <link:footnoteLink xlink:type="extended"
+            xlink:role="urn:role:footnotes" xlink:title="Explanatory notes">
+            <link:loc xlink:type="locator" xlink:label="facts"
+              xlink:href="#fact-a"/>
+            <link:loc xlink:type="locator" xlink:label="facts"
+              xlink:href="#fact-b"/>
+            <link:footnote xlink:type="resource" xlink:label="note"
+              xlink:role="urn:role:footnote" xml:lang="en">
+              Revenue includes <b>deferred</b> amounts.
+            </link:footnote>
+            <link:footnote xlink:type="resource" xlink:label="note"
+              xlink:role="urn:role:footnote" xml:lang="fr">
+              Les revenus incluent des montants différés.
+            </link:footnote>
+            <link:footnoteArc xlink:type="arc" xlink:from="facts"
+              xlink:to="note"
+              xlink:arcrole="http://www.xbrl.org/2003/arcrole/fact-footnote"
+              order="1"/>
+            <link:footnoteArc xlink:type="arc" xlink:from="missing"
+              xlink:to="missing-note"/>
+          </link:footnoteLink>
+        </html>
+        """
+        result = parse_inline_xbrl(source)
+
+        self.assertEqual(len(result.legacy_footnotes), 2)
+        english, french = result.legacy_footnotes
+        self.assertEqual(english.label, "note")
+        self.assertEqual(english.value, "Revenue includes deferred amounts.")
+        self.assertEqual(english.language, "en")
+        self.assertEqual(french.language, "fr")
+        self.assertEqual(english.link_role, "urn:role:footnotes")
+        self.assertEqual(
+            dict(english.attributes)["xlink:role"], "urn:role:footnote"
+        )
+
+        self.assertEqual(len(result.legacy_footnote_relationships), 2)
+        relationship = result.legacy_footnote_relationships[0]
+        self.assertEqual(relationship.from_fact_ids, ("fact-a", "fact-b"))
+        self.assertEqual(
+            relationship.to_footnote_resource_ids,
+            (english.resource_id, french.resource_id),
+        )
+        self.assertEqual(
+            relationship.arcrole,
+            "http://www.xbrl.org/2003/arcrole/fact-footnote",
+        )
+        self.assertEqual(relationship.link_role, "urn:role:footnotes")
+        unresolved = result.legacy_footnote_relationships[1]
+        self.assertEqual(unresolved.unresolved_from_refs, ("missing",))
+        self.assertEqual(unresolved.unresolved_to_refs, ("missing-note",))
+        self.assertTrue(
+            any(
+                "legacy footnoteArc" in warning
+                for warning in result.warnings
+            )
+        )
+
     def test_extracts_footnotes_relationships_and_tuple_memberships(self):
         source = """
         <html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
