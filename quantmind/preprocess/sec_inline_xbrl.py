@@ -612,13 +612,12 @@ def _read_legacy_footnotes(
                     else None
                 )
                 target_id = fragment if fragment in target_ids else None
-                target_kind = (
-                    "item_fact"
-                    if target_id in fact_ids
-                    else "tuple"
-                    if target_id is not None
-                    else None
-                )
+                if target_id is None:
+                    target_kind = None
+                elif target_id in fact_ids:
+                    target_kind = "item_fact"
+                else:
+                    target_kind = "tuple"
                 locator_counter += 1
                 locators_out.append(
                     InlineXbrlLegacyFootnoteLocator(
