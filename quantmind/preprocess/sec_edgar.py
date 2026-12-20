@@ -658,7 +658,9 @@ class SecEdgarClient:
             or parsed.password is not None
             or not parsed.path.startswith(directory_path)
         ):
-            raise ValueError("Filing primary document is outside its SEC accession directory")
+            raise ValueError(
+                "Filing primary document is outside its SEC accession directory"
+            )
         return f"https://{parsed.hostname}{directory_path}"
 
     async def _get_sec_archive_payload(
@@ -704,7 +706,8 @@ class SecEdgarClient:
                 or any(part in {"", ".", ".."} for part in relative.split("/"))
             ):
                 raise ValueError(
-                    "SEC filing archive resource must remain inside its accession directory"
+                    "SEC filing archive resource must remain inside "
+                    "its accession directory"
                 )
             return f"https://{parsed.hostname}{parsed.path}"
 
