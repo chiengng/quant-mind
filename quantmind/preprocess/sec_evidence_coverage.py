@@ -38,6 +38,7 @@ CoverageSourceKind = Literal[
     "submissions",
     "company_facts",
     "financial_statement_notes",
+    "financial_statement_notes_archives",
     "inline_xbrl",
     "native_xbrl",
     "filing_archive",
@@ -218,7 +219,13 @@ def _source_coverage(
         unique_accession_count=len(accessions),
         accession_numbers=accessions,
         forms=forms,
-        amendment_filing_count=sum(form.endswith("/A") for form in forms),
+        amendment_filing_count=len(
+            {
+                item.accession
+                for item in observations
+                if item.accession and item.form.upper().endswith("/A")
+            }
+        ),
         first_filing_date=filing_dates[0],
         last_filing_date=filing_dates[1],
         first_report_period=report_periods[0],
@@ -472,7 +479,7 @@ def index_sec_evidence_coverage(
         warnings.extend(notes_warnings)
         source_reports.append(
             _source_coverage(
-                kind="financial_statement_notes",
+                kind="financial_statement_notes_archives",
                 available=True,
                 observations=tuple(notes_observations),
                 record_count=sum(
@@ -510,10 +517,7 @@ def index_sec_evidence_coverage(
                 source_fingerprints.append(
                     SecEvidenceArtifactFingerprint(
                         source_kind="financial_statement_notes_record",
-                        source_key=(
-                            f"financial_statement_notes_record:"
-                            f"{item.source_url}:{item.source_sha256}"
-                        ),
+                        source_key=f"financial_statement_notes_record:{item.source_url}",
                         accession_number=item.accession_number or None,
                         filename=item.table_name,
                         url=item.source_url,
@@ -544,6 +548,16 @@ def index_sec_evidence_coverage(
             "inline_xbrl",
             "native_xbrl",
         ):
+            if kind == "company_facts" and financials is not None:
+                continue
+            if (
+                kind == "financial_statement_notes"
+                and (
+                    financial_statement_notes is not None
+                    or financial_statement_notes_index is not None
+                )
+            ):
+                continue
             records = financial_evidence.by_source_kind(kind)
             observations = tuple(
                 _FilingObservation(
@@ -576,7 +590,13 @@ def index_sec_evidence_coverage(
                     available=True,
                     observations=observations,
                     record_count=len(records),
-                    artifact_count=sum(item.source is not None for item in records),
+                    artifact_count=len(
+                        {
+                            (item.source.url, item.source.sha256)
+                            for item in records
+                            if item.source is not None
+                        }
+                    ),
                     missing_provenance_count=sum(
                         item.source is None for item in records
                     ),
