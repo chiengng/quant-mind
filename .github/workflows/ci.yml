@@ -45,8 +45,5 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
-      - name: Inspect pending formatting diffs
-        run: .venv/bin/ruff format --diff quantmind/knowledge/greenwald.py quantmind/preprocess/sec_research_inputs.py tests/preprocess/test_sec_research_inputs.py || true
-
       - name: Run deterministic verification
         run: bash scripts/verify.sh
