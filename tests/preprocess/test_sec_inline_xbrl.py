@@ -15,7 +15,8 @@ IXBRL_FIXTURE = """
  xmlns:example="urn:example"
  xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
  xmlns:dei="http://xbrl.sec.gov/dei/2024"
- xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12">
+ xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12"
+ xmlns:ixu="urn:unsupported-transformation">
  <ix:header>
   <ix:resources>
    <xbrli:context id="C-DURATION">
@@ -59,7 +60,7 @@ IXBRL_FIXTURE = """
    <ix:nonFraction id="fact-hidden" name="us-gaap:HiddenFact" contextRef="C-INSTANT" unitRef="U-USD">42</ix:nonFraction>
   </ix:hidden>
   <ix:nonFraction id="fact-nil" name="us-gaap:NilFact" contextRef="C-INSTANT" unitRef="U-USD" xsi:nil="true"></ix:nonFraction>
-  <ix:nonFraction id="fact-custom-format" name="example:Unparsed" contextRef="C-INSTANT" unitRef="U-USD" format="ixt:fixedFalse">false</ix:nonFraction>
+  <ix:nonFraction id="fact-custom-format" name="example:Unparsed" contextRef="C-INSTANT" unitRef="U-USD" format="ixu:fixedFalse">false</ix:nonFraction>
  </body>
 </html>
 """
@@ -151,7 +152,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         fact = next(
             item for item in result.facts if item.id == "fact-custom-format"
         )
-        self.assertEqual(fact.format, "ixt:fixedFalse")
+        self.assertEqual(fact.format, "ixu:fixedFalse")
         self.assertEqual(fact.raw_value, "false")
         self.assertIsNone(fact.decimal_value)
         self.assertTrue(
