@@ -303,9 +303,7 @@ def _index_dataset(
             description = (
                 _row_value(definition, "doc") if definition is not None else ""
             )
-            topics, matched_terms = _classify_concept(
-                tag, label, description
-            )
+            topics, matched_terms = _classify_concept(tag, label, description)
             dimension_hash = _row_value(row, "dimh")
             facts.append(
                 SecResearchInput(
