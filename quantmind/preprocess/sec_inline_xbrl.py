@@ -106,7 +106,8 @@ class InlineXbrlLegacyFootnoteLocator:
     locator_id: str
     label: str | None
     href: str | None
-    fact_id: str | None
+    target_id: str | None
+    target_kind: str | None
     role: str | None
     title: str | None
     link_role: str | None
@@ -124,6 +125,7 @@ class InlineXbrlLegacyFootnoteRelationship:
     link_role: str | None
     order: str | None
     from_fact_ids: tuple[str, ...]
+    from_tuple_ids: tuple[str, ...]
     to_footnote_resource_ids: tuple[str, ...]
     unresolved_from_refs: tuple[str, ...] = ()
     unresolved_to_refs: tuple[str, ...] = ()
@@ -566,9 +568,8 @@ def _read_legacy_footnotes(
     tuple[str, ...],
 ]:
     """Extract XBRL 2.1 footnoteLink resources, locators and arcs."""
-    fact_ids = {
-        fact.id for fact in facts if fact.id is not None
-    } | set(tuple_ids)
+    fact_ids = {fact.id for fact in facts if fact.id is not None}
+    target_ids = fact_ids | set(tuple_ids)
     footnotes: list[InlineXbrlLegacyFootnote] = []
     locators_out: list[InlineXbrlLegacyFootnoteLocator] = []
     relationships: list[InlineXbrlLegacyFootnoteRelationship] = []
@@ -585,7 +586,7 @@ def _read_legacy_footnotes(
 
         link_role = _xlink_attribute(link_node, "role")
         link_attributes = tuple(sorted(link_node.attrs.items()))
-        locators: dict[str, list[str]] = {}
+        locators: dict[str, list[tuple[str, str]]] = {}
         locator_labels: set[str] = set()
         resources: dict[str, list[str]] = {}
 
@@ -610,14 +611,22 @@ def _read_legacy_footnotes(
                     if href and href.startswith("#")
                     else None
                 )
-                fact_id = fragment if fragment in fact_ids else None
+                target_id = fragment if fragment in target_ids else None
+                target_kind = (
+                    "item_fact"
+                    if target_id in fact_ids
+                    else "tuple"
+                    if target_id is not None
+                    else None
+                )
                 locator_counter += 1
                 locators_out.append(
                     InlineXbrlLegacyFootnoteLocator(
                         locator_id=f"legacy-footnote-locator-{locator_counter}",
                         label=label,
                         href=href,
-                        fact_id=fact_id,
+                        target_id=target_id,
+                        target_kind=target_kind,
                         role=_xlink_attribute(child, "role"),
                         title=_xlink_attribute(child, "title"),
                         link_role=link_role,
@@ -625,8 +634,10 @@ def _read_legacy_footnotes(
                         link_attributes=link_attributes,
                     )
                 )
-                if fact_id is not None:
-                    locators.setdefault(label, []).append(fact_id)
+                if target_id is not None and target_kind is not None:
+                    locators.setdefault(label, []).append(
+                        (target_id, target_kind)
+                    )
                 continue
 
             if local != "footnote" or (
@@ -666,10 +677,17 @@ def _read_legacy_footnotes(
                 (_xlink_attribute(arc, "from") or "").split()
             )
             to_refs = tuple((_xlink_attribute(arc, "to") or "").split())
-            resolved_from = tuple(
-                fact_id
+            resolved_from_facts = tuple(
+                target_id
                 for reference in from_refs
-                for fact_id in locators.get(reference, ())
+                for target_id, kind in locators.get(reference, ())
+                if kind == "item_fact"
+            )
+            resolved_from_tuples = tuple(
+                target_id
+                for reference in from_refs
+                for target_id, kind in locators.get(reference, ())
+                if kind == "tuple"
             )
             resolved_to = tuple(
                 resource_id
@@ -698,7 +716,12 @@ def _read_legacy_footnotes(
                     arcrole=_xlink_attribute(arc, "arcrole"),
                     link_role=link_role,
                     order=_attribute(arc, "order"),
-                    from_fact_ids=tuple(dict.fromkeys(resolved_from)),
+                    from_fact_ids=tuple(
+                        dict.fromkeys(resolved_from_facts)
+                    ),
+                    from_tuple_ids=tuple(
+                        dict.fromkeys(resolved_from_tuples)
+                    ),
                     to_footnote_resource_ids=tuple(dict.fromkeys(resolved_to)),
                     unresolved_from_refs=unresolved_from,
                     unresolved_to_refs=unresolved_to,
