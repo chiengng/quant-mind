@@ -49,8 +49,7 @@ class AssetValuation(FlattenKnowledge):
     def adjusted_asset_value(self) -> Decimal:
         """Sum explicitly supplied adjusted asset values."""
         return sum(
-            (asset.adjusted_value for asset in self.assets),
-            Decimal("0"),
+            (asset.adjusted_value for asset in self.assets), Decimal("0")
         )
 
     @property
@@ -100,8 +99,7 @@ class EarningsPowerValuation(FlattenKnowledge):
     def normalized_operating_earnings(self) -> Decimal:
         """Reported operating earnings plus signed normalization adjustments."""
         return self.reported_operating_earnings + sum(
-            (adjustment.amount for adjustment in self.adjustments),
-            Decimal("0"),
+            (adjustment.amount for adjustment in self.adjustments), Decimal("0")
         )
 
     @property
