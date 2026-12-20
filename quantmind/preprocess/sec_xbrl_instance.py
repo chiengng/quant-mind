@@ -828,6 +828,16 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
 
     if not contexts:
         warnings.append("The instance contains no XBRL contexts.")
+    if any(
+        not item.attrib.get("id")
+        for item in root.iter(f"{{{XBRLI_NS}}}context")
+    ):
+        warnings.append("One or more contexts have no id attribute.")
+    if any(
+        not item.attrib.get("id")
+        for item in root.iter(f"{{{XBRLI_NS}}}unit")
+    ):
+        warnings.append("One or more units have no id attribute.")
     if not dts_references or not any(
         item.kind == "schema" for item in dts_references
     ):
@@ -857,6 +867,16 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
         warnings.append("The instance contains duplicate context IDs.")
     if duplicate_units:
         warnings.append("The instance contains duplicate unit IDs.")
+    item_ids = [
+        item.id
+        for item in (*facts, *tuples)
+        if item.id is not None
+    ]
+    if len(item_ids) != len(set(item_ids)):
+        warnings.append(
+            "The instance contains duplicate fact or tuple IDs; "
+            "footnote locator resolution may be ambiguous."
+        )
 
     return XbrlInstanceData(
         namespace=root_namespace,
