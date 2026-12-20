@@ -171,6 +171,9 @@ class TaxonomyReference:
     link_role: str | None = None
     arcrole: str | None = None
     order: str | None = None
+    part_attributes: tuple[
+        tuple[str, tuple[tuple[str, str], ...]], ...
+    ] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -738,6 +741,11 @@ def parse_taxonomy_reference_linkbase(
             resource = resources.get(to_label)
             if not href or resource is None:
                 continue
+            part_attributes = tuple(
+                (child.tag, tuple(sorted(child.attrib.items())))
+                for child in list(resource)
+                if child.attrib
+            )
             parts = tuple(
                 (
                     child.tag,
@@ -758,6 +766,7 @@ def parse_taxonomy_reference_linkbase(
                     _attr(extended_link, "role"),
                     _attr(arc, "arcrole"),
                     arc.attrib.get("order"),
+                    part_attributes,
                 )
             )
     return tuple(references)
