@@ -45,6 +45,9 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
+      - name: Diagnose Phase 22 Ruff formatting
+        run: uv run ruff format --diff quantmind/preprocess/sec_capital_structure_risk.py tests/preprocess/test_sec_capital_structure_risk.py || true
+
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 
