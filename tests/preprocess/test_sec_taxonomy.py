@@ -239,7 +239,10 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(relationship.arc_name, "arc")
         self.assertEqual(relationship.link_role, "urn:role:generic")
         self.assertEqual(relationship.arcrole, "urn:arcrole:generic")
-        self.assertEqual(relationship.from_qname, "{https://example.com/acme/2024}Revenue")
+        self.assertEqual(
+            relationship.from_qname,
+            "{https://example.com/acme/2024}Revenue",
+        )
         self.assertEqual(relationship.to_qname, "{https://example.com/acme/2024}Cost")
         self.assertEqual(
             dict(relationship.attributes)["customAttribute"], "preserved"
