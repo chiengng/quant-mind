@@ -13,6 +13,10 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
+from quantmind.preprocess.sec_calculations import (
+    check_inline_calculations,
+    check_instance_calculations,
+)
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
     collect_sec_filing_documents,
@@ -150,6 +154,19 @@ async def main() -> int:
         raise AssertionError(
             "DTS source metadata does not match retrieved files"
         )
+    inline_calculations = check_inline_calculations(taxonomy_data, inline_data)
+    inline_check_counts: dict[str, int] = {}
+    for network in inline_calculations.networks:
+        for check in network.checks:
+            inline_check_counts[check.status] = (
+                inline_check_counts.get(check.status, 0) + 1
+            )
+    print(
+        "PASS: Inline XBRL calculation diagnostics: "
+        f"{sum(inline_check_counts.values())} parent checks, "
+        f"statuses={inline_check_counts}, "
+        f"warnings={len(inline_calculations.warnings)}"
+    )
     print(
         f"PASS: {taxonomy_document.filing.form} DTS: "
         f"{len(taxonomy_data.entry_schema_urls)} entry schemas, "
@@ -244,6 +261,8 @@ async def main() -> int:
     instance_unit_count = 0
     instance_tuple_count = 0
     instance_footnote_count = 0
+    instance_calculation_checks = 0
+    instance_calculation_statuses: dict[str, int] = {}
     for instance_document in instance_result.documents:
         if not instance_document.source.sha256:
             raise AssertionError("Native XBRL instance source hash is missing")
@@ -254,6 +273,13 @@ async def main() -> int:
         instance_unit_count += len(data.units)
         instance_tuple_count += len(data.tuples)
         instance_footnote_count += len(data.footnotes)
+        calculation_analysis = check_instance_calculations(taxonomy_data, data)
+        for network in calculation_analysis.networks:
+            for check in network.checks:
+                instance_calculation_checks += 1
+                instance_calculation_statuses[check.status] = (
+                    instance_calculation_statuses.get(check.status, 0) + 1
+                )
     if (
         instance_fact_count == 0
         or instance_context_count == 0
@@ -269,7 +295,9 @@ async def main() -> int:
         f"{instance_context_count} contexts, "
         f"{instance_unit_count} units, "
         f"{instance_tuple_count} tuples, "
-        f"{instance_footnote_count} footnotes"
+        f"{instance_footnote_count} footnotes; "
+        f"{instance_calculation_checks} calculation checks, "
+        f"statuses={instance_calculation_statuses}"
     )
 
     return 0
