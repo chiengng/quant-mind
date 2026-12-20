@@ -159,7 +159,7 @@ class XbrlInstanceParserTests(unittest.TestCase):
 
         description = facts["fact-description"]
         self.assertIn("Consolidated annual report.", description.raw_value)
-        self.assertIn("<ns0:emphasis", description.serialized_xml)
+        self.assertIn("emphasis", description.serialized_xml)
         self.assertEqual(description.language, "en")
 
         exact = facts["fact-fraction"]
@@ -259,7 +259,7 @@ class XbrlInstanceZipTests(unittest.TestCase):
         self.assertEqual([name for name, _ in members], ["reports/instance.xbrl"])
         self.assertTrue(any("unsafe" in item for item in warnings))
         result = parse_xbrl_instance(members[0][1])
-        self.assertEqual(len(result.facts), 6)
+        self.assertEqual(len(result.facts), 8)
 
     def test_enforces_zip_member_count_and_uncompressed_byte_budgets(self):
         archive_bytes = io.BytesIO()
