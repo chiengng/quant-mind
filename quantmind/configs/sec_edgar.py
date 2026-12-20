@@ -104,17 +104,19 @@ class SecFinancialStatementNotesCfg(SecFinancialsCfg):
     @classmethod
     def validate_dataset_urls(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         """Accept only explicit SEC-hosted Financial Statement and Notes ZIPs."""
-        prefix = (
-            "/files/dera/data/financial-statement-notes-data-sets/"
-        )
+        prefix = "/files/dera/data/financial-statement-notes-data-sets/"
         if not value or len(set(value)) != len(value):
-            raise ValueError("dataset_urls must be non-empty and contain no duplicates")
+            raise ValueError(
+                "dataset_urls must be non-empty and contain no duplicates"
+            )
         for url in value:
             try:
                 parsed = urlsplit(url)
                 port = parsed.port
             except ValueError as exc:
-                raise ValueError("dataset_urls contains an invalid URL") from exc
+                raise ValueError(
+                    "dataset_urls contains an invalid URL"
+                ) from exc
             if (
                 parsed.scheme != "https"
                 or parsed.hostname not in {"www.sec.gov", "sec.gov"}
