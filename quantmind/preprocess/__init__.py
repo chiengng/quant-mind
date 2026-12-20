@@ -64,11 +64,11 @@ from quantmind.preprocess.outline import (
 )
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
+    SecFact,
+    SecFiling,
     SecFilingArchive,
     SecFilingArchiveArtifact,
     SecFilingArchiveCollection,
-    SecFact,
-    SecFiling,
     SecFilingDocument,
     SecFilingDocuments,
     SecFilingTaxonomy,
