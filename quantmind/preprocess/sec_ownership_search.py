@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from quantmind.preprocess.sec_edgar import SecFiling, SecSource
+import quantmind.preprocess.sec_edgar as sec_edgar
 
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
@@ -35,7 +35,7 @@ class SecOwnershipSearchHit:
     display_names: tuple[str, ...]
     document_url: str
     query: str
-    source: SecSource
+    source: sec_edgar.SecSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,7 +82,7 @@ def parse_sec_ownership_search_page(
     *,
     query: str,
     offset: int,
-    source: SecSource,
+    source: sec_edgar.SecSource,
 ) -> SecOwnershipSearchPage:
     """Parse one EFTS page while retaining each document and filing locator.
 
@@ -145,7 +145,7 @@ def parse_sec_ownership_search_page(
         if not accession_digits.isdigit():
             continue
         report_date = _date(source_row.get("period_ending"))
-        filing = SecFiling(
+        filing = sec_edgar.SecFiling(
             cik=ciks[0],
             accession_number=accession,
             form=form,
