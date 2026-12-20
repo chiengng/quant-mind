@@ -160,6 +160,7 @@ _CATEGORY_TERMS: tuple[
         (
             "debt covenant",
             "debt covenants",
+            "covenant",
             "financial covenant",
             "financial covenants",
             "restrictive covenant",
