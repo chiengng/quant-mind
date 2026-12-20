@@ -65,14 +65,17 @@ class SecFinancialStatementNotesFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(dataset.source.sha256, hashlib.sha256(raw).hexdigest())
         self.assertEqual(dataset.table("num").rows[0].get("value"), "123456789")
         self.assertEqual(result.sources, (dataset.source,))
-        self.assertTrue(any("missing the optional TAG table" in item for item in result.warnings))
+        self.assertTrue(
+            any(
+                "missing the optional TAG table" in item
+                for item in result.warnings
+            )
+        )
 
     @respx.mock
     async def test_dataset_download_byte_limit_is_enforced(self):
         raw = _notes_archive()
-        respx.get(URL).mock(
-            return_value=httpx.Response(200, content=raw)
-        )
+        respx.get(URL).mock(return_value=httpx.Response(200, content=raw))
         cfg = SecFinancialStatementNotesCfg(
             user_agent=USER_AGENT,
             dataset_urls=(URL,),
@@ -80,7 +83,6 @@ class SecFinancialStatementNotesFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         with self.assertRaisesRegex(ValueError, "declares|exceeds"):
             await collect_sec_financial_statement_notes("123", cfg=cfg)
-
 
     @respx.mock
     async def test_external_redirect_is_rejected(self):
