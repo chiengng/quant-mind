@@ -377,12 +377,14 @@ def _parse_contexts(
                         XbrlInstanceDimension(
                             axis=axis,
                             axis_expanded=_resolve_qname(
-                                axis, namespace_scopes.get(id(child), namespaces)
+                                axis,
+                                namespace_scopes.get(id(child), namespaces),
                             ),
                             member=member,
                             member_expanded=(
                                 _resolve_qname(
-                                    member, namespace_scopes.get(id(child), namespaces)
+                                    member,
+                                    namespace_scopes.get(id(child), namespaces),
                                 )
                                 if local == "explicitMember"
                                 else None
@@ -461,7 +463,8 @@ def _parse_units(
                     measures=measures,
                     measures_expanded=tuple(
                         _resolve_qname(
-                            _text(item), namespace_scopes.get(id(item), namespaces)
+                            _text(item),
+                            namespace_scopes.get(id(item), namespaces),
                         )
                         for item in _direct_children(unit, XBRLI_NS, "measure")
                     ),
