@@ -11,8 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from .sec_edgar import SecSource, SecFiling
-
+from .sec_edgar import SecFiling, SecSource
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
 SEC_EFTS_SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
