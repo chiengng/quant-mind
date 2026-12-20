@@ -118,6 +118,184 @@ See the SEC's
 [Financial Statement and Notes data-set specification](https://www.sec.gov/files/aqfsn_1.pdf)
 for the field-level processing rules.
 
+## Global ownership data sets
+
+The SEC also publishes two period-based data sets that cannot be collected
+reliably by querying only the operating company's submissions history.
+
+### Insider Transactions (Forms 3, 4 and 5)
+
+The quarterly Insider Transactions data set contains eight tab-delimited UTF-8
+tables: SUBMISSION, REPORTINGOWNER, NONDERIV_TRANS, NONDERIV_HOLDING,
+DERIV_TRANS, DERIV_HOLDING, FOOTNOTES and OWNER_SIGNATURE. The SUBMISSION
+table includes `ISSUERCIK`, `ISSUERNAME`, `ISSUERTRADINGSYMBOL` and
+`DOCUMENT_TYPE`; the remaining tables join by `ACCESSION_NUMBER` (with
+additional row keys where documented). The parser filters the global
+submission table to the requested issuer CIK, filing forms and filing-date
+range, then retains all related table rows for those accessions.
+
+The data set covers Forms 3, 3/A, 4, 4/A, 5 and 5/A. It is published quarterly.
+For example, the SEC's September 2026 period archive is:
+
+`https://www.sec.gov/files/datastandardsinnovation/data/insider-transactions-data-sets/2026q3_form345.zip`
+
+```python
+import asyncio
+from datetime import date
+
+from quantmind.configs import SecInsiderTransactionsCfg
+from quantmind.flows import collect_sec_insider_transactions
+
+async def main():
+    cfg = SecInsiderTransactionsCfg(
+        user_agent="QuantMind research contact@example.org",
+        dataset_urls=(
+            "https://www.sec.gov/files/datastandardsinnovation/data/"
+            "insider-transactions-data-sets/2026q3_form345.zip",
+        ),
+        forms=("3", "3/A", "4", "4/A", "5", "5/A"),
+        start_date=date(2020, 1, 1),
+    )
+    result = await collect_sec_insider_transactions("AAPL", cfg=cfg)
+    for dataset in result.datasets:
+        print(dataset.source.url, dataset.accession_count)
+        submissions = dataset.table("submission")
+        transactions = dataset.table("nonderiv_trans")
+        owners = dataset.table("reportingowner")
+        if submissions is not None:
+            for submission in submissions.rows:
+                print(
+                    submission.get("accession_number"),
+                    submission.get("filing_date"),
+                    submission.get("document_type"),
+                    submission.get("issuertradingsymbol"),
+                )
+        if transactions is not None:
+            for transaction in transactions.rows:
+                print(
+                    transaction.get("accession_number"),
+                    transaction.get("trans_date"),
+                    transaction.get("trans_code"),
+                    transaction.get("trans_shares"),
+                    transaction.get("trans_pricepershare"),
+                )
+        if owners is not None:
+            for owner in owners.rows:
+                print(
+                    owner.get("accession_number"),
+                    owner.get("rptownername"),
+                    owner.get("rptowner_relationship"),
+                )
+    for warning in result.warnings:
+        print("WARNING:", warning)
+
+asyncio.run(main())
+```
+
+The `AFF10B5ONE` field was added to the 2023-2025 source archives in July
+2025; the parser preserves additional columns as supplied, so that schema
+extension does not require a parser release. Values are retained as source
+strings. Amendments remain separate submissions and are not silently
+consolidated with the original Form 3/4/5. This is a structured extract of the
+XML ownership forms, not all filing metadata or a substitute for reviewing
+the filing and footnotes.
+
+### Institutional holdings (Form 13F)
+
+Form 13F archives contain seven tab-delimited UTF-8 tables: SUBMISSION,
+COVERPAGE, OTHERMANAGER, SIGNATURE, SUMMARYPAGE, OTHERMANAGER2 and INFOTABLE.
+The information table is keyed by `ACCESSION_NUMBER` and `INFOTABLE_SK`;
+each holding row includes `NAMEOFISSUER`, `TITLEOFCLASS`, `CUSIP`,
+`VALUE`, `SSHPRNAMT`, investment discretion and voting-authority fields.
+The SEC defines `VALUE` in thousands of dollars (`x $1,000`); the collector
+leaves it as the original source string rather than multiplying or coercing it.
+
+Form 13F is submitted by institutional investment managers. The CIK in
+SUBMISSION is the filing manager's CIK, not the issuer CIK for every security
+listed in INFOTABLE. Supply the target security's nine-character CUSIP (or
+multiple CUSIPs for multiple share classes); QuantMind does not guess the
+CUSIP from a ticker or company name. The caller must obtain that mapping from
+a trusted security master or another verified source.
+
+The current SEC page's latest period is September-November 2026. Its archive
+URL is:
+
+`https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/01sep2026-30nov2026_form13f.zip`
+
+```python
+import asyncio
+from datetime import date
+
+from quantmind.configs import SecForm13FCfg
+from quantmind.flows import collect_sec_form13f_holdings
+
+async def main():
+    cfg = SecForm13FCfg(
+        user_agent="QuantMind research contact@example.org",
+        dataset_urls=(
+            "https://www.sec.gov/files/datastandardsinnovation/data/"
+            "form-13f-data-sets/01sep2026-30nov2026_form13f.zip",
+        ),
+        forms=("13F-HR", "13F-HR/A"),
+        start_date=date(2026, 1, 1),
+    )
+    result = await collect_sec_form13f_holdings(("037833100",), cfg=cfg)
+    for dataset in result.datasets:
+        print(dataset.source.url, dataset.accession_count)
+        submissions = dataset.table("submission")
+        coverpages = dataset.table("coverpage")
+        holdings = dataset.table("infotable")
+        if submissions is not None and coverpages is not None:
+            print("Filing periods and reporting managers:")
+            for submission in submissions.rows:
+                print(
+                    submission.get("accession_number"),
+                    submission.get("filing_date"),
+                    submission.get("periodofreport"),
+                )
+            for coverpage in coverpages.rows:
+                print(
+                    coverpage.get("accession_number"),
+                    coverpage.get("filingmanager_name"),
+                )
+        if holdings is not None:
+            for holding in holdings.rows:
+                print(
+                    holding.get("accession_number"),
+                    holding.get("nameofissuer"),
+                    holding.get("titleofclass"),
+                    holding.get("cusip"),
+                    holding.get("value"),
+                    holding.get("sshprnamt"),
+                    holding.get("putcall"),
+                    holding.get("investmentdiscretion"),
+                )
+    for warning in result.warnings:
+        print("WARNING:", warning)
+
+asyncio.run(main())
+```
+
+The current quarterly windows include the prior three months following
+February, May, August and November; the `PERIODOFREPORT` field is the holdings
+date, while `FILING_DATE` is when the manager submitted the report. The
+quarterly data therefore describe historical, reported holdings—not
+real-time positions. Form 13F only covers reportable 13(f) securities and is
+not a complete statement of a manager's portfolio; filings and amendments
+can be redundant or inconsistent. Review the manager's source filing before
+drawing conclusions about ownership.
+
+### Shared archive handling
+
+Both flows require explicit SEC ZIP URLs. They do not auto-discover or
+download every historical quarter. Multiple period URLs can be supplied to
+build a longer history. Downloads are streamed to disk, hashed, and bounded by
+`max_dataset_bytes`; ZIP entry count, total uncompressed bytes and selected
+rows per table have separate limits. Tables retain original field names
+(lowercased for access) and string values. Missing optional tables and row
+truncation are surfaced as warnings. No rows from amendments are silently
+deduplicated or consolidated.
+
 ## Primary filing-document extraction
 
 Use `collect_sec_filing_documents` to fetch and extract the original primary filing documents linked from SEC submissions. It does not retrieve the Company Facts JSON, so it is a separate, smaller operation.
