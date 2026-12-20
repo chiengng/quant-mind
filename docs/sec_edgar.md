@@ -763,6 +763,16 @@ addition to the annual and quarterly reports already supported:
   `SC 13G/A`.
 - Institutional holdings reports: `13F-HR`, `13F-HR/A`, `13F-NT`,
   `13F-NT/A`.
+- Registration and prospectus filings: `S-1`, `S-3`, `S-3ASR`, `S-4`,
+  `S-8`, `S-11`, `F-1`, `F-3`, `F-3ASR`, `F-4`, their supported
+  amendments, `424B1`–`424B5`, `424B7`, `424B8` and `FWP`.
+- Security-class registration and employee plans: `8-A`, `8-A/A`,
+  `8-A12B`, `8-A12G`, `10-12B`, `10-12G`, `11-K` and amendments.
+- Insider sale notices: Forms `144` and `144/A`.
+- Tender offers, mergers and going-private transactions: `SC TO-T`,
+  `SC TO-I`, `SC 14D9`, `SC 13E3`, `DEFM14A`, `DEFM14C`,
+  `DEFC14A`, `DEFC14C`, `PREM14A`, `PREM14C`, `PREC14A`,
+  `PREC14C`, `PRER14A` and `PRER14C`.
 
 For example, retrieve a company's proxy and current reports from its own
 submissions history with the existing archive collector:
@@ -784,6 +794,11 @@ amendments so that standard financial-metric collection does not become
 dominated by event or ownership filings. Use `SecFilingDocumentsCfg` or
 `SecFilingArchiveCfg` for qualitative disclosures, and keep the selected
 forms narrow enough to fit the configured document and archive bounds.
+These additional forms are accepted by the collector configuration; they are
+not all issuer-submitted or guaranteed to have Inline XBRL. For Forms 3/4/5,
+13D/G, 13F and Form 144, the reporting person's or manager's CIK is often the
+filer. Issuer-level discovery therefore requires a cross-filer search or the
+appropriate SEC dataset, not just the issuer's submissions endpoint.
 
 **Filer identity matters.** The submissions API returns filings made under
 the CIK being queried. Proxy statements and current reports are generally
