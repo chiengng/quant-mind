@@ -27,6 +27,7 @@ from quantmind.flows.paper import (
     UnsupportedContentTypeError,
 )
 from quantmind.flows.sec_edgar import (
+    collect_sec_filing_archive,
     collect_sec_filing_documents,
     collect_sec_financials,
     collect_sec_inline_xbrl,
@@ -42,6 +43,7 @@ __all__ = [
     "UnsupportedContentTypeError",
     "batch_run",
     "collect_news",
+    "collect_sec_filing_archive",
     "collect_sec_filing_documents",
     "collect_sec_financials",
     "collect_sec_inline_xbrl",
