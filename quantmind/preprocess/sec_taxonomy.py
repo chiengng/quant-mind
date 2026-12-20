@@ -172,9 +172,7 @@ class TaxonomyReference:
     link_role: str | None = None
     arcrole: str | None = None
     order: str | None = None
-    part_attributes: tuple[
-        tuple[str, tuple[tuple[str, str], ...]], ...
-    ] = ()
+    part_attributes: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = ()
     arc_attributes: tuple[tuple[str, str], ...] = ()
 
 
@@ -486,12 +484,9 @@ def _relationship_and_label_data(
     labels: list[TaxonomyLabel] = []
     for extended_link in root.iter():
         _, link_name = _split_tag(extended_link.tag)
-        if (
-            _attr(extended_link, "type") != "extended"
-            and not (
-                _split_tag(extended_link.tag)[0] == LINK_NS
-                and link_name.endswith("Link")
-            )
+        if _attr(extended_link, "type") != "extended" and not (
+            _split_tag(extended_link.tag)[0] == LINK_NS
+            and link_name.endswith("Link")
         ):
             continue
         network = link_name.removesuffix("Link").lower()
@@ -519,8 +514,7 @@ def _relationship_and_label_data(
             _, arc_name = _split_tag(arc.tag)
             xlink_type = _attr(arc, "type")
             if xlink_type != "arc" and not (
-                _split_tag(arc.tag)[0] == LINK_NS
-                and arc_name.endswith("Arc")
+                _split_tag(arc.tag)[0] == LINK_NS and arc_name.endswith("Arc")
             ):
                 continue
             from_label, to_label = _attr(arc, "from"), _attr(arc, "to")
@@ -852,8 +846,8 @@ def parse_taxonomy_schema(
         warnings = (
             "Taxonomy schema contained no named global element declarations.",
         )
-    role_definitions, arcrole_definitions = (
-        extract_taxonomy_role_definitions(raw, source_url=source_url)
+    role_definitions, arcrole_definitions = extract_taxonomy_role_definitions(
+        raw, source_url=source_url
     )
     return TaxonomySchema(
         target_namespace,
@@ -888,7 +882,9 @@ def _effective_relationships(
     relationships: tuple[TaxonomyRelationship, ...],
 ) -> tuple[TaxonomyRelationship, ...]:
     """Apply XBRL priority/prohibition rules to equivalent relationships."""
-    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(list)
+    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(
+        list
+    )
     for arc in relationships:
         key = (
             arc.network,
@@ -916,6 +912,7 @@ def _effective_relationships(
 
     effective: list[TaxonomyRelationship] = []
     for arcs in groups.values():
+
         def get_priority(arc: TaxonomyRelationship) -> int:
             try:
                 return int(arc.priority or "0")
