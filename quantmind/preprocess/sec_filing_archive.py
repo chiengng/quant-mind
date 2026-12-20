@@ -123,7 +123,8 @@ def parse_filing_archive_index(
         if len(entries) >= max_entries:
             if len(items) > len(seen):
                 warnings.append(
-                    "SEC archive manifest entry limit reached; remaining entries were omitted."
+                    "SEC archive manifest entry limit reached; "
+                    "remaining entries were omitted."
                 )
             break
     return tuple(entries), tuple(dict.fromkeys(warnings))
@@ -217,7 +218,9 @@ def _xlsx_text(
             if not target:
                 continue
             target_path = posixpath.normpath(
-                target.lstrip("/") if target.startswith("/") else posixpath.join("xl", target)
+                target.lstrip("/")
+                if target.startswith("/")
+                else posixpath.join("xl", target)
             )
             if not target_path.startswith("xl/") or target_path not in names:
                 continue
@@ -233,11 +236,19 @@ def _xlsx_text(
                     reference = cell.attrib.get("r", "")
                     cell_type = cell.attrib.get("t")
                     formula = next(
-                        (child.text or "" for child in list(cell) if child.tag.endswith("}f")),
+                        (
+                            child.text or ""
+                            for child in list(cell)
+                            if child.tag.endswith("}f")
+                        ),
                         "",
                     )
                     value = next(
-                        (child.text or "" for child in list(cell) if child.tag.endswith("}v")),
+                        (
+                            child.text or ""
+                            for child in list(cell)
+                            if child.tag.endswith("}v")
+                        ),
                         "",
                     )
                     if cell_type == "s" and value:
@@ -390,8 +401,15 @@ async def _extract_text_file(
             ),
             "archive_text_extracted",
         )
-    if suffix in _TEXT_SUFFIXES or content_type.startswith("text/") or "json" in content_type or "xml" in content_type:
-        return _decode_text(raw, encoding).replace("\r\n", "\n").replace("\r", "\n").strip(), "text_extracted"
+    if (
+        suffix in _TEXT_SUFFIXES
+        or content_type.startswith("text/")
+        or "json" in content_type
+        or "xml" in content_type
+    ):
+        text = _decode_text(raw, encoding)
+        normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        return normalized.strip(), "text_extracted"
     return "", "metadata_only_binary"
 
 
