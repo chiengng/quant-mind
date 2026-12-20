@@ -23,7 +23,7 @@ def _dataset_zip() -> bytes:
         "num": (
             "adsh\ttag\tversion\tddate\tqtrs\tuom\tdimh\tiprx\tvalue\n"
             "0000000123-24-000001\tRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0\t1\t123456789\n"
-            "0000000456-24-000002\tRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0\t1\t999\n"
+            "0000000456-24-000002\tRevenue\t0000000456-24-000002\t20231231\t4\tUSD\t0\t1\t999\n"
             "0000000123-24-000001\tSegmentRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0123456789abcdef0123456789abcdef\t2\t456\n"
         ),
         "txt": (
@@ -39,7 +39,7 @@ def _dataset_zip() -> bytes:
         ),
         "dim": (
             "dimh\tsegments\n"
-            "0123456789abcdef0123456789abcdef\t[us-gaap:ProductOrServiceAxis=ex:IndustrialMember]\n"
+            "0123456789abcdef0123456789abcdef\tProductOrService=Industrial;\n"
             "unused\t[us-gaap:GeographicalAxis=ex:EuropeMember]\n"
         ),
         "ren": (
@@ -50,12 +50,12 @@ def _dataset_zip() -> bytes:
         "pre": (
             "adsh\treport\tline\ttag\tversion\tplabel\n"
             "0000000123-24-000001\t1\t1\tRevenue\t0000000123-24-000001\tRevenue\n"
-            "0000000456-24-000002\t1\t1\tOtherTag\t0000000123-24-000001\tOther tag\n"
+            "0000000456-24-000002\t1\t1\tOtherTag\t0000000456-24-000002\tOther tag\n"
         ),
         "cal": (
             "adsh\tgrp\tarc\tptag\tpversion\tctag\tcversion\tweight\n"
             "0000000123-24-000001\t1\t1\tRevenue\t0000000123-24-000001\tSegmentRevenue\t0000000123-24-000001\t1\n"
-            "0000000456-24-000002\t1\t1\tOtherParent\t0000000123-24-000001\tOtherChild\t0000000123-24-000001\t1\n"
+            "0000000456-24-000002\t1\t1\tOtherParent\t0000000456-24-000002\tOtherChild\t0000000456-24-000002\t1\n"
         ),
     }
     output = io.BytesIO()
