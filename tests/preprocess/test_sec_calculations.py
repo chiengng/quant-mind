@@ -1,0 +1,255 @@
+"""Tests for decimals-aware XBRL calculation diagnostics."""
+
+import unittest
+from decimal import Decimal
+from types import SimpleNamespace
+
+from quantmind.preprocess.sec_calculations import (
+    CalculationFactRecord,
+    calculation_facts_from_inline,
+    calculation_facts_from_instance,
+    check_calculation_relationships,
+)
+from quantmind.preprocess.sec_taxonomy import TaxonomyRelationship
+
+ARCROLE = "http://www.xbrl.org/2003/arcrole/summation-item"
+CONTEXT = (
+    "https://www.sec.gov/CIK",
+    "0000123456",
+    "2024-01-01",
+    "2024-12-31",
+    None,
+    False,
+    (),
+)
+UNIT = ("measure", ("{http://www.xbrl.org/2003/iso4217}USD",))
+
+
+def arc(parent: str, child: str, weight: str = "1") -> TaxonomyRelationship:
+    return TaxonomyRelationship(
+        network="calculation",
+        link_role="urn:role:statement",
+        arcrole=ARCROLE,
+        arc_name="calculationArc",
+        from_qname=parent,
+        to_qname=child,
+        from_href=f"issuer.xsd#{parent.rsplit('}', 1)[-1]}",
+        to_href=f"issuer.xsd#{child.rsplit('}', 1)[-1]}",
+        order=None,
+        weight=weight,
+        preferred_label=None,
+        use=None,
+        priority=None,
+        closed=None,
+        context_element=None,
+        target_role=None,
+        usable=None,
+        source_url="https://www.sec.gov/Archives/edgar/data/1/acc/issuer_cal.xml",
+    )
+
+
+def fact(
+    key: str,
+    concept: str,
+    value: str | None,
+    *,
+    decimals: str | None = "0",
+    context: tuple[object, ...] | None = CONTEXT,
+    unit: tuple[object, ...] | None = UNIT,
+    is_nil: bool = False,
+) -> CalculationFactRecord:
+    return CalculationFactRecord(
+        fact_key=key,
+        concept_qname=concept,
+        context_signature=context,
+        unit_signature=unit,
+        value=Decimal(value) if value is not None else None,
+        decimals=decimals,
+        precision=None,
+        is_nil=is_nil,
+        source_reference=key,
+    )
+
+
+class CalculationDiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        self.parent = "{urn:example}Total"
+        self.first = "{urn:example}PartA"
+        self.second = "{urn:example}PartB"
+        self.relationships = (
+            arc(self.parent, self.first),
+            arc(self.parent, self.second),
+        )
+
+    def test_consistent_total_uses_decimals_rounding_intervals(self):
+        result = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, "60"),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        check = result.networks[0].checks[0]
+        self.assertEqual(check.status, "consistent")
+        self.assertEqual(check.expected_value, Decimal("100"))
+        self.assertEqual(check.reported_value, Decimal("100"))
+        self.assertEqual(check.difference, Decimal("0"))
+        self.assertEqual(check.tolerance, Decimal("1.5"))
+
+    def test_inconsistent_total_is_reported_beyond_rounding_intervals(self):
+        result = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, "60"),
+                fact("part-b", self.second, "30"),
+            ),
+        )
+        check = result.networks[0].checks[0]
+        self.assertEqual(check.status, "inconsistent")
+        self.assertEqual(check.expected_value, Decimal("90"))
+        self.assertEqual(check.difference, Decimal("10"))
+
+    def test_negative_weights_are_applied(self):
+        relationships = (
+            arc(self.parent, self.first, "1"),
+            arc(self.parent, self.second, "-1"),
+        )
+        result = check_calculation_relationships(
+            relationships,
+            (
+                fact("total", self.parent, "40"),
+                fact("part-a", self.first, "100"),
+                fact("part-b", self.second, "60"),
+            ),
+        )
+        self.assertEqual(result.networks[0].checks[0].status, "consistent")
+        self.assertEqual(
+            result.networks[0].checks[0].expected_value, Decimal("40")
+        )
+
+    def test_missing_and_conflicting_duplicate_children_are_not_guessed(self):
+        missing = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, "60"),
+            ),
+        )
+        self.assertEqual(
+            missing.networks[0].checks[0].status, "missing_child_facts"
+        )
+        duplicate = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a-1", self.first, "60"),
+                fact("part-a-2", self.first, "60"),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        self.assertEqual(
+            duplicate.networks[0].checks[0].status, "ambiguous_child_facts"
+        )
+
+    def test_context_and_unit_must_match_exactly(self):
+        other_context = (*CONTEXT[:-1], (("axis", "explicit", "member", ""),))
+        missing_context = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, "60", context=other_context),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        self.assertEqual(
+            missing_context.networks[0].checks[0].status,
+            "missing_child_facts",
+        )
+        wrong_unit = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, "60", unit=("measure", ("shares",))),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        self.assertEqual(
+            wrong_unit.networks[0].checks[0].status, "missing_child_facts"
+        )
+
+    def test_unknown_decimals_produces_indeterminate_accuracy(self):
+        result = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100", decimals=None),
+                fact("part-a", self.first, "60"),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        self.assertEqual(
+            result.networks[0].checks[0].status, "indeterminate_accuracy"
+        )
+
+    def test_native_and_inline_adapters_build_context_and_unit_signatures(self):
+        dimension = SimpleNamespace(
+            axis_expanded="{urn:example}ProductAxis",
+            member_expanded="{urn:example}Widget",
+            kind="explicit",
+            location="segment",
+            member_xml=None,
+        )
+        context = SimpleNamespace(
+            id="ctx",
+            entity_scheme="urn:entity",
+            entity_identifier="123",
+            period_start="2024-01-01",
+            period_end="2024-12-31",
+            period_instant=None,
+            period_forever=False,
+            dimensions=(dimension,),
+        )
+        unit = SimpleNamespace(
+            id="usd",
+            measures_expanded=("{urn:iso}USD",),
+            numerator_expanded=(),
+            denominator_expanded=(),
+        )
+        source_fact = SimpleNamespace(
+            id="fact-1",
+            fact_key="fact:1",
+            name="{urn:example}Revenue",
+            concept_qname="{urn:example}Revenue",
+            context_ref="ctx",
+            unit_ref="usd",
+            decimal_value=Decimal("10"),
+            decimals="0",
+            precision=None,
+            is_nil=False,
+        )
+        inline = SimpleNamespace(
+            contexts=(context,), units=(unit,), facts=(source_fact,)
+        )
+        native = SimpleNamespace(
+            contexts=(context,), units=(unit,), facts=(source_fact,)
+        )
+        inline_records = calculation_facts_from_inline(inline)
+        native_records = calculation_facts_from_instance(native)
+        self.assertEqual(inline_records[0].context_signature, CONTEXT[:0] + (
+            "urn:entity", "123", "2024-01-01", "2024-12-31", None, False,
+            (("{urn:example}ProductAxis", "explicit", "{urn:example}Widget", "segment"),),
+        ))
+        self.assertEqual(
+            inline_records[0].unit_signature, ("measure", ("{urn:iso}USD",))
+        )
+        self.assertEqual(native_records[0], inline_records[0])
+
+    def test_no_calculation_network_returns_a_warning(self):
+        result = check_calculation_relationships((), ())
+        self.assertFalse(result.networks)
+        self.assertTrue(any("No summation-item" in item for item in result.warnings))
+
+
+if __name__ == "__main__":
+    unittest.main()
