@@ -93,10 +93,18 @@ def parse_filing_archive_index(
         if not isinstance(item, dict):
             warnings.append("Ignored a non-object SEC archive index entry.")
             continue
-        name = _safe_archive_name(item.get("name"))
+        raw_name = item.get("name")
+        name = _safe_archive_name(raw_name)
         if name is None:
+            if isinstance(raw_name, str):
+                unsafe_name = repr(raw_name[:128])
+                if len(raw_name) > 128:
+                    unsafe_name += "..."
+            else:
+                unsafe_name = type(raw_name).__name__
             warnings.append(
-                "Ignored an SEC archive entry with an unsafe filename."
+                "Ignored an SEC archive entry with unsafe filename "
+                f"{unsafe_name}."
             )
             continue
         if name in _EXCLUDED_INDEX_FILES:
