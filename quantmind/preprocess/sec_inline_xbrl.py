@@ -642,6 +642,16 @@ def _xlink_attribute(node: _Node, name: str) -> str | None:
     """Read an XLink attribute while tolerating unprefixed serialized forms."""
     return _attribute(node, f"xlink:{name}") or _attribute(node, name)
 
+def _attributes_tuple(node: _Node) -> tuple[tuple[str, str], ...]:
+    """Return present element attributes in a stable, type-safe order."""
+    return tuple(
+        sorted(
+            (key, value)
+            for key, value in node.attrs.items()
+            if value is not None
+        )
+    )
+
 
 def _read_legacy_footnotes(
     root: _Node,
@@ -672,7 +682,7 @@ def _read_legacy_footnotes(
             continue
 
         link_role = _xlink_attribute(link_node, "role")
-        link_attributes = tuple(sorted(link_node.attrs.items()))
+        link_attributes = _attributes_tuple(link_node)
         locators: dict[str, list[tuple[str, str]]] = {}
         locator_labels: set[str] = set()
         resources: dict[str, list[str]] = {}
@@ -714,7 +724,7 @@ def _read_legacy_footnotes(
                         role=_xlink_attribute(child, "role"),
                         title=_xlink_attribute(child, "title"),
                         link_role=link_role,
-                        attributes=tuple(sorted(child.attrs.items())),
+                        attributes=_attributes_tuple(child),
                         link_attributes=link_attributes,
                     )
                 )
@@ -801,7 +811,7 @@ def _read_legacy_footnotes(
                     to_footnote_resource_ids=tuple(dict.fromkeys(resolved_to)),
                     unresolved_from_refs=unresolved_from,
                     unresolved_to_refs=unresolved_to,
-                    attributes=tuple(sorted(arc.attrs.items())),
+                    attributes=_attributes_tuple(arc),
                     link_attributes=link_attributes,
                 )
             )
