@@ -454,6 +454,16 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(document.data.relationships[0].order, "1")
         self.assertEqual(document.data.labels[0].text, "Revenue")
         self.assertEqual(
+            document.data.labels[0].link_role, "urn:role:labels"
+        )
+        self.assertEqual(
+            document.data.references[0].link_role, "urn:role:references"
+        )
+        self.assertEqual(
+            document.data.references[0].arcrole,
+            "http://www.xbrl.org/2003/arcrole/concept-reference",
+        )
+        self.assertEqual(
             document.data.relationship_networks[0].roots,
             ("{urn:acme}Revenue",),
         )
