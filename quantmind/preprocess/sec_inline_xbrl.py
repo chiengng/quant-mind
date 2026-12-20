@@ -9,6 +9,10 @@ from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from html.parser import HTMLParser
 from typing import Iterator, TypeAlias
+from quantmind.preprocess.sec_inline_xbrl_transform import (
+    InlineXbrlTransformResult,
+    transform_inline_xbrl_value,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +72,10 @@ class InlineXbrlFact:
     tuple_order: str | None = None
     target: str | None = None
     footnote_refs: tuple[str, ...] = ()
+    format_namespace: str | None = None
+    transformed_value: str | None = None
+    transformation_status: str = "not_requested"
+    transformation_warning: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -737,6 +745,22 @@ def _read_legacy_footnotes(
     )
 
 
+def _format_namespace(
+    node: _Node,
+    ancestors: tuple[_Node, ...],
+    format_name: str | None,
+) -> str | None:
+    """Resolve the namespace prefix used by an Inline XBRL format QName."""
+    if not format_name or ":" not in format_name:
+        return None
+    prefix = format_name.split(":", 1)[0].lower()
+    for candidate in reversed((*ancestors, node)):
+        namespace = candidate.attrs.get(f"xmlns:{prefix}")
+        if namespace:
+            return namespace.strip()
+    return None
+
+
 def _parse_facts(
     root: _Node, inline_prefixes: set[str]
 ) -> tuple[InlineXbrlFact, ...]:
@@ -751,6 +775,9 @@ def _parse_facts(
             continue
 
         format_name = _attribute(node, "format")
+        format_namespace = _format_namespace(
+            node, ancestors, format_name
+        )
         scale_text = _attribute(node, "scale")
         scale: int | None = None
         scale_valid = True
@@ -764,6 +791,7 @@ def _parse_facts(
         sign = _attribute(node, "sign")
         numerator: str | None = None
         denominator: str | None = None
+        transformation: InlineXbrlTransformResult | None = None
         if local == "fraction":
             numerator_node = _first_descendant(node, "numerator")
             denominator_node = _first_descendant(node, "denominator")
@@ -793,15 +821,45 @@ def _parse_facts(
                 )
                 if decimal_value is not None and sign == "-":
                     decimal_value = -abs(decimal_value)
+            transformation_status = (
+                "fraction_exact"
+                if decimal_value is not None
+                else "fraction_unconverted"
+            )
         else:
             raw_value = _continued_text(node, continuations, inline_prefixes)
-            decimal_value = (
-                _transformed_decimal(raw_value, format_name, scale, sign)
-                if local == "nonfraction"
-                and scale_valid
-                and sign in {None, "-", "+"}
-                else None
-            )
+            if scale_valid and sign in {None, "-", "+"}:
+                transformation = transform_inline_xbrl_value(
+                    raw_value,
+                    format_name,
+                    format_namespace,
+                    scale=scale if local == "nonfraction" else None,
+                    sign=sign if local == "nonfraction" else None,
+                )
+                decimal_value = (
+                    transformation.decimal_value
+                    if local == "nonfraction"
+                    else None
+                )
+                transformation_status = transformation.status
+            elif not scale_valid:
+                decimal_value = None
+                transformation_status = "invalid_scale"
+                transformation = InlineXbrlTransformResult(
+                    None,
+                    None,
+                    transformation_status,
+                    "The Inline XBRL scale attribute is invalid or outside the safety limit.",
+                )
+            else:
+                decimal_value = None
+                transformation_status = "invalid_sign"
+                transformation = InlineXbrlTransformResult(
+                    None,
+                    None,
+                    transformation_status,
+                    "The Inline XBRL sign attribute must be '+' or '-'.",
+                )
 
         is_nil = (_attribute(node, "xsi:nil") or "").lower() in {
             "true",
@@ -809,6 +867,8 @@ def _parse_facts(
         } or (_attribute(node, "nil") or "").lower() in {"true", "1"}
         if is_nil:
             decimal_value = None
+            transformation_status = "nil"
+            transformation = None
         hidden = any(
             _is_inline(ancestor, "hidden", inline_prefixes)
             for ancestor in ancestors
@@ -836,6 +896,18 @@ def _parse_facts(
                 target=_attribute(node, "target"),
                 footnote_refs=tuple(
                     (_attribute(node, "footnoterefs") or "").split()
+                ),
+                format_namespace=format_namespace,
+                transformed_value=(
+                    transformation.transformed_value
+                    if transformation is not None
+                    else None
+                ),
+                transformation_status=transformation_status,
+                transformation_warning=(
+                    transformation.warning
+                    if transformation is not None
+                    else None
                 ),
             )
         )
@@ -1178,16 +1250,27 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
         warnings.append("One or more facts reference an unresolved context.")
     if any(fact.unit_ref and fact.unit_ref not in unit_ids for fact in facts):
         warnings.append("One or more facts reference an unresolved unit.")
-    if any(
-        fact.fact_type == "nonfraction"
-        and fact.format
-        and fact.decimal_value is None
-        and not fact.is_nil
-        for fact in facts
-    ):
+    transformation_counts: dict[str, int] = {}
+    for fact in facts:
+        if fact.transformation_status in {
+            "unsupported_namespace",
+            "unknown_format",
+            "invalid_input",
+            "unresolved_namespace",
+            "invalid_scale",
+            "invalid_sign",
+            "invalid_numeric_modifier",
+        }:
+            transformation_counts[fact.transformation_status] = (
+                transformation_counts.get(fact.transformation_status, 0) + 1
+            )
+    if transformation_counts:
+        summary = ", ".join(
+            f"{status}={count}"
+            for status, count in sorted(transformation_counts.items())
+        )
         warnings.append(
-            "Some numeric facts use transformations that are not converted; "
-            "their raw values and format attributes are preserved."
+            "Inline XBRL transformations were not fully applied: " + summary
         )
     footnote_ids = {footnote.id for footnote in footnotes}
     unresolved_legacy = {
