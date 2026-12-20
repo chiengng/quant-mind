@@ -104,18 +104,18 @@ from quantmind.preprocess.sec_filing_archive import (
     extract_filing_artifact,
     parse_filing_archive_index,
 )
+from quantmind.preprocess.sec_filing_narratives import (
+    NarrativeTopic,
+    SecFilingNarrativeIndex,
+    SecFilingNarrativeSection,
+    index_sec_filing_narratives,
+)
 from quantmind.preprocess.sec_financial_statement_notes import (
     SecDatasetRow,
     SecFinancialStatementNotesCollection,
     SecFinancialStatementNotesDataset,
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
-)
-from quantmind.preprocess.sec_research_inputs import (
-    ResearchTopic,
-    SecResearchInput,
-    SecResearchInputIndex,
-    index_sec_financial_statement_notes,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
@@ -146,6 +146,12 @@ from quantmind.preprocess.sec_ownership_datasets import (
     normalize_cusips,
     parse_sec_form13f_archive,
     parse_sec_insider_transactions_archive,
+)
+from quantmind.preprocess.sec_research_inputs import (
+    ResearchTopic,
+    SecResearchInput,
+    SecResearchInputIndex,
+    index_sec_financial_statement_notes,
 )
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyArcroleDefinition,
@@ -229,6 +235,10 @@ __all__ = [
     "SecFilingArchiveCollection",
     "SecFilingDocument",
     "SecFilingDocuments",
+    "NarrativeTopic",
+    "SecFilingNarrativeIndex",
+    "SecFilingNarrativeSection",
+    "index_sec_filing_narratives",
     "SecFinancials",
     "SecDatasetRow",
     "SecFinancialStatementNotesCollection",
@@ -243,6 +253,10 @@ __all__ = [
     "SecInsiderTransactionsCollection",
     "SecInsiderTransactionsDataset",
     "SecOwnershipTable",
+    "ResearchTopic",
+    "SecResearchInput",
+    "SecResearchInputIndex",
+    "index_sec_financial_statement_notes",
     "SecInlineXbrlCollection",
     "SecInlineXbrlDocument",
     "SecFilingTaxonomy",
