@@ -1,0 +1,464 @@
+"""Conservative Inline XBRL transformation support.
+
+Only explicitly recognized namespace/version and transformation names are
+applied. Unsupported or invalid values remain available in their raw form.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+IxtNamespace = str
+
+_REGISTRY_NAMESPACES = {
+    "http://www.xbrl.org/inlineXBRL/transformation/2010-04-20",
+    "http://www.xbrl.org/inlineXBRL/transformation/2011-07-31",
+    "http://www.xbrl.org/inlineXBRL/transformation/2015-02-26",
+    "http://www.xbrl.org/inlineXBRL/transformation/2020-02-12",
+    "http://www.xbrl.org/inlineXBRL/transformation/2022-02-16",
+}
+_SEC_NAMESPACES = {
+    "https://www.sec.gov/inlineXBRL/transformation/2015-08-31",
+    "http://www.sec.gov/inlineXBRL/transformation/2015-08-31",
+}
+SUPPORTED_TRANSFORMATION_NAMESPACES = frozenset(
+    _REGISTRY_NAMESPACES | _SEC_NAMESPACES
+)
+
+_STATE_CODES = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
+    "california": "CA", "colorado": "CO", "connecticut": "CT",
+    "delaware": "DE", "district of columbia": "DC", "florida": "FL",
+    "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
+    "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY",
+    "louisiana": "LA", "maine": "ME", "maryland": "MD",
+    "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+    "mississippi": "MS", "missouri": "MO", "montana": "MT",
+    "nebraska": "NE", "nevada": "NV", "new hampshire": "NH",
+    "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+    "north carolina": "NC", "north dakota": "ND", "ohio": "OH",
+    "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
+    "rhode island": "RI", "south carolina": "SC", "south dakota": "SD",
+    "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT",
+    "virginia": "VA", "washington": "WA", "west virginia": "WV",
+    "wisconsin": "WI", "wyoming": "WY", "united states": "X1",
+    "ontario": "A6", "ontario, canada": "A6", "alberta": "A0",
+    "alberta, canada": "A0", "british columbia": "A1",
+    "british columbia, canada": "A1", "manitoba": "A2",
+    "manitoba, canada": "A2", "quebec": "A8", "québec": "A8",
+    "quebec, canada": "A8", "nova scotia": "A5",
+    "new brunswick": "A3", "saskatchewan": "A9",
+    "newfoundland": "A4", "prince edward island": "A7",
+    "yukon": "B0", "canada": "Z4",
+}
+_COUNTRY_CODES = {
+    "united states": "US", "united states of america": "US",
+    "canada": "CA", "united kingdom": "GB", "great britain": "GB",
+    "england": "GB", "scotland": "GB", "wales": "GB",
+    "cayman islands": "KY", "bermuda": "BM", "australia": "AU",
+    "new zealand": "NZ", "germany": "DE", "france": "FR",
+    "ireland": "IE", "japan": "JP", "china": "CN",
+    "hong kong": "HK", "singapore": "SG", "switzerland": "CH",
+    "netherlands": "NL", "belgium": "BE", "luxembourg": "LU",
+    "italy": "IT", "spain": "ES", "portugal": "PT",
+    "sweden": "SE", "norway": "NO", "denmark": "DK",
+    "finland": "FI", "india": "IN", "south korea": "KR",
+    "korea, republic of": "KR", "taiwan": "TW",
+    "mexico": "MX", "brazil": "BR", "argentina": "AR",
+    "south africa": "ZA", "israel": "IL", "united arab emirates": "AE",
+    "france": "FR", "czech republic": "CZ", "poland": "PL",
+    "austria": "AT", "iceland": "IS", "costa rica": "CR",
+    "puerto rico": "PR", "guernsey": "GG", "jersey": "JE",
+    "isle of man": "IM", "monaco": "MC", "liechtenstein": "LI",
+}
+_EDGAR_COUNTRY_CODES = {
+    "united states": "X1",
+    "canada": "Z4",
+    "cayman islands": "E9",
+    "united kingdom": "X0",
+    "great britain": "X0",
+}
+_EXCHANGE_CODES = {
+    "nasdaq": "NASDAQ", "nasdaq stock market": "NASDAQ",
+    "nasdaq global select market": "NASDAQ", "nasdaq global market": "NASDAQ",
+    "nasdaq capital market": "NASDAQ", "new york stock exchange": "NYSE",
+    "nyse": "NYSE", "nyse arca": "NYSEARCA",
+    "nyse american": "NYSEAMER", "nyse american llc": "NYSEAMER",
+    "nyse mkt": "NYSEAMER", "nyse national": "NY.N",
+    "nasdaq bx": "BX", "nasdaq ise": "ISE",
+    "nasdaq mrx": "MRX", "nasdaq phlx": "PHLX",
+    "box exchange llc": "BOX", "cboe": "CBOE",
+    "cboe exchange, inc.": "CBOE", "cboe c2": "C2",
+    "cboe byx": "BYX", "cboe bzx": "BZX",
+    "edga": "EDGA", "edgx": "EDGX",
+    "investors exchange": "IEX", "miami international securities exchange": "MIAX",
+    "miax pearl": "PEARL", "chicago stock exchange": "CHX",
+    "national stock exchange": "NSX", "finra": "FINRA",
+}
+_FILER_CATEGORIES = {
+    "large accelerated filer": "LAF",
+    "accelerated filer": "AF",
+    "non-accelerated filer": "NAF",
+    "smaller reporting company": "SRC",
+    "emerging growth company": "EGC",
+}
+
+_MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2,
+    "mar": 3, "march": 3, "apr": 4, "april": 4,
+    "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10, "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+_NUMBERS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+    "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+    "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+    "eighty": 80, "ninety": 90,
+}
+_SCALES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000,
+           "billion": 1_000_000_000}
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlTransformResult:
+    """Normalized value plus explicit status; raw source stays on the fact."""
+
+    transformed_value: str | None
+    decimal_value: Decimal | None
+    status: str
+    warning: str | None = None
+
+
+def normalize_transformation_name(value: str | None) -> str:
+    if not value:
+        return ""
+    return value.rsplit(":", 1)[-1].strip().lower().replace("-", "").replace("_", "")
+
+
+def _decimal(value: str) -> Decimal | None:
+    candidate = value.strip()
+    if not candidate or len(candidate) > 1_000:
+        return None
+    try:
+        result = Decimal(candidate)
+    except InvalidOperation:
+        return None
+    if not result.is_finite() or abs(result.adjusted()) > 1_000:
+        return None
+    return result
+
+
+def _positive_number(
+    value: str, *, decimal_separator: str, allow_units: bool = False,
+    allow_apostrophe: bool = False,
+) -> Decimal | None:
+    text = value.strip().replace("\u00a0", " ").replace("\u202f", " ")
+    text = text.translate(str.maketrans({"−": "-", "＋": "+", "．": ".", "，": ","}))
+    text = text.replace("’", "'")
+    if allow_units:
+        text = re.sub(r"^[^\d+\-.,]+", "", text)
+        text = re.sub(r"[^\d]+$", "", text)
+    if allow_apostrophe:
+        text = text.replace("'", "")
+    text = text.replace(" ", "")
+    if decimal_separator == ".":
+        grouping = ","
+        decimal_char = "."
+    else:
+        grouping = "."
+        decimal_char = ","
+    if text.count(decimal_char) > 1:
+        return None
+    integer, sep, fraction = text.partition(decimal_char)
+    if grouping in fraction:
+        return None
+    integer = integer.replace(grouping, "")
+    if not re.fullmatch(r"[+]?\d*", integer) or not re.fullmatch(
+        r"\d*" if not sep else r"\d+", fraction
+    ):
+        return None
+    if not integer and not fraction:
+        return None
+    normalized = (integer or "0") + (("." + fraction) if sep else "")
+    return _decimal(normalized)
+
+
+def _number_words(value: str) -> int | None:
+    words = re.sub(r"[-,]", " ", value.lower()).split()
+    if not words:
+        return None
+    total = 0
+    current = 0
+    seen = False
+    for word in words:
+        if word == "and":
+            continue
+        if word in _NUMBERS:
+            current += _NUMBERS[word]
+            seen = True
+        elif word == "hundred":
+            current = max(current, 1) * 100
+            seen = True
+        elif word in _SCALES and word != "hundred":
+            total += max(current, 1) * _SCALES[word]
+            current = 0
+            seen = True
+        elif word in {"none", "no"} and len(words) == 1:
+            return 0
+        else:
+            return None
+    return total + current if seen else None
+
+
+def _parse_english_date(value: str, *, day_first: bool) -> str | None:
+    text = re.sub(r"[,./-]+", " ", value.strip())
+    text = re.sub(r"\s+", " ", text)
+    parts = text.split(" ")
+    try:
+        if len(parts) != 3:
+            return None
+        if parts[0].isalpha():
+            month = _MONTHS.get(parts[0].lower())
+            day = int(parts[1])
+            year = int(parts[2])
+        elif parts[1].isalpha():
+            if day_first:
+                day = int(parts[0])
+                month = _MONTHS.get(parts[1].lower())
+            else:
+                month = _MONTHS.get(parts[0].lower())
+                day = int(parts[1])
+            year = int(parts[2])
+        else:
+            if day_first:
+                day, month, year = (int(part) for part in parts)
+            else:
+                month, day, year = (int(part) for part in parts)
+        if month is None:
+            return None
+        if year < 100:
+            year += 2000
+        if year < 1000:
+            year += 2000
+        return date(year, month, day).isoformat()
+    except (ValueError, OverflowError):
+        return None
+
+
+def _quarter_end(value: str) -> str | None:
+    text = re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+    match = re.fullmatch(r"(?:q([1-4])\s+(\d{4})|(\d{4})\s+q([1-4]))", text)
+    if not match:
+        match = re.fullmatch(r"(\d{4})\s*[-/]?\s*q([1-4])", value.lower().strip())
+        if not match:
+            return None
+        year, quarter = int(match.group(1)), int(match.group(2))
+    elif match.group(1):
+        quarter, year = int(match.group(1)), int(match.group(2))
+    else:
+        year, quarter = int(match.group(3)), int(match.group(4))
+    month = quarter * 3
+    day = 31 if month in {3, 12} else 30
+    return date(year, month, day).isoformat()
+
+
+def _duration_words(value: str) -> str | None:
+    text = value.lower().replace(" and ", " ")
+    pairs = re.findall(r"([a-z -]+?)\s+(years?|months?|weeks?|days?)\b", text)
+    if not pairs:
+        return None
+    amounts: dict[str, int] = {}
+    consumed = " ".join(f"{number} {unit}" for number, unit in pairs)
+    for words, unit in pairs:
+        number = _number_words(words.strip())
+        if number is None:
+            return None
+        key = unit.rstrip("s")
+        amounts[key] = amounts.get(key, 0) + number
+    if not consumed or len(pairs) > 4:
+        return None
+    parts = "P"
+    if amounts.get("year"):
+        parts += f"{amounts['year']}Y"
+    if amounts.get("month"):
+        parts += f"{amounts['month']}M"
+    if amounts.get("week"):
+        parts += f"{amounts['week']}W"
+    if amounts.get("day"):
+        parts += f"{amounts['day']}D"
+    return parts if parts != "P" else None
+
+
+def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
+    lexical = raw.strip().replace("\xa0", " ").replace("\u202f", " ")
+    if name in {"numdotdecimal", "numdotdecimalapos"}:
+        value = _positive_number(
+            lexical, decimal_separator=".", allow_apostrophe=name.endswith("apos")
+        )
+        return (str(value), value) if value is not None else (None, None)
+    if name in {"numcommadecimal", "numcommadecimalapos"}:
+        value = _positive_number(
+            lexical, decimal_separator=",", allow_apostrophe=name.endswith("apos")
+        )
+        return (str(value), value) if value is not None else (None, None)
+    if name in {"numunitdecimal", "numunitdecimalapos"}:
+        value = _positive_number(
+            lexical, decimal_separator=".", allow_units=True,
+            allow_apostrophe=name.endswith("apos")
+        )
+        return (str(value), value) if value is not None else (None, None)
+    if name == "fixedzero":
+        return "0", Decimal(0)
+    if name == "fixedtrue":
+        return "true", None
+    if name == "fixedfalse":
+        return "false", None
+    if name == "fixedempty":
+        return "", None
+    if name in {"booleantrue", "booleanfalse"}:
+        return ("true" if name.endswith("true") else "false"), None
+    if name in {"boolballotbox", "yesnoballotbox"}:
+        if lexical in {"☒", "☑", "✓", "✔", "☐", "□", "☒ " }:
+            checked = lexical in {"☒", "☑", "✓", "✔"}
+            if name == "boolballotbox":
+                return ("true" if checked else "false"), None
+            return ("Yes" if checked else "No"), None
+        return None, None
+    if name == "numwordsen":
+        number = _number_words(lexical)
+        return (str(number), Decimal(number)) if number is not None else (None, None)
+    if name == "datequarterend":
+        result = _quarter_end(lexical)
+        return (result, None) if result else (None, None)
+    if name == "datedaymonthyear":
+        result = _parse_english_date(lexical, day_first=True)
+        return (result, None) if result else (None, None)
+    if name == "datemonthdayyear":
+        result = _parse_english_date(lexical, day_first=False)
+        return (result, None) if result else (None, None)
+    if name in {"durday", "durhour", "durmonth", "durweek", "duryear"}:
+        number = _decimal(lexical)
+        if number is None:
+            return None, None
+        amount = format(number, "f")
+        unit = {
+            "durday": f"{amount}D",
+            "durhour": f"PT{amount}H",
+            "durmonth": f"{amount}M",
+            "durweek": f"{amount}W",
+            "duryear": f"{amount}Y",
+        }[name]
+        return "P" + unit if not unit.startswith("PT") else unit, None
+    if name == "durwordsen":
+        result = _duration_words(lexical)
+        return (result, None) if result else (None, None)
+    if name in {"exchnameen", "exchname"}:
+        result = _EXCHANGE_CODES.get(lexical.casefold().strip())
+        return (result, None) if result else (None, None)
+    if name == "stateprovnameen":
+        result = _STATE_CODES.get(lexical.casefold().strip())
+        return (result, None) if result else (None, None)
+    if name == "countrynameen":
+        result = _COUNTRY_CODES.get(lexical.casefold().strip())
+        return (result, None) if result else (None, None)
+    if name == "edgarprovcountryen":
+        result = _EDGAR_COUNTRY_CODES.get(lexical.casefold().strip())
+        if result is None:
+            result = _STATE_CODES.get(lexical.casefold().strip())
+        return (result, None) if result else (None, None)
+    if name == "entityfilercategoryen":
+        result = _FILER_CATEGORIES.get(lexical.casefold().strip())
+        return (result, None) if result else (None, None)
+    return None, None
+
+
+def transform_inline_xbrl_value(
+    raw_value: str,
+    format_name: str | None,
+    format_namespace: str | None,
+    *,
+    scale: int | None = None,
+    sign: str | None = None,
+) -> InlineXbrlTransformResult:
+    """Apply a known transform without guessing unknown namespace semantics."""
+    if not format_name:
+        return InlineXbrlTransformResult(
+            None, _decimal(raw_value), "unformatted"
+        )
+    if not format_namespace:
+        return InlineXbrlTransformResult(
+            None, None, "unresolved_namespace",
+            f"Cannot resolve namespace for transformation {format_name!r}.",
+        )
+    namespace = format_namespace.rstrip("/")
+    if namespace not in SUPPORTED_TRANSFORMATION_NAMESPACES:
+        return InlineXbrlTransformResult(
+            None, None, "unsupported_namespace",
+            f"Unsupported transformation namespace {format_namespace!r}.",
+        )
+    name = normalize_transformation_name(format_name)
+    if namespace in _SEC_NAMESPACES and name not in {
+        "boolballotbox", "yesnoballotbox", "durday", "durhour",
+        "durmonth", "durweek", "duryear", "durwordsen", "numwordsen",
+        "datequarterend", "exchnameen", "exchname", "stateprovnameen",
+        "countrynameen", "edgarprovcountryen", "entityfilercategoryen",
+    }:
+        return InlineXbrlTransformResult(
+            None, None, "unknown_format",
+            f"Unknown SEC transformation {format_name!r}.",
+        )
+    if namespace not in _SEC_NAMESPACES and name not in {
+        "numdotdecimal", "numcommadecimal", "numunitdecimal",
+        "numdotdecimalapos", "numcommadecimalapos", "numunitdecimalapos",
+        "fixedzero", "fixedtrue", "fixedfalse", "fixedempty",
+        "booleantrue", "booleanfalse", "datedaymonthyear",
+        "datemonthdayyear", "datequarterend", "numwordsen",
+        "durday", "durhour", "durmonth", "durweek", "duryear",
+        "durwordsen",
+    }:
+        return InlineXbrlTransformResult(
+            None, None, "unknown_format",
+            f"Transformation {format_name!r} is not implemented.",
+        )
+    value, numeric = _transform_value(name, raw_value)
+    if value is None:
+        return InlineXbrlTransformResult(
+            None, None, "invalid_input",
+            f"Value {raw_value!r} is not valid for transformation {format_name!r}.",
+        )
+    if numeric is not None:
+        if sign == "-":
+            numeric = -abs(numeric)
+        elif sign == "+":
+            numeric = abs(numeric)
+        if scale is not None:
+            try:
+                numeric *= Decimal(10) ** scale
+            except (InvalidOperation, OverflowError):
+                return InlineXbrlTransformResult(
+                    value, None, "invalid_scale",
+                    f"Scale {scale} could not be applied safely.",
+                )
+        value = str(numeric)
+    elif sign or scale not in {None, 0}:
+        return InlineXbrlTransformResult(
+            value, None, "invalid_numeric_modifier",
+            "sign/scale modifiers cannot be applied to a non-numeric transform.",
+        )
+    return InlineXbrlTransformResult(value, numeric, "transformed")
+
+
+__all__ = [
+    "InlineXbrlTransformResult",
+    "SUPPORTED_TRANSFORMATION_NAMESPACES",
+    "normalize_transformation_name",
+    "transform_inline_xbrl_value",
+]
