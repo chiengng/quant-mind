@@ -323,3 +323,5 @@ jobs:
           tests/flows/test_sec_filing_archive.py
           tests/preprocess/test_sec_filing_archive.py
           tests/preprocess/test_sec_inline_xbrl.py
+          scripts/verify_news_e2e.py
+          tests/scripts/test_verify_news_e2e.py
