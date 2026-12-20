@@ -457,6 +457,19 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
     return tuple(units)
 
 
+def _continuation_index(
+    root: _Node, inline_prefixes: set[str]
+) -> dict[str, _Node]:
+    """Index the document's inline continuation elements by their IDs."""
+    continuations: dict[str, _Node] = {}
+    for node, _ in _walk(root):
+        if _is_inline(node, "continuation", inline_prefixes):
+            continuation_id = _attribute(node, "id")
+            if continuation_id:
+                continuations[continuation_id] = node
+    return continuations
+
+
 def _continued_text(
     node: _Node,
     continuation_index: dict[str, _Node],
@@ -486,12 +499,7 @@ def _parse_facts(
     root: _Node, inline_prefixes: set[str]
 ) -> tuple[InlineXbrlFact, ...]:
     nodes = list(_walk(root))
-    continuations: dict[str, _Node] = {}
-    for node, _ in nodes:
-        if _is_inline(node, "continuation", inline_prefixes):
-            continuation_id = _attribute(node, "id")
-            if continuation_id:
-                continuations[continuation_id] = node
+    continuations = _continuation_index(root, inline_prefixes)
     facts: list[InlineXbrlFact] = []
     for node, ancestors in nodes:
         local = _local_name(node.tag)
@@ -582,6 +590,11 @@ def _parse_facts(
                 continued_at=_attribute(node, "continuedat"),
                 tuple_ref=_attribute(node, "tupleref"),
                 tuple_id=_attribute(node, "tupleid"),
+                tuple_order=_attribute(node, "order"),
+                target=_attribute(node, "target"),
+                footnote_refs=tuple(
+                    (_attribute(node, "footnoterefs") or "").split()
+                ),
             )
         )
     return tuple(facts)
