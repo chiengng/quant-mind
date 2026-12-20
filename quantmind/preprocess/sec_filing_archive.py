@@ -326,6 +326,7 @@ def _office_text(
                     item.filename,
                 )
             ]
+
             def _slide_order(item: zipfile.ZipInfo) -> tuple[str, str]:
                 match = re.search(r"\d+", item.filename)
                 return (
