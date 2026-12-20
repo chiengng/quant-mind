@@ -173,6 +173,7 @@ def _unit_signature(unit: object) -> tuple[Any, ...]:
         or ()
     )
     if numerator or denominator:
+        # XBRL unit measure order is not semantically significant.
         return (
             "divide",
             tuple(sorted(numerator)),
