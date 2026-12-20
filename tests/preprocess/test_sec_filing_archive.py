@@ -262,6 +262,7 @@ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             result.artifacts[2].extraction_status, "metadata_only_binary"
         )
+        self.assertEqual(result.artifacts[2].raw_content, b"\\x89PNG")
         self.assertEqual(
             result.artifacts[3].content,
             "Certification by chief executive officer",
