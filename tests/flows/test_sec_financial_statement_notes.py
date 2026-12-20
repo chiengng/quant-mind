@@ -27,7 +27,7 @@ def _notes_archive() -> bytes:
         ),
         "num": (
             "adsh\ttag\tversion\tddate\tqtrs\tuom\tdimh\tiprx\tvalue\n"
-            "0000000123-24-000001\tRevenue\tcustom\t20231231\t4\tUSD\t0\t1\t123456789\n"
+            "0000000123-24-000001\tRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0\t1\t123456789\n"
         ),
     }
     output = io.BytesIO()
@@ -79,6 +79,22 @@ class SecFinancialStatementNotesFlowTests(unittest.IsolatedAsyncioTestCase):
             max_dataset_bytes=10,
         )
         with self.assertRaisesRegex(ValueError, "declares|exceeds"):
+            await collect_sec_financial_statement_notes("123", cfg=cfg)
+
+
+    @respx.mock
+    async def test_external_redirect_is_rejected(self):
+        respx.get(URL).mock(
+            return_value=httpx.Response(
+                302,
+                headers={"location": "https://example.com/notes.zip"},
+            )
+        )
+        cfg = SecFinancialStatementNotesCfg(
+            user_agent=USER_AGENT,
+            dataset_urls=(URL,),
+        )
+        with self.assertRaisesRegex(ValueError, "official data-set path"):
             await collect_sec_financial_statement_notes("123", cfg=cfg)
 
     @respx.mock
