@@ -111,6 +111,16 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
 )
+from quantmind.preprocess.sec_ownership_datasets import (
+    SecForm13FCollection,
+    SecForm13FDataset,
+    SecInsiderTransactionsCollection,
+    SecInsiderTransactionsDataset,
+    SecOwnershipTable,
+    normalize_cusips,
+    parse_sec_form13f_archive,
+    parse_sec_insider_transactions_archive,
+)
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
@@ -218,6 +228,11 @@ __all__ = [
     "SecFinancialStatementNotesCollection",
     "SecFinancialStatementNotesDataset",
     "SecFinancialStatementNotesTable",
+    "SecForm13FCollection",
+    "SecForm13FDataset",
+    "SecInsiderTransactionsCollection",
+    "SecInsiderTransactionsDataset",
+    "SecOwnershipTable",
     "SecInlineXbrlCollection",
     "SecInlineXbrlDocument",
     "SecFilingTaxonomy",
@@ -317,6 +332,9 @@ __all__ = [
     "normalize_unicode",
     "parse_company_facts",
     "parse_sec_financial_statement_notes_archive",
+    "normalize_cusips",
+    "parse_sec_form13f_archive",
+    "parse_sec_insider_transactions_archive",
     "parse_feed",
     "parse_filing_date",
     "parse_news_datetime",
