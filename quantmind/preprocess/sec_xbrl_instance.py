@@ -231,6 +231,7 @@ def _parse_xml_with_namespace_scopes(
     pending: list[tuple[str, str]] = []
     previous_scopes: list[dict[str, str]] = []
     element_scopes: dict[int, dict[str, str]] = {}
+    root: ET.Element | None = None
     for event, item in iterator:
         if event == "start-ns":
             prefix, uri = item
@@ -238,13 +239,17 @@ def _parse_xml_with_namespace_scopes(
             pending.append((normalized_prefix, uri))
             all_namespaces[normalized_prefix] = uri
         elif event == "start":
+            if root is None:
+                root = item
             previous_scopes.append(dict(namespaces))
             namespaces.update(pending)
             pending.clear()
             element_scopes[id(item)] = dict(namespaces)
         elif event == "end":
             namespaces = previous_scopes.pop()
-    return iterator.root, all_namespaces, element_scopes
+    if root is None:
+        raise ET.ParseError("The XBRL instance XML has no document element.")
+    return root, all_namespaces, element_scopes
 
 
 def _resolve_qname(value: str | None, namespaces: dict[str, str]) -> str | None:
