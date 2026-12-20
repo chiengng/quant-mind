@@ -94,7 +94,9 @@ def _validate_sec_dataset_zip_urls(
 ) -> tuple[str, ...]:
     """Accept only explicit HTTPS ZIPs from one official SEC data-set path."""
     if not value or len(set(value)) != len(value):
-        raise ValueError("dataset_urls must be non-empty and contain no duplicates")
+        raise ValueError(
+            "dataset_urls must be non-empty and contain no duplicates"
+        )
     for url in value:
         try:
             parsed = urlsplit(url)
