@@ -17,8 +17,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
-from typing import Any
 from types import TracebackType
+from typing import Any
 from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import httpx
@@ -51,7 +51,6 @@ from quantmind.preprocess.sec_taxonomy import (
     validate_taxonomy_url,
 )
 from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceData
-
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
