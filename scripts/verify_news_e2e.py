@@ -80,7 +80,10 @@ def _is_transient_provider_outage(
     if result.page_count or result.observations or len(result.failures) != 1:
         return False
     failure = result.failures[0]
-    if failure.stage != "discovery_fetch" or failure.error_type != "http_status":
+    if (
+        failure.stage != "discovery_fetch"
+        or failure.error_type != "http_status"
+    ):
         return False
     match = re.search(r"\b([1-5]\d{2})\b", failure.message)
     if match is None:
