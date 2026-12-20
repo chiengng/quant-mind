@@ -645,13 +645,11 @@ def _xlink_attribute(node: _Node, name: str) -> str | None:
 
 def _attributes_tuple(node: _Node) -> tuple[tuple[str, str], ...]:
     """Return present element attributes in a stable, type-safe order."""
-    return tuple(
-        sorted(
-            (key, value)
-            for key, value in node.attrs.items()
-            if value is not None
-        )
-    )
+    attributes: list[tuple[str, str]] = []
+    for key, value in node.attrs.items():
+        if value is not None:
+            attributes.append((key, value))
+    return tuple(sorted(attributes))
 
 
 def _read_legacy_footnotes(
