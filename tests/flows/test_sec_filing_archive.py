@@ -9,7 +9,6 @@ import respx
 from quantmind.configs.sec_edgar import SecFilingArchiveCfg
 from quantmind.flows.sec_edgar import collect_sec_filing_archive
 from quantmind.preprocess.sec_edgar import (
-    SEC_ARCHIVES_URL,
     SEC_SUBMISSIONS_URL,
     SEC_TICKERS_URL,
 )
