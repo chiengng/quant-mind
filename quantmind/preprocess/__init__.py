@@ -82,6 +82,16 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskLead,
     index_sec_capital_structure_risk,
 )
+from quantmind.preprocess.sec_evidence_coverage import (
+    CoverageSourceKind,
+    SecEvidenceArtifactChange,
+    SecEvidenceArtifactFingerprint,
+    SecEvidenceCoverageReport,
+    SecEvidenceRefreshDiff,
+    SecEvidenceSourceCoverage,
+    compare_sec_evidence_coverage,
+    index_sec_evidence_coverage,
+)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -231,6 +241,14 @@ from quantmind.preprocess.time import (
 
 __all__ = [
     "ArxivIdParseError",
+    "CoverageSourceKind",
+    "SecEvidenceArtifactChange",
+    "SecEvidenceArtifactFingerprint",
+    "SecEvidenceCoverageReport",
+    "SecEvidenceRefreshDiff",
+    "SecEvidenceSourceCoverage",
+    "compare_sec_evidence_coverage",
+    "index_sec_evidence_coverage",
     "CapitalStructureRiskCategory",
     "CapitalStructureRiskSourceKind",
     "SecCapitalStructureRiskIndex",
