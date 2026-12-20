@@ -180,9 +180,7 @@ def _issuer_identity(
 ) -> tuple[str, str]:
     candidates: list[tuple[str, str]] = []
     if company_facts is not None:
-        candidates.append(
-            (company_facts.issuer.cik, company_facts.issuer.name)
-        )
+        candidates.append((company_facts.issuer.cik, company_facts.issuer.name))
     if notes is not None:
         candidates.append((notes.issuer_cik, notes.issuer_name))
     if inline is not None:
@@ -211,9 +209,7 @@ def _index_company_facts(
 ) -> None:
     """Add Company Facts observations with their response provenance."""
     warnings.extend(collection.warnings)
-    filings = {
-        filing.accession_number: filing for filing in collection.filings
-    }
+    filings = {filing.accession_number: filing for filing in collection.filings}
     source = next(
         (
             item
@@ -289,9 +285,7 @@ def _index_notes(
                 ),
                 source_kind="financial_statement_notes",
                 issuer_cik=fact.issuer_cik.zfill(10),
-                issuer_name=(
-                    fact.issuer_name or collection.issuer_name
-                ),
+                issuer_name=(fact.issuer_name or collection.issuer_name),
                 accession_number=fact.accession_number or None,
                 form=fact.form or None,
                 filing_date=fact.filing_date or None,
