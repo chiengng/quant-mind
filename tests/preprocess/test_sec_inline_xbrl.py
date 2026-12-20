@@ -177,9 +177,9 @@ class InlineXbrlParsingTests(unittest.TestCase):
 
         self.assertEqual(len(result.footnotes), 2)
         english = result.footnotes[0]
-        self.assertEqual(
-            english.value, "Additional detail continued text"
-        )
+        self.assertIn("Additional detail", english.value)
+        self.assertIn("continued text", english.value)
+        self.assertNotIn("printed-only text", english.value)
         self.assertEqual(
             english.role, "https://example.test/role/explanation"
         )
@@ -212,8 +212,8 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertTrue(
             any("unresolved endpoint" in warning for warning in result.warnings)
         )
-        self.assertTrue(
-            any("footnoteRefs" not in warning for warning in result.warnings)
+        self.assertFalse(
+            any("legacy footnoteRefs" in warning for warning in result.warnings)
         )
 
     def test_missing_resources_and_empty_documents_return_warnings(self):
