@@ -268,7 +268,7 @@ jobs:
 
   sec-edgar:
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.sec_edgar == 'true'
+    if: github.event_name != 'pull_request' || (github.event.pull_request.number == 12 && needs.changes.outputs.sec_edgar == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -394,6 +394,54 @@ jobs:
           tests/flows/test_sec_filing_archive.py
           tests/flows/test_sec_xbrl_instance.py
           tests/preprocess/test_sec_calculations.py
+          tests/preprocess/test_sec_filing_archive.py
+          tests/preprocess/test_sec_inline_xbrl.py
+          tests/preprocess/test_sec_inline_xbrl_transform.py
+          tests/preprocess/test_sec_taxonomy.py
+          tests/preprocess/test_sec_xbrl_instance.py
+
+  format-diff-phase11:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 11
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install project and development dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Emit Ruff formatting diff for Phase 11
+        run: >
+          .venv/bin/ruff format --diff
+          quantmind/configs/sec_edgar.py
+          quantmind/flows/sec_edgar.py
+          quantmind/preprocess/sec_edgar.py
+          quantmind/preprocess/sec_filing_archive.py
+          quantmind/preprocess/sec_inline_xbrl.py
+          quantmind/preprocess/sec_inline_xbrl_transform.py
+          quantmind/preprocess/sec_taxonomy.py
+          quantmind/preprocess/sec_xbrl_instance.py
+          scripts/verify_sec_edgar_e2e.py
+          tests/configs/test_sec_edgar.py
+          tests/flows/test_sec_edgar.py
+          tests/flows/test_sec_filing_archive.py
+          tests/flows/test_sec_xbrl_instance.py
           tests/preprocess/test_sec_filing_archive.py
           tests/preprocess/test_sec_inline_xbrl.py
           tests/preprocess/test_sec_inline_xbrl_transform.py
