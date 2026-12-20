@@ -297,7 +297,9 @@ _SEC_ITEM_HEADING = re.compile(
     r"^ITEM\s+(?P<number>\d+[A-Z]?(?:\.\d{2})?)\b\s*[.):-]?\s*(?P<title>.*?)\s*$",
     re.IGNORECASE,
 )
-_SEC_PART_HEADING = re.compile(r"^PART\s+(?P<part>[IVX]+)\b\s*(?P<title>.*?)\s*$", re.IGNORECASE)
+_SEC_PART_HEADING = re.compile(
+    r"^PART\s+(?P<part>[IVX]+)\b\s*(?P<title>.*?)\s*$", re.IGNORECASE
+)
 _SPACE = re.compile(r"\s+")
 
 _PROXY_HEADING_TERMS = (
@@ -442,7 +444,10 @@ def _is_keyword_heading(line: str) -> bool:
     if cleaned.endswith((".", "?", "!")):
         return False
     normalized = _normalize_search_text(cleaned)
-    return any(\n        _normalize_search_text(term) in normalized\n        for term in _PROXY_HEADING_TERMS\n    )
+    return any(
+        _normalize_search_text(term) in normalized
+        for term in _PROXY_HEADING_TERMS
+    )
 
 
 def _heading_from_line(line: str, line_index: int) -> _Heading | None:
@@ -520,7 +525,9 @@ def _split_sections(
         *,
         order: int,
         heading: str,
-        heading_kind: Literal[\n            "markdown", "sec_item", "sec_part", "keyword", "document"\n        ],
+        heading_kind: Literal[
+            "markdown", "sec_item", "sec_part", "keyword", "document"
+        ],
         level: int,
         heading_path: tuple[str, ...],
         start_index: int,
@@ -634,7 +641,9 @@ def _primary_documents(
     )
     warnings = list(collection.warnings)
     if len(documents) != len(collection.documents):
-        warnings.append(\n            "One or more primary filing documents had empty extracted text."\n        )
+        warnings.append(
+            "One or more primary filing documents had empty extracted text."
+        )
     return documents, tuple(warnings)
 
 
