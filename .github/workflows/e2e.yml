@@ -2,12 +2,18 @@ name: e2e
 
 on:
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10]
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
       - 'scripts/verify_sec_edgar_e2e.py'
       - 'quantmind/preprocess/sec_edgar.py'
+      - 'quantmind/preprocess/sec_xbrl_instance.py'
+      - 'tests/preprocess/test_sec_xbrl_instance.py'
+      - 'tests/flows/test_sec_xbrl_instance.py'
+      - 'quantmind/preprocess/__init__.py'
+      - 'quantmind/flows/__init__.py'
+      - 'quantmind/configs/__init__.py'
       - 'quantmind/preprocess/sec_filing_archive.py'
       - 'tests/preprocess/test_sec_filing_archive.py'
       - 'tests/flows/test_sec_filing_archive.py'
@@ -105,6 +111,12 @@ jobs:
               - '.github/workflows/e2e.yml'
               - 'scripts/verify_sec_edgar_e2e.py'
               - 'quantmind/preprocess/sec_edgar.py'
+              - 'quantmind/preprocess/sec_xbrl_instance.py'
+              - 'tests/preprocess/test_sec_xbrl_instance.py'
+              - 'tests/flows/test_sec_xbrl_instance.py'
+              - 'quantmind/preprocess/__init__.py'
+              - 'quantmind/flows/__init__.py'
+              - 'quantmind/configs/__init__.py'
               - 'quantmind/preprocess/sec_filing_archive.py'
               - 'tests/preprocess/test_sec_filing_archive.py'
               - 'tests/flows/test_sec_filing_archive.py'
