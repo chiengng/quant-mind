@@ -1,0 +1,1707 @@
+--- quantmind/configs/sec_edgar.py
++++ quantmind/configs/sec_edgar.py
+@@ -107,6 +107,7 @@
+     )
+     retain_raw_content: bool = True
+ 
++
+ class SecXbrlInstanceCfg(SecFilingArchiveCfg):
+     """Bounds extraction of native XBRL instance XML from filing archives."""
+ 
+
+--- quantmind/flows/sec_edgar.py
++++ quantmind/flows/sec_edgar.py
+@@ -28,7 +28,6 @@
+ )
+ 
+ 
+-
+ async def collect_sec_financials(
+     ticker_or_cik: str, *, cfg: SecFinancialsCfg
+ ) -> SecFinancials:
+@@ -92,7 +91,6 @@
+             sources=sources,
+             warnings=tuple(warnings),
+         )
+-
+ 
+ 
+ async def collect_sec_filing_archive(
+18 files would be reformatted
+
+--- quantmind/preprocess/sec_edgar.py
++++ quantmind/preprocess/sec_edgar.py
+@@ -714,7 +714,7 @@
+             except ValueError as exc:
+                 raise ValueError("Invalid SEC filing archive URL") from exc
+             relative = (
+-                decoded_path[len(directory_path):]
++                decoded_path[len(directory_path) :]
+                 if decoded_path.startswith(directory_path)
+                 else ""
+             )
+@@ -753,7 +753,9 @@
+                             "SEC archive redirect omitted its Location"
+                         )
+                     if redirect_count == 5:
+-                        raise ValueError("Too many SEC filing archive redirects")
++                        raise ValueError(
++                            "Too many SEC filing archive redirects"
++                        )
+                     url = validate(urljoin(str(response.url), location))
+                     continue
+                 response.raise_for_status()
+@@ -912,14 +914,17 @@
+         retain_raw_content: bool = True,
+     ) -> SecFilingArchive:
+         """Inventory and extract bounded documents from one SEC accession folder."""
+-        if min(
+-            max_artifacts,
+-            max_manifest_entries,
+-            max_artifact_bytes,
+-            max_total_artifact_bytes,
+-            max_archive_entries,
+-            max_archive_uncompressed_bytes,
+-        ) <= 0:
++        if (
++            min(
++                max_artifacts,
++                max_manifest_entries,
++                max_artifact_bytes,
++                max_total_artifact_bytes,
++                max_archive_entries,
++                max_archive_uncompressed_bytes,
++            )
++            <= 0
++        ):
+             raise ValueError("Filing archive limits must be positive")
+         base_url = self._filing_archive_directory_url(filing)
+         (
+@@ -977,8 +982,14 @@
+             if entry.size is not None and entry.size > max_artifact_bytes:
+                 artifacts.append(
+                     SecFilingArchiveArtifact(
+-                        filing, entry.name, entry.size, None, "",
+-                        "skipped_per_file_limit", None, is_primary,
++                        filing,
++                        entry.name,
++                        entry.size,
++                        None,
++                        "",
++                        "skipped_per_file_limit",
++                        None,
++                        is_primary,
+                         f"Declared size exceeds {max_artifact_bytes} bytes.",
+                     )
+                 )
+@@ -990,16 +1001,20 @@
+             if remaining <= 0:
+                 artifacts.append(
+                     SecFilingArchiveArtifact(
+-                        filing, entry.name, entry.size, None, "",
+-                        "skipped_total_byte_limit", None, is_primary,
++                        filing,
++                        entry.name,
++                        entry.size,
++                        None,
++                        "",
++                        "skipped_total_byte_limit",
++                        None,
++                        is_primary,
+                         "Aggregate filing archive byte limit reached.",
+                     )
+                 )
+                 continue
+             byte_limit = min(max_artifact_bytes, remaining)
+-            resource_url = urljoin(
+-                base_url, quote(entry.name, safe="/")
+-            )
++            resource_url = urljoin(base_url, quote(entry.name, safe="/"))
+             try:
+                 (
+                     raw,
+@@ -1018,8 +1033,15 @@
+                 )
+                 artifacts.append(
+                     SecFilingArchiveArtifact(
+-                        filing, entry.name, entry.size, None, "",
+-                        status, None, is_primary, str(exc),
++                        filing,
++                        entry.name,
++                        entry.size,
++                        None,
++                        "",
++                        status,
++                        None,
++                        is_primary,
++                        str(exc),
+                     )
+                 )
+                 warnings.append(
+@@ -1040,7 +1062,10 @@
+                 max_archive_entries=max_archive_entries,
+                 max_archive_uncompressed_bytes=max_archive_uncompressed_bytes,
+             )
+-            if extraction_status in {"metadata_only_binary", "extraction_failed"}:
++            if extraction_status in {
++                "metadata_only_binary",
++                "extraction_failed",
++            }:
+                 warnings.append(
+                     f"{entry.name}: artifact content status is {extraction_status}."
+                 )
+@@ -1412,7 +1437,9 @@
+             concept for schema in parsed_schemas for concept in schema.concepts
+         )
+         role_definitions = tuple(
+-            item for schema in parsed_schemas for item in schema.role_definitions
++            item
++            for schema in parsed_schemas
++            for item in schema.role_definitions
+         )
+         arcrole_definitions = tuple(
+             item
+
+--- quantmind/preprocess/sec_filing_archive.py
++++ quantmind/preprocess/sec_filing_archive.py
+@@ -60,7 +60,9 @@
+     if "\\" in value or value.startswith("/") or value.startswith("\\"):
+         return None
+     path = PurePosixPath(value)
+-    if path.is_absolute() or any(part in {"", ".", ".."} for part in value.split("/")):
++    if path.is_absolute() or any(
++        part in {"", ".", ".."} for part in value.split("/")
++    ):
+         return None
+     if path.as_posix() != value or not path.name:
+         return None
+@@ -76,7 +78,9 @@
+     try:
+         payload = json.loads(source)
+     except (TypeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+-        raise ValueError(f"Invalid SEC filing archive index JSON: {exc}") from exc
++        raise ValueError(
++            f"Invalid SEC filing archive index JSON: {exc}"
++        ) from exc
+     directory = payload.get("directory") if isinstance(payload, dict) else None
+     items = directory.get("item") if isinstance(directory, dict) else None
+     if not isinstance(items, list):
+@@ -91,7 +95,9 @@
+             continue
+         name = _safe_archive_name(item.get("name"))
+         if name is None:
+-            warnings.append("Ignored an SEC archive entry with an unsafe filename.")
++            warnings.append(
++                "Ignored an SEC archive entry with an unsafe filename."
++            )
+             continue
+         if name in _EXCLUDED_INDEX_FILES:
+             continue
+@@ -108,7 +114,9 @@
+                 if size < 0:
+                     raise ValueError
+             except (TypeError, ValueError):
+-                warnings.append(f"Invalid file size for SEC archive entry {name!r}.")
++                warnings.append(
++                    f"Invalid file size for SEC archive entry {name!r}."
++                )
+                 size = None
+         file_type = item.get("type")
+         modified = item.get("last-modified")
+@@ -302,7 +310,8 @@
+                 or re.fullmatch(
+                     r"word/(?:header|footer)\d+\.xml", item.filename
+                 )
+-                or item.filename in {
++                or item.filename
++                in {
+                     "word/footnotes.xml",
+                     "word/endnotes.xml",
+                     "word/comments.xml",
+@@ -331,16 +340,12 @@
+         for info in selected:
+             if not _safe_zip_member(info.filename):
+                 continue
+-            xml = _read_zip_member(
+-                archive, info, max_uncompressed_bytes
+-            )
++            xml = _read_zip_member(archive, info, max_uncompressed_bytes)
+             root = _parse_xml(xml)
+             texts = [
+                 node.text.strip()
+                 for node in root.iter()
+-                if node.tag.endswith("}t")
+-                and node.text
+-                and node.text.strip()
++                if node.tag.endswith("}t") and node.text and node.text.strip()
+             ]
+             if texts:
+                 output.append(f"## {info.filename}\n{' '.join(texts)}")
+
+--- quantmind/preprocess/sec_inline_xbrl.py
++++ quantmind/preprocess/sec_inline_xbrl.py
+@@ -552,9 +552,7 @@
+         continuation = continuation_index.get(reference)
+         if continuation is None:
+             break
+-        value += _node_text(
+-            continuation, inline_prefixes=inline_prefixes
+-        )
++        value += _node_text(continuation, inline_prefixes=inline_prefixes)
+         reference = _attribute(continuation, "continuedat")
+     return value.strip()
+ 
+@@ -615,9 +613,7 @@
+                 locator_labels.add(label)
+                 href = _xlink_attribute(child, "href")
+                 fragment = (
+-                    unquote(href[1:])
+-                    if href and href.startswith("#")
+-                    else None
++                    unquote(href[1:]) if href and href.startswith("#") else None
+                 )
+                 target_id = fragment if fragment in target_ids else None
+                 if target_id is None:
+@@ -680,9 +676,7 @@
+                 continue
+             if _xlink_attribute(arc, "type") not in {None, "arc"}:
+                 continue
+-            from_refs = tuple(
+-                (_xlink_attribute(arc, "from") or "").split()
+-            )
++            from_refs = tuple((_xlink_attribute(arc, "from") or "").split())
+             to_refs = tuple((_xlink_attribute(arc, "to") or "").split())
+             resolved_from_facts = tuple(
+                 target_id
+@@ -708,9 +702,7 @@
+                 or not locators.get(reference)
+             )
+             unresolved_to = tuple(
+-                reference
+-                for reference in to_refs
+-                if reference not in resources
++                reference for reference in to_refs if reference not in resources
+             )
+             if unresolved_from or unresolved_to:
+                 warnings.append(
+@@ -723,12 +715,8 @@
+                     arcrole=_xlink_attribute(arc, "arcrole"),
+                     link_role=link_role,
+                     order=_attribute(arc, "order"),
+-                    from_fact_ids=tuple(
+-                        dict.fromkeys(resolved_from_facts)
+-                    ),
+-                    from_tuple_ids=tuple(
+-                        dict.fromkeys(resolved_from_tuples)
+-                    ),
++                    from_fact_ids=tuple(dict.fromkeys(resolved_from_facts)),
++                    from_tuple_ids=tuple(dict.fromkeys(resolved_from_tuples)),
+                     to_footnote_resource_ids=tuple(dict.fromkeys(resolved_to)),
+                     unresolved_from_refs=unresolved_from,
+                     unresolved_to_refs=unresolved_to,
+@@ -775,9 +763,7 @@
+             continue
+ 
+         format_name = _attribute(node, "format")
+-        format_namespace = _format_namespace(
+-            node, ancestors, format_name
+-        )
++        format_namespace = _format_namespace(node, ancestors, format_name)
+         scale_text = _attribute(node, "scale")
+         scale: int | None = None
+         scale_valid = True
+@@ -986,12 +972,8 @@
+                     ),
+                     None,
+                 )
+-                is_member = (
+-                    (is_descendant and nearest_tuple is tuple_node)
+-                    or (
+-                        tuple_id is not None
+-                        and child_tuple_ref == tuple_id
+-                    )
++                is_member = (is_descendant and nearest_tuple is tuple_node) or (
++                    tuple_id is not None and child_tuple_ref == tuple_id
+                 )
+                 if is_member:
+                     child_id = _attribute(descendant, "id")
+@@ -1017,9 +999,7 @@
+                 is_descendant
+                 and nearest_tuple is tuple_node
+                 and fact_tuple_ref is None
+-            ) or (
+-                tuple_id is not None and fact_tuple_ref == tuple_id
+-            )
++            ) or (tuple_id is not None and fact_tuple_ref == tuple_id)
+             if is_member:
+                 fact_id = _attribute(descendant, "id")
+                 if fact_id:
+@@ -1073,9 +1053,9 @@
+     tuples: tuple[InlineXbrlTuple, ...],
+ ) -> tuple[tuple[InlineXbrlRelationship, ...], tuple[str, ...]]:
+     """Resolve Inline XBRL 1.1 fromRefs/toRefs against facts and footnotes."""
+-    fact_ids = {
+-        fact.id for fact in facts if fact.id is not None
+-    } | {item.id for item in tuples if item.id is not None}
++    fact_ids = {fact.id for fact in facts if fact.id is not None} | {
++        item.id for item in tuples if item.id is not None
++    }
+     footnote_ids = {item.id for item in footnotes}
+     relationships: list[InlineXbrlRelationship] = []
+     warnings: list[str] = []
+@@ -1085,21 +1065,13 @@
+         from_refs = tuple((_attribute(node, "fromrefs") or "").split())
+         to_refs = tuple((_attribute(node, "torefs") or "").split())
+         if not from_refs or not to_refs:
+-            warnings.append(
+-                "An ix:relationship is missing fromRefs or toRefs."
+-            )
+-        resolved_from = tuple(
+-            ref for ref in from_refs if ref in fact_ids
+-        )
+-        resolved_to_facts = tuple(
+-            ref for ref in to_refs if ref in fact_ids
+-        )
++            warnings.append("An ix:relationship is missing fromRefs or toRefs.")
++        resolved_from = tuple(ref for ref in from_refs if ref in fact_ids)
++        resolved_to_facts = tuple(ref for ref in to_refs if ref in fact_ids)
+         resolved_to_footnotes = tuple(
+             ref for ref in to_refs if ref in footnote_ids
+-        )
+-        unresolved_from = tuple(
+-            ref for ref in from_refs if ref not in fact_ids
+         )
++        unresolved_from = tuple(ref for ref in from_refs if ref not in fact_ids)
+         unresolved_to = tuple(
+             ref
+             for ref in to_refs
+@@ -1177,9 +1149,7 @@
+             f"{len(missing)} continuation IDs could not be resolved."
+         )
+     if cyclic:
+-        warnings.append(
+-            f"{len(cyclic)} continuation chains contain cycles."
+-        )
++        warnings.append(f"{len(cyclic)} continuation chains contain cycles.")
+     if overlong:
+         warnings.append(
+             f"{len(overlong)} continuation chains exceed the 50-link safety limit."
+@@ -1219,9 +1189,7 @@
+     ) = _read_legacy_footnotes(
+         parser.root,
+         facts,
+-        tuple_ids=frozenset(
+-            item.id for item in tuples if item.id is not None
+-        ),
++        tuple_ids=frozenset(item.id for item in tuples if item.id is not None),
+     )
+     relationships, relationship_warnings = _read_relationships(
+         parser.root, inline_prefixes, facts, footnotes, tuples
+@@ -1231,9 +1199,7 @@
+         *tuple_warnings,
+         *relationship_warnings,
+         *legacy_footnote_warnings,
+-        *_continuation_warnings(
+-            parser.root, inline_prefixes, facts, footnotes
+-        ),
++        *_continuation_warnings(parser.root, inline_prefixes, facts, footnotes),
+     ]
+     if not facts:
+         warnings.append("No Inline XBRL facts were found in the document.")
+
+--- quantmind/preprocess/sec_inline_xbrl_transform.py
++++ quantmind/preprocess/sec_inline_xbrl_transform.py
+@@ -29,50 +29,131 @@
+ )
+ 
+ _STATE_CODES = {
+-    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
+-    "california": "CA", "colorado": "CO", "connecticut": "CT",
+-    "delaware": "DE", "district of columbia": "DC", "florida": "FL",
+-    "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
+-    "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY",
+-    "louisiana": "LA", "maine": "ME", "maryland": "MD",
+-    "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+-    "mississippi": "MS", "missouri": "MO", "montana": "MT",
+-    "nebraska": "NE", "nevada": "NV", "new hampshire": "NH",
+-    "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+-    "north carolina": "NC", "north dakota": "ND", "ohio": "OH",
+-    "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
+-    "rhode island": "RI", "south carolina": "SC", "south dakota": "SD",
+-    "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT",
+-    "virginia": "VA", "washington": "WA", "west virginia": "WV",
+-    "wisconsin": "WI", "wyoming": "WY",
+-    "ontario": "ON", "ontario, canada": "ON", "alberta": "AB",
+-    "alberta, canada": "AB", "british columbia": "BC",
+-    "british columbia, canada": "BC", "manitoba": "MB",
+-    "manitoba, canada": "MB", "quebec": "QC", "québec": "QC",
+-    "quebec, canada": "QC", "nova scotia": "NS",
+-    "new brunswick": "NB", "saskatchewan": "SK",
+-    "newfoundland": "NL", "newfoundland and labrador": "NL", "prince edward island": "PE",
+-    "yukon": "YT", "northwest territories": "NT", "nunavut": "NU",
++    "alabama": "AL",
++    "alaska": "AK",
++    "arizona": "AZ",
++    "arkansas": "AR",
++    "california": "CA",
++    "colorado": "CO",
++    "connecticut": "CT",
++    "delaware": "DE",
++    "district of columbia": "DC",
++    "florida": "FL",
++    "georgia": "GA",
++    "hawaii": "HI",
++    "idaho": "ID",
++    "illinois": "IL",
++    "indiana": "IN",
++    "iowa": "IA",
++    "kansas": "KS",
++    "kentucky": "KY",
++    "louisiana": "LA",
++    "maine": "ME",
++    "maryland": "MD",
++    "massachusetts": "MA",
++    "michigan": "MI",
++    "minnesota": "MN",
++    "mississippi": "MS",
++    "missouri": "MO",
++    "montana": "MT",
++    "nebraska": "NE",
++    "nevada": "NV",
++    "new hampshire": "NH",
++    "new jersey": "NJ",
++    "new mexico": "NM",
++    "new york": "NY",
++    "north carolina": "NC",
++    "north dakota": "ND",
++    "ohio": "OH",
++    "oklahoma": "OK",
++    "oregon": "OR",
++    "pennsylvania": "PA",
++    "rhode island": "RI",
++    "south carolina": "SC",
++    "south dakota": "SD",
++    "tennessee": "TN",
++    "texas": "TX",
++    "utah": "UT",
++    "vermont": "VT",
++    "virginia": "VA",
++    "washington": "WA",
++    "west virginia": "WV",
++    "wisconsin": "WI",
++    "wyoming": "WY",
++    "ontario": "ON",
++    "ontario, canada": "ON",
++    "alberta": "AB",
++    "alberta, canada": "AB",
++    "british columbia": "BC",
++    "british columbia, canada": "BC",
++    "manitoba": "MB",
++    "manitoba, canada": "MB",
++    "quebec": "QC",
++    "québec": "QC",
++    "quebec, canada": "QC",
++    "nova scotia": "NS",
++    "new brunswick": "NB",
++    "saskatchewan": "SK",
++    "newfoundland": "NL",
++    "newfoundland and labrador": "NL",
++    "prince edward island": "PE",
++    "yukon": "YT",
++    "northwest territories": "NT",
++    "nunavut": "NU",
+ }
+ _COUNTRY_CODES = {
+-    "united states": "US", "united states of america": "US",
+-    "canada": "CA", "united kingdom": "GB", "great britain": "GB",
+-    "england": "GB", "scotland": "GB", "wales": "GB",
+-    "cayman islands": "KY", "bermuda": "BM", "australia": "AU",
+-    "new zealand": "NZ", "germany": "DE", "france": "FR",
+-    "ireland": "IE", "japan": "JP", "china": "CN",
+-    "hong kong": "HK", "singapore": "SG", "switzerland": "CH",
+-    "netherlands": "NL", "belgium": "BE", "luxembourg": "LU",
+-    "italy": "IT", "spain": "ES", "portugal": "PT",
+-    "sweden": "SE", "norway": "NO", "denmark": "DK",
+-    "finland": "FI", "india": "IN", "south korea": "KR",
+-    "korea, republic of": "KR", "taiwan": "TW",
+-    "mexico": "MX", "brazil": "BR", "argentina": "AR",
+-    "south africa": "ZA", "israel": "IL", "united arab emirates": "AE",
+-    "france": "FR", "czech republic": "CZ", "poland": "PL",
+-    "austria": "AT", "iceland": "IS", "costa rica": "CR",
+-    "puerto rico": "PR", "guernsey": "GG", "jersey": "JE",
+-    "isle of man": "IM", "monaco": "MC", "liechtenstein": "LI",
++    "united states": "US",
++    "united states of america": "US",
++    "canada": "CA",
++    "united kingdom": "GB",
++    "great britain": "GB",
++    "england": "GB",
++    "scotland": "GB",
++    "wales": "GB",
++    "cayman islands": "KY",
++    "bermuda": "BM",
++    "australia": "AU",
++    "new zealand": "NZ",
++    "germany": "DE",
++    "france": "FR",
++    "ireland": "IE",
++    "japan": "JP",
++    "china": "CN",
++    "hong kong": "HK",
++    "singapore": "SG",
++    "switzerland": "CH",
++    "netherlands": "NL",
++    "belgium": "BE",
++    "luxembourg": "LU",
++    "italy": "IT",
++    "spain": "ES",
++    "portugal": "PT",
++    "sweden": "SE",
++    "norway": "NO",
++    "denmark": "DK",
++    "finland": "FI",
++    "india": "IN",
++    "south korea": "KR",
++    "korea, republic of": "KR",
++    "taiwan": "TW",
++    "mexico": "MX",
++    "brazil": "BR",
++    "argentina": "AR",
++    "south africa": "ZA",
++    "israel": "IL",
++    "united arab emirates": "AE",
++    "france": "FR",
++    "czech republic": "CZ",
++    "poland": "PL",
++    "austria": "AT",
++    "iceland": "IS",
++    "costa rica": "CR",
++    "puerto rico": "PR",
++    "guernsey": "GG",
++    "jersey": "JE",
++    "isle of man": "IM",
++    "monaco": "MC",
++    "liechtenstein": "LI",
+ }
+ _EDGAR_COUNTRY_CODES = {
+     "united states": "X1",
+@@ -82,21 +163,46 @@
+     "great britain": "X0",
+ }
+ _EXCHANGE_CODES = {
+-    "nasdaq": "NASDAQ", "nasdaq stock market": "NASDAQ",
+-    "nasdaq global select market": "NASDAQ", "nasdaq global market": "NASDAQ",
+-    "nasdaq capital market": "NASDAQ", "new york stock exchange": "NYSE",
+-    "nyse": "NYSE", "nyse arca": "NYSEArca",
+-    "nyse american": "NYSEAMER", "nyse american llc": "NYSEAMER", "nyse american llc": "NYSEAMER",
+-    "nyse mkt": "NYSEAMER", "nyse national": "NYSENAT",
+-    "nasdaq bx": "BX", "nasdaq bx, inc.": "BX", "nasdaq ise": "ISE", "nasdaq gemx": "GEMX",
+-    "nasdaq mrx": "MRX", "nasdaq phlx": "Phlx", "nasdaq phlx llc": "Phlx",
+-    "box exchange llc": "BOX", "box exchange": "BOX", "cboe": "CBOE", "cboe exchange, inc.": "CBOE",
+-    "cboe exchange, inc.": "CBOE", "cboe c2": "C2", "cboe c2 exchange, inc.": "C2",
+-    "cboe byx": "CboeBYX", "cboe bzx": "CboeBZX",
+-    "edga": "CboeEDGA", "edgx": "CboeEDGX",
+-    "investors exchange": "IEX", "investors exchange llc": "IEX", "miami international securities exchange": "MIAX",
+-    "miax pearl": "PEARL", "miax pearl, llc": "PEARL", "chicago stock exchange": "CHX", "chicago stock exchange, inc.": "CHX",
+-    "national stock exchange": "NSX", "finra": "FINRA",
++    "nasdaq": "NASDAQ",
++    "nasdaq stock market": "NASDAQ",
++    "nasdaq global select market": "NASDAQ",
++    "nasdaq global market": "NASDAQ",
++    "nasdaq capital market": "NASDAQ",
++    "new york stock exchange": "NYSE",
++    "nyse": "NYSE",
++    "nyse arca": "NYSEArca",
++    "nyse american": "NYSEAMER",
++    "nyse american llc": "NYSEAMER",
++    "nyse american llc": "NYSEAMER",
++    "nyse mkt": "NYSEAMER",
++    "nyse national": "NYSENAT",
++    "nasdaq bx": "BX",
++    "nasdaq bx, inc.": "BX",
++    "nasdaq ise": "ISE",
++    "nasdaq gemx": "GEMX",
++    "nasdaq mrx": "MRX",
++    "nasdaq phlx": "Phlx",
++    "nasdaq phlx llc": "Phlx",
++    "box exchange llc": "BOX",
++    "box exchange": "BOX",
++    "cboe": "CBOE",
++    "cboe exchange, inc.": "CBOE",
++    "cboe exchange, inc.": "CBOE",
++    "cboe c2": "C2",
++    "cboe c2 exchange, inc.": "C2",
++    "cboe byx": "CboeBYX",
++    "cboe bzx": "CboeBZX",
++    "edga": "CboeEDGA",
++    "edgx": "CboeEDGX",
++    "investors exchange": "IEX",
++    "investors exchange llc": "IEX",
++    "miami international securities exchange": "MIAX",
++    "miax pearl": "PEARL",
++    "miax pearl, llc": "PEARL",
++    "chicago stock exchange": "CHX",
++    "chicago stock exchange, inc.": "CHX",
++    "national stock exchange": "NSX",
++    "finra": "FINRA",
+ }
+ _FILER_CATEGORIES = {
+     "large accelerated filer": "LAF",
+@@ -107,24 +213,67 @@
+ }
+ 
+ _MONTHS = {
+-    "jan": 1, "january": 1, "feb": 2, "february": 2,
+-    "mar": 3, "march": 3, "apr": 4, "april": 4,
+-    "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+-    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+-    "oct": 10, "october": 10, "nov": 11, "november": 11,
+-    "dec": 12, "december": 12,
++    "jan": 1,
++    "january": 1,
++    "feb": 2,
++    "february": 2,
++    "mar": 3,
++    "march": 3,
++    "apr": 4,
++    "april": 4,
++    "may": 5,
++    "jun": 6,
++    "june": 6,
++    "jul": 7,
++    "july": 7,
++    "aug": 8,
++    "august": 8,
++    "sep": 9,
++    "sept": 9,
++    "september": 9,
++    "oct": 10,
++    "october": 10,
++    "nov": 11,
++    "november": 11,
++    "dec": 12,
++    "december": 12,
+ }
+ _NUMBERS = {
+-    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+-    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+-    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+-    "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+-    "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+-    "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+-    "eighty": 80, "ninety": 90,
++    "zero": 0,
++    "one": 1,
++    "two": 2,
++    "three": 3,
++    "four": 4,
++    "five": 5,
++    "six": 6,
++    "seven": 7,
++    "eight": 8,
++    "nine": 9,
++    "ten": 10,
++    "eleven": 11,
++    "twelve": 12,
++    "thirteen": 13,
++    "fourteen": 14,
++    "fifteen": 15,
++    "sixteen": 16,
++    "seventeen": 17,
++    "eighteen": 18,
++    "nineteen": 19,
++    "twenty": 20,
++    "thirty": 30,
++    "forty": 40,
++    "fifty": 50,
++    "sixty": 60,
++    "seventy": 70,
++    "eighty": 80,
++    "ninety": 90,
++}
++_SCALES = {
++    "hundred": 100,
++    "thousand": 1_000,
++    "million": 1_000_000,
++    "billion": 1_000_000_000,
+ }
+-_SCALES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000,
+-           "billion": 1_000_000_000}
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -140,7 +289,13 @@
+ def normalize_transformation_name(value: str | None) -> str:
+     if not value:
+         return ""
+-    return value.rsplit(":", 1)[-1].strip().lower().replace("-", "").replace("_", "")
++    return (
++        value.rsplit(":", 1)[-1]
++        .strip()
++        .lower()
++        .replace("-", "")
++        .replace("_", "")
++    )
+ 
+ 
+ def _decimal_text(value: Decimal) -> str:
+@@ -165,11 +320,16 @@
+ 
+ 
+ def _positive_number(
+-    value: str, *, decimal_separator: str, allow_units: bool = False,
++    value: str,
++    *,
++    decimal_separator: str,
++    allow_units: bool = False,
+     allow_apostrophe: bool = False,
+ ) -> Decimal | None:
+     text = value.strip().replace("\u00a0", " ").replace("\u202f", " ")
+-    text = text.translate(str.maketrans({"−": "-", "＋": "+", "．": ".", "，": ","}))
++    text = text.translate(
++        str.maketrans({"−": "-", "＋": "+", "．": ".", "，": ","})
++    )
+     text = text.replace("’", "'")
+     if allow_units:
+         text = re.sub(r"^[^\d+\-.,]+", "", text)
+@@ -279,7 +439,10 @@
+ 
+     def quarter_number(token: str) -> int:
+         names = {
+-            "first": 1, "second": 2, "third": 3, "fourth": 4,
++            "first": 1,
++            "second": 2,
++            "third": 3,
++            "fourth": 4,
+         }
+         digits = re.sub(r"(?:st|nd|rd|th)$", "", token)
+         return names.get(digits, int(digits) if digits.isdigit() else 0)
+@@ -334,7 +497,9 @@
+         return None
+ 
+ 
+-def _parse_english_month_year(value: str, *, year_first: bool = False) -> str | None:
++def _parse_english_month_year(
++    value: str, *, year_first: bool = False
++) -> str | None:
+     parts = re.sub(r"[,./-]+", " ", value.strip()).split()
+     if len(parts) != 2:
+         return None
+@@ -400,18 +565,26 @@
+     lexical = raw.strip().replace("\xa0", " ").replace("\u202f", " ")
+     if name in {"numdotdecimal", "numdotdecimalapos"}:
+         value = _positive_number(
+-            lexical, decimal_separator=".", allow_apostrophe=name.endswith("apos")
++            lexical,
++            decimal_separator=".",
++            allow_apostrophe=name.endswith("apos"),
++        )
++        return (
++            (_decimal_text(value), value) if value is not None else (None, None)
+         )
+-        return (_decimal_text(value), value) if value is not None else (None, None)
+     if name in {"numcommadecimal", "numcommadecimalapos"}:
+         value = _positive_number(
+-            lexical, decimal_separator=",", allow_apostrophe=name.endswith("apos")
++            lexical,
++            decimal_separator=",",
++            allow_apostrophe=name.endswith("apos"),
+         )
+         return (str(value), value) if value is not None else (None, None)
+     if name in {"numunitdecimal", "numunitdecimalapos"}:
+         value = _positive_number(
+-            lexical, decimal_separator=".", allow_units=True,
+-            allow_apostrophe=name.endswith("apos")
++            lexical,
++            decimal_separator=".",
++            allow_units=True,
++            allow_apostrophe=name.endswith("apos"),
+         )
+         return (str(value), value) if value is not None else (None, None)
+     if name == "fixedzero":
+@@ -443,7 +616,11 @@
+         return None, None
+     if name == "numwordsen":
+         number = _number_words(lexical)
+-        return (str(number), Decimal(number)) if number is not None else (None, None)
++        return (
++            (str(number), Decimal(number))
++            if number is not None
++            else (None, None)
++        )
+     if name == "datequarterend":
+         result = _quarter_end(lexical)
+         return (result, None) if result else (None, None)
+@@ -493,9 +670,7 @@
+             days = int(number.to_integral_value(rounding="ROUND_HALF_UP"))
+             return f"{sign_prefix}P{days}D", None
+         if name == "durweek":
+-            days = int(
+-                (number * 7).to_integral_value(rounding="ROUND_HALF_UP")
+-            )
++            days = int((number * 7).to_integral_value(rounding="ROUND_HALF_UP"))
+             return f"{sign_prefix}P{days}D", None
+         if name == "durmonth":
+             months = int(number)
+@@ -523,7 +698,7 @@
+         if months == 12:
+             years += 1
+             months = 0
+-        parts = (f"{years}Y" if years else "")
++        parts = f"{years}Y" if years else ""
+         parts += f"{months}M" if months else ""
+         parts += f"{days}D" if days else ""
+         return f"{sign_prefix}P{parts or '0D'}", None
+@@ -537,9 +712,18 @@
+         result = _EXCHANGE_CODES.get(normalized)
+         if result is None:
+             for suffix in (
+-                ", llc", " llc", ", inc.", " inc.", ", inc", " inc",
+-                ", ltd.", " ltd.", ", limited", " limited",
+-                ", corporation", " corporation",
++                ", llc",
++                " llc",
++                ", inc.",
++                " inc.",
++                ", inc",
++                " inc",
++                ", ltd.",
++                " ltd.",
++                ", limited",
++                " limited",
++                ", corporation",
++                " corporation",
+             ):
+                 if normalized.endswith(suffix):
+                     normalized = normalized[: -len(suffix)].strip()
+@@ -557,11 +741,17 @@
+         result = _EDGAR_COUNTRY_CODES.get(key)
+         if result is None:
+             result = {
+-                "ontario": "A6", "alberta": "A0",
+-                "british columbia": "A1", "manitoba": "A2",
+-                "new brunswick": "A3", "newfoundland": "A4",
+-                "nova scotia": "A5", "prince edward island": "A7",
+-                "quebec": "A8", "québec": "A8", "saskatchewan": "A9",
++                "ontario": "A6",
++                "alberta": "A0",
++                "british columbia": "A1",
++                "manitoba": "A2",
++                "new brunswick": "A3",
++                "newfoundland": "A4",
++                "nova scotia": "A5",
++                "prince edward island": "A7",
++                "quebec": "A8",
++                "québec": "A8",
++                "saskatchewan": "A9",
+                 "yukon": "B0",
+             }.get(key)
+         if result is None:
+@@ -588,46 +778,87 @@
+         )
+     if not format_namespace:
+         return InlineXbrlTransformResult(
+-            None, None, "unresolved_namespace",
++            None,
++            None,
++            "unresolved_namespace",
+             f"Cannot resolve namespace for transformation {format_name!r}.",
+         )
+     namespace = format_namespace.rstrip("/")
+     if namespace not in SUPPORTED_TRANSFORMATION_NAMESPACES:
+         return InlineXbrlTransformResult(
+-            None, None, "unsupported_namespace",
++            None,
++            None,
++            "unsupported_namespace",
+             f"Unsupported transformation namespace {format_namespace!r}.",
+         )
+     name = normalize_transformation_name(format_name)
+     if namespace in _SEC_NAMESPACES and name not in {
+-        "boolballotbox", "yesnoballotbox", "durday", "durhour",
+-        "durmonth", "durweek", "duryear", "durwordsen", "numwordsen",
+-        "datequarterend", "exchnameen", "exchname", "stateprovnameen",
+-        "countrynameen", "edgarprovcountryen", "entityfilercategoryen",
++        "boolballotbox",
++        "yesnoballotbox",
++        "durday",
++        "durhour",
++        "durmonth",
++        "durweek",
++        "duryear",
++        "durwordsen",
++        "numwordsen",
++        "datequarterend",
++        "exchnameen",
++        "exchname",
++        "stateprovnameen",
++        "countrynameen",
++        "edgarprovcountryen",
++        "entityfilercategoryen",
+     }:
+         return InlineXbrlTransformResult(
+-            None, None, "unknown_format",
++            None,
++            None,
++            "unknown_format",
+             f"Unknown SEC transformation {format_name!r}.",
+         )
+     if namespace not in _SEC_NAMESPACES and name not in {
+-        "numdotdecimal", "numcommadecimal", "numunitdecimal",
+-        "numdotdecimalapos", "numcommadecimalapos", "numunitdecimalapos",
+-        "fixedzero", "fixedtrue", "fixedfalse", "fixedempty",
+-        "datedaymonthyear", "datemonthdayyear", "dateyearmonthday",
+-        "datemonthyear", "dateyearmonth", "datedaymonthnameyearen",
+-        "datemonthnamedayyearen", "datemonthnameyearen",
+-        "dateyearmonthnameen", "datedaymonthnameen", "datemonthnameday",
+-        "datequarterend", "numwordsen",
+-        "durday", "durhour", "durmonth", "durweek", "duryear",
++        "numdotdecimal",
++        "numcommadecimal",
++        "numunitdecimal",
++        "numdotdecimalapos",
++        "numcommadecimalapos",
++        "numunitdecimalapos",
++        "fixedzero",
++        "fixedtrue",
++        "fixedfalse",
++        "fixedempty",
++        "datedaymonthyear",
++        "datemonthdayyear",
++        "dateyearmonthday",
++        "datemonthyear",
++        "dateyearmonth",
++        "datedaymonthnameyearen",
++        "datemonthnamedayyearen",
++        "datemonthnameyearen",
++        "dateyearmonthnameen",
++        "datedaymonthnameen",
++        "datemonthnameday",
++        "datequarterend",
++        "numwordsen",
++        "durday",
++        "durhour",
++        "durmonth",
++        "durweek",
++        "duryear",
+         "durwordsen",
+     }:
+         return InlineXbrlTransformResult(
+-            None, None, "unknown_format",
++            None,
++            None,
++            "unknown_format",
+             f"Transformation {format_name!r} is not implemented.",
+         )
+     value, numeric = _transform_value(name, raw_value)
+     if value is None:
+         return InlineXbrlTransformResult(
+-            None, None, "invalid_input",
++            None,
++            None,
++            "invalid_input",
+             f"Value {raw_value!r} is not valid for transformation {format_name!r}.",
+         )
+     if numeric is not None:
+@@ -640,13 +871,17 @@
+                 numeric *= Decimal(10) ** scale
+             except (InvalidOperation, OverflowError):
+                 return InlineXbrlTransformResult(
+-                    value, None, "invalid_scale",
++                    value,
++                    None,
++                    "invalid_scale",
+                     f"Scale {scale} could not be applied safely.",
+                 )
+         value = _decimal_text(numeric)
+     elif sign or scale not in {None, 0}:
+         return InlineXbrlTransformResult(
+-            value, None, "invalid_numeric_modifier",
++            value,
++            None,
++            "invalid_numeric_modifier",
+             "sign/scale modifiers cannot be applied to a non-numeric transform.",
+         )
+     return InlineXbrlTransformResult(value, numeric, "transformed")
+
+--- quantmind/preprocess/sec_taxonomy.py
++++ quantmind/preprocess/sec_taxonomy.py
+@@ -172,9 +172,7 @@
+     link_role: str | None = None
+     arcrole: str | None = None
+     order: str | None = None
+-    part_attributes: tuple[
+-        tuple[str, tuple[tuple[str, str], ...]], ...
+-    ] = ()
++    part_attributes: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = ()
+     arc_attributes: tuple[tuple[str, str], ...] = ()
+ 
+ 
+@@ -486,12 +484,9 @@
+     labels: list[TaxonomyLabel] = []
+     for extended_link in root.iter():
+         _, link_name = _split_tag(extended_link.tag)
+-        if (
+-            _attr(extended_link, "type") != "extended"
+-            and not (
+-                _split_tag(extended_link.tag)[0] == LINK_NS
+-                and link_name.endswith("Link")
+-            )
++        if _attr(extended_link, "type") != "extended" and not (
++            _split_tag(extended_link.tag)[0] == LINK_NS
++            and link_name.endswith("Link")
+         ):
+             continue
+         network = link_name.removesuffix("Link").lower()
+@@ -519,8 +514,7 @@
+             _, arc_name = _split_tag(arc.tag)
+             xlink_type = _attr(arc, "type")
+             if xlink_type != "arc" and not (
+-                _split_tag(arc.tag)[0] == LINK_NS
+-                and arc_name.endswith("Arc")
++                _split_tag(arc.tag)[0] == LINK_NS and arc_name.endswith("Arc")
+             ):
+                 continue
+             from_label, to_label = _attr(arc, "from"), _attr(arc, "to")
+@@ -852,8 +846,8 @@
+         warnings = (
+             "Taxonomy schema contained no named global element declarations.",
+         )
+-    role_definitions, arcrole_definitions = (
+-        extract_taxonomy_role_definitions(raw, source_url=source_url)
++    role_definitions, arcrole_definitions = extract_taxonomy_role_definitions(
++        raw, source_url=source_url
+     )
+     return TaxonomySchema(
+         target_namespace,
+@@ -888,7 +882,9 @@
+     relationships: tuple[TaxonomyRelationship, ...],
+ ) -> tuple[TaxonomyRelationship, ...]:
+     """Apply XBRL priority/prohibition rules to equivalent relationships."""
+-    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(list)
++    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(
++        list
++    )
+     for arc in relationships:
+         key = (
+             arc.network,
+@@ -916,6 +912,7 @@
+ 
+     effective: list[TaxonomyRelationship] = []
+     for arcs in groups.values():
++
+         def get_priority(arc: TaxonomyRelationship) -> int:
+             try:
+                 return int(arc.priority or "0")
+
+--- quantmind/preprocess/sec_xbrl_instance.py
++++ quantmind/preprocess/sec_xbrl_instance.py
+@@ -258,8 +258,7 @@
+     for value in (numerator, denominator):
+         if (
+             len(value.as_tuple().digits) > _MAX_NUMERIC_LEXICAL_LENGTH
+-            or abs(value.as_tuple().exponent)
+-            > _MAX_DECIMAL_ADJUSTED_EXPONENT
++            or abs(value.as_tuple().exponent) > _MAX_DECIMAL_ADJUSTED_EXPONENT
+         ):
+             return None
+     ratio = Fraction(numerator) / Fraction(denominator)
+@@ -321,7 +320,10 @@
+         scenario = _direct_child(context, XBRLI_NS, "scenario")
+         dimensions: list[XbrlInstanceDimension] = []
+         additional: list[XbrlInstanceContextContent] = []
+-        for location, container in (("segment", segment), ("scenario", scenario)):
++        for location, container in (
++            ("segment", segment),
++            ("scenario", scenario),
++        ):
+             if container is None:
+                 continue
+             for child in list(container):
+@@ -386,7 +388,9 @@
+                 period_forever=forever,
+                 dimensions=tuple(dimensions),
+                 additional_content=tuple(additional),
+-                segment_xml=_serialized(segment) if segment is not None else None,
++                segment_xml=_serialized(segment)
++                if segment is not None
++                else None,
+                 scenario_xml=(
+                     _serialized(scenario) if scenario is not None else None
+                 ),
+@@ -499,9 +503,7 @@
+             namespace, local = _split_tag(child.tag)
+             if namespace in {XBRLI_NS, LINK_NS}:
+                 continue
+-            language = _inherited_language(
+-                child, parents, inherited_language
+-            )
++            language = _inherited_language(child, parents, inherited_language)
+             context_ref = child.attrib.get("contextRef")
+             if context_ref is not None:
+                 fact_counter += 1
+@@ -529,15 +531,22 @@
+                     if numerator is not None and denominator is not None
+                     else _text(child)
+                 )
+-                nil = (
+-                    child.attrib.get(f"{{{XSI_NS}}}nil", "").lower()
+-                    in {"true", "1"}
+-                )
++                nil = child.attrib.get(f"{{{XSI_NS}}}nil", "").lower() in {
++                    "true",
++                    "1",
++                }
+                 numeric_value: Decimal | None = None
+-                if not nil and numerator is not None and denominator is not None:
++                if (
++                    not nil
++                    and numerator is not None
++                    and denominator is not None
++                ):
+                     parsed_numerator = _decimal(numerator)
+                     parsed_denominator = _decimal(denominator)
+-                    if parsed_numerator is not None and parsed_denominator is not None:
++                    if (
++                        parsed_numerator is not None
++                        and parsed_denominator is not None
++                    ):
+                         numeric_value = _fraction_decimal(
+                             parsed_numerator, parsed_denominator
+                         )
+@@ -620,7 +629,9 @@
+     return tuple(facts), tuples
+ 
+ 
+-def _parse_dts_references(root: ET.Element) -> tuple[XbrlInstanceDtsReference, ...]:
++def _parse_dts_references(
++    root: ET.Element,
++) -> tuple[XbrlInstanceDtsReference, ...]:
+     references: list[XbrlInstanceDtsReference] = []
+     for child in list(root):
+         namespace, local = _split_tag(child.tag)
+@@ -653,9 +664,7 @@
+     tuple[XbrlInstanceFootnoteRelationship, ...],
+     tuple[str, ...],
+ ]:
+-    target_ids = {
+-        fact.id: "item_fact" for fact in facts if fact.id is not None
+-    }
++    target_ids = {fact.id: "item_fact" for fact in facts if fact.id is not None}
+     target_ids.update(
+         {item.id: "tuple" for item in tuples if item.id is not None}
+     )
+@@ -680,10 +689,15 @@
+             namespace, local = _split_tag(child.tag)
+             label = child.attrib.get(f"{{{XLINK_NS}}}label")
+             xlink_type = child.attrib.get(f"{{{XLINK_NS}}}type")
+-            if namespace == LINK_NS and local == "loc" and xlink_type in {
+-                None,
+-                "locator",
+-            }:
++            if (
++                namespace == LINK_NS
++                and local == "loc"
++                and xlink_type
++                in {
++                    None,
++                    "locator",
++                }
++            ):
+                 if not label:
+                     warnings.append("A footnote locator has no XLink label.")
+                     continue
+@@ -708,10 +722,15 @@
+                     locator_map.setdefault(label, []).append(
+                         (target_id, target_kind)
+                     )
+-            elif namespace == LINK_NS and local == "footnote" and xlink_type in {
+-                None,
+-                "resource",
+-            }:
++            elif (
++                namespace == LINK_NS
++                and local == "footnote"
++                and xlink_type
++                in {
++                    None,
++                    "resource",
++                }
++            ):
+                 if not label:
+                     warnings.append("A footnote resource has no XLink label.")
+                     continue
+@@ -737,9 +756,7 @@
+                 continue
+             if arc.attrib.get(f"{{{XLINK_NS}}}type") not in {None, "arc"}:
+                 continue
+-            from_refs = tuple(
+-                arc.attrib.get(f"{{{XLINK_NS}}}from", "").split()
+-            )
++            from_refs = tuple(arc.attrib.get(f"{{{XLINK_NS}}}from", "").split())
+             to_refs = tuple(arc.attrib.get(f"{{{XLINK_NS}}}to", "").split())
+             from_fact_ids = tuple(
+                 target_id
+@@ -811,9 +828,7 @@
+         root = ET.fromstring(raw)
+         namespaces = _namespace_map(raw)
+         parents = {
+-            child: parent
+-            for parent in root.iter()
+-            for child in list(parent)
++            child: parent for parent in root.iter() for child in list(parent)
+         }
+     except (ET.ParseError, ValueError) as exc:
+         raise ValueError(f"Invalid XBRL instance XML: {exc}") from exc
+@@ -847,8 +862,7 @@
+     ):
+         warnings.append("One or more contexts have no id attribute.")
+     if any(
+-        not item.attrib.get("id")
+-        for item in root.iter(f"{{{XBRLI_NS}}}unit")
++        not item.attrib.get("id") for item in root.iter(f"{{{XBRLI_NS}}}unit")
+     ):
+         warnings.append("One or more units have no id attribute.")
+     if not dts_references or not any(
+@@ -871,8 +885,13 @@
+         warnings.append("One or more facts reference an unresolved unit.")
+     if any(fact.context_ref is None for fact in facts):
+         warnings.append("One or more item facts have no contextRef.")
+-    if any(not item.child_fact_keys and not item.child_tuple_keys for item in tuples):
+-        warnings.append("One or more tuple facts have no extracted child facts.")
++    if any(
++        not item.child_fact_keys and not item.child_tuple_keys
++        for item in tuples
++    ):
++        warnings.append(
++            "One or more tuple facts have no extracted child facts."
++        )
+ 
+     duplicate_contexts = len(context_ids) != len(contexts)
+     duplicate_units = len(unit_ids) != len(units)
+@@ -880,11 +899,7 @@
+         warnings.append("The instance contains duplicate context IDs.")
+     if duplicate_units:
+         warnings.append("The instance contains duplicate unit IDs.")
+-    item_ids = [
+-        item.id
+-        for item in (*facts, *tuples)
+-        if item.id is not None
+-    ]
++    item_ids = [item.id for item in (*facts, *tuples) if item.id is not None]
+     if len(item_ids) != len(set(item_ids)):
+         warnings.append(
+             "The instance contains duplicate fact or tuple IDs; "
+
+--- scripts/verify_sec_edgar_e2e.py
++++ scripts/verify_sec_edgar_e2e.py
+@@ -179,9 +179,7 @@
+         max_archive_uncompressed_bytes=150_000_000,
+         min_request_interval_seconds=0.12,
+     )
+-    archive_result = await collect_sec_filing_archive(
+-        "AAPL", cfg=archive_cfg
+-    )
++    archive_result = await collect_sec_filing_archive("AAPL", cfg=archive_cfg)
+     if not archive_result.documents:
+         raise AssertionError("AAPL returned no filing archive extraction")
+     archive_document = archive_result.documents[0]
+@@ -231,9 +229,7 @@
+         max_instance_documents=100,
+         min_request_interval_seconds=0.12,
+     )
+-    instance_result = await collect_sec_xbrl_instances(
+-        "AAPL", cfg=instance_cfg
+-    )
++    instance_result = await collect_sec_xbrl_instances("AAPL", cfg=instance_cfg)
+     if not instance_result.documents:
+         raise AssertionError(
+             "AAPL returned no native XBRL instance XML documents"
+
+--- tests/configs/test_sec_edgar.py
++++ tests/configs/test_sec_edgar.py
+@@ -103,9 +103,7 @@
+ 
+ class SecXbrlInstanceCfgTests(unittest.TestCase):
+     def test_instance_limits_have_bounded_defaults(self):
+-        cfg = SecXbrlInstanceCfg(
+-            user_agent="QuantMind ops@example.org"
+-        )
++        cfg = SecXbrlInstanceCfg(user_agent="QuantMind ops@example.org")
+         self.assertEqual(cfg.max_documents, 1)
+         self.assertEqual(cfg.max_instance_documents, 100)
+         self.assertEqual(cfg.max_archive_entries, 2_000)
+
+--- tests/flows/test_sec_edgar.py
++++ tests/flows/test_sec_edgar.py
+@@ -453,9 +453,7 @@
+         self.assertEqual(document.data.relationships[0].network, "presentation")
+         self.assertEqual(document.data.relationships[0].order, "1")
+         self.assertEqual(document.data.labels[0].text, "Revenue")
+-        self.assertEqual(
+-            document.data.labels[0].link_role, "urn:role:labels"
+-        )
++        self.assertEqual(document.data.labels[0].link_role, "urn:role:labels")
+         self.assertEqual(
+             document.data.references[0].link_role, "urn:role:references"
+         )
+@@ -479,7 +477,10 @@
+         self.assertEqual(len(document.data.references), 1)
+         self.assertEqual(
+             document.data.references[0].parts[0],
+-            ("{urn:example:reference}Name", "Accounting Standards Codification"),
++            (
++                "{urn:example:reference}Name",
++                "Accounting Standards Codification",
++            ),
+         )
+         self.assertEqual(len(document.taxonomy_sources), 2)
+         self.assertTrue(document.source.sha256)
+
+--- tests/flows/test_sec_filing_archive.py
++++ tests/flows/test_sec_filing_archive.py
+@@ -15,10 +15,7 @@
+ 
+ CIK = "0000320193"
+ ACCESSION = "0000320193-24-000001"
+-BASE = (
+-    "https://www.sec.gov/Archives/edgar/data/320193/"
+-    "000032019324000001/"
+-)
++BASE = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/"
+ 
+ 
+ class SecFilingArchiveFlowTests(unittest.IsolatedAsyncioTestCase):
+@@ -112,9 +109,7 @@
+         )
+         self.assertEqual(cfg.max_documents, 1)
+         self.assertEqual(cfg.max_artifacts, 250)
+-        self.assertGreater(
+-            cfg.max_total_artifact_bytes, cfg.max_artifact_bytes
+-        )
++        self.assertGreater(cfg.max_total_artifact_bytes, cfg.max_artifact_bytes)
+         self.assertGreater(
+             cfg.max_archive_uncompressed_bytes, cfg.max_artifact_bytes
+         )
+
+--- tests/flows/test_sec_xbrl_instance.py
++++ tests/flows/test_sec_xbrl_instance.py
+@@ -17,10 +17,7 @@
+ 
+ CIK = "0000320193"
+ ACCESSION = "0000320193-24-000001"
+-BASE = (
+-    "https://www.sec.gov/Archives/edgar/data/320193/"
+-    "000032019324000001/"
+-)
++BASE = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/"
+ INSTANCE = """\
+ <xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance"
+  xmlns:link="http://www.xbrl.org/2003/linkbase"
+@@ -158,9 +155,7 @@
+         )
+ 
+     def test_instance_cfg_exposes_a_separate_instance_count_limit(self):
+-        cfg = SecXbrlInstanceCfg(
+-            user_agent="QuantMind config test@example.org"
+-        )
++        cfg = SecXbrlInstanceCfg(user_agent="QuantMind config test@example.org")
+         self.assertEqual(cfg.max_documents, 1)
+         self.assertEqual(cfg.max_instance_documents, 100)
+         self.assertGreater(cfg.max_instance_documents, cfg.max_documents)
+
+--- tests/preprocess/test_sec_filing_archive.py
++++ tests/preprocess/test_sec_filing_archive.py
+@@ -17,10 +17,7 @@
+ 
+ ACCESSION = "0000320193-24-000001"
+ ACCESSION_FILENAME = "000032019324000001.txt"
+-BASE = (
+-    "https://www.sec.gov/Archives/edgar/data/320193/"
+-    "000032019324000001/"
+-)
++BASE = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/"
+ USER_AGENT = "QuantMind archive tests test@example.org"
+ 
+ 
+@@ -58,7 +55,9 @@
+     output = io.BytesIO()
+     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+         archive.writestr("issuer.xsd", "<schema>custom concepts</schema>")
+-        archive.writestr("issuer_pre.xml", "<linkbase>presentation arcs</linkbase>")
++        archive.writestr(
++            "issuer_pre.xml", "<linkbase>presentation arcs</linkbase>"
++        )
+         archive.writestr("../escape.txt", "must never be extracted")
+         archive.writestr("images/chart.png", b"not text")
+     return output.getvalue()
+@@ -167,7 +166,9 @@
+         self.assertEqual(slides_status, "office_document_extracted")
+         self.assertIn("Quarterly results", slides)
+ 
+-    async def test_extracts_text_members_from_xbrl_zip_and_ignores_traversal(self):
++    async def test_extracts_text_members_from_xbrl_zip_and_ignores_traversal(
++        self,
++    ):
+         content, status = await extract_filing_artifact(
+             "issuer-xbrl.zip",
+             _zip_fixture(),
+@@ -214,7 +215,9 @@
+ 
+ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
+     @respx.mock
+-    async def test_inventories_downloads_extracts_and_hashes_filing_artifacts(self):
++    async def test_inventories_downloads_extracts_and_hashes_filing_artifacts(
++        self,
++    ):
+         filing = SecFiling(
+             cik="0000320193",
+             accession_number=ACCESSION,
+@@ -323,9 +326,7 @@
+             primary_document="annual.htm",
+         )
+         manifest = {
+-            "directory": {
+-                "item": [{"name": "annual.htm", "size": "10"}]
+-            }
++            "directory": {"item": [{"name": "annual.htm", "size": "10"}]}
+         }
+         respx.get(BASE + "index.json").mock(
+             return_value=httpx.Response(200, json=manifest)
+@@ -365,9 +366,7 @@
+             primary_document="large.txt",
+         )
+         manifest = {
+-            "directory": {
+-                "item": [{"name": "large.txt", "size": "5000"}]
+-            }
++            "directory": {"item": [{"name": "large.txt", "size": "5000"}]}
+         }
+         respx.get(BASE + "index.json").mock(
+             return_value=httpx.Response(200, json=manifest)
+
+--- tests/preprocess/test_sec_inline_xbrl.py
++++ tests/preprocess/test_sec_inline_xbrl.py
+@@ -214,10 +214,7 @@
+         self.assertEqual(tuple_relationship.from_tuple_ids, ("tuple-record",))
+         self.assertFalse(tuple_relationship.unresolved_from_refs)
+         self.assertTrue(
+-            any(
+-                "legacy footnoteArc" in warning
+-                for warning in result.warnings
+-            )
++            any("legacy footnoteArc" in warning for warning in result.warnings)
+         )
+ 
+     def test_extracts_footnotes_relationships_and_tuple_memberships(self):
+@@ -270,9 +267,7 @@
+         self.assertIn("Additional detail", english.value)
+         self.assertIn("continued text", english.value)
+         self.assertNotIn("printed-only text", english.value)
+-        self.assertEqual(
+-            english.role, "https://example.test/role/explanation"
+-        )
++        self.assertEqual(english.role, "https://example.test/role/explanation")
+         self.assertEqual(english.language, "en")
+         self.assertEqual(result.footnotes[1].language, "fr")
+ 
+
+--- tests/preprocess/test_sec_inline_xbrl_transform.py
++++ tests/preprocess/test_sec_inline_xbrl_transform.py
+@@ -91,9 +91,7 @@
+         self.assertEqual(fixed.transformed_value, "0")
+         self.assertEqual(fixed.decimal_value, Decimal(0))
+ 
+-        checked = transform_inline_xbrl_value(
+-            "☒", "ixt-sec:boolballotbox", SEC
+-        )
++        checked = transform_inline_xbrl_value("☒", "ixt-sec:boolballotbox", SEC)
+         self.assertEqual(checked.transformed_value, "true")
+         unchecked = transform_inline_xbrl_value(
+             "☐", "ixt-sec:yesnoballotbox", SEC
+@@ -125,21 +123,13 @@
+         )
+         self.assertEqual(month_year.transformed_value, "2024-12")
+ 
+-        year = transform_inline_xbrl_value(
+-            "22.3456", "ixt-sec:duryear", SEC
+-        )
++        year = transform_inline_xbrl_value("22.3456", "ixt-sec:duryear", SEC)
+         self.assertEqual(year.transformed_value, "P22Y4M4D")
+-        month = transform_inline_xbrl_value(
+-            "22.3456", "ixt-sec:durmonth", SEC
+-        )
++        month = transform_inline_xbrl_value("22.3456", "ixt-sec:durmonth", SEC)
+         self.assertEqual(month.transformed_value, "P22M10D")
+-        days = transform_inline_xbrl_value(
+-            "2.4", "ixt-sec:durday", SEC
+-        )
++        days = transform_inline_xbrl_value("2.4", "ixt-sec:durday", SEC)
+         self.assertEqual(days.transformed_value, "P3D")
+-        hour = transform_inline_xbrl_value(
+-            "1.5", "ixt-sec:durhour", SEC
+-        )
++        hour = transform_inline_xbrl_value("1.5", "ixt-sec:durhour", SEC)
+         self.assertEqual(hour.transformed_value, "PT1.5H")
+ 
+         duration_words = transform_inline_xbrl_value(
+@@ -180,9 +170,7 @@
+             "true", "ixt:boolean-true", IXT
+         )
+         self.assertEqual(true_value.transformed_value, "true")
+-        invalid = transform_inline_xbrl_value(
+-            "false", "ixt:boolean-true", IXT
+-        )
++        invalid = transform_inline_xbrl_value("false", "ixt:boolean-true", IXT)
+         self.assertEqual(invalid.status, "invalid_input")
+ 
+     def test_unknown_formats_and_namespaces_are_never_guessed(self):
+
+--- tests/preprocess/test_sec_taxonomy.py
++++ tests/preprocess/test_sec_taxonomy.py
+@@ -154,9 +154,7 @@
+         )
+         self.assertEqual(arcrole.cycles_allowed, "none")
+         self.assertEqual(arcrole.used_on, ("link:calculationArc",))
+-        self.assertEqual(
+-            dict(arcrole.attributes)["cyclesAllowed"], "none"
+-        )
++        self.assertEqual(dict(arcrole.attributes)["cyclesAllowed"], "none")
+ 
+     def test_extracts_reference_linkbase_parts(self):
+         source = """\
+@@ -198,8 +196,10 @@
+         )
+         self.assertTrue(reference.part_attributes)
+         self.assertIn(
+-            ("{http://www.w3.org/1999/xlink}arcrole",
+-             "http://www.xbrl.org/2003/arcrole/concept-reference"),
++            (
++                "{http://www.w3.org/1999/xlink}arcrole",
++                "http://www.xbrl.org/2003/arcrole/concept-reference",
++            ),
+             reference.arc_attributes,
+         )
+         self.assertEqual(
+@@ -243,8 +243,10 @@
+             relationship.from_qname,
+             "{https://example.com/acme/2024}Revenue",
+         )
+-        self.assertEqual(relationship.to_qname, "{https://example.com/acme/2024}Cost")
+         self.assertEqual(
++            relationship.to_qname, "{https://example.com/acme/2024}Cost"
++        )
++        self.assertEqual(
+             dict(relationship.attributes)["customAttribute"], "preserved"
+         )
+         graph = build_taxonomy_relationship_networks(relationships)
+@@ -318,9 +320,7 @@
+             (*relationships, cycle_arc)
+         )
+         presentation_network = next(
+-            item
+-            for item in cyclic
+-            if item.network == "presentation"
++            item for item in cyclic if item.network == "presentation"
+         )
+         self.assertTrue(presentation_network.complete)
+         self.assertEqual(len(presentation_network.cycles), 1)
+@@ -384,8 +384,10 @@
+         self.assertEqual(labels[0].text, "Revenue (product)")
+         self.assertEqual(labels[0].link_role, "urn:role:labels")
+         self.assertIn(
+-            ("{http://www.w3.org/1999/xlink}arcrole",
+-             "http://www.xbrl.org/2003/arcrole/concept-label"),
++            (
++                "{http://www.w3.org/1999/xlink}arcrole",
++                "http://www.xbrl.org/2003/arcrole/concept-label",
++            ),
+             labels[0].arc_attributes,
+         )
+         self.assertEqual(
+
+--- tests/preprocess/test_sec_xbrl_instance.py
++++ tests/preprocess/test_sec_xbrl_instance.py
+@@ -115,8 +115,12 @@
+         explicit = duration.dimensions[0]
+         self.assertEqual(explicit.kind, "explicit")
+         self.assertEqual(explicit.location, "segment")
+-        self.assertEqual(explicit.axis_expanded, "{urn:example:issuer}ProductAxis")
+-        self.assertEqual(explicit.member_expanded, "{urn:example:issuer}Widgets")
++        self.assertEqual(
++            explicit.axis_expanded, "{urn:example:issuer}ProductAxis"
++        )
++        self.assertEqual(
++            explicit.member_expanded, "{urn:example:issuer}Widgets"
++        )
+ 
+         typed = duration.dimensions[1]
+         self.assertEqual(typed.kind, "typed")
+@@ -136,7 +140,9 @@
+             simple.measures_expanded,
+             ("{http://www.xbrl.org/2003/iso4217}USD",),
+         )
+-        compound = next(unit for unit in result.units if unit.id == "USDPerShare")
++        compound = next(
++            unit for unit in result.units if unit.id == "USDPerShare"
++        )
+         self.assertEqual(compound.numerator, ("iso4217:USD",))
+         self.assertEqual(compound.denominator, ("xbrli:shares",))
+ 
+@@ -188,10 +194,10 @@
+                 ("item", facts["fact-title"].fact_key),
+             ),
+         )
++        self.assertEqual(compensation.parent_tuple_key, executive.tuple_key)
+         self.assertEqual(
+-            compensation.parent_tuple_key, executive.tuple_key
++            facts["fact-salary"].parent_tuple_key, compensation.tuple_key
+         )
+-        self.assertEqual(facts["fact-salary"].parent_tuple_key, compensation.tuple_key)
+ 
+     def test_extracts_fact_and_tuple_footnote_links(self):
+         result = parse_xbrl_instance(INSTANCE)
+@@ -251,9 +257,7 @@
+         self.assertTrue(
+             any("unresolved unit" in item for item in result.warnings)
+         )
+-        self.assertTrue(
+-            any("schemaRef" in item for item in result.warnings)
+-        )
++        self.assertTrue(any("schemaRef" in item for item in result.warnings))
+ 
+     def test_rejects_non_instance_and_dtd_documents(self):
+         with self.assertRaisesRegex(ValueError, "not an XBRL instance"):
+@@ -269,20 +273,28 @@
+ class XbrlInstanceZipTests(unittest.TestCase):
+     def test_extracts_only_safe_xml_members_from_xbrl_zip(self):
+         archive_bytes = io.BytesIO()
+-        with zipfile.ZipFile(archive_bytes, "w", zipfile.ZIP_DEFLATED) as archive:
++        with zipfile.ZipFile(
++            archive_bytes, "w", zipfile.ZIP_DEFLATED
++        ) as archive:
+             archive.writestr("reports/instance.xbrl", INSTANCE)
+             archive.writestr("taxonomy/issuer.xsd", "<schema/>")
+             archive.writestr("../escape.xml", "<xbrl/>")
+             archive.writestr("image/logo.png", b"\x89PNG")
+-        members, warnings = extract_xbrl_instance_members(archive_bytes.getvalue())
+-        self.assertEqual([name for name, _ in members], ["reports/instance.xbrl"])
++        members, warnings = extract_xbrl_instance_members(
++            archive_bytes.getvalue()
++        )
++        self.assertEqual(
++            [name for name, _ in members], ["reports/instance.xbrl"]
++        )
+         self.assertTrue(any("unsafe" in item for item in warnings))
+         result = parse_xbrl_instance(members[0][1])
+         self.assertEqual(len(result.facts), 8)
+ 
+     def test_enforces_zip_member_count_and_uncompressed_byte_budgets(self):
+         archive_bytes = io.BytesIO()
+-        with zipfile.ZipFile(archive_bytes, "w", zipfile.ZIP_DEFLATED) as archive:
++        with zipfile.ZipFile(
++            archive_bytes, "w", zipfile.ZIP_DEFLATED
++        ) as archive:
+             archive.writestr("one.xml", INSTANCE)
+             archive.writestr("two.xbrl", INSTANCE)
+         raw = archive_bytes.getvalue()
