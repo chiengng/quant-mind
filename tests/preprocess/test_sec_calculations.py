@@ -181,7 +181,8 @@ class CalculationDiagnosticsTests(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            wrong_unit.networks[0].checks[0].status, "missing_child_facts"
+            wrong_unit.networks[0].checks[0].status,
+            "incompatible_child_units",
         )
 
     def test_unknown_decimals_produces_indeterminate_accuracy(self):
