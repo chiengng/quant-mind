@@ -130,6 +130,92 @@ class InlineXbrlParsingTests(unittest.TestCase):
             any("transformations" in warning for warning in result.warnings)
         )
 
+    def test_extracts_footnotes_relationships_and_tuple_memberships(self):
+        source = """
+        <html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+          <ix:header>
+            <ix:resources>
+              <ix:footnote id="note-1"
+                footnoteRole="https://example.test/role/explanation"
+                xml:lang="en" continuedAt="note-cont">
+                Additional detail <ix:exclude>printed-only text</ix:exclude>
+              </ix:footnote>
+              <ix:footnote id="note-2" xml:lang="fr">Autre détail</ix:footnote>
+              <ix:continuation id="note-cont">continued text</ix:continuation>
+              <ix:relationship fromRefs="fact-a" toRefs="note-1" />
+              <ix:relationship
+                fromRefs="fact-a fact-b"
+                toRefs="fact-b"
+                arcrole="https://example.test/arcrole/fact-explanatoryFact"
+                linkRole="https://example.test/role/link"
+                order="2.0"
+              />
+              <ix:relationship fromRefs="missing-fact" toRefs="missing-note" />
+            </ix:resources>
+          </ix:header>
+          <ix:nonFraction
+            id="fact-a"
+            name="ex:Revenue"
+            footnoteRefs="note-2"
+            target="report-main"
+          >123</ix:nonFraction>
+          <ix:nonNumeric id="fact-b" name="ex:Description">Disclosure</ix:nonNumeric>
+          <ix:tuple
+            id="tuple-1"
+            name="ex:Executive"
+            tupleID="executive-group"
+          />
+          <ix:nonNumeric
+            id="tuple-fact"
+            name="ex:ExecutiveName"
+            tupleRef="executive-group"
+            order="1"
+          >A. Example</ix:nonNumeric>
+        </html>
+        """
+        result = parse_inline_xbrl(source)
+
+        self.assertEqual(len(result.footnotes), 2)
+        english = result.footnotes[0]
+        self.assertEqual(
+            english.value, "Additional detail continued text"
+        )
+        self.assertEqual(
+            english.role, "https://example.test/role/explanation"
+        )
+        self.assertEqual(english.language, "en")
+        self.assertEqual(result.footnotes[1].language, "fr")
+
+        facts = {fact.id: fact for fact in result.facts}
+        self.assertEqual(facts["fact-a"].target, "report-main")
+        self.assertEqual(facts["fact-a"].footnote_refs, ("note-2",))
+        self.assertEqual(facts["tuple-fact"].tuple_order, "1")
+
+        self.assertEqual(len(result.relationships), 3)
+        footnote_link = result.relationships[0]
+        self.assertEqual(footnote_link.from_fact_ids, ("fact-a",))
+        self.assertEqual(footnote_link.to_footnote_ids, ("note-1",))
+        fact_link = result.relationships[1]
+        self.assertEqual(
+            fact_link.arcrole,
+            "https://example.test/arcrole/fact-explanatoryFact",
+        )
+        self.assertEqual(fact_link.from_fact_ids, ("fact-a", "fact-b"))
+        self.assertEqual(fact_link.to_fact_ids, ("fact-b",))
+        unresolved = result.relationships[2]
+        self.assertEqual(unresolved.unresolved_from_refs, ("missing-fact",))
+        self.assertEqual(unresolved.unresolved_to_refs, ("missing-note",))
+
+        self.assertEqual(len(result.tuples), 1)
+        self.assertEqual(result.tuples[0].tuple_id, "executive-group")
+        self.assertEqual(result.tuples[0].member_fact_ids, ("tuple-fact",))
+        self.assertTrue(
+            any("unresolved endpoint" in warning for warning in result.warnings)
+        )
+        self.assertTrue(
+            any("footnoteRefs" not in warning for warning in result.warnings)
+        )
+
     def test_missing_resources_and_empty_documents_return_warnings(self):
         empty = parse_inline_xbrl("<html><body>No XBRL here</body></html>")
         self.assertEqual(empty.facts, ())
