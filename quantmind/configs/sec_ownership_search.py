@@ -35,7 +35,9 @@ class SecBeneficialOwnershipSearchCfg(SecFinancialsCfg):
 
     @field_validator("forms")
     @classmethod
-    def validate_ownership_forms(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+    def validate_ownership_forms(
+        cls, value: tuple[str, ...]
+    ) -> tuple[str, ...]:
         """Limit this discovery flow to beneficial-ownership schedules."""
         allowed = {"SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A"}
         if not value or any(form not in allowed for form in value):
