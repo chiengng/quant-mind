@@ -31,7 +31,7 @@ def _dataset_zip() -> bytes:
             "0000000123-24-000001\tBusinessDescription\t0000000123-24-000001\t20231231\t0\t0\t1\tIndustrial components\n"
         ),
         "tag": (
-            "tag\tversion\t0000000123-24-000001\tabstract\tdatatype\tiord\tcrdr\ttlabel\tdoc\n"
+            "tag\tversion\tcustom\tabstract\tdatatype\tiord\tcrdr\ttlabel\tdoc\n"
             "Revenue\t0000000123-24-000001\t1\t0\tmonetaryItemType\tI\tcredit\tRevenue\tRevenue from product sales\n"
             "SegmentRevenue\t0000000123-24-000001\t1\t0\tmonetaryItemType\tI\tcredit\tSegment revenue\tRevenue by segment\n"
             "UnusedTag\t0000000123-24-000001\t1\t0\tstringItemType\tI\t\tUnused\tNot referenced\n"
@@ -39,7 +39,7 @@ def _dataset_zip() -> bytes:
         ),
         "dim": (
             "dimh\tsegments\n"
-            "abc123\t[us-gaap:ProductOrServiceAxis=ex:IndustrialMember]\n"
+            "0123456789abcdef0123456789abcdef\t[us-gaap:ProductOrServiceAxis=ex:IndustrialMember]\n"
             "unused\t[us-gaap:GeographicalAxis=ex:EuropeMember]\n"
         ),
         "ren": (
