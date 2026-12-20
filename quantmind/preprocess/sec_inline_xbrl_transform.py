@@ -423,7 +423,17 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
     if name == "fixedempty":
         return "", None
     if name in {"booleantrue", "booleanfalse"}:
-        return ("true" if name.endswith("true") else "false"), None
+        normalized = lexical.casefold()
+        accepted = (
+            {"true", "1", "yes"}
+            if name == "booleantrue"
+            else {"false", "0", "no"}
+        )
+        return (
+            ("true" if name == "booleantrue" else "false", None)
+            if normalized in accepted
+            else (None, None)
+        )
     if name in {"boolballotbox", "yesnoballotbox"}:
         if lexical in {"☒", "☑", "✓", "✔", "☐", "□"}:
             checked = lexical in {"☒", "☑", "✓", "✔"}
