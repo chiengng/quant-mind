@@ -106,3 +106,8 @@ class SecFilingArchiveCfg(SecFinancialsCfg):
         default=150_000_000, gt=0, le=500_000_000
     )
     retain_raw_content: bool = True
+
+class SecXbrlInstanceCfg(SecFilingArchiveCfg):
+    """Bounds extraction of native XBRL instance XML from filing archives."""
+
+    max_instance_documents: int = Field(default=100, ge=1, le=1_000)
