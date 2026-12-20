@@ -95,7 +95,8 @@ class SecFinancialStatementNotesParserTests(unittest.TestCase):
             {"Revenue", "SegmentRevenue", "BusinessDescription"},
         )
         self.assertEqual(
-            [row.get("dimh") for row in by_name["dim"].rows], ["0123456789abcdef0123456789abcdef"]
+            [row.get("dimh") for row in by_name["dim"].rows],
+            ["0123456789abcdef0123456789abcdef"],
         )
         self.assertEqual(len(by_name["ren"].rows), 1)
         self.assertEqual(len(by_name["pre"].rows), 1)
@@ -137,7 +138,9 @@ class SecFinancialStatementNotesParserTests(unittest.TestCase):
         )
         self.assertEqual(accession_count, 1)
         self.assertEqual(len(tables), 8)
-        self.assertTrue(any("missing the optional NUM table" in item for item in warnings))
+        self.assertTrue(
+            any("missing the optional NUM table" in item for item in warnings)
+        )
 
     def test_invalid_archive_rejected(self):
         with self.assertRaisesRegex(ValueError, "valid ZIP"):
