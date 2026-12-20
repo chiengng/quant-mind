@@ -168,8 +168,10 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(len(result.legacy_footnote_locators), 2)
         first_locator, second_locator = result.legacy_footnote_locators
         self.assertEqual(first_locator.href, "#fact-a")
-        self.assertEqual(first_locator.fact_id, "fact-a")
-        self.assertEqual(second_locator.fact_id, "fact-b")
+        self.assertEqual(first_locator.target_id, "fact-a")
+        self.assertEqual(first_locator.target_kind, "item_fact")
+        self.assertEqual(second_locator.target_id, "fact-b")
+        self.assertEqual(second_locator.target_kind, "item_fact")
         self.assertEqual(first_locator.link_role, "urn:role:footnotes")
         self.assertEqual(first_locator.label, "facts")
         english, french = result.legacy_footnotes
