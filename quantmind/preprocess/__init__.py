@@ -111,12 +111,6 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
 )
-from quantmind.preprocess.sec_research_inputs import (
-    ResearchTopic,
-    SecResearchInput,
-    SecResearchInputIndex,
-    index_sec_financial_statement_notes,
-)
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
@@ -146,6 +140,12 @@ from quantmind.preprocess.sec_ownership_datasets import (
     normalize_cusips,
     parse_sec_form13f_archive,
     parse_sec_insider_transactions_archive,
+)
+from quantmind.preprocess.sec_research_inputs import (
+    ResearchTopic,
+    SecResearchInput,
+    SecResearchInputIndex,
+    index_sec_financial_statement_notes,
 )
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyArcroleDefinition,
