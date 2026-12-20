@@ -24,6 +24,29 @@ class SecFinancialsCfgTests(unittest.TestCase):
         )
         self.assertEqual(cfg.min_request_interval_seconds, 0.12)
 
+    def test_greenwald_research_forms_are_accepted(self):
+        forms = (
+            "8-K",
+            "DEF 14A",
+            "4",
+            "SC 13D",
+            "SC 13G",
+            "13F-HR",
+            "6-K",
+        )
+        cfg = SecFinancialsCfg(
+            user_agent="QuantMind research ops@example.org",
+            forms=forms,
+        )
+        self.assertEqual(cfg.forms, forms)
+
+    def test_unrecognized_form_rejected(self):
+        with self.assertRaises(ValidationError):
+            SecFinancialsCfg(
+                user_agent="QuantMind ops@example.org",
+                forms=("NOT-A-SEC-FORM",),
+            )
+
     def test_missing_contact_rejected(self):
         with self.assertRaises(ValidationError):
             SecFinancialsCfg(user_agent="QuantMind no contact supplied")
