@@ -101,7 +101,9 @@ async def main() -> int:
     print(
         f"PASS: {inline_document.filing.form} Inline XBRL: "
         f"{len(inline_data.facts)} facts, {len(inline_data.contexts)} contexts, "
-        f"{len(inline_data.units)} units, {numeric_facts} numeric values; "
+        f"{len(inline_data.units)} units, {len(inline_data.footnotes)} footnotes, "
+        f"{len(inline_data.relationships)} relationships, "
+        f"{len(inline_data.tuples)} tuples, {numeric_facts} numeric values; "
         f"SHA-256 {inline_document.source.sha256}"
     )
 
