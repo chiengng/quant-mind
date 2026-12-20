@@ -117,6 +117,14 @@ from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeSection,
     index_sec_filing_narratives,
 )
+from quantmind.preprocess.sec_filing_tables import (
+    SecFilingFootnoteEvidence,
+    SecFilingTableCell,
+    SecFilingTableEvidence,
+    SecFilingTableIndex,
+    SecFilingTableRow,
+    index_sec_filing_tables,
+)
 from quantmind.preprocess.sec_financial_statement_notes import (
     SecDatasetRow,
     SecFinancialStatementNotesCollection,
@@ -263,6 +271,12 @@ __all__ = [
     "SecFilingNarrativeIndex",
     "SecFilingNarrativeSection",
     "index_sec_filing_narratives",
+    "SecFilingFootnoteEvidence",
+    "SecFilingTableCell",
+    "SecFilingTableEvidence",
+    "SecFilingTableIndex",
+    "SecFilingTableRow",
+    "index_sec_filing_tables",
     "SecFinancials",
     "SecDatasetRow",
     "SecFinancialStatementNotesCollection",
