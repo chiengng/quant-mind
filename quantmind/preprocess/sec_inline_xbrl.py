@@ -646,7 +646,7 @@ def _read_tuples(
     root: _Node,
     inline_prefixes: set[str],
 ) -> tuple[tuple[InlineXbrlTuple, ...], tuple[str, ...]]:
-    """Extract tuple declarations and their inline member references."""
+    """Extract tuple declarations and their explicitly or structurally associated members."""
     nodes = list(_walk(root))
     tuple_nodes = [
         (node, ancestors)
@@ -659,9 +659,11 @@ def _read_tuples(
         member_fact_ids: list[str] = []
         member_tuple_ids: list[str] = []
         for descendant, descendant_ancestors in nodes:
-            if descendant is tuple_node or tuple_node not in descendant_ancestors:
+            if descendant is tuple_node:
                 continue
+            is_descendant = tuple_node in descendant_ancestors
             if _is_inline(descendant, "tuple", inline_prefixes):
+                child_tuple_ref = _attribute(descendant, "tupleref")
                 nearest_tuple = next(
                     (
                         item
@@ -670,17 +672,25 @@ def _read_tuples(
                     ),
                     None,
                 )
-                if nearest_tuple is tuple_node:
+                is_member = (
+                    (is_descendant and nearest_tuple is tuple_node)
+                    or (
+                        tuple_id is not None
+                        and child_tuple_ref == tuple_id
+                    )
+                )
+                if is_member:
                     child_id = _attribute(descendant, "id")
                     if child_id:
                         member_tuple_ids.append(child_id)
                 continue
-            if _local_name(descendant.tag) not in {
-                "nonfraction",
-                "nonnumeric",
-                "fraction",
-            } or _prefix(descendant.tag) not in inline_prefixes:
+            if (
+                _local_name(descendant.tag)
+                not in {"nonfraction", "nonnumeric", "fraction"}
+                or _prefix(descendant.tag) not in inline_prefixes
+            ):
                 continue
+            fact_tuple_ref = _attribute(descendant, "tupleref")
             nearest_tuple = next(
                 (
                     item
@@ -689,14 +699,17 @@ def _read_tuples(
                 ),
                 None,
             )
-            fact_tuple_ref = _attribute(descendant, "tupleref")
-            if nearest_tuple is not tuple_node and (
-                tuple_id is None or fact_tuple_ref != tuple_id
-            ):
-                continue
-            fact_id = _attribute(descendant, "id")
-            if fact_id:
-                member_fact_ids.append(fact_id)
+            is_member = (
+                is_descendant
+                and nearest_tuple is tuple_node
+                and fact_tuple_ref is None
+            ) or (
+                tuple_id is not None and fact_tuple_ref == tuple_id
+            )
+            if is_member:
+                fact_id = _attribute(descendant, "id")
+                if fact_id:
+                    member_fact_ids.append(fact_id)
         hidden = any(
             _is_inline(ancestor, "hidden", inline_prefixes)
             for ancestor in ancestors
@@ -718,19 +731,13 @@ def _read_tuples(
     declared_tuple_ids = {
         item.tuple_id for item in tuples if item.tuple_id is not None
     }
-    warnings: list[str] = []
     unresolved = {
-        _attribute(node, "tupleref")
+        reference
         for node, _ in nodes
-        if (
-            _is_inline(node, "nonfraction", inline_prefixes)
-            or _is_inline(node, "nonnumeric", inline_prefixes)
-            or _is_inline(node, "fraction", inline_prefixes)
-            or _is_inline(node, "tuple", inline_prefixes)
-        )
-        and _attribute(node, "tupleref") is not None
-        and _attribute(node, "tupleref") not in declared_tuple_ids
+        for reference in (_attribute(node, "tupleref"),)
+        if reference is not None and reference not in declared_tuple_ids
     }
+    warnings: list[str] = []
     if unresolved:
         warnings.append(
             f"{len(unresolved)} distinct tupleRef values do not match a tupleID."
