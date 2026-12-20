@@ -831,8 +831,13 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     contexts = _read_contexts(parser.root)
     units = _read_units(parser.root)
     facts = _parse_facts(parser.root, inline_prefixes)
+    footnotes = _read_footnotes(parser.root, inline_prefixes)
+    tuples, tuple_warnings = _read_tuples(parser.root, inline_prefixes)
+    relationships, relationship_warnings = _read_relationships(
+        parser.root, inline_prefixes, facts, footnotes, tuples
+    )
 
-    warnings: list[str] = []
+    warnings: list[str] = [*tuple_warnings, *relationship_warnings]
     if not facts:
         warnings.append("No Inline XBRL facts were found in the document.")
     if not contexts:
@@ -859,9 +864,23 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
             "Some numeric facts use transformations that are not converted; "
             "their raw values and format attributes are preserved."
         )
+    footnote_ids = {footnote.id for footnote in footnotes}
+    unresolved_legacy = {
+        ref
+        for fact in facts
+        for ref in fact.footnote_refs
+        if ref not in footnote_ids
+    }
+    if unresolved_legacy:
+        warnings.append(
+            f"{len(unresolved_legacy)} legacy footnoteRefs do not match a footnote."
+        )
     return InlineXbrlData(
         contexts=contexts,
         units=units,
         facts=facts,
-        warnings=tuple(warnings),
+        warnings=tuple(dict.fromkeys(warnings)),
+        footnotes=footnotes,
+        relationships=relationships,
+        tuples=tuples,
     )
