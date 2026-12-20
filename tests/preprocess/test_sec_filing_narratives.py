@@ -56,7 +56,7 @@ class SecFilingNarrativeIndexTests(unittest.TestCase):
 We provide industrial software and equipment to long-term customers.
 Our products compete on reliability and service.
 ### Item 1A. Risk Factors
-Our operations face litigation and environmental exposure.
+Our operations face risk factors, litigation and environmental exposure.
 ## Part II
 ### Item 7. Management's Discussion and Analysis
 Revenue increased while operating costs and capital spending changed.
