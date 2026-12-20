@@ -2,7 +2,9 @@
 
 from urllib.parse import urlencode
 
-from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
+from quantmind.configs.sec_ownership_search import (
+    SecBeneficialOwnershipSearchCfg,
+)
 from quantmind.preprocess.sec_edgar import SecEdgarClient
 from quantmind.preprocess.sec_ownership_search import (
     SEC_EFTS_SEARCH_URL,
@@ -46,7 +48,8 @@ async def search_sec_beneficial_ownership(
                 offset = page_number * 100
                 if len(unique) >= cfg.max_hits:
                     warnings.append(
-                        f"Stopped at max_hits={cfg.max_hits}; additional matches may exist."
+                        f"Stopped at max_hits={cfg.max_hits}; "
+                        "additional matches may exist."
                     )
                     break
                 params = {
@@ -81,7 +84,8 @@ async def search_sec_beneficial_ownership(
                 if len(unique) >= cfg.max_hits:
                     if offset + len(page.hits) < page.total:
                         warnings.append(
-                            f"Stopped at max_hits={cfg.max_hits}; additional matches may exist."
+                            f"Stopped at max_hits={cfg.max_hits}; "
+                            "additional matches may exist."
                         )
                     break
                 if not page.hits or offset + len(page.hits) >= page.total:
@@ -98,7 +102,8 @@ async def search_sec_beneficial_ownership(
             "max_hits" in warning for warning in warnings
         ):
             warnings.append(
-                f"Stopped at max_hits={cfg.max_hits}; additional matches may exist."
+                f"Stopped at max_hits={cfg.max_hits}; "
+                "additional matches may exist."
             )
         if not unique:
             warnings.append(
