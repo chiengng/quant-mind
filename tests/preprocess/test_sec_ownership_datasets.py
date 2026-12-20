@@ -302,13 +302,13 @@ class SecForm13FParserTests(unittest.TestCase):
         archive = _zip_tables(
             {
                 "SUBMISSION.tsv": (
-                    "ACCESSION_NUMBER\\tFILING_DATE\\tSUBMISSIONTYPE\\tCIK\\n"
-                    f"{INSIDER_ACCESSION}\\t15-FEB-2024\\t13F-HR\\t9001\\n"
+                    "ACCESSION_NUMBER\tFILING_DATE\tSUBMISSIONTYPE\tCIK\n"
+                    f"{INSIDER_ACCESSION}\t15-FEB-2024\t13F-HR\t9001\n"
                 ),
                 "INFOTABLE.tsv": (
-                    "ACCESSION_NUMBER\\tCUSIP\\n"
-                    f"{INSIDER_ACCESSION}\\t{CUSIP_APPLE}\\n"
-                    f"{INSIDER_ACCESSION}\\t{CUSIP_APPLE}\\n"
+                    "ACCESSION_NUMBER\tCUSIP\n"
+                    f"{INSIDER_ACCESSION}\t{CUSIP_APPLE}\n"
+                    f"{INSIDER_ACCESSION}\t{CUSIP_APPLE}\n"
                 ),
             }
         )
