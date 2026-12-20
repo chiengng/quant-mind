@@ -239,7 +239,7 @@ def _read_rows(
         with io.TextIOWrapper(
             binary, encoding="utf-8-sig", errors="strict", newline=""
         ) as stream:
-            reader = csv.DictReader(stream, delimiter="\\t")
+            reader = csv.DictReader(stream, delimiter="\t")
             headers = tuple(
                 str(name).strip().lower()
                 for name in (reader.fieldnames or ())
