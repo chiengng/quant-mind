@@ -152,6 +152,10 @@ async def main() -> int:
         f"{len(taxonomy_data.concepts)} concepts, "
         f"{len(taxonomy_data.relationships)} relationships, "
         f"{len(taxonomy_data.labels)} labels, "
+        f"{len(taxonomy_data.role_definitions)} role types, "
+        f"{len(taxonomy_data.arcrole_definitions)} arcrole types, "
+        f"{len(taxonomy_data.references)} reference resources, "
+        f"{len(taxonomy_data.relationship_networks)} relationship networks, "
         f"{len(taxonomy_data.dimensional_relationship_sets)} dimensional sets, "
         f"{len(taxonomy_data.unresolved_references)} unresolved references"
     )
