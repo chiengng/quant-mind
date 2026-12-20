@@ -413,17 +413,27 @@ async def _zip_text(
                 continue
             suffix = PurePosixPath(info.filename).suffix.lower()
             if suffix not in _TEXT_SUFFIXES and suffix not in _HTML_SUFFIXES:
-                if suffix == ".xlsx":
+                if suffix in _XLSX_SUFFIXES:
                     remaining = max_uncompressed_bytes - total_bytes
                     member = _read_zip_member(archive, info, remaining)
                     total_bytes += len(member)
-                    output.append(
-                        f"## {info.filename}\n{_xlsx_text(
-                            member,
-                            max_uncompressed_bytes=remaining,
-                            max_entries=max_entries,
-                        )}"
+                    extracted = _xlsx_text(
+                        member,
+                        max_uncompressed_bytes=remaining,
+                        max_entries=max_entries,
                     )
+                    output.append(f"## {info.filename}\n{extracted}")
+                elif suffix in _OFFICE_SUFFIXES:
+                    remaining = max_uncompressed_bytes - total_bytes
+                    member = _read_zip_member(archive, info, remaining)
+                    total_bytes += len(member)
+                    extracted = _office_text(
+                        member,
+                        suffix=suffix,
+                        max_uncompressed_bytes=remaining,
+                        max_entries=max_entries,
+                    )
+                    output.append(f"## {info.filename}\n{extracted}")
                 continue
             remaining = max_uncompressed_bytes - total_bytes
             member = _read_zip_member(archive, info, remaining)
