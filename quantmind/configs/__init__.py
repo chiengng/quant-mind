@@ -24,6 +24,7 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
+from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
 from quantmind.configs.structure import PaperStructureCfg
 
 __all__ = [
@@ -39,6 +40,7 @@ __all__ = [
     "RetrievalCfg",
     "SecFilingArchiveCfg",
     "SecFilingDocumentsCfg",
+    "SecBeneficialOwnershipSearchCfg",
     "SecFinancialsCfg",
     "SecFinancialStatementNotesCfg",
     "SecForm13FCfg",
