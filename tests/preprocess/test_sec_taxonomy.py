@@ -52,6 +52,8 @@ SCHEMA = """\
    <link:usedOn>link:calculationArc</link:usedOn>
   </link:arcroleType>
  </xs:appinfo></xs:annotation>
+ <xs:element id="Cost" name="Cost"
+  type="xbrli:monetaryItemType"/>
 </xs:schema>
 """
 
@@ -167,7 +169,7 @@ class TaxonomyParserTests(unittest.TestCase):
   <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
   <link:reference xlink:label="ref1" xlink:role="urn:role:authoritative"
    xml:lang="en">
-   <ref:Name>Accounting Standards Codification</ref:Name>
+   <ref:Name source="FASB">Accounting Standards Codification</ref:Name>
    <ref:Paragraph>606-10-25-1</ref:Paragraph>
   </link:reference>
   <link:referenceArc xlink:from="revenue" xlink:to="ref1"
@@ -194,7 +196,13 @@ class TaxonomyParserTests(unittest.TestCase):
             reference.arcrole,
             "http://www.xbrl.org/2003/arcrole/concept-reference",
         )
-        self.assertTrue(reference.part_attributes)
+        self.assertIn(
+            (
+                "{urn:example:reference}Name",
+                (("source", "FASB"),),
+            ),
+            reference.part_attributes,
+        )
         self.assertIn(
             (
                 "{http://www.w3.org/1999/xlink}arcrole",
