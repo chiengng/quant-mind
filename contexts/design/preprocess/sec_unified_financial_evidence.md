@@ -13,8 +13,21 @@
 - [Unified evidence records](#unified-evidence-records)
 - [Provenance and source preservation](#provenance-and-source-preservation)
 - [Boundaries](#boundaries)
+- [Non-goals](#non-goals)
 
-## Input collections\n\nThe index accepts one or more already-collected issuer results: Company Facts, the Financial Statement and Notes research-input index, Inline XBRL, and native XBRL instance collections. It performs no network requests and requires the supplied collections to have the same issuer CIK.\n\n## Unified evidence records\n\nEach source observation receives a common locator for issuer, accession, form, dates, concept, value, unit, period, context and artifact. Access by exact accession or source family is supported.\n\n## Provenance and source preservation\n\nOriginal parsed records remain attached to every unified observation. Inline and native XBRL records also retain their resolved typed context and unit objects. Collection and parser warnings are propagated.\n\n## Boundaries
+## Input collections
+
+The index accepts one or more already-collected issuer results: Company Facts, the Financial Statement and Notes research-input index, Inline XBRL, and native XBRL instance collections. It performs no network requests and requires the supplied collections to have the same issuer CIK.
+
+## Unified evidence records
+
+Each source observation receives a common locator for issuer, accession, form, dates, concept, value, unit, period, context and artifact. Access by exact accession or source family is supported.
+
+## Provenance and source preservation
+
+Original parsed records remain attached to every unified observation. Inline and native XBRL records also retain their resolved typed context and unit objects. Collection and parser warnings are propagated.
+
+## Boundaries
 
 The input collections are already parsed and bounded. The index enforces one issuer CIK across supplied inputs, propagates collection/parser warnings, and creates a common navigation record for every input observation.
 
