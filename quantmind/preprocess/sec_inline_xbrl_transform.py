@@ -258,28 +258,107 @@ def _parse_english_date(value: str, *, day_first: bool) -> str | None:
 
 def _quarter_end(value: str) -> str | None:
     text = re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+    ordinal = r"(?:[1-4](?:st|nd|rd|th)?|first|second|third|fourth)"
     match = re.fullmatch(
-        r"(?:q([1-4])\s+(\d{4})|(\d{4})\s+q([1-4])|"
-        r"([1-4])(?:st|nd|rd|th)?\s+quarter\s+(\d{4})|"
-        r"(\d{4})\s+([1-4])(?:st|nd|rd|th)?\s+quarter|"
-        r"last\s+quarter\s+(\d{4}))",
+        rf"(?:q([1-4])\s+(\d{{4}})|(\d{{4}})\s+q([1-4])|"
+        rf"({ordinal})\s+quarter\s+(\d{{4}})|"
+        rf"(\d{{4}})\s+({ordinal})\s+quarter|"
+        rf"last\s+quarter\s+(\d{{4}}))",
         text,
     )
     if not match:
         return None
+
+    def quarter_number(token: str) -> int:
+        names = {
+            "first": 1, "second": 2, "third": 3, "fourth": 4,
+        }
+        digits = re.sub(r"(?:st|nd|rd|th)$", "", token)
+        return names.get(digits, int(digits) if digits.isdigit() else 0)
+
     if match.group(1):
-        quarter, year = int(match.group(1)), int(match.group(2))
+        quarter_num, year = int(match.group(1)), int(match.group(2))
     elif match.group(3):
-        year, quarter = int(match.group(3)), int(match.group(4))
+        year, quarter_num = int(match.group(3)), int(match.group(4))
     elif match.group(5):
-        quarter, year = int(match.group(5)), int(match.group(6))
+        quarter_num, year = quarter_number(match.group(5)), int(match.group(6))
     elif match.group(7):
-        year, quarter = int(match.group(7)), int(match.group(8))
+        year, quarter_num = int(match.group(7)), quarter_number(match.group(8))
     else:
-        year, quarter = int(match.group(9)), 4
-    month = quarter * 3
+        year, quarter_num = int(match.group(9)), 4
+    month = quarter_num * 3
     day = 31 if month in {3, 12} else 30
     return date(year, month, day).isoformat()
+
+
+def _parse_numeric_date(value: str, *, year_first: bool = False) -> str | None:
+    parts = re.split(r"[/.-]", value.strip())
+    if len(parts) != 3 or not all(item.isdigit() for item in parts):
+        return None
+    try:
+        if year_first:
+            year, month, day = (int(item) for item in parts)
+        else:
+            month, day, year = (int(item) for item in parts)
+        if year < 100:
+            year += 2000
+        return date(year, month, day).isoformat()
+    except (ValueError, OverflowError):
+        return None
+
+
+def _parse_month_year(value: str, *, year_first: bool = False) -> str | None:
+    parts = re.split(r"[/.-]", value.strip())
+    if len(parts) != 2 or not all(item.isdigit() for item in parts):
+        return None
+    try:
+        year, month = (
+            (int(parts[0]), int(parts[1]))
+            if year_first
+            else (int(parts[1]), int(parts[0]))
+        )
+        if year < 100:
+            year += 2000
+        if not 1 <= month <= 12:
+            return None
+        return f"{year:04d}-{month:02d}"
+    except (ValueError, OverflowError):
+        return None
+
+
+def _parse_english_month_year(value: str, *, year_first: bool = False) -> str | None:
+    parts = re.sub(r"[,./-]+", " ", value.strip()).split()
+    if len(parts) != 2:
+        return None
+    if year_first:
+        year_text, month_text = parts
+    else:
+        month_text, year_text = parts
+    month = _MONTHS.get(month_text.lower())
+    if month is None or not year_text.isdigit():
+        return None
+    year = int(year_text)
+    if year < 100:
+        year += 2000
+    return f"{year:04d}-{month:02d}"
+
+
+def _parse_english_month_day(value: str, *, day_first: bool) -> str | None:
+    parts = re.sub(r"[,./-]+", " ", value.strip()).split()
+    if len(parts) != 2:
+        return None
+    if day_first:
+        day_text, month_text = parts
+    else:
+        month_text, day_text = parts
+    month = _MONTHS.get(month_text.lower())
+    if month is None or not day_text.isdigit():
+        return None
+    try:
+        date(2000, month, int(day_text))
+    except ValueError:
+        return None
+    return f"--{month:02d}-{int(day_text):02d}"
 
 
 def _duration_words(value: str) -> str | None:
@@ -355,6 +434,33 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         return (result, None) if result else (None, None)
     if name == "datemonthdayyear":
         result = _parse_english_date(lexical, day_first=False)
+        return (result, None) if result else (None, None)
+    if name == "dateyearmonthday":
+        result = _parse_numeric_date(lexical, year_first=True)
+        return (result, None) if result else (None, None)
+    if name == "datemonthyear":
+        result = _parse_month_year(lexical)
+        return (result, None) if result else (None, None)
+    if name == "dateyearmonth":
+        result = _parse_month_year(lexical, year_first=True)
+        return (result, None) if result else (None, None)
+    if name == "datedaymonthnameyearen":
+        result = _parse_english_date(lexical, day_first=True)
+        return (result, None) if result else (None, None)
+    if name == "datemonthnamedayyearen":
+        result = _parse_english_date(lexical, day_first=False)
+        return (result, None) if result else (None, None)
+    if name == "datemonthnameyearen":
+        result = _parse_english_month_year(lexical)
+        return (result, None) if result else (None, None)
+    if name == "dateyearmonthnameen":
+        result = _parse_english_month_year(lexical, year_first=True)
+        return (result, None) if result else (None, None)
+    if name == "datedaymonthnameen":
+        result = _parse_english_month_day(lexical, day_first=True)
+        return (result, None) if result else (None, None)
+    if name == "datemonthnameday":
+        result = _parse_english_month_day(lexical, day_first=False)
         return (result, None) if result else (None, None)
     if name in {"durday", "durhour", "durmonth", "durweek", "duryear"}:
         number = _decimal(lexical)
@@ -483,8 +589,11 @@ def transform_inline_xbrl_value(
         "numdotdecimal", "numcommadecimal", "numunitdecimal",
         "numdotdecimalapos", "numcommadecimalapos", "numunitdecimalapos",
         "fixedzero", "fixedtrue", "fixedfalse", "fixedempty",
-        "booleantrue", "booleanfalse", "datedaymonthyear",
-        "datemonthdayyear", "datequarterend", "numwordsen",
+        "datedaymonthyear", "datemonthdayyear", "dateyearmonthday",
+        "datemonthyear", "dateyearmonth", "datedaymonthnameyearen",
+        "datemonthnamedayyearen", "datemonthnameyearen",
+        "dateyearmonthnameen", "datedaymonthnameen", "datemonthnameday",
+        "datequarterend", "numwordsen",
         "durday", "durhour", "durmonth", "durweek", "duryear",
         "durwordsen",
     }:
