@@ -248,8 +248,8 @@ URL, retrieval timestamp and SHA-256 of the original bytes.
 
 HTML/XHTML is converted to Markdown, PDFs use the existing page-aware PDF
 text extractor, text/XML/CSV/JSON/SGML files remain text, XLSX files are
-converted into sheet/cell text with formulas preserved, and ZIP packages are
-expanded in memory to extract readable text/XML/XBRL and spreadsheet members.
+converted into sheet/cell text with formulas preserved, DOCX/PPTX files retain
+readable document/slide text, and ZIP packages are expanded in memory to extract readable text/XML/XBRL and spreadsheet members.
 Binary images and other unsupported formats remain in the inventory with
 their original source hash and a `metadata_only_binary` extraction status;
 they are not represented as extracted text.
