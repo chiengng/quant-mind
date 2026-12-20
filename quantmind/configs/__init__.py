@@ -18,7 +18,9 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecFinancialStatementNotesCfg,
+    SecForm13FCfg,
     SecInlineXbrlCfg,
+    SecInsiderTransactionsCfg,
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
@@ -39,7 +41,9 @@ __all__ = [
     "SecFilingDocumentsCfg",
     "SecFinancialsCfg",
     "SecFinancialStatementNotesCfg",
+    "SecForm13FCfg",
     "SecInlineXbrlCfg",
+    "SecInsiderTransactionsCfg",
     "SecTaxonomyCfg",
     "SecXbrlInstanceCfg",
 ]
