@@ -130,6 +130,42 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("B1=123.45", spreadsheet)
         self.assertIn("C1=246.9 [formula: B1*2]", spreadsheet)
 
+    async def test_extracts_docx_paragraphs_and_pptx_slides(self):
+        docx = io.BytesIO()
+        with zipfile.ZipFile(docx, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(
+                "word/document.xml",
+                """<document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <body><p><r><t>Material agreement</t></r></p></body>
+                </document>""",
+            )
+            archive.writestr(
+                "word/header1.xml",
+                """<hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <p><r><t>Confidential</t></r></p>
+                </hdr>""",
+            )
+        word, word_status = await extract_filing_artifact(
+            "exhibit.docx", docx.getvalue()
+        )
+        self.assertEqual(word_status, "office_document_extracted")
+        self.assertIn("Material agreement", word)
+        self.assertIn("Confidential", word)
+
+        pptx = io.BytesIO()
+        with zipfile.ZipFile(pptx, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(
+                "ppt/slides/slide1.xml",
+                """<sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                  <sp><txBody><p><r><t>Quarterly results</t></r></p></txBody></sp>
+                </sld>""",
+            )
+        slides, slides_status = await extract_filing_artifact(
+            "investor-presentation.pptx", pptx.getvalue()
+        )
+        self.assertEqual(slides_status, "office_document_extracted")
+        self.assertIn("Quarterly results", slides)
+
     async def test_extracts_text_members_from_xbrl_zip_and_ignores_traversal(self):
         content, status = await extract_filing_artifact(
             "issuer-xbrl.zip",
