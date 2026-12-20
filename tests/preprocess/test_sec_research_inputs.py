@@ -158,12 +158,16 @@ class SecResearchInputIndexTests(unittest.TestCase):
         self.assertEqual(len(index.facts), 4)
         asset = index.facts[0]
         self.assertEqual(asset.tag, "PropertyPlantAndEquipmentNet")
-        self.assertEqual(\n            asset.concept_label, "Property, plant and equipment, net"\n        )
+        self.assertEqual(
+            asset.concept_label, "Property, plant and equipment, net"
+        )
         self.assertEqual(asset.raw_value, "123456789.12345")
         self.assertEqual(asset.unit, "USD")
         self.assertEqual(asset.custom_taxonomy, False)
         self.assertIn("asset_base", asset.topics)
-        self.assertEqual(\n            asset.source_url, "https://www.sec.gov/files/notes.zip"\n        )
+        self.assertEqual(
+            asset.source_url, "https://www.sec.gov/files/notes.zip"
+        )
         self.assertEqual(asset.source_sha256, "a" * 64)
 
         segment = index.facts[1]
@@ -182,7 +186,11 @@ class SecResearchInputIndexTests(unittest.TestCase):
 
     def test_keeps_unclassified_facts_instead_of_dropping_them(self):
         index = index_sec_financial_statement_notes(_collection())
-        item = next(\n            fact\n            for fact in index.facts\n            if fact.tag == "UnmappedConcept"\n        )
+        item = next(
+            fact
+            for fact in index.facts
+            if fact.tag == "UnmappedConcept"
+        )
         self.assertEqual(item.topics, ())
         self.assertEqual(item.raw_value, "raw-unclassified")
         self.assertEqual(index.unclassified_count, 1)
@@ -195,7 +203,9 @@ class SecResearchInputIndexTests(unittest.TestCase):
         self.assertGreaterEqual(counts["risk_and_commitments"], 1)
         self.assertIn("collection warning", index.warnings)
         self.assertIn("source warning", index.warnings)
-        self.assertTrue(\n            any("NUM was truncated" in item for item in index.warnings)\n        )
+        self.assertTrue(
+            any("NUM was truncated" in item for item in index.warnings)
+        )
 
     def test_retains_duplicate_as_filed_observations(self):
         collection = _collection()
@@ -223,7 +233,9 @@ class SecResearchInputIndexTests(unittest.TestCase):
         )
         index = index_sec_financial_statement_notes(duplicate_collection)
         matching = [
-            fact\n            for fact in index.facts\n            if fact.tag == "PropertyPlantAndEquipmentNet"
+            fact
+            for fact in index.facts
+            if fact.tag == "PropertyPlantAndEquipmentNet"
         ]
         self.assertEqual(len(matching), 2)
         self.assertEqual(matching[0].raw_value, matching[1].raw_value)
