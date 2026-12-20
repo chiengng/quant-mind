@@ -13,10 +13,6 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
-from quantmind.preprocess.sec_calculations import (
-    check_inline_calculations,
-    check_instance_calculations,
-)
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
     collect_sec_filing_documents,
@@ -24,6 +20,10 @@ from quantmind.flows.sec_edgar import (
     collect_sec_inline_xbrl,
     collect_sec_taxonomy,
     collect_sec_xbrl_instances,
+)
+from quantmind.preprocess.sec_calculations import (
+    check_inline_calculations,
+    check_instance_calculations,
 )
 
 
