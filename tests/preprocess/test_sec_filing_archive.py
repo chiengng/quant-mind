@@ -17,10 +17,7 @@ from quantmind.preprocess.sec_filing_archive import (
 
 ACCESSION = "0000320193-24-000001"
 ACCESSION_FILENAME = "000032019324000001.txt"
-BASE = (
-    "https://www.sec.gov/Archives/edgar/data/320193/"
-    "000032019324000001/"
-)
+BASE = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/"
 USER_AGENT = "QuantMind archive tests test@example.org"
 
 
@@ -58,7 +55,9 @@ def _zip_fixture() -> bytes:
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("issuer.xsd", "<schema>custom concepts</schema>")
-        archive.writestr("issuer_pre.xml", "<linkbase>presentation arcs</linkbase>")
+        archive.writestr(
+            "issuer_pre.xml", "<linkbase>presentation arcs</linkbase>"
+        )
         archive.writestr("../escape.txt", "must never be extracted")
         archive.writestr("images/chart.png", b"not text")
     return output.getvalue()
@@ -167,7 +166,9 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(slides_status, "office_document_extracted")
         self.assertIn("Quarterly results", slides)
 
-    async def test_extracts_text_members_from_xbrl_zip_and_ignores_traversal(self):
+    async def test_extracts_text_members_from_xbrl_zip_and_ignores_traversal(
+        self,
+    ):
         content, status = await extract_filing_artifact(
             "issuer-xbrl.zip",
             _zip_fixture(),
@@ -214,7 +215,9 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
 
 class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
     @respx.mock
-    async def test_inventories_downloads_extracts_and_hashes_filing_artifacts(self):
+    async def test_inventories_downloads_extracts_and_hashes_filing_artifacts(
+        self,
+    ):
         filing = SecFiling(
             cik="0000320193",
             accession_number=ACCESSION,
@@ -323,9 +326,7 @@ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
             primary_document="annual.htm",
         )
         manifest = {
-            "directory": {
-                "item": [{"name": "annual.htm", "size": "10"}]
-            }
+            "directory": {"item": [{"name": "annual.htm", "size": "10"}]}
         }
         respx.get(BASE + "index.json").mock(
             return_value=httpx.Response(200, json=manifest)
@@ -365,9 +366,7 @@ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
             primary_document="large.txt",
         )
         manifest = {
-            "directory": {
-                "item": [{"name": "large.txt", "size": "5000"}]
-            }
+            "directory": {"item": [{"name": "large.txt", "size": "5000"}]}
         }
         respx.get(BASE + "index.json").mock(
             return_value=httpx.Response(200, json=manifest)
