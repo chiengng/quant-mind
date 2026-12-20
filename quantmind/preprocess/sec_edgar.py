@@ -35,9 +35,9 @@ from quantmind.preprocess.sec_filing_archive import (
 )
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyData,
-    TaxonomyReference,
     TaxonomyDtsReference,
     TaxonomyLabel,
+    TaxonomyReference,
     TaxonomyRelationship,
     TaxonomySchema,
     build_dimensional_relationship_sets,
