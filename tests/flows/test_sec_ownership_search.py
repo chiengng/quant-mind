@@ -67,7 +67,7 @@ async def test_search_sec_beneficial_ownership_searches_across_filers(monkeypatc
     assert result.queries == ("Issuer Corporation", "ISSR")
     assert len(result.pages) == 2
     assert len(result.hits) == 1
-    assert result.hits[0].filer_cik == "0000009999"
+    assert result.hits[0].filer_cik == "0000099999"
     assert result.hits[0].query == "Issuer Corporation"
     assert len(result.sources) == 2
     assert "ciks" not in parse_qs(urlsplit(fake.urls[0]).query)
