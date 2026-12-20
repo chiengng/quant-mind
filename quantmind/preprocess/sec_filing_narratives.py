@@ -8,7 +8,7 @@ calculate financial meaning.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import PurePosixPath
 from typing import Literal
@@ -687,14 +687,7 @@ def index_sec_filing_narratives(
     sections: list[SecFilingNarrativeSection] = []
     for document in documents:
         for section in _split_sections(document):
-            sections.append(
-                SecFilingNarrativeSection(
-                    **{
-                        **section.__dict__,
-                        "issuer_name": issuer.name,
-                    }
-                )
-            )
+            sections.append(replace(section, issuer_name=issuer.name))
 
     warnings = list(initial_warnings)
     if not documents:
