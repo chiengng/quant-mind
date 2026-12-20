@@ -24,7 +24,9 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
-from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
+from quantmind.configs.sec_ownership_search import (
+    SecBeneficialOwnershipSearchCfg,
+)
 from quantmind.configs.structure import PaperStructureCfg
 
 __all__ = [
