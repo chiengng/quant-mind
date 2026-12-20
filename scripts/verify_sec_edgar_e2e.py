@@ -157,6 +157,10 @@ async def main() -> int:
         raise AssertionError(
             "DTS source metadata does not match retrieved files"
         )
+    relationship_counts: dict[str, int] = {}
+    for relationship in taxonomy_data.relationships:
+        key = f"{relationship.network}:{relationship.arcrole}"
+        relationship_counts[key] = relationship_counts.get(key, 0) + 1
     inline_calculations = check_inline_calculations(taxonomy_data, inline_data)
     inline_check_counts: dict[str, int] = {}
     for network in inline_calculations.networks:
@@ -164,10 +168,13 @@ async def main() -> int:
             inline_check_counts[check.status] = (
                 inline_check_counts.get(check.status, 0) + 1
             )
+    inline_check_count = sum(inline_check_counts.values())
+    calculation_label = "PASS" if inline_check_count else "WARN"
     print(
-        "PASS: Inline XBRL calculation diagnostics: "
-        f"{sum(inline_check_counts.values())} parent checks, "
+        f"{calculation_label}: Inline XBRL calculation diagnostics: "
+        f"{inline_check_count} parent checks, "
         f"statuses={inline_check_counts}, "
+        f"relationship arcs={relationship_counts}, "
         f"warnings={len(inline_calculations.warnings)}"
     )
     print(
