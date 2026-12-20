@@ -217,6 +217,7 @@ class SecFilingArchiveArtifact:
     source: SecSource | None
     is_primary: bool
     error: str | None = None
+    raw_content: bytes | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -879,6 +880,7 @@ class SecEdgarClient:
         max_total_artifact_bytes: int,
         max_archive_entries: int,
         max_archive_uncompressed_bytes: int,
+        retain_raw_content: bool,
     ) -> SecFilingArchive:
         """Inventory and extract bounded documents from one SEC accession folder."""
         if min(
@@ -1019,6 +1021,7 @@ class SecEdgarClient:
                     extraction_status,
                     source,
                     is_primary,
+                    raw_content=raw if retain_raw_content else None,
                 )
             )
 
