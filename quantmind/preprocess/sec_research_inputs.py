@@ -87,7 +87,6 @@ _TOPIC_TERMS: tuple[tuple[ResearchTopic, tuple[str, ...]], ...] = (
             "cashflow",
             "paymentstoacquire",
             "capitalexpenditure",
-            "propertyplantandequipment",
             "researchanddevelopment",
             "software",
             "acquisition",
