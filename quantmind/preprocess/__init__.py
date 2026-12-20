@@ -91,6 +91,12 @@ from quantmind.preprocess.sec_filing_archive import (
     extract_filing_artifact,
     parse_filing_archive_index,
 )
+from quantmind.preprocess.sec_inline_xbrl_transform import (
+    InlineXbrlTransformResult,
+    SUPPORTED_TRANSFORMATION_NAMESPACES,
+    normalize_transformation_name,
+    transform_inline_xbrl_value,
+)
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
@@ -226,6 +232,10 @@ __all__ = [
     "InlineXbrlFootnote",
     "InlineXbrlRelationship",
     "InlineXbrlTuple",
+    "InlineXbrlTransformResult",
+    "SUPPORTED_TRANSFORMATION_NAMESPACES",
+    "normalize_transformation_name",
+    "transform_inline_xbrl_value",
     "InlineXbrlData",
     "InlineXbrlDimension",
     "InlineXbrlFact",
