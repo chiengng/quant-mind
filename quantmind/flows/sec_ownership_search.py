@@ -31,11 +31,10 @@ async def search_sec_beneficial_ownership(
     ) as client:
         issuer_token = ticker_or_cik.strip()
         if issuer_token.isdigit():
-            issuer_cik = issuer_token.zfill(10)
-            issuer_name = f"CIK {issuer_cik}"
+            issuer_name = f"CIK {issuer_token.zfill(10)}"
         else:
             issuer = await client.resolve_ticker(issuer_token)
-            issuer_cik, issuer_name = issuer.cik, issuer.name
+            issuer_name = issuer.name
 
         queries = tuple(dict.fromkeys((issuer_name, *cfg.query_terms)))
         pages = []
