@@ -130,6 +130,7 @@ class TaxonomyLabel:
     link_role: str | None = None
     arcrole: str | None = None
     order: str | None = None
+    arc_attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +175,7 @@ class TaxonomyReference:
     part_attributes: tuple[
         tuple[str, tuple[tuple[str, str], ...]], ...
     ] = ()
+    arc_attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -552,6 +554,7 @@ def _relationship_and_label_data(
                             link_role,
                             _attr(arc, "arcrole"),
                             arc.attrib.get("order"),
+                            tuple(sorted(arc.attrib.items())),
                         )
                     )
                 continue
@@ -780,6 +783,7 @@ def parse_taxonomy_reference_linkbase(
                     _attr(arc, "arcrole"),
                     arc.attrib.get("order"),
                     part_attributes,
+                    tuple(sorted(arc.attrib.items())),
                 )
             )
     return tuple(references)
