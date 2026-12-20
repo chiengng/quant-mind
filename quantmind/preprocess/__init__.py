@@ -227,7 +227,7 @@ __all__ = [
     "CapitalStructureRiskSourceKind",
     "SecCapitalStructureRiskIndex",
     "SecCapitalStructureRiskLead",
-    "index_sec_capital_structure_risk",,
+    "index_sec_capital_structure_risk",
     "BoundingBox",
     "BodySource",
     "CrossrefMetadata",
