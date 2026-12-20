@@ -680,7 +680,6 @@ def _parse_footnote_links(
         if xlink_type not in {None, "extended"}:
             continue
         link_role = link.attrib.get(f"{{{XLINK_NS}}}role")
-        link_attributes = tuple(sorted(link.attrib.items()))
         locator_map: dict[str, list[tuple[str, str]]] = {}
         locator_labels: set[str] = set()
         resources: dict[str, list[str]] = {}
