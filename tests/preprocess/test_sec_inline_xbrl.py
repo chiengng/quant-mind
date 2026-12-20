@@ -34,6 +34,12 @@ IXBRL_FIXTURE = """
     <xbrli:entity><xbrli:identifier scheme="https://www.sec.gov/CIK">0000123456</xbrli:identifier></xbrli:entity>
     <xbrli:period><xbrli:instant>2024-12-31</xbrli:instant></xbrli:period>
    </xbrli:context>
+   <xbrli:context id="C-FOREVER">
+    <xbrli:entity>
+     <xbrli:identifier scheme="https://www.sec.gov/CIK">0000123456</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period><xbrli:forever/></xbrli:period>
+   </xbrli:context>
    <xbrli:unit id="U-USD"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>
    <xbrli:unit id="U-PER-SHARE">
     <xbrli:divide>
@@ -70,6 +76,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(duration.period_end, "2024-12-31")
         self.assertIsNone(duration.period_instant)
         self.assertEqual(instant.period_instant, "2024-12-31")
+        self.assertTrue(contexts["C-FOREVER"].period_forever)
         self.assertEqual(len(duration.dimensions), 2)
         self.assertEqual(duration.dimensions[0].kind, "explicit")
         self.assertEqual(
