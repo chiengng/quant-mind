@@ -362,6 +362,7 @@ class SecFilingNarrativeSection:
     matched_terms: tuple[str, ...]
     source_url: str
     source_sha256: str
+    source_retrieved_at: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -563,6 +564,7 @@ def _split_sections(
                 matched_terms=matched_terms,
                 source_url=document.source.url,
                 source_sha256=document.source.sha256,
+                source_retrieved_at=document.source.retrieved_at,
             )
         )
 
@@ -652,15 +654,11 @@ def _archive_documents(
                 # narrative exhibit. The primary document is indexed separately.
                 continue
             if artifact.extraction_status not in _EXTRACTED_STATUSES:
-                if artifact.extraction_status not in {
-                    "skipped_per_file_limit",
-                    "skipped_total_byte_limit",
-                }:
-                    warnings.append(
-                        f"{archive.filing.accession_number} {artifact.filename}: "
-                        f"narrative extraction unavailable "
-                        f"({artifact.extraction_status})."
-                    )
+                warnings.append(
+                    f"{archive.filing.accession_number} {artifact.filename}: "
+                    f"narrative extraction unavailable "
+                    f"({artifact.extraction_status})."
+                )
                 continue
             if artifact.source is None or not artifact.content.strip():
                 warnings.append(
