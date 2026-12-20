@@ -112,6 +112,7 @@ class TaxonomyRelationship:
     target_role: str | None
     usable: str | None
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,6 +160,7 @@ class TaxonomyReference:
     language: str | None
     parts: tuple[tuple[str, str], ...]
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -545,6 +547,7 @@ def _relationship_and_label_data(
                     _local_attr(arc, "targetRole"),
                     _local_attr(arc, "usable"),
                     source_url,
+                    tuple(sorted(arc.attrib.items())),
                 )
             )
     return tuple(relationships), tuple(labels)
@@ -735,6 +738,7 @@ def parse_taxonomy_reference_linkbase(
                     resource.attrib.get(f"{{{XML_NS}}}lang"),
                     parts,
                     source_url,
+                    tuple(sorted(resource.attrib.items())),
                 )
             )
     return tuple(references)
