@@ -17,7 +17,6 @@ from lxml import etree, html
 from quantmind.preprocess.sec_edgar import (
     SecFilingArchiveArtifact,
     SecFilingArchiveCollection,
-    SecSource,
 )
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
