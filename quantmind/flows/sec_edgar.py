@@ -63,10 +63,11 @@ async def collect_sec_financial_statement_notes(
         warnings: list[str] = []
         accession_sources: dict[str, str] = {}
         for url in cfg.dataset_urls:
-            archive_file, source = (
-                await client.get_sec_financial_statement_notes_archive(
-                    url, max_bytes=cfg.max_dataset_bytes
-                )
+            (
+                archive_file,
+                source,
+            ) = await client.get_sec_financial_statement_notes_archive(
+                url, max_bytes=cfg.max_dataset_bytes
             )
             try:
                 tables, accession_count, parse_warnings = (
