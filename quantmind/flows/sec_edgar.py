@@ -162,7 +162,10 @@ async def collect_sec_insider_transactions(
         warnings: list[str] = []
         accession_sources: dict[str, str] = {}
         for url in cfg.dataset_urls:
-            archive_file, source = await client.get_sec_insider_transactions_archive(
+            (
+                archive_file,
+                source,
+            ) = await client.get_sec_insider_transactions_archive(
                 url, max_bytes=cfg.max_dataset_bytes
             )
             try:
@@ -244,15 +247,17 @@ async def collect_sec_form13f_holdings(
                 url, max_bytes=cfg.max_dataset_bytes
             )
             try:
-                tables, accession_count, parse_warnings = parse_sec_form13f_archive(
-                    archive_file,
-                    normalized_cusips,
-                    forms=cfg.forms,
-                    start_date=cfg.start_date,
-                    end_date=cfg.end_date,
-                    max_rows_per_table=cfg.max_rows_per_table,
-                    max_archive_entries=cfg.max_dataset_entries,
-                    max_uncompressed_bytes=cfg.max_dataset_uncompressed_bytes,
+                tables, accession_count, parse_warnings = (
+                    parse_sec_form13f_archive(
+                        archive_file,
+                        normalized_cusips,
+                        forms=cfg.forms,
+                        start_date=cfg.start_date,
+                        end_date=cfg.end_date,
+                        max_rows_per_table=cfg.max_rows_per_table,
+                        max_archive_entries=cfg.max_dataset_entries,
+                        max_uncompressed_bytes=cfg.max_dataset_uncompressed_bytes,
+                    )
                 )
             finally:
                 archive_file.close()
