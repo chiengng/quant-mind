@@ -28,7 +28,9 @@ class AssetValueLine(BaseModel):
         if self.adjusted_value != self.reported_value and not (
             self.adjustment_rationale and self.adjustment_rationale.strip()
         ):
-            raise ValueError("adjustment_rationale is required when values differ")
+            raise ValueError(
+                "adjustment_rationale is required when values differ"
+            )
         return self
 
 
