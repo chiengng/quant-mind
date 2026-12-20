@@ -40,12 +40,6 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --frozen --extra dev
 
-      - name: Diagnose SEC ownership search imports
-        run: |
-          source .venv/bin/activate
-          ruff check --fix quantmind/preprocess/sec_ownership_search.py || true
-          git diff -- quantmind/preprocess/sec_ownership_search.py
-
       - name: Run file-hygiene hooks
         run: |
           source .venv/bin/activate
@@ -54,4 +48,4 @@ jobs:
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 
-# Phase 19 validates cross-filer beneficial-ownership discovery and source models.
+# Phase 19 validates cross-filer beneficial-ownership discovery.
