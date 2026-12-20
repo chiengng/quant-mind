@@ -79,7 +79,9 @@ Revenue increased while operating costs and capital spending changed.
         self.assertEqual(result.source_document_count, 1)
         self.assertEqual(len(result.sections), 6)
         business = next(
-            section for section in result.sections if section.heading == "Item 1. Business"
+            section
+            for section in result.sections
+            if section.heading == "Item 1. Business"
         )
         self.assertEqual(business.heading_kind, "sec_item")
         self.assertEqual(
@@ -96,14 +98,18 @@ Revenue increased while operating costs and capital spending changed.
         self.assertIn("business_and_competition", business.topics)
 
         risk = next(
-            section for section in result.sections if section.heading == "Item 1A. Risk Factors"
+            section
+            for section in result.sections
+            if section.heading == "Item 1A. Risk Factors"
         )
         self.assertIn("risk_and_contingencies", risk.topics)
         self.assertIn("legal_and_regulatory", risk.topics)
         self.assertIn("environment_and_safety", risk.topics)
 
         mda = next(
-            section for section in result.sections if section.heading.startswith("Item 7.")
+            section
+            for section in result.sections
+            if section.heading.startswith("Item 7.")
         )
         self.assertIn("operating_performance", mda.topics)
         self.assertIn("capital_allocation_and_reinvestment", mda.topics)
@@ -128,7 +134,9 @@ This table reports beneficial ownership and voting power.
         )
 
         governance = next(
-            section for section in result.sections if section.heading == "Corporate Governance"
+            section
+            for section in result.sections
+            if section.heading == "Corporate Governance"
         )
         self.assertIn("management_and_governance", governance.topics)
 
@@ -182,7 +190,8 @@ This table reports beneficial ownership and voting power.
                     "ex99.htm",
                     300,
                     "text/html",
-                    "## Item 7.01 Regulation FD Disclosure\nThe issuer issued a public announcement.",
+                    "## Item 7.01 Regulation FD Disclosure\n"
+                    "The issuer issued a public announcement.",
                     "html_extracted",
                     _source("ex99.htm"),
                     False,
@@ -237,7 +246,10 @@ This table reports beneficial ownership and voting power.
         )
         self.assertEqual(empty.sections, ())
         self.assertTrue(
-            any("No readable SEC narrative documents" in item for item in empty.warnings)
+            any(
+                "No readable SEC narrative documents" in item
+                for item in empty.warnings
+            )
         )
         with self.assertRaises(TypeError):
             index_sec_filing_narratives(object())  # type: ignore[arg-type]
