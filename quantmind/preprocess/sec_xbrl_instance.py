@@ -237,7 +237,7 @@ def _parse_xml_with_namespace_scopes(
             prefix, uri = item
             normalized_prefix = prefix or ""
             pending.append((normalized_prefix, uri))
-            all_namespaces[normalized_prefix] = uri
+            all_namespaces.setdefault(normalized_prefix, uri)
         elif event == "start":
             if root is None:
                 root = item
