@@ -23,7 +23,8 @@ This directory records QuantMind engineering decisions. Use it to understand whi
 | Knowledge | [Paper sources, artifacts, citations, and locators](knowledge/paper.md) |
 | Knowledge | [Greenwald asset value and earnings power](knowledge/greenwald.md) |
 | Preprocess | [Join SEC filing facts and notes for Greenwald research](preprocess/sec_research_inputs.md) |
-| Preprocess | [Index SEC filing narratives for Greenwald research](preprocess/sec_filing_narratives.md) |\n| Preprocess | [Discover SEC beneficial-ownership filings across filers](preprocess/sec_ownership_search.md) |
+| Preprocess | [Index SEC filing narratives for Greenwald research](preprocess/sec_filing_narratives.md) |
+| Preprocess | [Discover SEC beneficial-ownership filings across filers](preprocess/sec_ownership_search.md) |
 | Flow | [News collection](flow/news.md) |
 | Preprocess | [Page-aware multimodal PDF parsing](preprocess/pdf.md) |
 | RAG | [Page-aware document chunking and retrieval](rag/document.md) |
