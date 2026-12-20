@@ -99,6 +99,13 @@ from quantmind.preprocess.sec_edgar import (
     parse_submissions,
     parse_ticker_mapping,
 )
+from quantmind.preprocess.sec_financial_statement_notes import (
+    SecDatasetRow,
+    SecFinancialStatementNotesCollection,
+    SecFinancialStatementNotesDataset,
+    SecFinancialStatementNotesTable,
+    parse_sec_financial_statement_notes_archive,
+)
 from quantmind.preprocess.sec_filing_archive import (
     SecFilingArchiveEntry,
     extract_filing_artifact,
@@ -207,6 +214,10 @@ __all__ = [
     "SecFilingDocument",
     "SecFilingDocuments",
     "SecFinancials",
+    "SecDatasetRow",
+    "SecFinancialStatementNotesCollection",
+    "SecFinancialStatementNotesDataset",
+    "SecFinancialStatementNotesTable",
     "SecInlineXbrlCollection",
     "SecInlineXbrlDocument",
     "SecFilingTaxonomy",
@@ -305,6 +316,7 @@ __all__ = [
     "normalize_sec_facts",
     "normalize_unicode",
     "parse_company_facts",
+    "parse_sec_financial_statement_notes_archive",
     "parse_feed",
     "parse_filing_date",
     "parse_news_datetime",
