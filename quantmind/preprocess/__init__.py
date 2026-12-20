@@ -64,6 +64,9 @@ from quantmind.preprocess.outline import (
 )
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
+    SecFilingArchive,
+    SecFilingArchiveArtifact,
+    SecFilingArchiveCollection,
     SecFact,
     SecFiling,
     SecFilingDocument,
@@ -80,6 +83,11 @@ from quantmind.preprocess.sec_edgar import (
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+)
+from quantmind.preprocess.sec_filing_archive import (
+    SecFilingArchiveEntry,
+    extract_filing_artifact,
+    parse_filing_archive_index,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
@@ -144,6 +152,9 @@ __all__ = [
     "SecEdgarClient",
     "SecFact",
     "SecFiling",
+    "SecFilingArchive",
+    "SecFilingArchiveArtifact",
+    "SecFilingArchiveCollection",
     "SecFilingDocument",
     "SecFilingDocuments",
     "SecFinancials",
@@ -151,6 +162,9 @@ __all__ = [
     "SecInlineXbrlDocument",
     "SecFilingTaxonomy",
     "SecTaxonomyCollection",
+    "SecFilingArchiveEntry",
+    "extract_filing_artifact",
+    "parse_filing_archive_index",
     "TaxonomyConcept",
     "TaxonomyData",
     "TaxonomyDimension",
