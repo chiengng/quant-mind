@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from urllib.parse import unquote
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from html.parser import HTMLParser
 from typing import Iterator, TypeAlias
+from urllib.parse import unquote
 
 
 @dataclass(frozen=True, slots=True)
