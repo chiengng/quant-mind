@@ -356,6 +356,8 @@ async def collect_sec_xbrl_instances(
                             retrieved_at=container_source.retrieved_at,
                         )
                         filename = f"{artifact.filename}!/{member_name}"
+                    if source not in sources:
+                        sources.append(source)
                     documents.append(
                         SecXbrlInstanceDocument(
                             filing=filing,
