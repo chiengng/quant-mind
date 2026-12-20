@@ -334,14 +334,20 @@ jobs:
       - name: Show Ruff import-order fix
         run: >
           .venv/bin/ruff check --fix --diff
+          quantmind/preprocess/__init__.py
+          quantmind/preprocess/sec_edgar.py
           quantmind/preprocess/sec_inline_xbrl.py
           || true
 
       - name: Lint calculation and Inline XBRL changes
         run: >
           .venv/bin/ruff check
+          quantmind/preprocess/__init__.py
           quantmind/preprocess/sec_calculations.py
+          quantmind/preprocess/sec_edgar.py
           quantmind/preprocess/sec_inline_xbrl.py
+          quantmind/preprocess/sec_inline_xbrl_transform.py
+          quantmind/preprocess/sec_xbrl_instance.py
           tests/preprocess/test_sec_calculations.py
           tests/preprocess/test_sec_inline_xbrl.py
           scripts/verify_sec_edgar_e2e.py
