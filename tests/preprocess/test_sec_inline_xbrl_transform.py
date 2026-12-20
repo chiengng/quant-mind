@@ -134,7 +134,7 @@ class InlineXbrlTransformTests(unittest.TestCase):
         )
         self.assertEqual(month.transformed_value, "P22M10D")
         days = transform_inline_xbrl_value(
-            "2.5", "ixt-sec:durday", SEC
+            "2.4", "ixt-sec:durday", SEC
         )
         self.assertEqual(days.transformed_value, "P3D")
         hour = transform_inline_xbrl_value(
@@ -160,6 +160,10 @@ class InlineXbrlTransformTests(unittest.TestCase):
             "Cayman Islands", "ixt-sec:edgarprovcountryen", SEC
         )
         self.assertEqual(edgar_country.transformed_value, "E9")
+        province = transform_inline_xbrl_value(
+            "Ontario", "ixt-sec:edgarprovcountryen", SEC
+        )
+        self.assertEqual(province.transformed_value, "A6")
         exchange = transform_inline_xbrl_value(
             "The New York Stock Exchange", "ixt-sec:exchnameen", SEC
         )
@@ -170,6 +174,16 @@ class InlineXbrlTransformTests(unittest.TestCase):
             SEC,
         )
         self.assertEqual(filer.transformed_value, "LAF")
+
+    def test_boolean_transforms_reject_mismatched_values(self):
+        true_value = transform_inline_xbrl_value(
+            "true", "ixt:boolean-true", IXT
+        )
+        self.assertEqual(true_value.transformed_value, "true")
+        invalid = transform_inline_xbrl_value(
+            "false", "ixt:boolean-true", IXT
+        )
+        self.assertEqual(invalid.status, "invalid_input")
 
     def test_unknown_formats_and_namespaces_are_never_guessed(self):
         unsupported_namespace = transform_inline_xbrl_value(
