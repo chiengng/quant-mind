@@ -101,7 +101,8 @@ async def main() -> int:
     print(
         f"PASS: {inline_document.filing.form} Inline XBRL: "
         f"{len(inline_data.facts)} facts, {len(inline_data.contexts)} contexts, "
-        f"{len(inline_data.units)} units, {len(inline_data.footnotes)} Inline footnotes, "
+        f"{len(inline_data.units)} units, "
+        f"{len(inline_data.footnotes)} Inline footnotes, "
         f"{len(inline_data.relationships)} Inline relationships, "
         f"{len(inline_data.legacy_footnotes)} legacy footnotes, "
         f"{len(inline_data.legacy_footnote_locators)} legacy footnote locators, "
