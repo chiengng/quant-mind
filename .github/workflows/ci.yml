@@ -45,5 +45,16 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
+      - name: Show Phase 15 Ruff formatter diffs
+        run: |
+          .venv/bin/ruff format --diff \
+            quantmind/configs/sec_edgar.py \
+            quantmind/flows/sec_edgar.py \
+            quantmind/preprocess/sec_edgar.py \
+            quantmind/preprocess/sec_ownership_datasets.py \
+            tests/configs/test_sec_edgar.py \
+            tests/flows/test_sec_ownership_datasets.py \
+            tests/preprocess/test_sec_ownership_datasets.py || true
+
       - name: Run deterministic verification
         run: bash scripts/verify.sh
