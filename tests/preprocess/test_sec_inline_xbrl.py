@@ -216,6 +216,27 @@ class InlineXbrlParsingTests(unittest.TestCase):
             any("legacy footnoteRefs" in warning for warning in result.warnings)
         )
 
+    def test_reports_missing_and_cyclic_continuation_chains(self):
+        source = """
+        <html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+          <ix:nonNumeric id="missing" name="ex:Text" continuedAt="not-found">
+            value
+          </ix:nonNumeric>
+          <ix:nonNumeric id="cycle" name="ex:Cycle" continuedAt="loop-a">
+            loop
+          </ix:nonNumeric>
+          <ix:continuation id="loop-a" continuedAt="loop-b">A</ix:continuation>
+          <ix:continuation id="loop-b" continuedAt="loop-a">B</ix:continuation>
+        </html>
+        """
+        result = parse_inline_xbrl(source)
+        self.assertTrue(
+            any("could not be resolved" in item for item in result.warnings)
+        )
+        self.assertTrue(
+            any("contain cycles" in item for item in result.warnings)
+        )
+
     def test_missing_resources_and_empty_documents_return_warnings(self):
         empty = parse_inline_xbrl("<html><body>No XBRL here</body></html>")
         self.assertEqual(empty.facts, ())
