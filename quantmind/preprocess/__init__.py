@@ -97,6 +97,8 @@ from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlData,
     InlineXbrlDimension,
     InlineXbrlFact,
+    InlineXbrlLegacyFootnote,
+    InlineXbrlLegacyFootnoteRelationship,
     InlineXbrlUnit,
     parse_inline_xbrl,
 )
@@ -207,6 +209,8 @@ __all__ = [
     "InlineXbrlData",
     "InlineXbrlDimension",
     "InlineXbrlFact",
+    "InlineXbrlLegacyFootnote",
+    "InlineXbrlLegacyFootnoteRelationship",
     "InlineXbrlUnit",
     "parse_inline_xbrl",
     "SecIssuer",
