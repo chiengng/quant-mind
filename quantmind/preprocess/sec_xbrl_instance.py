@@ -227,13 +227,16 @@ def _parse_xml_with_namespace_scopes(
         events=("start", "end", "start-ns", "end-ns"),
     )
     namespaces: dict[str, str] = {}
+    all_namespaces: dict[str, str] = {}
     pending: list[tuple[str, str]] = []
     previous_scopes: list[dict[str, str]] = []
     element_scopes: dict[int, dict[str, str]] = {}
     for event, item in iterator:
         if event == "start-ns":
             prefix, uri = item
-            pending.append((prefix or "", uri))
+            normalized_prefix = prefix or ""
+            pending.append((normalized_prefix, uri))
+            all_namespaces[normalized_prefix] = uri
         elif event == "start":
             previous_scopes.append(dict(namespaces))
             namespaces.update(pending)
@@ -241,7 +244,7 @@ def _parse_xml_with_namespace_scopes(
             element_scopes[id(item)] = dict(namespaces)
         elif event == "end":
             namespaces = previous_scopes.pop()
-    return iterator.root, namespaces, element_scopes
+    return iterator.root, all_namespaces, element_scopes
 
 
 def _resolve_qname(value: str | None, namespaces: dict[str, str]) -> str | None:
