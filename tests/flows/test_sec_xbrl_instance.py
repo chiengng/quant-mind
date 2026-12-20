@@ -76,6 +76,7 @@ class SecXbrlInstanceFlowTests(unittest.IsolatedAsyncioTestCase):
                 "item": [
                     {"name": "annual.htm", "size": "20"},
                     {"name": "issuer-xbrl.zip", "size": str(len(_xbrl_zip()))},
+                    {"name": "native-instance.xml", "size": str(len(INSTANCE))},
                 ]
             }
         }
@@ -103,6 +104,13 @@ class SecXbrlInstanceFlowTests(unittest.IsolatedAsyncioTestCase):
                 headers={"content-type": "application/zip"},
             )
         )
+        instance_route = respx.get(BASE + "native-instance.xml").mock(
+            return_value=httpx.Response(
+                200,
+                text=INSTANCE,
+                headers={"content-type": "application/xml; charset=utf-8"},
+            )
+        )
         cfg = SecXbrlInstanceCfg(
             user_agent=headers["User-Agent"],
             start_date=date(2024, 1, 1),
@@ -118,25 +126,33 @@ class SecXbrlInstanceFlowTests(unittest.IsolatedAsyncioTestCase):
         result = await collect_sec_xbrl_instances("AAPL", cfg=cfg)
 
         self.assertEqual(result.issuer.name, "Apple Inc.")
-        self.assertEqual(len(result.documents), 1)
-        document = result.documents[0]
-        self.assertEqual(
-            document.filename,
-            "issuer-xbrl.zip!/reports/issuer-instance.xml",
+        self.assertEqual(len(result.documents), 2)
+        zip_document = next(
+            item
+            for item in result.documents
+            if item.filename.endswith("reports/issuer-instance.xml")
         )
-        self.assertEqual(len(document.data.contexts), 1)
-        self.assertEqual(len(document.data.units), 1)
-        self.assertEqual(len(document.data.facts), 1)
-        self.assertEqual(document.data.facts[0].raw_value, "100")
+        direct_document = next(
+            item
+            for item in result.documents
+            if item.filename == "native-instance.xml"
+        )
+        self.assertEqual(len(zip_document.data.contexts), 1)
+        self.assertEqual(len(zip_document.data.units), 1)
+        self.assertEqual(len(zip_document.data.facts), 1)
+        self.assertEqual(zip_document.data.facts[0].raw_value, "100")
         self.assertEqual(
-            document.data.facts[0].concept_qname,
+            zip_document.data.facts[0].concept_qname,
             "{urn:example}Revenue",
         )
-        self.assertIsNotNone(document.container_source)
-        self.assertIn("issuer-xbrl.zip!/", document.source.url)
-        self.assertEqual(len(document.source.sha256), 64)
-        self.assertIn(document.source, result.sources)
+        self.assertIsNotNone(zip_document.container_source)
+        self.assertIn("issuer-xbrl.zip!/", zip_document.source.url)
+        self.assertEqual(len(zip_document.source.sha256), 64)
+        self.assertIsNone(direct_document.container_source)
+        self.assertEqual(direct_document.data.facts[0].raw_value, "100")
+        self.assertIn(zip_document.source, result.sources)
         self.assertTrue(xbrl_route.called)
+        self.assertTrue(instance_route.called)
         self.assertTrue(
             any("unsafe XBRL ZIP member" in item for item in result.warnings)
         )
