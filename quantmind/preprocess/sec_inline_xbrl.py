@@ -1076,6 +1076,11 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     units = _read_units(parser.root)
     facts = _parse_facts(parser.root, inline_prefixes)
     footnotes = _read_footnotes(parser.root, inline_prefixes)
+    (
+        legacy_footnotes,
+        legacy_footnote_relationships,
+        legacy_footnote_warnings,
+    ) = _read_legacy_footnotes(parser.root, facts)
     tuples, tuple_warnings = _read_tuples(parser.root, inline_prefixes)
     relationships, relationship_warnings = _read_relationships(
         parser.root, inline_prefixes, facts, footnotes, tuples
@@ -1084,6 +1089,7 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     warnings: list[str] = [
         *tuple_warnings,
         *relationship_warnings,
+        *legacy_footnote_warnings,
         *_continuation_warnings(
             parser.root, inline_prefixes, facts, footnotes
         ),
@@ -1133,4 +1139,6 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
         footnotes=footnotes,
         relationships=relationships,
         tuples=tuples,
+        legacy_footnotes=legacy_footnotes,
+        legacy_footnote_relationships=legacy_footnote_relationships,
     )
