@@ -114,11 +114,19 @@ class SecForm13FCollection:
 
 def normalize_cusips(cusips: tuple[str, ...]) -> tuple[str, ...]:
     """Normalize and validate a non-empty collection of nine-character CUSIPs."""
-    if isinstance(cusips, str) or not cusips:
-        raise ValueError("cusips must be a non-empty tuple of nine-character IDs")
+    if (
+        isinstance(cusips, str)
+        or not cusips
+        or any(not isinstance(value, str) for value in cusips)
+    ):
+        raise ValueError(
+            "cusips must be a non-empty tuple of nine-character string IDs"
+        )
     normalized = tuple(dict.fromkeys(value.strip().upper() for value in cusips))
     if any(not _CUSIP_RE.fullmatch(value) for value in normalized):
-        raise ValueError("each CUSIP must contain exactly nine letters or digits")
+        raise ValueError(
+            "each CUSIP must contain exactly nine letters or digits"
+        )
     return normalized
 
 
@@ -205,7 +213,9 @@ def _find_members(
         selected[table] = member
 
     if "submission" not in selected:
-        raise ValueError("SEC ownership ZIP is missing the required SUBMISSION table")
+        raise ValueError(
+            "SEC ownership ZIP is missing the required SUBMISSION table"
+        )
     warnings = tuple(
         f"SEC ownership ZIP is missing the optional {name.upper()} table"
         for name in table_names
@@ -286,7 +296,9 @@ def _parse_archive(
     try:
         archive = zipfile.ZipFile(archive_file)
     except (OSError, zipfile.BadZipFile) as exc:
-        raise ValueError(f"SEC ownership archive is not a valid ZIP: {exc}") from exc
+        raise ValueError(
+            f"SEC ownership archive is not a valid ZIP: {exc}"
+        ) from exc
     try:
         members, member_warnings = _find_members(
             archive,
@@ -325,7 +337,10 @@ def parse_sec_insider_transactions_archive(
         def include_submission(row: dict[str, str]) -> bool:
             if _normalize_cik(row.get("issuercik")) != issuer.cik.zfill(10):
                 return False
-            if row.get("document_type", "").strip().upper() not in allowed_forms:
+            if (
+                row.get("document_type", "").strip().upper()
+                not in allowed_forms
+            ):
                 return False
             filed = _parse_sec_date(row.get("filing_date"))
             if start_date is not None and (filed is None or filed < start_date):
@@ -351,10 +366,14 @@ def parse_sec_insider_transactions_archive(
             if row.get("accession_number")
         }
         if not accessions:
-            warnings.append("No Form 345 submissions matched this issuer and filters.")
+            warnings.append(
+                "No Form 345 submissions matched this issuer and filters."
+            )
 
         tables: dict[str, SecOwnershipTable] = {
-            "submission": SecOwnershipTable("submission", submission_rows, truncated)
+            "submission": SecOwnershipTable(
+                "submission", submission_rows, truncated
+            )
         }
         for table_name in _INSIDER_TABLES:
             if table_name == "submission":
@@ -408,9 +427,12 @@ def parse_sec_form13f_archive(
         max_uncompressed_bytes=max_uncompressed_bytes,
     )
     try:
+
         def include_submission(row: dict[str, str]) -> bool:
             submission_type = row.get("submissiontype", "").strip().upper()
-            if forms and submission_type not in {form.upper() for form in forms}:
+            if forms and submission_type not in {
+                form.upper() for form in forms
+            }:
                 return False
             filed = _parse_sec_date(row.get("filing_date"))
             if start_date is not None and (filed is None or filed < start_date):
@@ -437,7 +459,9 @@ def parse_sec_form13f_archive(
         }
         infotable_member = members.get("infotable")
         if infotable_member is None:
-            raise ValueError("SEC Form 13F ZIP is missing the required INFOTABLE table")
+            raise ValueError(
+                "SEC Form 13F ZIP is missing the required INFOTABLE table"
+            )
         matching_rows, info_truncated = _read_rows(
             archive,
             infotable_member,
