@@ -99,17 +99,17 @@ from quantmind.preprocess.sec_edgar import (
     parse_submissions,
     parse_ticker_mapping,
 )
+from quantmind.preprocess.sec_filing_archive import (
+    SecFilingArchiveEntry,
+    extract_filing_artifact,
+    parse_filing_archive_index,
+)
 from quantmind.preprocess.sec_financial_statement_notes import (
     SecDatasetRow,
     SecFinancialStatementNotesCollection,
     SecFinancialStatementNotesDataset,
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
-)
-from quantmind.preprocess.sec_filing_archive import (
-    SecFilingArchiveEntry,
-    extract_filing_artifact,
-    parse_filing_archive_index,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
