@@ -143,6 +143,14 @@ def normalize_transformation_name(value: str | None) -> str:
     return value.rsplit(":", 1)[-1].strip().lower().replace("-", "").replace("_", "")
 
 
+def _decimal_text(value: Decimal) -> str:
+    """Serialize a Decimal as a non-exponent xs:decimal lexical value."""
+    text = format(value, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text in {"", "-0", "+0"} else text
+
+
 def _decimal(value: str) -> Decimal | None:
     candidate = value.strip()
     if not candidate or len(candidate) > 1_000:
@@ -181,7 +189,7 @@ def _positive_number(
     if grouping in fraction:
         return None
     integer = integer.replace(grouping, "")
-    if not re.fullmatch(r"[+]?\d*", integer) or not re.fullmatch(
+    if not re.fullmatch(r"[+-]?\d*", integer) or not re.fullmatch(
         r"\d*" if not sep else r"\d+", fraction
     ):
         return None
@@ -394,7 +402,7 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         value = _positive_number(
             lexical, decimal_separator=".", allow_apostrophe=name.endswith("apos")
         )
-        return (str(value), value) if value is not None else (None, None)
+        return (_decimal_text(value), value) if value is not None else (None, None)
     if name in {"numcommadecimal", "numcommadecimalapos"}:
         value = _positive_number(
             lexical, decimal_separator=",", allow_apostrophe=name.endswith("apos")
@@ -513,11 +521,11 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         result = _duration_words(lexical)
         return (result, None) if result else (None, None)
     if name in {"exchnameen", "exchname"}:
-        normalized = re.sub(r"^the\\s+", "", lexical.casefold().strip())
+        normalized = re.sub(r"^the\s+", "", lexical.casefold().strip())
         result = _EXCHANGE_CODES.get(normalized)
         if result is None:
             shortened = re.sub(
-                r"(?:,?\\s+(?:llc|inc\\.?|ltd\\.?|limited|corporation))$",
+                r"(?:,?\s+(?:llc|inc\.?|ltd\.?|limited|corporation))$",
                 "",
                 normalized,
             ).strip()
@@ -620,7 +628,7 @@ def transform_inline_xbrl_value(
                     value, None, "invalid_scale",
                     f"Scale {scale} could not be applied safely.",
                 )
-        value = str(numeric)
+        value = _decimal_text(numeric)
     elif sign or scale not in {None, 0}:
         return InlineXbrlTransformResult(
             value, None, "invalid_numeric_modifier",
