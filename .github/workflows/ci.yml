@@ -48,4 +48,4 @@ jobs:
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 
-# Phase 19 validates cross-filer beneficial-ownership discovery.
+# Phase 19 validates cross-filer beneficial-ownership discovery and source typing.
