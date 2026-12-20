@@ -86,8 +86,15 @@ class SecFilingArchiveIndexTests(unittest.TestCase):
             ["annual.htm", "nested/extension.xsd"],
         )
         self.assertEqual(entries[0].size, 120)
-        self.assertIsNone(entries[1].size)
-        self.assertGreaterEqual(len(warnings), 5)
+        self.assertEqual(entries[1].size, 42)
+        self.assertEqual(len(warnings), 5)
+        self.assertTrue(any("../escape.txt" in item for item in warnings))
+        self.assertTrue(
+            any("nested/../../escape.txt" in item for item in warnings)
+        )
+        self.assertTrue(
+            any("duplicate SEC archive entry" in item for item in warnings)
+        )
 
     def test_caps_manifest_entries_and_reports_truncation(self):
         payload = {
@@ -135,14 +142,14 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
         with zipfile.ZipFile(docx, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.writestr(
                 "word/document.xml",
-                """<document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-                  <body><p><r><t>Material agreement</t></r></p></body>
+                """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <w:body><w:p><w:r><w:t>Material agreement</w:t></w:r></w:p></w:body>
                 </document>""",
             )
             archive.writestr(
                 "word/header1.xml",
-                """<hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-                  <p><r><t>Confidential</t></r></p>
+                """<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <w:p><w:r><w:t>Confidential</w:t></w:r></w:p>
                 </hdr>""",
             )
         word, word_status = await extract_filing_artifact(
@@ -156,9 +163,10 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
         with zipfile.ZipFile(pptx, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.writestr(
                 "ppt/slides/slide1.xml",
-                """<sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-                  <sp><txBody><p><r><t>Quarterly results</t></r></p></txBody></sp>
-                </sld>""",
+                """<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+                     xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                  <p:sp><p:txBody><a:p><a:r><a:t>Quarterly results</a:t></a:r></a:p></p:txBody></p:sp>
+                </p:sld>""",
             )
         slides, slides_status = await extract_filing_artifact(
             "investor-presentation.pptx", pptx.getvalue()
@@ -248,7 +256,7 @@ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
                     headers={"content-type": "text/html; charset=utf-8"},
                 )
             ),
-            respx.get(BASE + f"{ACCESSION}.txt").mock(
+            respx.get(BASE + ACCESSION_FILENAME).mock(
                 return_value=httpx.Response(
                     200,
                     text="SEC complete submission text",
