@@ -3,15 +3,20 @@
 These are transparent calculation inputs, not automated appraisals. Every
 adjusted asset value and every earnings adjustment must be supplied explicitly.
 """
+
 from decimal import Decimal
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from quantmind.knowledge._flatten import FlattenKnowledge
 
 
 class AssetValueLine(BaseModel):
     """One reported asset and its explicitly assumed value for the chosen basis."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
+
     name: str = Field(min_length=1)
     reported_value: Decimal = Field(ge=0)
     adjusted_value: Decimal = Field(ge=0)
@@ -29,7 +34,9 @@ class AssetValueLine(BaseModel):
 
 class AssetValuation(FlattenKnowledge):
     """Asset-based valuation using explicit liquidation or reproduction values."""
+
     item_type: Literal["asset_valuation"] = "asset_valuation"
+
     company: str = Field(min_length=1)
     valuation_basis: Literal["liquidation", "reproduction"]
     business_viability: Literal["viable", "non_viable", "uncertain"]
@@ -41,12 +48,18 @@ class AssetValuation(FlattenKnowledge):
     @property
     def adjusted_asset_value(self) -> Decimal:
         """Sum explicitly supplied adjusted asset values."""
-        return sum((asset.adjusted_value for asset in self.assets), Decimal("0"))
+        return sum(
+            (asset.adjusted_value for asset in self.assets), Decimal("0")
+        )
 
     @property
     def net_asset_value(self) -> Decimal:
         """Adjusted assets less liabilities and preferred claims."""
-        return self.adjusted_asset_value - self.total_liabilities - self.preferred_claims
+        return (
+            self.adjusted_asset_value
+            - self.total_liabilities
+            - self.preferred_claims
+        )
 
     @property
     def value_per_share(self) -> Decimal:
@@ -56,7 +69,9 @@ class AssetValuation(FlattenKnowledge):
 
 class EarningsAdjustment(BaseModel):
     """One signed adjustment from reported to sustainable operating earnings."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
+
     description: str = Field(min_length=1)
     amount: Decimal
     rationale: str = Field(min_length=1)
@@ -65,10 +80,12 @@ class EarningsAdjustment(BaseModel):
 class EarningsPowerValuation(FlattenKnowledge):
     """No-growth earnings-power valuation with explicit normalization inputs.
 
-    maintenance_capex_after_tax is deducted after tax to keep the tax treatment
-    explicit and avoid silently assuming a tax shield.
+    Maintenance capex is deducted after tax to keep the tax treatment explicit
+    and avoid silently assuming a tax shield.
     """
+
     item_type: Literal["earnings_power_valuation"] = "earnings_power_valuation"
+
     company: str = Field(min_length=1)
     reported_operating_earnings: Decimal
     adjustments: list[EarningsAdjustment] = Field(default_factory=list)
@@ -95,7 +112,10 @@ class EarningsPowerValuation(FlattenKnowledge):
     @property
     def sustainable_earnings(self) -> Decimal:
         """After-tax earnings less explicitly estimated maintenance capex."""
-        return self.normalized_after_tax_earnings - self.maintenance_capex_after_tax
+        return (
+            self.normalized_after_tax_earnings
+            - self.maintenance_capex_after_tax
+        )
 
     @property
     def enterprise_value(self) -> Decimal:
