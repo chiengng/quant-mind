@@ -9,6 +9,7 @@ from quantmind.configs.sec_edgar import (
     SecFilingArchiveCfg,
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecFinancialStatementNotesCfg,
     SecInlineXbrlCfg,
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
@@ -65,6 +66,54 @@ class SecFinancialsCfgTests(unittest.TestCase):
                 user_agent="QuantMind ops@example.org",
                 min_request_interval_seconds=0.01,
             )
+
+
+class SecFinancialStatementNotesCfgTests(unittest.TestCase):
+    URL = (
+        "https://www.sec.gov/files/dera/data/"
+        "financial-statement-notes-data-sets/2026_11_notes.zip"
+    )
+
+    def test_dataset_config_accepts_official_sec_archive(self):
+        cfg = SecFinancialStatementNotesCfg(
+            user_agent="QuantMind config test@example.org",
+            dataset_urls=(self.URL,),
+        )
+        self.assertEqual(cfg.dataset_urls, (self.URL,))
+        self.assertEqual(cfg.max_dataset_bytes, 800_000_000)
+        self.assertEqual(cfg.max_dataset_entries, 32)
+        self.assertEqual(cfg.max_rows_per_table, 250_000)
+
+    def test_dataset_config_rejects_non_sec_or_non_zip_urls(self):
+        invalid_urls = (
+            "https://example.com/data.zip",
+            "http://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/a.zip",
+            "https://www.sec.gov/Archives/edgar/data/1/a.zip",
+            "https://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/a.csv",
+            "https://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/a.zip?download=1",
+        )
+        for url in invalid_urls:
+            with self.subTest(url=url):
+                with self.assertRaises(ValidationError):
+                    SecFinancialStatementNotesCfg(
+                        user_agent="QuantMind config test@example.org",
+                        dataset_urls=(url,),
+                    )
+
+    def test_dataset_config_rejects_duplicate_urls_and_unbounded_limits(self):
+        with self.assertRaises(ValidationError):
+            SecFinancialStatementNotesCfg(
+                user_agent="QuantMind config test@example.org",
+                dataset_urls=(self.URL, self.URL),
+            )
+        with self.assertRaises(ValidationError):
+            SecFinancialStatementNotesCfg(
+                user_agent="QuantMind config test@example.org",
+                dataset_urls=(self.URL,),
+                max_dataset_bytes=1_000_000_001,
+            )
+
+
 
 
 class SecFilingDocumentsCfgTests(unittest.TestCase):
