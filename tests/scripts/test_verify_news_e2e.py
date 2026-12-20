@@ -1,5 +1,5 @@
-from types import SimpleNamespace
 import unittest
+from types import SimpleNamespace
 
 from scripts.verify_news_e2e import _is_transient_provider_outage
 
@@ -22,7 +22,9 @@ class TransientProviderOutageTests(unittest.TestCase):
     def test_treats_provider_blocks_and_server_errors_as_unavailable(self):
         for status in (403, 429, 500, 502, 503, 504):
             with self.subTest(status=status):
-                self.assertTrue(_is_transient_provider_outage(_discovery(status)))
+                self.assertTrue(
+                    _is_transient_provider_outage(_discovery(status))
+                )
 
     def test_does_not_hide_client_or_parser_errors(self):
         self.assertFalse(_is_transient_provider_outage(_discovery(400)))
