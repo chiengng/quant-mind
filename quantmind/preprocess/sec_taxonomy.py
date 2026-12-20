@@ -858,6 +858,52 @@ def parse_taxonomy_linkbase(
     return _relationship_and_label_data(root, source_url, indexes)
 
 
+def _effective_relationships(
+    relationships: tuple[TaxonomyRelationship, ...],
+) -> tuple[TaxonomyRelationship, ...]:
+    """Apply XBRL priority/prohibition rules to equivalent relationships."""
+    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(list)
+    for arc in relationships:
+        key = (
+            arc.network,
+            arc.link_role,
+            arc.arcrole,
+            arc.arc_name,
+            (
+                urljoin(arc.source_url, arc.from_href)
+                if arc.from_href
+                else arc.from_qname
+            ),
+            (
+                urljoin(arc.source_url, arc.to_href)
+                if arc.to_href
+                else arc.to_qname
+            ),
+            tuple(
+                (name, value)
+                for name, value in arc.attributes
+                if _split_tag(name)[0] != XLINK_NS
+                and _split_tag(name)[1] not in {"use", "priority"}
+            ),
+        )
+        groups[key].append(arc)
+
+    effective: list[TaxonomyRelationship] = []
+    for arcs in groups.values():
+        def get_priority(arc: TaxonomyRelationship) -> int:
+            try:
+                return int(arc.priority or "0")
+            except ValueError:
+                return 0
+
+        highest_priority = max(get_priority(arc) for arc in arcs)
+        top = [arc for arc in arcs if get_priority(arc) == highest_priority]
+        if any(arc.use == "prohibited" for arc in top):
+            continue
+        effective.extend(top)
+    return tuple(effective)
+
+
 def _effective_definition_relationships(
     relationships: tuple[TaxonomyRelationship, ...],
 ) -> tuple[TaxonomyRelationship, ...]:
@@ -897,7 +943,6 @@ def build_taxonomy_relationship_networks(
         adjacency: dict[str, list[str]] = defaultdict(list)
         nodes: list[str] = []
         incoming: set[str] = set()
-        outgoing: set[str] = set()
         warnings: list[str] = []
         complete = True
         for arc in arcs:
@@ -912,7 +957,6 @@ def build_taxonomy_relationship_networks(
             if arc.to_qname not in nodes:
                 nodes.append(arc.to_qname)
             adjacency[arc.from_qname].append(arc.to_qname)
-            outgoing.add(arc.from_qname)
             incoming.add(arc.to_qname)
 
         roots = tuple(node for node in nodes if node not in incoming)
