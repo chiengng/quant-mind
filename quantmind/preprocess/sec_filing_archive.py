@@ -326,14 +326,14 @@ def _office_text(
                     item.filename,
                 )
             ]
-            selected.sort(
-                key=lambda item: (
-                    re.search(r"\d+", item.filename).group()
-                    if re.search(r"\d+", item.filename)
-                    else "0",
+            def _slide_order(item: zipfile.ZipInfo) -> tuple[str, str]:
+                match = re.search(r"\d+", item.filename)
+                return (
+                    match.group() if match is not None else "0",
                     item.filename,
                 )
-            )
+
+            selected.sort(key=_slide_order)
         else:
             raise ValueError("Unsupported OOXML file extension")
         output: list[str] = []
