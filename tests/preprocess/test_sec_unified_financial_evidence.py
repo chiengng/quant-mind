@@ -419,9 +419,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             warnings=(),
         )
         index = index_sec_financial_evidence(company_facts=without_source)
-        self.assertTrue(
-            any("provenance is unavailable" in item for item in index.warnings)
-        )
+        self.assertTrue(any("provenance is unavailable" in item for item in index.warnings))
 
 
 if __name__ == "__main__":
