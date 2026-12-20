@@ -333,3 +333,5 @@ jobs:
           .venv/bin/ruff format --diff
           quantmind/preprocess/sec_xbrl_instance.py
           tests/preprocess/test_sec_xbrl_instance.py
+          scripts/verify_news_e2e.py
+          tests/scripts/test_verify_news_e2e.py
