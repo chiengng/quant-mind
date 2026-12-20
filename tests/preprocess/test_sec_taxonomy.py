@@ -197,6 +197,11 @@ class TaxonomyParserTests(unittest.TestCase):
             "http://www.xbrl.org/2003/arcrole/concept-reference",
         )
         self.assertTrue(reference.part_attributes)
+        self.assertIn(
+            ("{http://www.w3.org/1999/xlink}arcrole",
+             "http://www.xbrl.org/2003/arcrole/concept-reference"),
+            reference.arc_attributes,
+        )
         self.assertEqual(
             reference.parts,
             (
@@ -206,6 +211,44 @@ class TaxonomyParserTests(unittest.TestCase):
                 ),
                 ("{urn:example:reference}Paragraph", "606-10-25-1"),
             ),
+        )
+
+    def test_extracts_custom_namespace_generic_link_networks(self):
+        generic = """\
+<gen:genericLink xmlns:gen="urn:example:generic"
+ xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xlink:type="extended" xlink:role="urn:role:generic">
+ <link:loc xlink:type="locator" xlink:label="revenue"
+  xlink:href="acme.xsd#Revenue"/>
+ <link:loc xlink:type="locator" xlink:label="cost"
+  xlink:href="acme.xsd#Cost"/>
+ <gen:arc xlink:type="arc" xlink:from="revenue" xlink:to="cost"
+  xlink:arcrole="urn:arcrole:generic" order="3" customAttribute="preserved"/>
+</gen:genericLink>
+"""
+        schema = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
+        relationships, _ = parse_taxonomy_linkbase(
+            generic,
+            source_url=LINKBASE_URL,
+            schemas={SCHEMA_URL: dict(schema.fragment_map)},
+        )
+        self.assertEqual(len(relationships), 1)
+        relationship = relationships[0]
+        self.assertEqual(relationship.network, "generic")
+        self.assertEqual(relationship.arc_name, "arc")
+        self.assertEqual(relationship.link_role, "urn:role:generic")
+        self.assertEqual(relationship.arcrole, "urn:arcrole:generic")
+        self.assertEqual(relationship.from_qname, "{https://example.com/acme/2024}Revenue")
+        self.assertEqual(relationship.to_qname, "{https://example.com/acme/2024}Cost")
+        self.assertEqual(
+            dict(relationship.attributes)["customAttribute"], "preserved"
+        )
+        graph = build_taxonomy_relationship_networks(relationships)
+        self.assertEqual(len(graph), 1)
+        self.assertEqual(
+            graph[0].roots,
+            ("{https://example.com/acme/2024}Revenue",),
         )
 
     def test_builds_presentation_and_calculation_network_graphs(self):
@@ -337,6 +380,11 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(labels[0].language, "en")
         self.assertEqual(labels[0].text, "Revenue (product)")
         self.assertEqual(labels[0].link_role, "urn:role:labels")
+        self.assertIn(
+            ("{http://www.w3.org/1999/xlink}arcrole",
+             "http://www.xbrl.org/2003/arcrole/concept-label"),
+            labels[0].arc_attributes,
+        )
         self.assertEqual(
             labels[0].arcrole,
             "http://www.xbrl.org/2003/arcrole/concept-label",
