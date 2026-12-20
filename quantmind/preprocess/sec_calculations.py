@@ -275,7 +275,9 @@ def _check_parent(
     ]
     if not edges:
         return CalculationFactCheck(
-            parent.fact_key, parent.concept_qname, "no_child_relationships",
+            parent.fact_key,
+            parent.concept_qname,
+            "no_child_relationships",
             None,
             parent.value,
             None,
@@ -284,13 +286,23 @@ def _check_parent(
         )
     if parent.is_nil or parent.value is None:
         return CalculationFactCheck(
-            parent.fact_key, parent.concept_qname, "nil_parent_fact",
-            None, parent.value, None, None,
+            parent.fact_key,
+            parent.concept_qname,
+            "nil_parent_fact",
+            None,
+            parent.value,
+            None,
+            None,
         )
     if parent.context_signature is None or parent.unit_signature is None:
         return CalculationFactCheck(
-            parent.fact_key, parent.concept_qname, "missing_parent_aspects",
-            None, parent.value, None, None,
+            parent.fact_key,
+            parent.concept_qname,
+            "missing_parent_aspects",
+            None,
+            parent.value,
+            None,
+            None,
         )
 
     expected = Decimal(0)
@@ -313,7 +325,8 @@ def _check_parent(
             )
             continue
         candidates = [
-            item for item in facts
+            item
+            for item in facts
             if item.concept_qname == child_qname
             and item.context_signature == parent.context_signature
         ]
@@ -357,7 +370,10 @@ def _check_parent(
         difference = abs(parent.value - expected)
         status = "consistent" if difference <= tolerance else "inconsistent"
         return CalculationFactCheck(
-            parent.fact_key, parent.concept_qname, status, expected,
+            parent.fact_key,
+            parent.concept_qname,
+            status,
+            expected,
             parent.value,
             difference,
             tolerance,
@@ -371,7 +387,11 @@ def _check_parent(
         parent.concept_qname,
         status,
         expected if child_keys else None,
-        parent.value, difference, tolerance, tuple(child_keys), tuple(warnings),
+        parent.value,
+        difference,
+        tolerance,
+        tuple(child_keys),
+        tuple(warnings),
     )
 
 
@@ -388,14 +408,15 @@ def check_calculation_relationships(
         )
     networks: list[CalculationNetworkCheck] = []
     for (link_role, arcrole), arcs in grouped.items():
-        parents = tuple(dict.fromkeys(
-            fact.concept_qname for fact in fact_records
-            if any(edge.from_qname == fact.concept_qname for edge in arcs)
-        ))
-        checks = tuple(
-            _check_parent(
-                arcs, fact_records, parent_fact
+        parents = tuple(
+            dict.fromkeys(
+                fact.concept_qname
+                for fact in fact_records
+                if any(edge.from_qname == fact.concept_qname for edge in arcs)
             )
+        )
+        checks = tuple(
+            _check_parent(arcs, fact_records, parent_fact)
             for concept in parents
             for parent_fact in fact_records
             if parent_fact.concept_qname == concept
