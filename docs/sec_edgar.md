@@ -80,8 +80,8 @@ async def main():
 asyncio.run(main())
 ```
 
-Downloads are streamed to a spooled temporary file (which spills to disk above
-32 MB), hashed as received, and bounded by `max_dataset_bytes`. ZIP entry count
+Downloads are streamed to a temporary binary file on disk, hashed as received,
+and bounded by `max_dataset_bytes`. ZIP entry count
 and total uncompressed bytes are independently bounded. Selected rows are
 bounded per table by `max_rows_per_table`; every table reports whether its
 selected rows were truncated. Add multiple period URLs to the same config to
