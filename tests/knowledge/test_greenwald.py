@@ -1,59 +1,144 @@
 """Tests for Greenwald asset and earnings-power valuation models."""
+
 import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
+
 from pydantic import ValidationError
+
 from quantmind.knowledge._base import SourceRef
-from quantmind.knowledge.greenwald import AssetValuation, AssetValueLine, EarningsAdjustment, EarningsPowerValuation
+from quantmind.knowledge.greenwald import (
+    AssetValuation,
+    AssetValueLine,
+    EarningsAdjustment,
+    EarningsPowerValuation,
+)
 
 
 def _provenance() -> dict:
-    return {"as_of": datetime(2026, 12, 20, tzinfo=timezone.utc), "source": SourceRef(kind="manual", uri="research://valuation-case")}
+    return {
+        "as_of": datetime(2026, 12, 20, tzinfo=timezone.utc),
+        "source": SourceRef(kind="manual", uri="research://valuation-case"),
+    }
 
 
 class GreenwaldValuationTests(unittest.TestCase):
     def test_asset_value_uses_explicit_adjustments_and_round_trips(self):
-        value = AssetValuation(**_provenance(), company="Example Co", valuation_basis="reproduction", business_viability="viable", assets=[
-            AssetValueLine(name="Property and equipment", reported_value=Decimal("100"), adjusted_value=Decimal("135"), adjustment_rationale="Analyst replacement-cost estimate."),
-            AssetValueLine(name="Working capital", reported_value=Decimal("40"), adjusted_value=Decimal("40")),
-        ], total_liabilities=Decimal("60"), preferred_claims=Decimal("5"), diluted_shares=Decimal("10"))
+        value = AssetValuation(
+            **_provenance(),
+            company="Example Co",
+            valuation_basis="reproduction",
+            business_viability="viable",
+            assets=[
+                AssetValueLine(
+                    name="Property and equipment",
+                    reported_value=Decimal("100"),
+                    adjusted_value=Decimal("135"),
+                    adjustment_rationale="Analyst replacement-cost estimate.",
+                ),
+                AssetValueLine(
+                    name="Working capital",
+                    reported_value=Decimal("40"),
+                    adjusted_value=Decimal("40"),
+                ),
+            ],
+            total_liabilities=Decimal("60"),
+            preferred_claims=Decimal("5"),
+            diluted_shares=Decimal("10"),
+        )
         self.assertEqual(value.adjusted_asset_value, Decimal("175"))
         self.assertEqual(value.net_asset_value, Decimal("110"))
         self.assertEqual(value.value_per_share, Decimal("11"))
-        self.assertEqual(AssetValuation.model_validate_json(value.model_dump_json()), value)
+        self.assertEqual(
+            AssetValuation.model_validate_json(value.model_dump_json()),
+            value,
+        )
 
     def test_asset_adjustment_requires_rationale(self):
         with self.assertRaises(ValidationError):
-            AssetValueLine(name="Inventory", reported_value=Decimal("20"), adjusted_value=Decimal("12"))
+            AssetValueLine(
+                name="Inventory",
+                reported_value=Decimal("20"),
+                adjusted_value=Decimal("12"),
+            )
 
     def test_asset_valuation_rejects_zero_shares(self):
         with self.assertRaises(ValidationError):
-            AssetValuation(**_provenance(), company="Example Co", valuation_basis="liquidation", business_viability="non_viable", assets=[
-                AssetValueLine(name="Cash", reported_value=Decimal("10"), adjusted_value=Decimal("10"))
-            ], total_liabilities=Decimal("0"), diluted_shares=Decimal("0"))
+            AssetValuation(
+                **_provenance(),
+                company="Example Co",
+                valuation_basis="liquidation",
+                business_viability="non_viable",
+                assets=[
+                    AssetValueLine(
+                        name="Cash",
+                        reported_value=Decimal("10"),
+                        adjusted_value=Decimal("10"),
+                    )
+                ],
+                total_liabilities=Decimal("0"),
+                diluted_shares=Decimal("0"),
+            )
 
     def test_epv_normalizes_earnings_and_deducts_maintenance_capex(self):
-        value = EarningsPowerValuation(**_provenance(), company="Example Co", reported_operating_earnings=Decimal("100"), adjustments=[
-            EarningsAdjustment(description="Remove one-time litigation expense", amount=Decimal("10"), rationale="Non-recurring expense supported by filing note."),
-            EarningsAdjustment(description="Normalize cyclical margin", amount=Decimal("-5"), rationale="Use through-cycle margin assumption."),
-        ], normalized_tax_rate=Decimal("0.25"), maintenance_capex_after_tax=Decimal("15"), capitalization_rate=Decimal("0.10"), net_debt=Decimal("50"), diluted_shares=Decimal("10"))
+        value = EarningsPowerValuation(
+            **_provenance(),
+            company="Example Co",
+            reported_operating_earnings=Decimal("100"),
+            adjustments=[
+                EarningsAdjustment(
+                    description="Remove one-time litigation expense",
+                    amount=Decimal("10"),
+                    rationale="Non-recurring expense supported by filing note.",
+                ),
+                EarningsAdjustment(
+                    description="Normalize cyclical margin",
+                    amount=Decimal("-5"),
+                    rationale="Use through-cycle margin assumption.",
+                ),
+            ],
+            normalized_tax_rate=Decimal("0.25"),
+            maintenance_capex_after_tax=Decimal("15"),
+            capitalization_rate=Decimal("0.10"),
+            net_debt=Decimal("50"),
+            diluted_shares=Decimal("10"),
+        )
         self.assertEqual(value.normalized_operating_earnings, Decimal("105"))
         self.assertEqual(value.normalized_after_tax_earnings, Decimal("78.75"))
         self.assertEqual(value.sustainable_earnings, Decimal("63.75"))
         self.assertEqual(value.enterprise_value, Decimal("637.5"))
         self.assertEqual(value.equity_value, Decimal("587.5"))
         self.assertEqual(value.value_per_share, Decimal("58.75"))
-        self.assertEqual(EarningsPowerValuation.model_validate_json(value.model_dump_json()), value)
+        self.assertEqual(
+            EarningsPowerValuation.model_validate_json(value.model_dump_json()),
+            value,
+        )
 
     def test_epv_rejects_invalid_tax_and_capitalization_rates(self):
-        for field, invalid in (("normalized_tax_rate", Decimal("1.1")), ("capitalization_rate", Decimal("0"))):
+        for field, invalid in (
+            ("normalized_tax_rate", Decimal("1.1")),
+            ("capitalization_rate", Decimal("0")),
+        ):
             with self.subTest(field=field):
                 with self.assertRaises(ValidationError):
-                    EarningsPowerValuation(**_provenance(), company="Example Co", reported_operating_earnings=Decimal("100"),
-                        normalized_tax_rate=invalid if field == "normalized_tax_rate" else Decimal("0.25"),
+                    EarningsPowerValuation(
+                        **_provenance(),
+                        company="Example Co",
+                        reported_operating_earnings=Decimal("100"),
+                        normalized_tax_rate=(
+                            invalid
+                            if field == "normalized_tax_rate"
+                            else Decimal("0.25")
+                        ),
                         maintenance_capex_after_tax=Decimal("10"),
-                        capitalization_rate=invalid if field == "capitalization_rate" else Decimal("0.10"),
-                        net_debt=Decimal("0"), diluted_shares=Decimal("10"))
+                        capitalization_rate=(
+                            invalid
+                            if field == "capitalization_rate"
+                            else Decimal("0.10")
+                        ),
+                        net_debt=Decimal("0"),
+                        diluted_shares=Decimal("10"),
+                    )
 
 
 if __name__ == "__main__":
