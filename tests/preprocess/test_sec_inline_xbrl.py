@@ -171,7 +171,11 @@ class InlineXbrlParsingTests(unittest.TestCase):
 
         self.assertEqual(len(result.legacy_footnotes), 2)
         self.assertEqual(len(result.legacy_footnote_locators), 3)
-        first_locator, second_locator, tuple_locator = result.legacy_footnote_locators
+        (
+            first_locator,
+            second_locator,
+            tuple_locator,
+        ) = result.legacy_footnote_locators
         self.assertEqual(first_locator.href, "#fact-a")
         self.assertEqual(first_locator.target_id, "fact-a")
         self.assertEqual(first_locator.target_kind, "item_fact")
