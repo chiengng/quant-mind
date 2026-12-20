@@ -189,7 +189,9 @@ class SecInsiderTransactionsParserTests(unittest.TestCase):
     def test_row_limit_reports_truncation(self):
         tables, _, warnings = self.parse(max_rows_per_table=1)
         self.assertTrue(tables[0].truncated)
-        self.assertTrue(any("SUBMISSION table row limit" in x for x in warnings))
+        self.assertTrue(
+            any("SUBMISSION table row limit" in x for x in warnings)
+        )
 
     def test_missing_optional_tables_are_reported(self):
         raw = _zip_tables(
@@ -201,13 +203,13 @@ class SecInsiderTransactionsParserTests(unittest.TestCase):
             }
         )
         tables, accession_count, warnings = (
-            parse_sec_insider_transactions_archive(
-                io.BytesIO(raw), self.issuer
-            )
+            parse_sec_insider_transactions_archive(io.BytesIO(raw), self.issuer)
         )
         self.assertEqual(accession_count, 1)
         self.assertEqual(len(tables), 8)
-        self.assertTrue(any("missing the optional REPORTINGOWNER" in x for x in warnings))
+        self.assertTrue(
+            any("missing the optional REPORTINGOWNER" in x for x in warnings)
+        )
 
     def test_invalid_archive_and_limits_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "valid ZIP"):
@@ -256,10 +258,10 @@ class SecForm13FParserTests(unittest.TestCase):
         self.assertEqual(
             by_name["signature"].rows[0].get("name"), "Alex Manager"
         )
-        self.assertEqual(by_name["summarypage"].rows[0].get("tablevaluetotal"), "12000")
         self.assertEqual(
-            by_name["infotable"].rows[0].get("value"), "10000"
+            by_name["summarypage"].rows[0].get("tablevaluetotal"), "12000"
         )
+        self.assertEqual(by_name["infotable"].rows[0].get("value"), "10000")
         self.assertEqual(by_name["infotable"].rows[0].get("sshprnamt"), "50000")
 
     def test_supports_signatureblock_table_name_alias(self):
@@ -269,12 +271,10 @@ class SecForm13FParserTests(unittest.TestCase):
                 f"{INSIDER_ACCESSION}\t15-FEB-2024\t13F-HR\t9001\n"
             ),
             "SIGNATUREBLOCK.tsv": (
-                "ACCESSION_NUMBER\tNAME\n"
-                f"{INSIDER_ACCESSION}\tManager\n"
+                f"ACCESSION_NUMBER\tNAME\n{INSIDER_ACCESSION}\tManager\n"
             ),
             "INFOTABLE.tsv": (
-                "ACCESSION_NUMBER\tCUSIP\n"
-                f"{INSIDER_ACCESSION}\t{CUSIP_APPLE}\n"
+                f"ACCESSION_NUMBER\tCUSIP\n{INSIDER_ACCESSION}\t{CUSIP_APPLE}\n"
             ),
         }
         parsed, count, _ = parse_sec_form13f_archive(
@@ -303,11 +303,15 @@ class SecForm13FParserTests(unittest.TestCase):
         infotable = next(table for table in tables if table.name == "infotable")
         self.assertEqual(len(infotable.rows), 1)
         self.assertTrue(infotable.truncated)
-        self.assertTrue(any("INFOTABLE matching-row limit" in x for x in warnings))
+        self.assertTrue(
+            any("INFOTABLE matching-row limit" in x for x in warnings)
+        )
 
     def test_rejects_bad_cusips_and_missing_infotable(self):
         with self.assertRaisesRegex(ValueError, "nine letters or digits"):
             normalize_cusips(("123",))
+        with self.assertRaisesRegex(ValueError, "string IDs"):
+            normalize_cusips((123,))  # type: ignore[arg-type]
         with self.assertRaisesRegex(ValueError, "required INFOTABLE"):
             parse_sec_form13f_archive(
                 io.BytesIO(
@@ -325,9 +329,7 @@ class SecForm13FParserTests(unittest.TestCase):
 
     def test_invalid_archive_and_limits_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "valid ZIP"):
-            parse_sec_form13f_archive(
-                io.BytesIO(b"not zip"), (CUSIP_APPLE,)
-            )
+            parse_sec_form13f_archive(io.BytesIO(b"not zip"), (CUSIP_APPLE,))
         with self.assertRaisesRegex(ValueError, "entries"):
             self.parse(max_archive_entries=1)
         with self.assertRaisesRegex(ValueError, "uncompressed size"):
