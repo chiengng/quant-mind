@@ -22,20 +22,20 @@ def _dataset_zip() -> bytes:
         ),
         "num": (
             "adsh\ttag\tversion\tddate\tqtrs\tuom\tdimh\tiprx\tvalue\n"
-            "0000000123-24-000001\tRevenue\tcustom\t20231231\t4\tUSD\t0\t1\t123456789\n"
-            "0000000456-24-000002\tRevenue\tcustom\t20231231\t4\tUSD\t0\t1\t999\n"
-            "0000000123-24-000001\tSegmentRevenue\tcustom\t20231231\t4\tUSD\tabc123\t2\t456\n"
+            "0000000123-24-000001\tRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0\t1\t123456789\n"
+            "0000000456-24-000002\tRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0\t1\t999\n"
+            "0000000123-24-000001\tSegmentRevenue\t0000000123-24-000001\t20231231\t4\tUSD\t0123456789abcdef0123456789abcdef\t2\t456\n"
         ),
         "txt": (
             "adsh\ttag\tversion\tddate\tqtrs\tdimh\tiprx\tvalue\n"
-            "0000000123-24-000001\tBusinessDescription\tcustom\t20231231\t0\t0\t1\tIndustrial components\n"
+            "0000000123-24-000001\tBusinessDescription\t0000000123-24-000001\t20231231\t0\t0\t1\tIndustrial components\n"
         ),
         "tag": (
-            "tag\tversion\tcustom\tabstract\tdatatype\tiord\tcrdr\ttlabel\tdoc\n"
-            "Revenue\tcustom\t1\t0\tmonetaryItemType\tI\tcredit\tRevenue\tRevenue from product sales\n"
-            "SegmentRevenue\tcustom\t1\t0\tmonetaryItemType\tI\tcredit\tSegment revenue\tRevenue by segment\n"
-            "UnusedTag\tcustom\t1\t0\tstringItemType\tI\t\tUnused\tNot referenced\n"
-            "BusinessDescription\tcustom\t1\t0\ttextBlockItemType\tI\t\tDescription\tBusiness description\n"
+            "tag\tversion\t0000000123-24-000001\tabstract\tdatatype\tiord\tcrdr\ttlabel\tdoc\n"
+            "Revenue\t0000000123-24-000001\t1\t0\tmonetaryItemType\tI\tcredit\tRevenue\tRevenue from product sales\n"
+            "SegmentRevenue\t0000000123-24-000001\t1\t0\tmonetaryItemType\tI\tcredit\tSegment revenue\tRevenue by segment\n"
+            "UnusedTag\t0000000123-24-000001\t1\t0\tstringItemType\tI\t\tUnused\tNot referenced\n"
+            "BusinessDescription\t0000000123-24-000001\t1\t0\ttextBlockItemType\tI\t\tDescription\tBusiness description\n"
         ),
         "dim": (
             "dimh\tsegments\n"
@@ -49,13 +49,13 @@ def _dataset_zip() -> bytes:
         ),
         "pre": (
             "adsh\treport\tline\ttag\tversion\tplabel\n"
-            "0000000123-24-000001\t1\t1\tRevenue\tcustom\tRevenue\n"
-            "0000000456-24-000002\t1\t1\tOtherTag\tcustom\tOther tag\n"
+            "0000000123-24-000001\t1\t1\tRevenue\t0000000123-24-000001\tRevenue\n"
+            "0000000456-24-000002\t1\t1\tOtherTag\t0000000123-24-000001\tOther tag\n"
         ),
         "cal": (
             "adsh\tgrp\tarc\tptag\tpversion\tctag\tcversion\tweight\n"
-            "0000000123-24-000001\t1\t1\tRevenue\tcustom\tSegmentRevenue\tcustom\t1\n"
-            "0000000456-24-000002\t1\t1\tOtherParent\tcustom\tOtherChild\tcustom\t1\n"
+            "0000000123-24-000001\t1\t1\tRevenue\t0000000123-24-000001\tSegmentRevenue\t0000000123-24-000001\t1\n"
+            "0000000456-24-000002\t1\t1\tOtherParent\t0000000123-24-000001\tOtherChild\t0000000123-24-000001\t1\n"
         ),
     }
     output = io.BytesIO()
@@ -95,7 +95,7 @@ class SecFinancialStatementNotesParserTests(unittest.TestCase):
             {"Revenue", "SegmentRevenue", "BusinessDescription"},
         )
         self.assertEqual(
-            [row.get("dimh") for row in by_name["dim"].rows], ["abc123"]
+            [row.get("dimh") for row in by_name["dim"].rows], ["0123456789abcdef0123456789abcdef"]
         )
         self.assertEqual(len(by_name["ren"].rows), 1)
         self.assertEqual(len(by_name["pre"].rows), 1)
@@ -113,7 +113,7 @@ class SecFinancialStatementNotesParserTests(unittest.TestCase):
         self.assertEqual(sub.rows[0].get("adsh"), "0000000123-24-000003")
         num = next(table for table in tables if table.name == "num")
         self.assertEqual(num.rows, ())
-        self.assertTrue(any("missing" in warning for warning in warnings) is False)
+        self.assertEqual(warnings, ())
 
     def test_row_limit_is_reported_as_truncation(self):
         tables, _, warnings = self.parse(max_rows_per_table=1)
