@@ -4,6 +4,9 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
+from quantmind.preprocess.sec_capital_structure_risk import (
+    index_sec_capital_structure_risk,
+)
 from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
@@ -12,9 +15,6 @@ from quantmind.preprocess.sec_filing_narratives import (
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecFinancialEvidence,
     SecUnifiedFinancialEvidenceIndex,
-)
-from quantmind.preprocess.sec_capital_structure_risk import (
-    index_sec_capital_structure_risk,
 )
 
 
