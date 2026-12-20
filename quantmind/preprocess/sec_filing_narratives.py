@@ -10,7 +10,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from datetime import date
-from pathlib import PurePosixPath
 from typing import Literal
 
 from quantmind.preprocess.sec_edgar import (
@@ -35,6 +34,7 @@ NarrativeTopic = Literal[
     "executive_compensation",
     "ownership_and_related_parties",
     "environment_and_safety",
+    "material_events_and_disclosures",
 ]
 
 _TOPIC_TERMS: tuple[tuple[NarrativeTopic, tuple[str, ...]], ...] = (
@@ -267,6 +267,27 @@ _TOPIC_TERMS: tuple[tuple[NarrativeTopic, tuple[str, ...]], ...] = (
             "workplace safety",
             "product safety",
             "environmental remediation",
+        ),
+    ),
+    (
+        "material_events_and_disclosures",
+        (
+            "material event",
+            "public announcement",
+            "regulation fd",
+            "entry into a material definitive agreement",
+            "departure of director",
+            "departure of officer",
+            "appointment of director",
+            "appointment of officer",
+            "merger agreement",
+            "acquisition agreement",
+            "disposition",
+            "divestiture",
+            "bankruptcy",
+            "reorganization",
+            "change in control",
+            "shareholder vote",
         ),
     ),
 )
