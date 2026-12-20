@@ -78,7 +78,10 @@ def _decimal(value: object) -> Decimal | None:
 
 def _accuracy_interval(fact: CalculationFactRecord) -> Decimal | None:
     """Return the maximum absolute rounding error implied by decimals/precision."""
-    for lexical in (fact.decimals, fact.precision):
+    for lexical, is_decimals in (
+        (fact.decimals, True),
+        (fact.precision, False),
+    ):
         if lexical is None:
             continue
         if lexical.upper() == "INF":
@@ -87,7 +90,7 @@ def _accuracy_interval(fact: CalculationFactRecord) -> Decimal | None:
             places = int(lexical)
         except ValueError:
             continue
-        if lexical is fact.decimals:
+        if is_decimals:
             exponent = -places
         else:
             if fact.value is None or fact.value == 0:
