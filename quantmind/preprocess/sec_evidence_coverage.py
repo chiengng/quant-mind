@@ -404,7 +404,7 @@ def index_sec_evidence_coverage(
             for source in financials.sources
             if "companyfacts" in source.url.casefold()
         )
-        for index, source in enumerate(submission_sources):
+        for source in submission_sources:
             artifacts.append(
                 _artifact(
                     kind="submissions",
@@ -412,7 +412,7 @@ def index_sec_evidence_coverage(
                     source=source,
                 )
             )
-        for index, source in enumerate(fact_sources):
+        for source in fact_sources:
             artifacts.append(
                 _artifact(
                     kind="company_facts",
@@ -425,7 +425,7 @@ def index_sec_evidence_coverage(
             for source in financials.sources
             if source not in (*submission_sources, *fact_sources)
         )
-        for index, source in enumerate(other_sources):
+        for source in other_sources:
             artifacts.append(
                 _artifact(
                     kind="sec_api_response",
@@ -521,6 +521,7 @@ def index_sec_evidence_coverage(
                 metrics=(
                     ("dataset_count", len(financial_statement_notes.datasets)),
                     ("dataset_accession_count_sum", accession_counts),
+                    ("sub_table_row_count", dataset_rows),
                     ("truncated_table_count", truncated_tables),
                     ("missing_sub_table_count", missing_tables),
                 ),
@@ -652,7 +653,7 @@ def index_sec_evidence_coverage(
             listed += archive.listed_file_count
             selected += len(archive.artifacts)
             primary_seen = False
-            for artifact_index, artifact in enumerate(archive.artifacts):
+            for artifact in archive.artifacts:
                 primary_seen = primary_seen or artifact.is_primary
                 if artifact.error:
                     failed += 1
