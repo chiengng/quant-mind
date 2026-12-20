@@ -126,6 +126,7 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(revenue.period_type, "duration")
         self.assertEqual(revenue.balance, "credit")
         self.assertFalse(revenue.abstract)
+        self.assertEqual(dict(revenue.attributes)["name"], "Revenue")
 
         axis = concepts["ProductAxis"]
         self.assertTrue(axis.abstract)
@@ -144,6 +145,7 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(role.definition, "Primary financial statement")
         self.assertEqual(role.used_on, ("link:presentationLink",))
         self.assertEqual(role.element_id, "statement")
+        self.assertEqual(dict(role.attributes)["roleURI"], "urn:role:statement")
         self.assertEqual(len(result.arcrole_definitions), 1)
         arcrole = result.arcrole_definitions[0]
         self.assertEqual(arcrole.arcrole_uri, "urn:arcrole:average-item")
@@ -152,6 +154,9 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertEqual(arcrole.cycles_allowed, "none")
         self.assertEqual(arcrole.used_on, ("link:calculationArc",))
+        self.assertEqual(
+            dict(arcrole.attributes)["cyclesAllowed"], "none"
+        )
 
     def test_extracts_reference_linkbase_parts(self):
         source = """\
@@ -186,6 +191,12 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertEqual(reference.role, "urn:role:authoritative")
         self.assertEqual(reference.language, "en")
+        self.assertEqual(reference.link_role, "urn:role:references")
+        self.assertEqual(
+            reference.arcrole,
+            "http://www.xbrl.org/2003/arcrole/concept-reference",
+        )
+        self.assertTrue(reference.part_attributes)
         self.assertEqual(
             reference.parts,
             (
@@ -322,6 +333,15 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertEqual(labels[0].language, "en")
         self.assertEqual(labels[0].text, "Revenue (product)")
+        self.assertEqual(labels[0].link_role, "urn:role:labels")
+        self.assertEqual(
+            labels[0].arcrole,
+            "http://www.xbrl.org/2003/arcrole/concept-label",
+        )
+        self.assertIn(
+            ("{http://www.w3.org/XML/1998/namespace}lang", "en"),
+            labels[0].attributes,
+        )
 
     def test_schema_parses_embedded_linkbase_relationships(self):
         embedded = SCHEMA.replace(
