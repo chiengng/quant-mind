@@ -307,16 +307,14 @@ def _iso(value: date | str | None) -> str | None:
     return value.isoformat() if isinstance(value, date) else value
 
 
-def _classify(text: str) -> tuple[
-    tuple[CapitalStructureRiskCategory, tuple[str, ...]], ...
-]:
+def _classify(
+    text: str,
+) -> tuple[tuple[CapitalStructureRiskCategory, tuple[str, ...]], ...]:
     """Return all categories and matching terms; never select a single label."""
     normalized = _normalize(text)
     matches = []
     for category, terms in _CATEGORY_TERMS:
-        hits = tuple(
-            term for term in terms if _normalize(term) in normalized
-        )
+        hits = tuple(term for term in terms if _normalize(term) in normalized)
         if hits:
             matches.append((category, hits))
     return tuple(matches)
@@ -428,7 +426,9 @@ def index_sec_capital_structure_risk(
             (financial_evidence.issuer_cik, financial_evidence.issuer_name)
         )
     if filing_narratives is not None:
-        candidates.append((filing_narratives.issuer_cik, filing_narratives.issuer_name))
+        candidates.append(
+            (filing_narratives.issuer_cik, filing_narratives.issuer_name)
+        )
     if not candidates:
         raise ValueError("at least one SEC evidence index must be provided")
 
