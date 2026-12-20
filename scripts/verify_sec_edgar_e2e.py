@@ -167,9 +167,7 @@ async def main() -> int:
         max_archive_uncompressed_bytes=150_000_000,
         min_request_interval_seconds=0.12,
     )
-    archive_result = await collect_sec_filing_archive(
-        "AAPL", cfg=archive_cfg
-    )
+    archive_result = await collect_sec_filing_archive("AAPL", cfg=archive_cfg)
     if not archive_result.documents:
         raise AssertionError("AAPL returned no filing archive extraction")
     archive_document = archive_result.documents[0]
