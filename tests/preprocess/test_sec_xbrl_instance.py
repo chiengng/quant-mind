@@ -17,7 +17,6 @@ INSTANCE = """\
  xmlns:xlink="http://www.w3.org/1999/xlink"
  xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
- xmlns:xml="http://www.w3.org/XML/1998/namespace"
  xmlns:ex="urn:example:issuer"
  xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
  xml:lang="en">
@@ -101,6 +100,10 @@ class XbrlInstanceParserTests(unittest.TestCase):
     def test_extracts_contexts_dimensions_units_and_dts_references(self):
         result = parse_xbrl_instance(INSTANCE)
         self.assertEqual(len(result.contexts), 2)
+        self.assertEqual(
+            dict(result.namespace_bindings)["ex"],
+            "urn:example:issuer",
+        )
         duration = result.contexts[0]
         self.assertEqual(duration.entity_scheme, "https://www.sec.gov/CIK")
         self.assertEqual(duration.entity_identifier, "0000320193")
@@ -217,6 +220,22 @@ class XbrlInstanceParserTests(unittest.TestCase):
         self.assertTrue(
             any("unresolved endpoint" in item for item in result.warnings)
         )
+
+    def test_preserves_extreme_numeric_lexical_values_without_conversion(self):
+        source = """\
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance"
+ xmlns:ex="urn:example">
+ <xbrli:context id="c">
+  <xbrli:entity><xbrli:identifier scheme="urn:entity">1</xbrli:identifier></xbrli:entity>
+  <xbrli:period><xbrli:instant>2024-12-31</xbrli:instant></xbrli:period>
+ </xbrli:context>
+ <xbrli:unit id="u"><xbrli:measure>ex:units</xbrli:measure></xbrli:unit>
+ <ex:Extreme id="extreme" contextRef="c" unitRef="u">1e999999</ex:Extreme>
+</xbrli:xbrl>
+"""
+        result = parse_xbrl_instance(source)
+        self.assertEqual(result.facts[0].raw_value, "1e999999")
+        self.assertIsNone(result.facts[0].decimal_value)
 
     def test_retains_unresolved_context_and_unit_references_as_warnings(self):
         source = """\
