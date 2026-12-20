@@ -16,6 +16,8 @@ from quantmind.flows.sec_edgar import (
     collect_sec_form13f_holdings,
     collect_sec_insider_transactions,
 )
+
+
 INSIDER_URL = (
     "https://www.sec.gov/files/datastandardsinnovation/data/"
     "insider-transactions-data-sets/2026q3_form345.zip"
@@ -184,7 +186,9 @@ class SecOwnershipDatasetFlowTests(unittest.IsolatedAsyncioTestCase):
         respx.get(FORM13F_URL).mock(
             return_value=httpx.Response(
                 302,
-                headers={"location": "https://www.sec.gov/Archives/edgar/file.zip"},
+                headers={
+                    "location": "https://www.sec.gov/Archives/edgar/file.zip"
+                },
             )
         )
         with self.assertRaisesRegex(ValueError, "official data-set path"):
