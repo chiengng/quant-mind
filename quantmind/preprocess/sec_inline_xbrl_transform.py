@@ -442,9 +442,10 @@ def _quarter_end(value: str) -> str | None:
             "third": 3,
             "fourth": 4,
         }
-        if token in names:
-            return names[token]
-        digits = re.sub(r"(?:st|nd|rd|th)$", "", token)
+        normalized = token.lower()
+        if normalized in names:
+            return names[normalized]
+        digits = re.sub(r"(?:st|nd|rd|th)$", "", normalized)
         return int(digits) if digits.isdigit() else 0
 
     if match.group(1):
