@@ -200,7 +200,10 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(
             reference.parts,
             (
-                ("{urn:example:reference}Name", "Accounting Standards Codification"),
+                (
+                    "{urn:example:reference}Name",
+                    "Accounting Standards Codification",
+                ),
                 ("{urn:example:reference}Paragraph", "606-10-25-1"),
             ),
         )
