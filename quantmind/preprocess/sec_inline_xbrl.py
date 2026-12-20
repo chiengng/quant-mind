@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import unquote
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
@@ -530,6 +531,148 @@ def _continued_text(
         )
         reference = _attribute(continuation, "continuedat")
     return value.strip()
+
+
+def _xlink_attribute(node: _Node, name: str) -> str | None:
+    """Read an XLink attribute while tolerating unprefixed serialized forms."""
+    return _attribute(node, f"xlink:{name}") or _attribute(node, name)
+
+
+def _read_legacy_footnotes(
+    root: _Node,
+    facts: tuple[InlineXbrlFact, ...],
+) -> tuple[
+    tuple[InlineXbrlLegacyFootnote, ...],
+    tuple[InlineXbrlLegacyFootnoteRelationship, ...],
+    tuple[str, ...],
+]:
+    """Extract XBRL 2.1 footnoteLink resources, locators and arcs."""
+    fact_ids = {
+        fact.id for fact in facts if fact.id is not None
+    }
+    footnotes: list[InlineXbrlLegacyFootnote] = []
+    relationships: list[InlineXbrlLegacyFootnoteRelationship] = []
+    warnings: list[str] = []
+    resource_counter = 0
+
+    for link_node, _ in _walk(root):
+        if (
+            _local_name(link_node.tag) != "footnotelink"
+            or _xlink_attribute(link_node, "type") != "extended"
+        ):
+            continue
+
+        link_role = _xlink_attribute(link_node, "role")
+        link_attributes = tuple(sorted(link_node.attrs.items()))
+        locators: dict[str, list[str]] = {}
+        locator_labels: set[str] = set()
+        resources: dict[str, list[str]] = {}
+
+        for child in link_node.children:
+            if not isinstance(child, _Node):
+                continue
+            local = _local_name(child.tag)
+            label = _xlink_attribute(child, "label")
+            xlink_type = _xlink_attribute(child, "type")
+            if local == "loc" and (
+                xlink_type == "locator" or _prefix(child.tag) == "link"
+            ):
+                if not label:
+                    warnings.append(
+                        "A legacy footnote locator has no XLink label."
+                    )
+                    continue
+                locator_labels.add(label)
+                href = _xlink_attribute(child, "href")
+                if href and href.startswith("#"):
+                    fragment = unquote(href[1:])
+                    if fragment in fact_ids:
+                        locators.setdefault(label, []).append(fragment)
+                continue
+
+            if local != "footnote" or (
+                xlink_type != "resource" and _prefix(child.tag) != "link"
+            ):
+                continue
+            if not label:
+                warnings.append(
+                    "A legacy footnote resource has no XLink label."
+                )
+                continue
+            resource_counter += 1
+            resource_id = f"legacy-footnote-{resource_counter}"
+            resource = InlineXbrlLegacyFootnote(
+                resource_id=resource_id,
+                element_id=_attribute(child, "id"),
+                label=label,
+                value=_node_text(child, exclude_ix=False).strip(),
+                role=_xlink_attribute(child, "role"),
+                language=_attribute(child, "xml:lang"),
+                title=_xlink_attribute(child, "title"),
+                link_role=link_role,
+                attributes=tuple(sorted(child.attrs.items())),
+                link_attributes=link_attributes,
+            )
+            footnotes.append(resource)
+            resources.setdefault(label, []).append(resource_id)
+
+        for arc in link_node.children:
+            if not isinstance(arc, _Node):
+                continue
+            if _local_name(arc.tag) != "footnotearc":
+                continue
+            if _xlink_attribute(arc, "type") not in {None, "arc"}:
+                continue
+            from_refs = tuple(
+                (_xlink_attribute(arc, "from") or "").split()
+            )
+            to_refs = tuple((_xlink_attribute(arc, "to") or "").split())
+            resolved_from = tuple(
+                fact_id
+                for reference in from_refs
+                for fact_id in locators.get(reference, ())
+            )
+            resolved_to = tuple(
+                resource_id
+                for reference in to_refs
+                for resource_id in resources.get(reference, ())
+            )
+            unresolved_from = tuple(
+                reference
+                for reference in from_refs
+                if reference not in locator_labels
+                or not locators.get(reference)
+            )
+            unresolved_to = tuple(
+                reference
+                for reference in to_refs
+                if reference not in resources
+            )
+            if unresolved_from or unresolved_to:
+                warnings.append(
+                    "A legacy footnoteArc contains unresolved endpoint labels."
+                )
+            relationships.append(
+                InlineXbrlLegacyFootnoteRelationship(
+                    from_refs=from_refs,
+                    to_refs=to_refs,
+                    arcrole=_xlink_attribute(arc, "arcrole"),
+                    link_role=link_role,
+                    order=_attribute(arc, "order"),
+                    from_fact_ids=tuple(dict.fromkeys(resolved_from)),
+                    to_footnote_resource_ids=tuple(dict.fromkeys(resolved_to)),
+                    unresolved_from_refs=unresolved_from,
+                    unresolved_to_refs=unresolved_to,
+                    attributes=tuple(sorted(arc.attrs.items())),
+                    link_attributes=link_attributes,
+                )
+            )
+
+    return (
+        tuple(footnotes),
+        tuple(relationships),
+        tuple(dict.fromkeys(warnings)),
+    )
 
 
 def _parse_facts(
