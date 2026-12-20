@@ -31,10 +31,6 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesDataset,
     parse_sec_financial_statement_notes_archive,
 )
-from quantmind.preprocess.sec_xbrl_instance import (
-    extract_xbrl_instance_members,
-    parse_xbrl_instance,
-)
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
     SecForm13FDataset,
@@ -44,6 +40,10 @@ from quantmind.preprocess.sec_ownership_datasets import (
     parse_sec_form13f_archive,
     parse_sec_insider_transactions_archive,
 )
+from quantmind.preprocess.sec_xbrl_instance import (
+    extract_xbrl_instance_members,
+    parse_xbrl_instance,
+)
 
 
 async def collect_sec_financial_statement_notes(
@@ -52,7 +52,7 @@ async def collect_sec_financial_statement_notes(
     """Collect SEC Financial Statement and Notes tables for one issuer.
 
     Each configured URL must identify an official SEC ZIP period archive.
-    Downloading is streamed to a bounded spool file, and TSV rows are filtered
+    Downloading is streamed to a bounded disk file, and TSV rows are filtered
     to the target CIK's selected accessions before being returned.
     """
     token = ticker_or_cik.strip()
