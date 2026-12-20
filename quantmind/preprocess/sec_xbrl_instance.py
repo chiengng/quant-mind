@@ -258,8 +258,7 @@ def _fraction_decimal(
     for value in (numerator, denominator):
         if (
             len(value.as_tuple().digits) > _MAX_NUMERIC_LEXICAL_LENGTH
-            or abs(value.as_tuple().exponent)
-            > _MAX_DECIMAL_ADJUSTED_EXPONENT
+            or abs(value.as_tuple().exponent) > _MAX_DECIMAL_ADJUSTED_EXPONENT
         ):
             return None
     ratio = Fraction(numerator) / Fraction(denominator)
@@ -321,7 +320,10 @@ def _parse_contexts(
         scenario = _direct_child(context, XBRLI_NS, "scenario")
         dimensions: list[XbrlInstanceDimension] = []
         additional: list[XbrlInstanceContextContent] = []
-        for location, container in (("segment", segment), ("scenario", scenario)):
+        for location, container in (
+            ("segment", segment),
+            ("scenario", scenario),
+        ):
             if container is None:
                 continue
             for child in list(container):
@@ -386,7 +388,9 @@ def _parse_contexts(
                 period_forever=forever,
                 dimensions=tuple(dimensions),
                 additional_content=tuple(additional),
-                segment_xml=_serialized(segment) if segment is not None else None,
+                segment_xml=_serialized(segment)
+                if segment is not None
+                else None,
                 scenario_xml=(
                     _serialized(scenario) if scenario is not None else None
                 ),
@@ -499,9 +503,7 @@ def _parse_facts_and_tuples(
             namespace, local = _split_tag(child.tag)
             if namespace in {XBRLI_NS, LINK_NS}:
                 continue
-            language = _inherited_language(
-                child, parents, inherited_language
-            )
+            language = _inherited_language(child, parents, inherited_language)
             context_ref = child.attrib.get("contextRef")
             if context_ref is not None:
                 fact_counter += 1
@@ -529,15 +531,22 @@ def _parse_facts_and_tuples(
                     if numerator is not None and denominator is not None
                     else _text(child)
                 )
-                nil = (
-                    child.attrib.get(f"{{{XSI_NS}}}nil", "").lower()
-                    in {"true", "1"}
-                )
+                nil = child.attrib.get(f"{{{XSI_NS}}}nil", "").lower() in {
+                    "true",
+                    "1",
+                }
                 numeric_value: Decimal | None = None
-                if not nil and numerator is not None and denominator is not None:
+                if (
+                    not nil
+                    and numerator is not None
+                    and denominator is not None
+                ):
                     parsed_numerator = _decimal(numerator)
                     parsed_denominator = _decimal(denominator)
-                    if parsed_numerator is not None and parsed_denominator is not None:
+                    if (
+                        parsed_numerator is not None
+                        and parsed_denominator is not None
+                    ):
                         numeric_value = _fraction_decimal(
                             parsed_numerator, parsed_denominator
                         )
@@ -620,7 +629,9 @@ def _parse_facts_and_tuples(
     return tuple(facts), tuples
 
 
-def _parse_dts_references(root: ET.Element) -> tuple[XbrlInstanceDtsReference, ...]:
+def _parse_dts_references(
+    root: ET.Element,
+) -> tuple[XbrlInstanceDtsReference, ...]:
     references: list[XbrlInstanceDtsReference] = []
     for child in list(root):
         namespace, local = _split_tag(child.tag)
@@ -653,9 +664,7 @@ def _parse_footnote_links(
     tuple[XbrlInstanceFootnoteRelationship, ...],
     tuple[str, ...],
 ]:
-    target_ids = {
-        fact.id: "item_fact" for fact in facts if fact.id is not None
-    }
+    target_ids = {fact.id: "item_fact" for fact in facts if fact.id is not None}
     target_ids.update(
         {item.id: "tuple" for item in tuples if item.id is not None}
     )
@@ -680,10 +689,15 @@ def _parse_footnote_links(
             namespace, local = _split_tag(child.tag)
             label = child.attrib.get(f"{{{XLINK_NS}}}label")
             xlink_type = child.attrib.get(f"{{{XLINK_NS}}}type")
-            if namespace == LINK_NS and local == "loc" and xlink_type in {
-                None,
-                "locator",
-            }:
+            if (
+                namespace == LINK_NS
+                and local == "loc"
+                and xlink_type
+                in {
+                    None,
+                    "locator",
+                }
+            ):
                 if not label:
                     warnings.append("A footnote locator has no XLink label.")
                     continue
@@ -708,10 +722,15 @@ def _parse_footnote_links(
                     locator_map.setdefault(label, []).append(
                         (target_id, target_kind)
                     )
-            elif namespace == LINK_NS and local == "footnote" and xlink_type in {
-                None,
-                "resource",
-            }:
+            elif (
+                namespace == LINK_NS
+                and local == "footnote"
+                and xlink_type
+                in {
+                    None,
+                    "resource",
+                }
+            ):
                 if not label:
                     warnings.append("A footnote resource has no XLink label.")
                     continue
@@ -737,9 +756,7 @@ def _parse_footnote_links(
                 continue
             if arc.attrib.get(f"{{{XLINK_NS}}}type") not in {None, "arc"}:
                 continue
-            from_refs = tuple(
-                arc.attrib.get(f"{{{XLINK_NS}}}from", "").split()
-            )
+            from_refs = tuple(arc.attrib.get(f"{{{XLINK_NS}}}from", "").split())
             to_refs = tuple(arc.attrib.get(f"{{{XLINK_NS}}}to", "").split())
             from_fact_ids = tuple(
                 target_id
@@ -811,9 +828,7 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
         root = ET.fromstring(raw)
         namespaces = _namespace_map(raw)
         parents = {
-            child: parent
-            for parent in root.iter()
-            for child in list(parent)
+            child: parent for parent in root.iter() for child in list(parent)
         }
     except (ET.ParseError, ValueError) as exc:
         raise ValueError(f"Invalid XBRL instance XML: {exc}") from exc
@@ -847,8 +862,7 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
     ):
         warnings.append("One or more contexts have no id attribute.")
     if any(
-        not item.attrib.get("id")
-        for item in root.iter(f"{{{XBRLI_NS}}}unit")
+        not item.attrib.get("id") for item in root.iter(f"{{{XBRLI_NS}}}unit")
     ):
         warnings.append("One or more units have no id attribute.")
     if not dts_references or not any(
@@ -871,8 +885,13 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
         warnings.append("One or more facts reference an unresolved unit.")
     if any(fact.context_ref is None for fact in facts):
         warnings.append("One or more item facts have no contextRef.")
-    if any(not item.child_fact_keys and not item.child_tuple_keys for item in tuples):
-        warnings.append("One or more tuple facts have no extracted child facts.")
+    if any(
+        not item.child_fact_keys and not item.child_tuple_keys
+        for item in tuples
+    ):
+        warnings.append(
+            "One or more tuple facts have no extracted child facts."
+        )
 
     duplicate_contexts = len(context_ids) != len(contexts)
     duplicate_units = len(unit_ids) != len(units)
@@ -880,11 +899,7 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
         warnings.append("The instance contains duplicate context IDs.")
     if duplicate_units:
         warnings.append("The instance contains duplicate unit IDs.")
-    item_ids = [
-        item.id
-        for item in (*facts, *tuples)
-        if item.id is not None
-    ]
+    item_ids = [item.id for item in (*facts, *tuples) if item.id is not None]
     if len(item_ids) != len(set(item_ids)):
         warnings.append(
             "The instance contains duplicate fact or tuple IDs; "
