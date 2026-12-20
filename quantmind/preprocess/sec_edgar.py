@@ -28,6 +28,10 @@ from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlData,
     parse_inline_xbrl,
 )
+from quantmind.preprocess.sec_xbrl_instance import (
+    XbrlInstanceData,
+    parse_xbrl_instance,
+)
 from quantmind.preprocess.sec_filing_archive import (
     SecFilingArchiveEntry,
     extract_filing_artifact,
@@ -260,6 +264,27 @@ class SecInlineXbrlCollection:
 
     issuer: SecIssuer
     documents: tuple[SecInlineXbrlDocument, ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecXbrlInstanceDocument:
+    """One native XBRL instance, standalone or inside an XBRL ZIP."""
+
+    filing: SecFiling
+    filename: str
+    data: XbrlInstanceData
+    source: SecSource
+    container_source: SecSource | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SecXbrlInstanceCollection:
+    """Native XBRL instance extraction results for one issuer."""
+
+    issuer: SecIssuer
+    documents: tuple[SecXbrlInstanceDocument, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 
