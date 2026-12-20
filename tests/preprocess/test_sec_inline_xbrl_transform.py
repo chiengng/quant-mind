@@ -195,7 +195,7 @@ class InlineXbrlTransformTests(unittest.TestCase):
         )
         self.assertEqual(unknown_format.status, "unknown_format")
         invalid = transform_inline_xbrl_value(
-            "12,34.56", "ixt:num-dot-decimal", IXT
+            "12.34.56", "ixt:num-dot-decimal", IXT
         )
         self.assertEqual(invalid.status, "invalid_input")
         unresolved = transform_inline_xbrl_value(
