@@ -354,7 +354,9 @@ class SecFilingNarrativeSection:
     section_order: int
     section_id: str
     heading: str
-    heading_kind: Literal[\n        "markdown", "sec_item", "sec_part", "keyword", "document"\n    ]
+    heading_kind: Literal[
+        "markdown", "sec_item", "sec_part", "keyword", "document"
+    ]
     heading_level: int
     heading_path: tuple[str, ...]
     line_start: int
@@ -428,7 +430,9 @@ def _classify_section(
     matched: list[str] = []
     for topic, terms in _TOPIC_TERMS:
         hits = tuple(
-            term\n            for term in terms\n            if _normalize_search_text(term) in search_text
+            term
+            for term in terms
+            if _normalize_search_text(term) in search_text
         )
         if hits:
             topics.append(topic)
