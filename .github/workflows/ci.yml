@@ -2,7 +2,7 @@ name: ci
 
 on:
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12, feat/sec-broader-greenwald-filings-phase13, feat/sec-financial-statement-notes-phase14, feat/sec-insider-13f-datasets-phase15, feat/greenwald-asset-epv-phase16, feat/sec-greenwald-research-input-index-phase17, feat/sec-filing-narrative-index-phase18, feat/sec-beneficial-ownership-search-phase19, feat/sec-capital-structure-filing-coverage-phase20, feat/sec-unified-financial-evidence-phase21, feat/sec-capital-structure-risk-evidence-phase22]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12, feat/sec-broader-greenwald-filings-phase13, feat/sec-financial-statement-notes-phase14, feat/sec-insider-13f-datasets-phase15, feat/greenwald-asset-epv-phase16, feat/sec-greenwald-research-input-index-phase17, feat/sec-filing-narrative-index-phase18, feat/sec-beneficial-ownership-search-phase19, feat/sec-capital-structure-filing-coverage-phase20, feat/sec-unified-financial-evidence-phase21, feat/sec-capital-structure-risk-evidence-phase22, feat/sec-filing-tables-footnotes-phase23]
   push:
     branches: [master, feat/sec-calculation-diagnostics-phase12, feat/sec-beneficial-ownership-search-phase19, feat/sec-capital-structure-filing-coverage-phase20, feat/sec-unified-financial-evidence-phase21]
   workflow_dispatch:
@@ -48,4 +48,4 @@ jobs:
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 
-# Phases 19–22 validate SEC ownership, filing coverage, unified financial evidence and capital-structure risk discovery.
+# Phases 19–23 validate SEC ownership, filing coverage, unified evidence, risk discovery and addressable filing tables/footnotes.
