@@ -605,7 +605,9 @@ class SecEdgarClient:
             parsed = urlsplit(url)
             port = parsed.port
         except ValueError as exc:
-            raise ValueError(f"{dataset_name} URL has an invalid port or authority") from exc
+            raise ValueError(
+                f"{dataset_name} URL has an invalid port or authority"
+            ) from exc
         if (
             parsed.scheme != "https"
             or parsed.hostname not in {"www.sec.gov", "sec.gov"}
