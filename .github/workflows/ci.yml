@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-xbrl-legacy-footnotes-phase9]
   push:
-    branches: [master]
+    branches: [master, feat/sec-xbrl-legacy-footnotes-phase9]
   workflow_dispatch:
 
 permissions:
