@@ -103,8 +103,7 @@ class XbrlInstanceParserTests(unittest.TestCase):
             '<xbrli:context id="FY2024" xmlns:ex="urn:shadow:issuer">',
         ).replace(
             '<xbrli:unit id="USD">',
-            '<xbrli:unit id="USD" '
-            'xmlns:iso4217="urn:shadow:currency">',
+            '<xbrli:unit id="USD" xmlns:iso4217="urn:shadow:currency">',
         )
         result = parse_xbrl_instance(scoped_instance)
 
@@ -116,9 +115,7 @@ class XbrlInstanceParserTests(unittest.TestCase):
             dimension.member_expanded, "{urn:shadow:issuer}Widgets"
         )
         unit = next(item for item in result.units if item.id == "USD")
-        self.assertEqual(
-            unit.measures_expanded, ("{urn:shadow:currency}USD",)
-        )
+        self.assertEqual(unit.measures_expanded, ("{urn:shadow:currency}USD",))
 
     def test_extracts_contexts_dimensions_units_and_dts_references(self):
         result = parse_xbrl_instance(INSTANCE)
