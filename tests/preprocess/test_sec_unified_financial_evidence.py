@@ -6,8 +6,8 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import (
     SecFact,
-    SecFinancials,
     SecFiling,
+    SecFinancials,
     SecInlineXbrlCollection,
     SecInlineXbrlDocument,
     SecIssuer,
