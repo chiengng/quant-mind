@@ -39,6 +39,7 @@ _TEXT_SUFFIXES = {
 _HTML_SUFFIXES = {".htm", ".html", ".xhtml"}
 _PDF_SUFFIXES = {".pdf"}
 _XLSX_SUFFIXES = {".xlsx"}
+_OFFICE_SUFFIXES = {".docx", ".pptx"}
 _ZIP_SUFFIXES = {".zip"}
 _EXCLUDED_INDEX_FILES = {"index.html", "index.json", "index.xml"}
 
@@ -169,11 +170,13 @@ def _parse_xml(raw: bytes) -> ET.Element:
     return ET.fromstring(raw)
 
 
-def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
+def _xlsx_text(
+    raw: bytes, *, max_uncompressed_bytes: int, max_entries: int
+) -> str:
     """Extract cell values and formulas from an XLSX without a workbook dependency."""
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         infos = [item for item in archive.infolist() if not item.is_dir()]
-        if len(infos) > 2_000:
+        if len(infos) > max_entries:
             raise ValueError("XLSX entry-count limit reached")
         total = sum(item.file_size for item in infos)
         if total > max_uncompressed_bytes:
@@ -265,6 +268,76 @@ def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
         return "\n".join(output).strip()
 
 
+def _office_text(
+    raw: bytes,
+    *,
+    suffix: str,
+    max_uncompressed_bytes: int,
+    max_entries: int,
+) -> str:
+    """Extract text runs from DOCX/PPTX OOXML packages without extra libraries."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        infos = [item for item in archive.infolist() if not item.is_dir()]
+        if len(infos) > max_entries:
+            raise ValueError("Office document entry-count limit reached")
+        total = sum(item.file_size for item in infos)
+        if total > max_uncompressed_bytes:
+            raise ValueError("Office document uncompressed-byte limit reached")
+        if suffix == ".docx":
+            selected = [
+                item
+                for item in infos
+                if item.filename == "word/document.xml"
+                or re.fullmatch(
+                    r"word/(?:header|footer)\d+\.xml", item.filename
+                )
+                or item.filename in {
+                    "word/footnotes.xml",
+                    "word/endnotes.xml",
+                    "word/comments.xml",
+                }
+            ]
+        elif suffix == ".pptx":
+            selected = [
+                item
+                for item in infos
+                if re.fullmatch(
+                    r"ppt/(?:slides/slide|notesSlides/notesSlide|charts/chart)\d+\.xml",
+                    item.filename,
+                )
+            ]
+            selected.sort(
+                key=lambda item: (
+                    re.search(r"\d+", item.filename).group()
+                    if re.search(r"\d+", item.filename)
+                    else "0",
+                    item.filename,
+                )
+            )
+        else:
+            raise ValueError("Unsupported OOXML file extension")
+        output: list[str] = []
+        for info in selected:
+            if not _safe_zip_member(info.filename):
+                continue
+            xml = _read_zip_member(
+                archive, info, max_uncompressed_bytes
+            )
+            root = _parse_xml(xml)
+            texts = [
+                node.text.strip()
+                for node in root.iter()
+                if node.tag.endswith("}t")
+                and node.text
+                and node.text.strip()
+            ]
+            if texts:
+                output.append(f"## {info.filename}\n{' '.join(texts)}")
+        if not output:
+            raise ValueError("Office document contained no readable text parts")
+        return "\n\n".join(output)
+
+
 async def _extract_text_file(
     name: str,
     raw: bytes,
@@ -288,8 +361,22 @@ async def _extract_text_file(
         return text.strip(), "pdf_extracted"
     if suffix in _XLSX_SUFFIXES:
         return (
-            _xlsx_text(raw, max_uncompressed_bytes=max_archive_uncompressed_bytes),
+            _xlsx_text(
+                raw,
+                max_uncompressed_bytes=max_archive_uncompressed_bytes,
+                max_entries=max_archive_entries,
+            ),
             "spreadsheet_extracted",
+        )
+    if suffix in _OFFICE_SUFFIXES:
+        return (
+            _office_text(
+                raw,
+                suffix=suffix,
+                max_uncompressed_bytes=max_archive_uncompressed_bytes,
+                max_entries=max_archive_entries,
+            ),
+            "office_document_extracted",
         )
     if suffix in _ZIP_SUFFIXES or content_type in {
         "application/zip",
@@ -331,7 +418,11 @@ async def _zip_text(
                     member = _read_zip_member(archive, info, remaining)
                     total_bytes += len(member)
                     output.append(
-                        f"## {info.filename}\n{_xlsx_text(member, max_uncompressed_bytes=remaining)}"
+                        f"## {info.filename}\n{_xlsx_text(
+                            member,
+                            max_uncompressed_bytes=remaining,
+                            max_entries=max_entries,
+                        )}"
                     )
                 continue
             remaining = max_uncompressed_bytes - total_bytes
