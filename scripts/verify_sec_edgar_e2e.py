@@ -28,7 +28,7 @@ from quantmind.flows.sec_edgar import (
 
 
 async def main() -> int:
-    """Run a small live SEC API smoke test when a contact identity is configured."""
+    """Run a bounded live SEC API smoke test with a configured contact identity."""
     user_agent = os.environ.get("SEC_USER_AGENT")
     if not user_agent:
         print(
@@ -106,13 +106,16 @@ async def main() -> int:
         )
     print(
         f"PASS: {inline_document.filing.form} Inline XBRL: "
-        f"{len(inline_data.facts)} facts, {len(inline_data.contexts)} contexts, "
+        f"{len(inline_data.facts)} facts, "
+        f"{len(inline_data.contexts)} contexts, "
         f"{len(inline_data.units)} units, "
         f"{len(inline_data.footnotes)} Inline footnotes, "
         f"{len(inline_data.relationships)} Inline relationships, "
         f"{len(inline_data.legacy_footnotes)} legacy footnotes, "
-        f"{len(inline_data.legacy_footnote_locators)} legacy footnote locators, "
-        f"{len(inline_data.legacy_footnote_relationships)} legacy footnote arcs, "
+        f"{len(inline_data.legacy_footnote_locators)} legacy footnote "
+        f"locators, "
+        f"{len(inline_data.legacy_footnote_relationships)} legacy "
+        f"footnote arcs, "
         f"{len(inline_data.tuples)} tuples, {numeric_facts} numeric values; "
         f"SHA-256 {inline_document.source.sha256}"
     )
@@ -286,7 +289,8 @@ async def main() -> int:
         or instance_unit_count == 0
     ):
         raise AssertionError(
-            "Native XBRL instance extraction returned no facts, contexts or units"
+            "Native XBRL instance extraction returned no facts, contexts "
+            "or units"
         )
     print(
         "PASS: native XBRL instances: "
