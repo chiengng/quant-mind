@@ -6,11 +6,13 @@ from quantmind.preprocess.sec_taxonomy import (
     TaxonomyConcept,
     TaxonomyRelationship,
     build_dimensional_relationship_sets,
+    build_taxonomy_relationship_networks,
     extract_linkbase_refs,
     extract_schema_refs,
     extract_taxonomy_linkbase_references,
     extract_taxonomy_schema_references,
     parse_taxonomy_linkbase,
+    parse_taxonomy_reference_linkbase,
     parse_taxonomy_schema,
     validate_sec_taxonomy_url,
     validate_taxonomy_url,
@@ -40,6 +42,15 @@ SCHEMA = """\
   xbrli:periodType="instant" abstract="true"/>
  <xs:annotation><xs:appinfo>
   <link:linkbaseRef xlink:type="simple" xlink:href="acme_pre.xml"/>
+  <link:roleType roleURI="urn:role:statement" id="statement">
+   <link:definition>Primary financial statement</link:definition>
+   <link:usedOn>link:presentationLink</link:usedOn>
+  </link:roleType>
+  <link:arcroleType arcroleURI="urn:arcrole:average-item"
+   id="average-item" cyclesAllowed="none">
+   <link:definition>Weighted average item relationship</link:definition>
+   <link:usedOn>link:calculationArc</link:usedOn>
+  </link:arcroleType>
  </xs:appinfo></xs:annotation>
 </xs:schema>
 """
@@ -124,6 +135,151 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertEqual(result.linkbase_refs, ("acme_pre.xml",))
         self.assertEqual(dict(result.fragment_map)["Revenue"], revenue.qname)
+
+    def test_extracts_role_and_arcrole_definitions(self):
+        result = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
+        self.assertEqual(len(result.role_definitions), 1)
+        role = result.role_definitions[0]
+        self.assertEqual(role.role_uri, "urn:role:statement")
+        self.assertEqual(role.definition, "Primary financial statement")
+        self.assertEqual(role.used_on, ("link:presentationLink",))
+        self.assertEqual(role.element_id, "statement")
+        self.assertEqual(len(result.arcrole_definitions), 1)
+        arcrole = result.arcrole_definitions[0]
+        self.assertEqual(arcrole.arcrole_uri, "urn:arcrole:average-item")
+        self.assertEqual(
+            arcrole.definition, "Weighted average item relationship"
+        )
+        self.assertEqual(arcrole.cycles_allowed, "none")
+        self.assertEqual(arcrole.used_on, ("link:calculationArc",))
+
+    def test_extracts_reference_linkbase_parts(self):
+        source = """\
+<link:linkbase
+ xmlns:link="http://www.xbrl.org/2003/linkbase"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:ref="urn:example:reference"
+ xmlns:xml="http://www.w3.org/XML/1998/namespace">
+ <link:referenceLink xlink:type="extended" xlink:role="urn:role:references">
+  <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
+  <link:reference xlink:label="ref1" xlink:role="urn:role:authoritative"
+   xml:lang="en">
+   <ref:Name>Accounting Standards Codification</ref:Name>
+   <ref:Paragraph>606-10-25-1</ref:Paragraph>
+  </link:reference>
+  <link:referenceArc xlink:from="revenue" xlink:to="ref1"
+   xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-reference"/>
+ </link:referenceLink>
+</link:linkbase>
+"""
+        schema = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
+        refs = parse_taxonomy_reference_linkbase(
+            source,
+            source_url=LINKBASE_URL,
+            schemas={SCHEMA_URL: dict(schema.fragment_map)},
+        )
+        self.assertEqual(len(refs), 1)
+        reference = refs[0]
+        self.assertEqual(
+            reference.concept_qname,
+            "{https://example.com/acme/2024}Revenue",
+        )
+        self.assertEqual(reference.role, "urn:role:authoritative")
+        self.assertEqual(reference.language, "en")
+        self.assertEqual(
+            reference.parts,
+            (
+                ("{urn:example:reference}Name", "Accounting Standards Codification"),
+                ("{urn:example:reference}Paragraph", "606-10-25-1"),
+            ),
+        )
+
+    def test_builds_presentation_and_calculation_network_graphs(self):
+        schema = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
+        relationships, _ = parse_taxonomy_linkbase(
+            LINKBASE,
+            source_url=LINKBASE_URL,
+            schemas={SCHEMA_URL: dict(schema.fragment_map)},
+        )
+        networks = build_taxonomy_relationship_networks(relationships)
+        by_key = {
+            (network.network, network.link_role): network
+            for network in networks
+        }
+        presentation = by_key[("presentation", "urn:role:statement")]
+        self.assertEqual(
+            presentation.roots,
+            ("{https://example.com/acme/2024}Revenue",),
+        )
+        self.assertTrue(presentation.complete)
+        self.assertEqual(len(presentation.relationships), 1)
+        self.assertEqual(presentation.relationships[0].order, "1")
+
+        calculation = by_key[("calculation", "urn:role:calc")]
+        self.assertEqual(
+            calculation.roots,
+            ("{https://example.com/acme/2024}Revenue",),
+        )
+        self.assertEqual(calculation.relationships[0].weight, "-1")
+
+    def test_relationship_network_builder_applies_prohibition_and_detects_cycles(
+        self,
+    ):
+        schema = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
+        relationships, _ = parse_taxonomy_linkbase(
+            LINKBASE,
+            source_url=LINKBASE_URL,
+            schemas={SCHEMA_URL: dict(schema.fragment_map)},
+        )
+        presentation = next(
+            item for item in relationships if item.network == "presentation"
+        )
+        cycle_arc = TaxonomyRelationship(
+            network=presentation.network,
+            link_role=presentation.link_role,
+            arcrole=presentation.arcrole,
+            arc_name=presentation.arc_name,
+            from_qname=presentation.to_qname,
+            to_qname=presentation.from_qname,
+            from_href=presentation.to_href,
+            to_href=presentation.from_href,
+            order="2",
+            weight=None,
+            preferred_label=None,
+            use=None,
+            priority=None,
+            closed=None,
+            context_element=None,
+            target_role=None,
+            usable=None,
+            source_url=LINKBASE_URL,
+        )
+        cyclic = build_taxonomy_relationship_networks(
+            (*relationships, cycle_arc)
+        )
+        presentation_network = next(
+            item
+            for item in cyclic
+            if item.network == "presentation"
+        )
+        self.assertFalse(presentation_network.complete)
+        self.assertEqual(len(presentation_network.cycles), 1)
+        self.assertFalse(presentation_network.roots)
+
+        prohibited = TaxonomyRelationship(
+            **{
+                **{
+                    name: getattr(presentation, name)
+                    for name in presentation.__dataclass_fields__
+                },
+                "use": "prohibited",
+                "priority": "10",
+            }
+        )
+        effective = build_taxonomy_relationship_networks(
+            (presentation, prohibited)
+        )
+        self.assertEqual(effective, ())
 
     def test_extracts_relationship_networks_and_concept_labels(self):
         schema = parse_taxonomy_schema(SCHEMA, source_url=SCHEMA_URL)
