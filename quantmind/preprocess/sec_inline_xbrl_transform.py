@@ -29,50 +29,131 @@ SUPPORTED_TRANSFORMATION_NAMESPACES = frozenset(
 )
 
 _STATE_CODES = {
-    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
-    "california": "CA", "colorado": "CO", "connecticut": "CT",
-    "delaware": "DE", "district of columbia": "DC", "florida": "FL",
-    "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
-    "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY",
-    "louisiana": "LA", "maine": "ME", "maryland": "MD",
-    "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
-    "mississippi": "MS", "missouri": "MO", "montana": "MT",
-    "nebraska": "NE", "nevada": "NV", "new hampshire": "NH",
-    "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
-    "north carolina": "NC", "north dakota": "ND", "ohio": "OH",
-    "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
-    "rhode island": "RI", "south carolina": "SC", "south dakota": "SD",
-    "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT",
-    "virginia": "VA", "washington": "WA", "west virginia": "WV",
-    "wisconsin": "WI", "wyoming": "WY",
-    "ontario": "ON", "ontario, canada": "ON", "alberta": "AB",
-    "alberta, canada": "AB", "british columbia": "BC",
-    "british columbia, canada": "BC", "manitoba": "MB",
-    "manitoba, canada": "MB", "quebec": "QC", "québec": "QC",
-    "quebec, canada": "QC", "nova scotia": "NS",
-    "new brunswick": "NB", "saskatchewan": "SK",
-    "newfoundland": "NL", "newfoundland and labrador": "NL", "prince edward island": "PE",
-    "yukon": "YT", "northwest territories": "NT", "nunavut": "NU",
+    "alabama": "AL",
+    "alaska": "AK",
+    "arizona": "AZ",
+    "arkansas": "AR",
+    "california": "CA",
+    "colorado": "CO",
+    "connecticut": "CT",
+    "delaware": "DE",
+    "district of columbia": "DC",
+    "florida": "FL",
+    "georgia": "GA",
+    "hawaii": "HI",
+    "idaho": "ID",
+    "illinois": "IL",
+    "indiana": "IN",
+    "iowa": "IA",
+    "kansas": "KS",
+    "kentucky": "KY",
+    "louisiana": "LA",
+    "maine": "ME",
+    "maryland": "MD",
+    "massachusetts": "MA",
+    "michigan": "MI",
+    "minnesota": "MN",
+    "mississippi": "MS",
+    "missouri": "MO",
+    "montana": "MT",
+    "nebraska": "NE",
+    "nevada": "NV",
+    "new hampshire": "NH",
+    "new jersey": "NJ",
+    "new mexico": "NM",
+    "new york": "NY",
+    "north carolina": "NC",
+    "north dakota": "ND",
+    "ohio": "OH",
+    "oklahoma": "OK",
+    "oregon": "OR",
+    "pennsylvania": "PA",
+    "rhode island": "RI",
+    "south carolina": "SC",
+    "south dakota": "SD",
+    "tennessee": "TN",
+    "texas": "TX",
+    "utah": "UT",
+    "vermont": "VT",
+    "virginia": "VA",
+    "washington": "WA",
+    "west virginia": "WV",
+    "wisconsin": "WI",
+    "wyoming": "WY",
+    "ontario": "ON",
+    "ontario, canada": "ON",
+    "alberta": "AB",
+    "alberta, canada": "AB",
+    "british columbia": "BC",
+    "british columbia, canada": "BC",
+    "manitoba": "MB",
+    "manitoba, canada": "MB",
+    "quebec": "QC",
+    "québec": "QC",
+    "quebec, canada": "QC",
+    "nova scotia": "NS",
+    "new brunswick": "NB",
+    "saskatchewan": "SK",
+    "newfoundland": "NL",
+    "newfoundland and labrador": "NL",
+    "prince edward island": "PE",
+    "yukon": "YT",
+    "northwest territories": "NT",
+    "nunavut": "NU",
 }
 _COUNTRY_CODES = {
-    "united states": "US", "united states of america": "US",
-    "canada": "CA", "united kingdom": "GB", "great britain": "GB",
-    "england": "GB", "scotland": "GB", "wales": "GB",
-    "cayman islands": "KY", "bermuda": "BM", "australia": "AU",
-    "new zealand": "NZ", "germany": "DE", "france": "FR",
-    "ireland": "IE", "japan": "JP", "china": "CN",
-    "hong kong": "HK", "singapore": "SG", "switzerland": "CH",
-    "netherlands": "NL", "belgium": "BE", "luxembourg": "LU",
-    "italy": "IT", "spain": "ES", "portugal": "PT",
-    "sweden": "SE", "norway": "NO", "denmark": "DK",
-    "finland": "FI", "india": "IN", "south korea": "KR",
-    "korea, republic of": "KR", "taiwan": "TW",
-    "mexico": "MX", "brazil": "BR", "argentina": "AR",
-    "south africa": "ZA", "israel": "IL", "united arab emirates": "AE",
-    "france": "FR", "czech republic": "CZ", "poland": "PL",
-    "austria": "AT", "iceland": "IS", "costa rica": "CR",
-    "puerto rico": "PR", "guernsey": "GG", "jersey": "JE",
-    "isle of man": "IM", "monaco": "MC", "liechtenstein": "LI",
+    "united states": "US",
+    "united states of america": "US",
+    "canada": "CA",
+    "united kingdom": "GB",
+    "great britain": "GB",
+    "england": "GB",
+    "scotland": "GB",
+    "wales": "GB",
+    "cayman islands": "KY",
+    "bermuda": "BM",
+    "australia": "AU",
+    "new zealand": "NZ",
+    "germany": "DE",
+    "france": "FR",
+    "ireland": "IE",
+    "japan": "JP",
+    "china": "CN",
+    "hong kong": "HK",
+    "singapore": "SG",
+    "switzerland": "CH",
+    "netherlands": "NL",
+    "belgium": "BE",
+    "luxembourg": "LU",
+    "italy": "IT",
+    "spain": "ES",
+    "portugal": "PT",
+    "sweden": "SE",
+    "norway": "NO",
+    "denmark": "DK",
+    "finland": "FI",
+    "india": "IN",
+    "south korea": "KR",
+    "korea, republic of": "KR",
+    "taiwan": "TW",
+    "mexico": "MX",
+    "brazil": "BR",
+    "argentina": "AR",
+    "south africa": "ZA",
+    "israel": "IL",
+    "united arab emirates": "AE",
+    "france": "FR",
+    "czech republic": "CZ",
+    "poland": "PL",
+    "austria": "AT",
+    "iceland": "IS",
+    "costa rica": "CR",
+    "puerto rico": "PR",
+    "guernsey": "GG",
+    "jersey": "JE",
+    "isle of man": "IM",
+    "monaco": "MC",
+    "liechtenstein": "LI",
 }
 _EDGAR_COUNTRY_CODES = {
     "united states": "X1",
@@ -82,21 +163,46 @@ _EDGAR_COUNTRY_CODES = {
     "great britain": "X0",
 }
 _EXCHANGE_CODES = {
-    "nasdaq": "NASDAQ", "nasdaq stock market": "NASDAQ",
-    "nasdaq global select market": "NASDAQ", "nasdaq global market": "NASDAQ",
-    "nasdaq capital market": "NASDAQ", "new york stock exchange": "NYSE",
-    "nyse": "NYSE", "nyse arca": "NYSEArca",
-    "nyse american": "NYSEAMER", "nyse american llc": "NYSEAMER", "nyse american llc": "NYSEAMER",
-    "nyse mkt": "NYSEAMER", "nyse national": "NYSENAT",
-    "nasdaq bx": "BX", "nasdaq bx, inc.": "BX", "nasdaq ise": "ISE", "nasdaq gemx": "GEMX",
-    "nasdaq mrx": "MRX", "nasdaq phlx": "Phlx", "nasdaq phlx llc": "Phlx",
-    "box exchange llc": "BOX", "box exchange": "BOX", "cboe": "CBOE", "cboe exchange, inc.": "CBOE",
-    "cboe exchange, inc.": "CBOE", "cboe c2": "C2", "cboe c2 exchange, inc.": "C2",
-    "cboe byx": "CboeBYX", "cboe bzx": "CboeBZX",
-    "edga": "CboeEDGA", "edgx": "CboeEDGX",
-    "investors exchange": "IEX", "investors exchange llc": "IEX", "miami international securities exchange": "MIAX",
-    "miax pearl": "PEARL", "miax pearl, llc": "PEARL", "chicago stock exchange": "CHX", "chicago stock exchange, inc.": "CHX",
-    "national stock exchange": "NSX", "finra": "FINRA",
+    "nasdaq": "NASDAQ",
+    "nasdaq stock market": "NASDAQ",
+    "nasdaq global select market": "NASDAQ",
+    "nasdaq global market": "NASDAQ",
+    "nasdaq capital market": "NASDAQ",
+    "new york stock exchange": "NYSE",
+    "nyse": "NYSE",
+    "nyse arca": "NYSEArca",
+    "nyse american": "NYSEAMER",
+    "nyse american llc": "NYSEAMER",
+    "nyse american llc": "NYSEAMER",
+    "nyse mkt": "NYSEAMER",
+    "nyse national": "NYSENAT",
+    "nasdaq bx": "BX",
+    "nasdaq bx, inc.": "BX",
+    "nasdaq ise": "ISE",
+    "nasdaq gemx": "GEMX",
+    "nasdaq mrx": "MRX",
+    "nasdaq phlx": "Phlx",
+    "nasdaq phlx llc": "Phlx",
+    "box exchange llc": "BOX",
+    "box exchange": "BOX",
+    "cboe": "CBOE",
+    "cboe exchange, inc.": "CBOE",
+    "cboe exchange, inc.": "CBOE",
+    "cboe c2": "C2",
+    "cboe c2 exchange, inc.": "C2",
+    "cboe byx": "CboeBYX",
+    "cboe bzx": "CboeBZX",
+    "edga": "CboeEDGA",
+    "edgx": "CboeEDGX",
+    "investors exchange": "IEX",
+    "investors exchange llc": "IEX",
+    "miami international securities exchange": "MIAX",
+    "miax pearl": "PEARL",
+    "miax pearl, llc": "PEARL",
+    "chicago stock exchange": "CHX",
+    "chicago stock exchange, inc.": "CHX",
+    "national stock exchange": "NSX",
+    "finra": "FINRA",
 }
 _FILER_CATEGORIES = {
     "large accelerated filer": "LAF",
@@ -107,24 +213,67 @@ _FILER_CATEGORIES = {
 }
 
 _MONTHS = {
-    "jan": 1, "january": 1, "feb": 2, "february": 2,
-    "mar": 3, "march": 3, "apr": 4, "april": 4,
-    "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
-    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
-    "oct": 10, "october": 10, "nov": 11, "november": 11,
-    "dec": 12, "december": 12,
+    "jan": 1,
+    "january": 1,
+    "feb": 2,
+    "february": 2,
+    "mar": 3,
+    "march": 3,
+    "apr": 4,
+    "april": 4,
+    "may": 5,
+    "jun": 6,
+    "june": 6,
+    "jul": 7,
+    "july": 7,
+    "aug": 8,
+    "august": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "oct": 10,
+    "october": 10,
+    "nov": 11,
+    "november": 11,
+    "dec": 12,
+    "december": 12,
 }
 _NUMBERS = {
-    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
-    "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
-    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
-    "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
-    "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
-    "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
-    "eighty": 80, "ninety": 90,
+    "zero": 0,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+    "sixty": 60,
+    "seventy": 70,
+    "eighty": 80,
+    "ninety": 90,
 }
-_SCALES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000,
-           "billion": 1_000_000_000}
+_SCALES = {
+    "hundred": 100,
+    "thousand": 1_000,
+    "million": 1_000_000,
+    "billion": 1_000_000_000,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,7 +289,13 @@ class InlineXbrlTransformResult:
 def normalize_transformation_name(value: str | None) -> str:
     if not value:
         return ""
-    return value.rsplit(":", 1)[-1].strip().lower().replace("-", "").replace("_", "")
+    return (
+        value.rsplit(":", 1)[-1]
+        .strip()
+        .lower()
+        .replace("-", "")
+        .replace("_", "")
+    )
 
 
 def _decimal_text(value: Decimal) -> str:
@@ -165,11 +320,16 @@ def _decimal(value: str) -> Decimal | None:
 
 
 def _positive_number(
-    value: str, *, decimal_separator: str, allow_units: bool = False,
+    value: str,
+    *,
+    decimal_separator: str,
+    allow_units: bool = False,
     allow_apostrophe: bool = False,
 ) -> Decimal | None:
     text = value.strip().replace("\u00a0", " ").replace("\u202f", " ")
-    text = text.translate(str.maketrans({"−": "-", "＋": "+", "．": ".", "，": ","}))
+    text = text.translate(
+        str.maketrans({"−": "-", "＋": "+", "．": ".", "，": ","})
+    )
     text = text.replace("’", "'")
     if allow_units:
         text = re.sub(r"^[^\d+\-.,]+", "", text)
@@ -279,7 +439,10 @@ def _quarter_end(value: str) -> str | None:
 
     def quarter_number(token: str) -> int:
         names = {
-            "first": 1, "second": 2, "third": 3, "fourth": 4,
+            "first": 1,
+            "second": 2,
+            "third": 3,
+            "fourth": 4,
         }
         digits = re.sub(r"(?:st|nd|rd|th)$", "", token)
         return names.get(digits, int(digits) if digits.isdigit() else 0)
@@ -334,7 +497,9 @@ def _parse_month_year(value: str, *, year_first: bool = False) -> str | None:
         return None
 
 
-def _parse_english_month_year(value: str, *, year_first: bool = False) -> str | None:
+def _parse_english_month_year(
+    value: str, *, year_first: bool = False
+) -> str | None:
     parts = re.sub(r"[,./-]+", " ", value.strip()).split()
     if len(parts) != 2:
         return None
@@ -400,18 +565,26 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
     lexical = raw.strip().replace("\xa0", " ").replace("\u202f", " ")
     if name in {"numdotdecimal", "numdotdecimalapos"}:
         value = _positive_number(
-            lexical, decimal_separator=".", allow_apostrophe=name.endswith("apos")
+            lexical,
+            decimal_separator=".",
+            allow_apostrophe=name.endswith("apos"),
         )
-        return (_decimal_text(value), value) if value is not None else (None, None)
+        return (
+            (_decimal_text(value), value) if value is not None else (None, None)
+        )
     if name in {"numcommadecimal", "numcommadecimalapos"}:
         value = _positive_number(
-            lexical, decimal_separator=",", allow_apostrophe=name.endswith("apos")
+            lexical,
+            decimal_separator=",",
+            allow_apostrophe=name.endswith("apos"),
         )
         return (str(value), value) if value is not None else (None, None)
     if name in {"numunitdecimal", "numunitdecimalapos"}:
         value = _positive_number(
-            lexical, decimal_separator=".", allow_units=True,
-            allow_apostrophe=name.endswith("apos")
+            lexical,
+            decimal_separator=".",
+            allow_units=True,
+            allow_apostrophe=name.endswith("apos"),
         )
         return (str(value), value) if value is not None else (None, None)
     if name == "fixedzero":
@@ -443,7 +616,11 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         return None, None
     if name == "numwordsen":
         number = _number_words(lexical)
-        return (str(number), Decimal(number)) if number is not None else (None, None)
+        return (
+            (str(number), Decimal(number))
+            if number is not None
+            else (None, None)
+        )
     if name == "datequarterend":
         result = _quarter_end(lexical)
         return (result, None) if result else (None, None)
@@ -493,9 +670,7 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
             days = int(number.to_integral_value(rounding="ROUND_HALF_UP"))
             return f"{sign_prefix}P{days}D", None
         if name == "durweek":
-            days = int(
-                (number * 7).to_integral_value(rounding="ROUND_HALF_UP")
-            )
+            days = int((number * 7).to_integral_value(rounding="ROUND_HALF_UP"))
             return f"{sign_prefix}P{days}D", None
         if name == "durmonth":
             months = int(number)
@@ -523,7 +698,7 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         if months == 12:
             years += 1
             months = 0
-        parts = (f"{years}Y" if years else "")
+        parts = f"{years}Y" if years else ""
         parts += f"{months}M" if months else ""
         parts += f"{days}D" if days else ""
         return f"{sign_prefix}P{parts or '0D'}", None
@@ -537,9 +712,18 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         result = _EXCHANGE_CODES.get(normalized)
         if result is None:
             for suffix in (
-                ", llc", " llc", ", inc.", " inc.", ", inc", " inc",
-                ", ltd.", " ltd.", ", limited", " limited",
-                ", corporation", " corporation",
+                ", llc",
+                " llc",
+                ", inc.",
+                " inc.",
+                ", inc",
+                " inc",
+                ", ltd.",
+                " ltd.",
+                ", limited",
+                " limited",
+                ", corporation",
+                " corporation",
             ):
                 if normalized.endswith(suffix):
                     normalized = normalized[: -len(suffix)].strip()
@@ -557,11 +741,17 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         result = _EDGAR_COUNTRY_CODES.get(key)
         if result is None:
             result = {
-                "ontario": "A6", "alberta": "A0",
-                "british columbia": "A1", "manitoba": "A2",
-                "new brunswick": "A3", "newfoundland": "A4",
-                "nova scotia": "A5", "prince edward island": "A7",
-                "quebec": "A8", "québec": "A8", "saskatchewan": "A9",
+                "ontario": "A6",
+                "alberta": "A0",
+                "british columbia": "A1",
+                "manitoba": "A2",
+                "new brunswick": "A3",
+                "newfoundland": "A4",
+                "nova scotia": "A5",
+                "prince edward island": "A7",
+                "quebec": "A8",
+                "québec": "A8",
+                "saskatchewan": "A9",
                 "yukon": "B0",
             }.get(key)
         if result is None:
@@ -588,46 +778,87 @@ def transform_inline_xbrl_value(
         )
     if not format_namespace:
         return InlineXbrlTransformResult(
-            None, None, "unresolved_namespace",
+            None,
+            None,
+            "unresolved_namespace",
             f"Cannot resolve namespace for transformation {format_name!r}.",
         )
     namespace = format_namespace.rstrip("/")
     if namespace not in SUPPORTED_TRANSFORMATION_NAMESPACES:
         return InlineXbrlTransformResult(
-            None, None, "unsupported_namespace",
+            None,
+            None,
+            "unsupported_namespace",
             f"Unsupported transformation namespace {format_namespace!r}.",
         )
     name = normalize_transformation_name(format_name)
     if namespace in _SEC_NAMESPACES and name not in {
-        "boolballotbox", "yesnoballotbox", "durday", "durhour",
-        "durmonth", "durweek", "duryear", "durwordsen", "numwordsen",
-        "datequarterend", "exchnameen", "exchname", "stateprovnameen",
-        "countrynameen", "edgarprovcountryen", "entityfilercategoryen",
+        "boolballotbox",
+        "yesnoballotbox",
+        "durday",
+        "durhour",
+        "durmonth",
+        "durweek",
+        "duryear",
+        "durwordsen",
+        "numwordsen",
+        "datequarterend",
+        "exchnameen",
+        "exchname",
+        "stateprovnameen",
+        "countrynameen",
+        "edgarprovcountryen",
+        "entityfilercategoryen",
     }:
         return InlineXbrlTransformResult(
-            None, None, "unknown_format",
+            None,
+            None,
+            "unknown_format",
             f"Unknown SEC transformation {format_name!r}.",
         )
     if namespace not in _SEC_NAMESPACES and name not in {
-        "numdotdecimal", "numcommadecimal", "numunitdecimal",
-        "numdotdecimalapos", "numcommadecimalapos", "numunitdecimalapos",
-        "fixedzero", "fixedtrue", "fixedfalse", "fixedempty",
-        "datedaymonthyear", "datemonthdayyear", "dateyearmonthday",
-        "datemonthyear", "dateyearmonth", "datedaymonthnameyearen",
-        "datemonthnamedayyearen", "datemonthnameyearen",
-        "dateyearmonthnameen", "datedaymonthnameen", "datemonthnameday",
-        "datequarterend", "numwordsen",
-        "durday", "durhour", "durmonth", "durweek", "duryear",
+        "numdotdecimal",
+        "numcommadecimal",
+        "numunitdecimal",
+        "numdotdecimalapos",
+        "numcommadecimalapos",
+        "numunitdecimalapos",
+        "fixedzero",
+        "fixedtrue",
+        "fixedfalse",
+        "fixedempty",
+        "datedaymonthyear",
+        "datemonthdayyear",
+        "dateyearmonthday",
+        "datemonthyear",
+        "dateyearmonth",
+        "datedaymonthnameyearen",
+        "datemonthnamedayyearen",
+        "datemonthnameyearen",
+        "dateyearmonthnameen",
+        "datedaymonthnameen",
+        "datemonthnameday",
+        "datequarterend",
+        "numwordsen",
+        "durday",
+        "durhour",
+        "durmonth",
+        "durweek",
+        "duryear",
         "durwordsen",
     }:
         return InlineXbrlTransformResult(
-            None, None, "unknown_format",
+            None,
+            None,
+            "unknown_format",
             f"Transformation {format_name!r} is not implemented.",
         )
     value, numeric = _transform_value(name, raw_value)
     if value is None:
         return InlineXbrlTransformResult(
-            None, None, "invalid_input",
+            None,
+            None,
+            "invalid_input",
             f"Value {raw_value!r} is not valid for transformation {format_name!r}.",
         )
     if numeric is not None:
@@ -640,13 +871,17 @@ def transform_inline_xbrl_value(
                 numeric *= Decimal(10) ** scale
             except (InvalidOperation, OverflowError):
                 return InlineXbrlTransformResult(
-                    value, None, "invalid_scale",
+                    value,
+                    None,
+                    "invalid_scale",
                     f"Scale {scale} could not be applied safely.",
                 )
         value = _decimal_text(numeric)
     elif sign or scale not in {None, 0}:
         return InlineXbrlTransformResult(
-            value, None, "invalid_numeric_modifier",
+            value,
+            None,
+            "invalid_numeric_modifier",
             "sign/scale modifiers cannot be applied to a non-numeric transform.",
         )
     return InlineXbrlTransformResult(value, numeric, "transformed")
