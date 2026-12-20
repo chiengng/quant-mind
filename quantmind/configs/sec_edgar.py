@@ -123,8 +123,11 @@ class SecFinancialStatementNotesCfg(SecFinancialsCfg):
                 or port not in (None, 443)
                 or parsed.username is not None
                 or parsed.password is not None
-                or not parsed.path.startswith(prefix)
-                or not parsed.path.lower().endswith(".zip")
+                or not re.fullmatch(
+                    re.escape(prefix) + r"[A-Za-z0-9_-]+\.zip",
+                    parsed.path,
+                    flags=re.IGNORECASE,
+                )
                 or parsed.query
                 or parsed.fragment
             ):
