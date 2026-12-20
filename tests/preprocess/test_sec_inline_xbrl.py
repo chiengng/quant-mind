@@ -139,12 +139,15 @@ class InlineXbrlParsingTests(unittest.TestCase):
             contextRef="ctx" unitRef="usd">123</ix:nonFraction>
           <ix:nonFraction id="fact-b" name="ex:Assets"
             contextRef="ctx" unitRef="usd">456</ix:nonFraction>
+          <ix:tuple id="tuple-record" name="ex:Executive" tupleID="tuple-1"/>
           <link:footnoteLink xlink:type="extended"
             xlink:role="urn:role:footnotes" xlink:title="Explanatory notes">
             <link:loc xlink:type="locator" xlink:label="facts"
               xlink:href="#fact-a"/>
             <link:loc xlink:type="locator" xlink:label="facts"
               xlink:href="#fact-b"/>
+            <link:loc xlink:type="locator" xlink:label="tuple"
+              xlink:href="#tuple-record"/>
             <link:footnote xlink:type="resource" xlink:label="note"
               xlink:role="urn:role:footnote" xml:lang="en">
               Revenue includes <b>deferred</b> amounts.
@@ -159,19 +162,23 @@ class InlineXbrlParsingTests(unittest.TestCase):
               order="1"/>
             <link:footnoteArc xlink:type="arc" xlink:from="missing"
               xlink:to="missing-note"/>
+            <link:footnoteArc xlink:type="arc" xlink:from="tuple"
+              xlink:to="note"/>
           </link:footnoteLink>
         </html>
         """
         result = parse_inline_xbrl(source)
 
         self.assertEqual(len(result.legacy_footnotes), 2)
-        self.assertEqual(len(result.legacy_footnote_locators), 2)
-        first_locator, second_locator = result.legacy_footnote_locators
+        self.assertEqual(len(result.legacy_footnote_locators), 3)
+        first_locator, second_locator, tuple_locator = result.legacy_footnote_locators
         self.assertEqual(first_locator.href, "#fact-a")
         self.assertEqual(first_locator.target_id, "fact-a")
         self.assertEqual(first_locator.target_kind, "item_fact")
         self.assertEqual(second_locator.target_id, "fact-b")
         self.assertEqual(second_locator.target_kind, "item_fact")
+        self.assertEqual(tuple_locator.target_id, "tuple-record")
+        self.assertEqual(tuple_locator.target_kind, "tuple")
         self.assertEqual(first_locator.link_role, "urn:role:footnotes")
         self.assertEqual(first_locator.label, "facts")
         english, french = result.legacy_footnotes
@@ -184,7 +191,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
             dict(english.attributes)["xlink:role"], "urn:role:footnote"
         )
 
-        self.assertEqual(len(result.legacy_footnote_relationships), 2)
+        self.assertEqual(len(result.legacy_footnote_relationships), 3)
         relationship = result.legacy_footnote_relationships[0]
         self.assertEqual(relationship.from_fact_ids, ("fact-a", "fact-b"))
         self.assertEqual(
@@ -199,6 +206,9 @@ class InlineXbrlParsingTests(unittest.TestCase):
         unresolved = result.legacy_footnote_relationships[1]
         self.assertEqual(unresolved.unresolved_from_refs, ("missing",))
         self.assertEqual(unresolved.unresolved_to_refs, ("missing-note",))
+        tuple_relationship = result.legacy_footnote_relationships[2]
+        self.assertEqual(tuple_relationship.from_tuple_ids, ("tuple-record",))
+        self.assertFalse(tuple_relationship.unresolved_from_refs)
         self.assertTrue(
             any(
                 "legacy footnoteArc" in warning
