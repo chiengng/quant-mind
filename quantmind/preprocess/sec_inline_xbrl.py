@@ -38,6 +38,7 @@ class InlineXbrlContext:
     period_end: str | None
     period_instant: str | None
     dimensions: tuple[InlineXbrlDimension, ...]
+    period_forever: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -507,6 +508,11 @@ def _read_contexts(
                 period_end=period_values["enddate"],
                 period_instant=period_values["instant"],
                 dimensions=tuple(dimensions),
+                period_forever=(
+                    _first_descendant(period, "forever") is not None
+                    if period is not None
+                    else False
+                ),
             )
         )
     return tuple(contexts)
@@ -546,7 +552,9 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
         numerator_nodes = (
             [
                 (item, item_ancestors)
-                for item, item_ancestors in _walk(numerator_node, (*ancestors, node))
+                for item, item_ancestors in _walk(
+                    numerator_node, (*ancestors, node, divide)
+                )
                 if item is not numerator_node and _local_name(item.tag) == "measure"
             ]
             if numerator_node
@@ -555,7 +563,9 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
         denominator_nodes = (
             [
                 (item, item_ancestors)
-                for item, item_ancestors in _walk(denominator_node, (*ancestors, node))
+                for item, item_ancestors in _walk(
+                    denominator_node, (*ancestors, node, divide)
+                )
                 if item is not denominator_node and _local_name(item.tag) == "measure"
             ]
             if denominator_node
