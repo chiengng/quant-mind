@@ -299,7 +299,22 @@ class SecForm13FParserTests(unittest.TestCase):
         self.assertEqual(len(tables[-1].rows), 1)
 
     def test_infotable_row_limit_is_reported(self):
-        tables, _, warnings = self.parse(max_rows_per_table=1)
+        archive = _zip_tables(
+            {
+                "SUBMISSION.tsv": (
+                    "ACCESSION_NUMBER\\tFILING_DATE\\tSUBMISSIONTYPE\\tCIK\\n"
+                    f"{INSIDER_ACCESSION}\\t15-FEB-2024\\t13F-HR\\t9001\\n"
+                ),
+                "INFOTABLE.tsv": (
+                    "ACCESSION_NUMBER\\tCUSIP\\n"
+                    f"{INSIDER_ACCESSION}\\t{CUSIP_APPLE}\\n"
+                    f"{INSIDER_ACCESSION}\\t{CUSIP_APPLE}\\n"
+                ),
+            }
+        )
+        tables, _, warnings = parse_sec_form13f_archive(
+            io.BytesIO(archive), (CUSIP_APPLE,), max_rows_per_table=1
+        )
         infotable = next(table for table in tables if table.name == "infotable")
         self.assertEqual(len(infotable.rows), 1)
         self.assertTrue(infotable.truncated)
