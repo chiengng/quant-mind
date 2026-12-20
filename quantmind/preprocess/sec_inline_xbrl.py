@@ -734,6 +734,12 @@ def _read_tuples(
     unresolved = {
         reference
         for node, _ in nodes
+        if (
+            _is_inline(node, "tuple", inline_prefixes)
+            or _is_inline(node, "nonfraction", inline_prefixes)
+            or _is_inline(node, "nonnumeric", inline_prefixes)
+            or _is_inline(node, "fraction", inline_prefixes)
+        )
         for reference in (_attribute(node, "tupleref"),)
         if reference is not None and reference not in declared_tuple_ids
     }
@@ -816,6 +822,57 @@ def _read_relationships(
     return tuple(relationships), tuple(dict.fromkeys(warnings))
 
 
+def _continuation_warnings(
+    root: _Node,
+    inline_prefixes: set[str],
+    facts: tuple[InlineXbrlFact, ...],
+    footnotes: tuple[InlineXbrlFootnote, ...],
+) -> tuple[str, ...]:
+    """Report missing, cyclic, or overlong continuation chains."""
+    index = _continuation_index(root, inline_prefixes)
+    references = {
+        reference
+        for item in (*facts, *footnotes)
+        for reference in (item.continued_at,)
+        if reference is not None
+    }
+    missing: set[str] = set()
+    cyclic: set[str] = set()
+    overlong: set[str] = set()
+    for initial in references:
+        current: str | None = initial
+        seen: set[str] = set()
+        for _ in range(50):
+            if current is None:
+                break
+            if current in seen:
+                cyclic.add(initial)
+                break
+            seen.add(current)
+            node = index.get(current)
+            if node is None:
+                missing.add(current)
+                break
+            current = _attribute(node, "continuedat")
+        else:
+            if current is not None:
+                overlong.add(initial)
+    warnings: list[str] = []
+    if missing:
+        warnings.append(
+            f"{len(missing)} continuation IDs could not be resolved."
+        )
+    if cyclic:
+        warnings.append(
+            f"{len(cyclic)} continuation chains contain cycles."
+        )
+    if overlong:
+        warnings.append(
+            f"{len(overlong)} continuation chains exceed the 50-link safety limit."
+        )
+    return tuple(warnings)
+
+
 def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     """Extract Inline XBRL facts, contexts and units from an SEC filing document.
 
@@ -844,7 +901,13 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
         parser.root, inline_prefixes, facts, footnotes, tuples
     )
 
-    warnings: list[str] = [*tuple_warnings, *relationship_warnings]
+    warnings: list[str] = [
+        *tuple_warnings,
+        *relationship_warnings,
+        *_continuation_warnings(
+            parser.root, inline_prefixes, facts, footnotes
+        ),
+    ]
     if not facts:
         warnings.append("No Inline XBRL facts were found in the document.")
     if not contexts:
