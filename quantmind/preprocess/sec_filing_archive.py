@@ -20,6 +20,7 @@ from xml.etree import ElementTree as ET
 from quantmind.preprocess.format import html_to_markdown, pdf_to_markdown
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+_DOCTYPE_OR_ENTITY = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 _TEXT_SUFFIXES = {
     ".cal",
     ".csv",
@@ -162,6 +163,12 @@ def _read_zip_member(
     return raw
 
 
+def _parse_xml(raw: bytes) -> ET.Element:
+    if _DOCTYPE_OR_ENTITY.search(raw):
+        raise ValueError("DTD and entity declarations are not accepted")
+    return ET.fromstring(raw)
+
+
 def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
     """Extract cell values and formulas from an XLSX without a workbook dependency."""
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -176,15 +183,15 @@ def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
             raise ValueError("XLSX archive has no xl/workbook.xml")
         shared: list[str] = []
         if "xl/sharedStrings.xml" in names:
-            root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+            root = _parse_xml(archive.read("xl/sharedStrings.xml"))
             shared = [
                 "".join(node.itertext())
                 for node in root
                 if node.tag.endswith("}si") or node.tag == "si"
             ]
 
-        workbook = ET.fromstring(archive.read("xl/workbook.xml"))
-        rel_root = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        workbook = _parse_xml(archive.read("xl/workbook.xml"))
+        rel_root = _parse_xml(archive.read("xl/_rels/workbook.xml.rels"))
         rels = {
             relation.attrib.get("Id", ""): relation.attrib.get("Target", "")
             for relation in rel_root
@@ -211,7 +218,7 @@ def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
             )
             if not target_path.startswith("xl/") or target_path not in names:
                 continue
-            worksheet = ET.fromstring(archive.read(target_path))
+            worksheet = _parse_xml(archive.read(target_path))
             output.append(f"Sheet: {sheet_name}")
             for row in worksheet.iter():
                 if not row.tag.endswith("}row"):
@@ -236,10 +243,18 @@ def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
                         except (ValueError, IndexError):
                             pass
                     elif cell_type == "inlineStr":
-                        value = "".join(
-                            child.itertext()
-                            for child in list(cell)
-                            if child.tag.endswith("}is")
+                        inline_value = next(
+                            (
+                                child
+                                for child in list(cell)
+                                if child.tag.endswith("}is")
+                            ),
+                            None,
+                        )
+                        value = (
+                            "".join(inline_value.itertext())
+                            if inline_value is not None
+                            else ""
                         )
                     if formula:
                         value = f"{value} [formula: {formula}]".strip()
@@ -350,7 +365,13 @@ async def extract_filing_artifact(
             max_archive_entries=max_archive_entries,
             max_archive_uncompressed_bytes=max_archive_uncompressed_bytes,
         )
-    except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        zipfile.BadZipFile,
+        ET.ParseError,
+    ) as exc:
         return f"[Extraction failed: {exc}]", "extraction_failed"
 
 
