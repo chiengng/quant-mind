@@ -91,8 +91,8 @@ async def main():
         native_xbrl=native,
     )
     print("records by source:", dossier.source_counts)
-    for item in dossier.by_accession("0000320193-25-000079"):
-        print(item.source_kind, item.concept, item.raw_value, item.source.url)
+    for item in dossier.evidence[:10]:
+        print(item.source_kind, item.concept, item.raw_value, item.source.url if item.source else None)
 
 asyncio.run(main())
 ```
