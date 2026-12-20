@@ -19,7 +19,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from types import TracebackType
-from typing import Any, BinaryIO, cast
+from typing import Any, BinaryIO
 from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import httpx
@@ -628,7 +628,7 @@ class SecEdgarClient:
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
         self._validate_fsn_dataset_url(url)
-        spool = tempfile.SpooledTemporaryFile(max_size=32_000_000, mode="w+b")
+        spool = tempfile.TemporaryFile(mode="w+b")
         digest = hashlib.sha256()
         received = 0
         try:
@@ -683,7 +683,7 @@ class SecEdgarClient:
                         sha256=digest.hexdigest(),
                         retrieved_at=datetime.now(timezone.utc).isoformat(),
                     )
-                    return cast(BinaryIO, spool), source
+                    return spool, source
             raise ValueError("Too many SEC data-set download redirects")
         except BaseException:
             spool.close()
