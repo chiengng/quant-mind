@@ -145,9 +145,7 @@ class SecCapitalStructureRiskTests(unittest.TestCase):
         self.assertTrue(index.by_category("leases"))
 
         fact_lead = next(
-            item
-            for item in index.leads
-            if item.source_kind == "financial_fact"
+            item for item in index.leads if item.source_kind == "financial_fact"
         )
         self.assertEqual(fact_lead.raw_value, "123000000")
         self.assertEqual(fact_lead.source_url, _financial_evidence().source.url)
@@ -184,7 +182,9 @@ class SecCapitalStructureRiskTests(unittest.TestCase):
         index = index_sec_capital_structure_risk(financial_evidence=empty)
         self.assertEqual(index.leads, ())
         self.assertIn("input warning", index.warnings)
-        self.assertTrue(any("does not establish" in warning for warning in index.warnings))
+        self.assertTrue(
+            any("does not establish" in warning for warning in index.warnings)
+        )
 
     def test_rejects_mixed_issuer_indexes_and_requires_input(self):
         with self.assertRaisesRegex(ValueError, "at least one"):
@@ -192,9 +192,7 @@ class SecCapitalStructureRiskTests(unittest.TestCase):
         financial = SecUnifiedFinancialEvidenceIndex(
             "0000000123", "Example Corp", (), ()
         )
-        narratives = SecFilingNarrativeIndex(
-            "999", "Other Corp", 0, (), ()
-        )
+        narratives = SecFilingNarrativeIndex("999", "Other Corp", 0, (), ())
         with self.assertRaisesRegex(ValueError, "same issuer CIK"):
             index_sec_capital_structure_risk(
                 financial_evidence=financial,
