@@ -91,6 +91,8 @@ class SecFinancialStatementNotesCfgTests(unittest.TestCase):
             "https://www.sec.gov/Archives/edgar/data/1/a.zip",
             "https://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/a.csv",
             "https://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/a.zip?download=1",
+            "https://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/../a.zip",
+            "https://www.sec.gov/files/dera/data/financial-statement-notes-data-sets/%2e%2e/a.zip",
         )
         for url in invalid_urls:
             with self.subTest(url=url):
