@@ -10,7 +10,11 @@ IXBRL_FIXTURE = """
  xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
  xmlns:xbrli="http://www.xbrl.org/2003/instance"
  xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
- xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xmlns:us-gaap="http://fasb.org/us-gaap/2024"
+ xmlns:example="urn:example"
+ xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+ xmlns:dei="http://xbrl.sec.gov/dei/2024">
  <ix:header>
   <ix:resources>
    <xbrli:context id="C-DURATION">
@@ -75,6 +79,14 @@ class InlineXbrlParsingTests(unittest.TestCase):
             duration.dimensions[0].member, "us-gaap:DomesticMember"
         )
         self.assertEqual(duration.dimensions[0].location, "segment")
+        self.assertEqual(
+            duration.dimensions[0].axis_expanded,
+            "{http://fasb.org/us-gaap/2024}StatementBusinessSegmentsAxis",
+        )
+        self.assertEqual(
+            duration.dimensions[0].member_expanded,
+            "{http://fasb.org/us-gaap/2024}DomesticMember",
+        )
         self.assertEqual(duration.dimensions[1].kind, "typed")
         self.assertEqual(duration.dimensions[1].member, "Widgets")
 
@@ -83,6 +95,10 @@ class InlineXbrlParsingTests(unittest.TestCase):
         units = {unit.id: unit for unit in result.units}
 
         self.assertEqual(units["U-USD"].measures, ("iso4217:USD",))
+        self.assertEqual(
+            units["U-USD"].measures_expanded,
+            ("{http://www.xbrl.org/2003/iso4217}USD",),
+        )
         self.assertEqual(units["U-PER-SHARE"].numerator, ("iso4217:USD",))
         self.assertEqual(units["U-PER-SHARE"].denominator, ("xbrli:shares",))
 
@@ -94,6 +110,10 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(
             revenue.name,
             "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        )
+        self.assertEqual(
+            revenue.concept_qname,
+            "{http://fasb.org/us-gaap/2024}RevenueFromContractWithCustomerExcludingAssessedTax",
         )
         self.assertEqual(revenue.raw_value, "1,234.50")
         self.assertEqual(revenue.decimal_value, Decimal("1234500000.00"))
