@@ -330,3 +330,21 @@ jobs:
           .venv/bin/python -m pytest -q -o addopts='' --no-cov
           tests/preprocess/test_sec_calculations.py
           tests/preprocess/test_sec_inline_xbrl.py
+
+      - name: Lint calculation and Inline XBRL changes
+        run: >
+          .venv/bin/ruff check
+          quantmind/preprocess/sec_calculations.py
+          quantmind/preprocess/sec_inline_xbrl.py
+          tests/preprocess/test_sec_calculations.py
+          tests/preprocess/test_sec_inline_xbrl.py
+          scripts/verify_sec_edgar_e2e.py
+
+      - name: Check formatting of calculation and Inline XBRL changes
+        run: >
+          .venv/bin/ruff format --check
+          quantmind/preprocess/sec_calculations.py
+          quantmind/preprocess/sec_inline_xbrl.py
+          tests/preprocess/test_sec_calculations.py
+          tests/preprocess/test_sec_inline_xbrl.py
+          scripts/verify_sec_edgar_e2e.py
