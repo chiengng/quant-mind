@@ -180,9 +180,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertIn("Additional detail", english.value)
         self.assertIn("continued text", english.value)
         self.assertNotIn("printed-only text", english.value)
-        self.assertEqual(
-            english.role, "https://example.test/role/explanation"
-        )
+        self.assertEqual(english.role, "https://example.test/role/explanation")
         self.assertEqual(english.language, "en")
         self.assertEqual(result.footnotes[1].language, "fr")
 
