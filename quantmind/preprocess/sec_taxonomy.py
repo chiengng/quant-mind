@@ -127,6 +127,41 @@ class TaxonomyLabel:
 
 
 @dataclass(frozen=True, slots=True)
+class TaxonomyRoleDefinition:
+    """A taxonomy-defined XBRL extended-link role declaration."""
+
+    role_uri: str
+    definition: str | None
+    used_on: tuple[str, ...]
+    element_id: str | None
+    source_url: str
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyArcroleDefinition:
+    """A taxonomy-defined XBRL arcrole declaration."""
+
+    arcrole_uri: str
+    definition: str | None
+    cycles_allowed: str | None
+    used_on: tuple[str, ...]
+    element_id: str | None
+    source_url: str
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyReference:
+    """A source reference resource attached to a taxonomy concept."""
+
+    concept_qname: str | None
+    concept_href: str | None
+    role: str | None
+    language: str | None
+    parts: tuple[tuple[str, str], ...]
+    source_url: str
+
+
+@dataclass(frozen=True, slots=True)
 class TaxonomySchema:
     """Concept declarations and references from one taxonomy schema."""
 
@@ -138,6 +173,8 @@ class TaxonomySchema:
     embedded_relationships: tuple[TaxonomyRelationship, ...]
     embedded_labels: tuple[TaxonomyLabel, ...]
     warnings: tuple[str, ...]
+    role_definitions: tuple[TaxonomyRoleDefinition, ...] = ()
+    arcrole_definitions: tuple[TaxonomyArcroleDefinition, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +217,20 @@ class TaxonomyDimensionalRelationshipSet:
 
 
 @dataclass(frozen=True, slots=True)
+class TaxonomyRelationshipNetwork:
+    """Effective relationships grouped by taxonomy network and extended role."""
+
+    network: str
+    link_role: str | None
+    arcrole: str | None
+    relationships: tuple[TaxonomyRelationship, ...]
+    roots: tuple[str, ...]
+    cycles: tuple[tuple[str, ...], ...]
+    complete: bool
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class TaxonomyData:
     """Merged extraction from a bounded set of entry schemas and linkbases."""
 
@@ -194,6 +245,10 @@ class TaxonomyData:
     dimensional_relationship_sets: tuple[
         TaxonomyDimensionalRelationshipSet, ...
     ] = ()
+    role_definitions: tuple[TaxonomyRoleDefinition, ...] = ()
+    arcrole_definitions: tuple[TaxonomyArcroleDefinition, ...] = ()
+    references: tuple[TaxonomyReference, ...] = ()
+    relationship_networks: tuple[TaxonomyRelationshipNetwork, ...] = ()
 
 
 class _SchemaRefParser(HTMLParser):
