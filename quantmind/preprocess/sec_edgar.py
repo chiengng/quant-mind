@@ -914,7 +914,7 @@ class SecEdgarClient:
         entries, manifest_warnings = parse_filing_archive_index(
             index_raw, max_entries=max_manifest_entries
         )
-        accession_text_name = f"{filing.accession_number}.txt"
+        accession_text_name = f"{filing.accession_number.replace('-', '')}.txt"
         primary_name = filing.primary_document
 
         def priority(entry: SecFilingArchiveEntry) -> tuple[int, str]:
