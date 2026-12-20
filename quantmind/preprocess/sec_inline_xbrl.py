@@ -552,9 +552,7 @@ def _continued_text(
         continuation = continuation_index.get(reference)
         if continuation is None:
             break
-        value += _node_text(
-            continuation, inline_prefixes=inline_prefixes
-        )
+        value += _node_text(continuation, inline_prefixes=inline_prefixes)
         reference = _attribute(continuation, "continuedat")
     return value.strip()
 
@@ -615,9 +613,7 @@ def _read_legacy_footnotes(
                 locator_labels.add(label)
                 href = _xlink_attribute(child, "href")
                 fragment = (
-                    unquote(href[1:])
-                    if href and href.startswith("#")
-                    else None
+                    unquote(href[1:]) if href and href.startswith("#") else None
                 )
                 target_id = fragment if fragment in target_ids else None
                 if target_id is None:
@@ -680,9 +676,7 @@ def _read_legacy_footnotes(
                 continue
             if _xlink_attribute(arc, "type") not in {None, "arc"}:
                 continue
-            from_refs = tuple(
-                (_xlink_attribute(arc, "from") or "").split()
-            )
+            from_refs = tuple((_xlink_attribute(arc, "from") or "").split())
             to_refs = tuple((_xlink_attribute(arc, "to") or "").split())
             resolved_from_facts = tuple(
                 target_id
@@ -708,9 +702,7 @@ def _read_legacy_footnotes(
                 or not locators.get(reference)
             )
             unresolved_to = tuple(
-                reference
-                for reference in to_refs
-                if reference not in resources
+                reference for reference in to_refs if reference not in resources
             )
             if unresolved_from or unresolved_to:
                 warnings.append(
@@ -723,12 +715,8 @@ def _read_legacy_footnotes(
                     arcrole=_xlink_attribute(arc, "arcrole"),
                     link_role=link_role,
                     order=_attribute(arc, "order"),
-                    from_fact_ids=tuple(
-                        dict.fromkeys(resolved_from_facts)
-                    ),
-                    from_tuple_ids=tuple(
-                        dict.fromkeys(resolved_from_tuples)
-                    ),
+                    from_fact_ids=tuple(dict.fromkeys(resolved_from_facts)),
+                    from_tuple_ids=tuple(dict.fromkeys(resolved_from_tuples)),
                     to_footnote_resource_ids=tuple(dict.fromkeys(resolved_to)),
                     unresolved_from_refs=unresolved_from,
                     unresolved_to_refs=unresolved_to,
@@ -775,9 +763,7 @@ def _parse_facts(
             continue
 
         format_name = _attribute(node, "format")
-        format_namespace = _format_namespace(
-            node, ancestors, format_name
-        )
+        format_namespace = _format_namespace(node, ancestors, format_name)
         scale_text = _attribute(node, "scale")
         scale: int | None = None
         scale_valid = True
@@ -986,12 +972,8 @@ def _read_tuples(
                     ),
                     None,
                 )
-                is_member = (
-                    (is_descendant and nearest_tuple is tuple_node)
-                    or (
-                        tuple_id is not None
-                        and child_tuple_ref == tuple_id
-                    )
+                is_member = (is_descendant and nearest_tuple is tuple_node) or (
+                    tuple_id is not None and child_tuple_ref == tuple_id
                 )
                 if is_member:
                     child_id = _attribute(descendant, "id")
@@ -1017,9 +999,7 @@ def _read_tuples(
                 is_descendant
                 and nearest_tuple is tuple_node
                 and fact_tuple_ref is None
-            ) or (
-                tuple_id is not None and fact_tuple_ref == tuple_id
-            )
+            ) or (tuple_id is not None and fact_tuple_ref == tuple_id)
             if is_member:
                 fact_id = _attribute(descendant, "id")
                 if fact_id:
@@ -1073,9 +1053,9 @@ def _read_relationships(
     tuples: tuple[InlineXbrlTuple, ...],
 ) -> tuple[tuple[InlineXbrlRelationship, ...], tuple[str, ...]]:
     """Resolve Inline XBRL 1.1 fromRefs/toRefs against facts and footnotes."""
-    fact_ids = {
-        fact.id for fact in facts if fact.id is not None
-    } | {item.id for item in tuples if item.id is not None}
+    fact_ids = {fact.id for fact in facts if fact.id is not None} | {
+        item.id for item in tuples if item.id is not None
+    }
     footnote_ids = {item.id for item in footnotes}
     relationships: list[InlineXbrlRelationship] = []
     warnings: list[str] = []
@@ -1085,21 +1065,13 @@ def _read_relationships(
         from_refs = tuple((_attribute(node, "fromrefs") or "").split())
         to_refs = tuple((_attribute(node, "torefs") or "").split())
         if not from_refs or not to_refs:
-            warnings.append(
-                "An ix:relationship is missing fromRefs or toRefs."
-            )
-        resolved_from = tuple(
-            ref for ref in from_refs if ref in fact_ids
-        )
-        resolved_to_facts = tuple(
-            ref for ref in to_refs if ref in fact_ids
-        )
+            warnings.append("An ix:relationship is missing fromRefs or toRefs.")
+        resolved_from = tuple(ref for ref in from_refs if ref in fact_ids)
+        resolved_to_facts = tuple(ref for ref in to_refs if ref in fact_ids)
         resolved_to_footnotes = tuple(
             ref for ref in to_refs if ref in footnote_ids
         )
-        unresolved_from = tuple(
-            ref for ref in from_refs if ref not in fact_ids
-        )
+        unresolved_from = tuple(ref for ref in from_refs if ref not in fact_ids)
         unresolved_to = tuple(
             ref
             for ref in to_refs
@@ -1177,9 +1149,7 @@ def _continuation_warnings(
             f"{len(missing)} continuation IDs could not be resolved."
         )
     if cyclic:
-        warnings.append(
-            f"{len(cyclic)} continuation chains contain cycles."
-        )
+        warnings.append(f"{len(cyclic)} continuation chains contain cycles.")
     if overlong:
         warnings.append(
             f"{len(overlong)} continuation chains exceed the 50-link safety limit."
@@ -1219,9 +1189,7 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     ) = _read_legacy_footnotes(
         parser.root,
         facts,
-        tuple_ids=frozenset(
-            item.id for item in tuples if item.id is not None
-        ),
+        tuple_ids=frozenset(item.id for item in tuples if item.id is not None),
     )
     relationships, relationship_warnings = _read_relationships(
         parser.root, inline_prefixes, facts, footnotes, tuples
@@ -1231,9 +1199,7 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
         *tuple_warnings,
         *relationship_warnings,
         *legacy_footnote_warnings,
-        *_continuation_warnings(
-            parser.root, inline_prefixes, facts, footnotes
-        ),
+        *_continuation_warnings(parser.root, inline_prefixes, facts, footnotes),
     ]
     if not facts:
         warnings.append("No Inline XBRL facts were found in the document.")
