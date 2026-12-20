@@ -301,7 +301,8 @@ retains each summation-item weight. The optional
 compare a reported parent fact with the weighted sum of its child facts.
 
 Facts are matched only when their entity, period and dimensional context
-signatures agree and their unit signatures agree. Inline XBRL concept names,
+signatures agree and their unit signatures agree. Unit measure lists are
+canonicalized independent of source ordering. Inline XBRL concept names,
 dimension axes/members and unit measures are namespace-expanded before
 matching, so equivalent prefixes do not produce false mismatches. The
 calculation collector accepts both the XBRL 2.1 summation-item arcrole URI
