@@ -64,6 +64,7 @@ from quantmind.preprocess.outline import (
 )
 from quantmind.preprocess.sec_calculations import (
     CALCULATION_ARCROLE,
+    CALCULATION_ARCROLES,
     CalculationAnalysis,
     CalculationFactCheck,
     CalculationFactRecord,
@@ -246,6 +247,7 @@ __all__ = [
     "InlineXbrlTuple",
     "InlineXbrlTransformResult",
     "CALCULATION_ARCROLE",
+    "CALCULATION_ARCROLES",
     "CalculationAnalysis",
     "CalculationFactCheck",
     "CalculationFactRecord",
