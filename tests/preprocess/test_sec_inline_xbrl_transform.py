@@ -91,9 +91,7 @@ class InlineXbrlTransformTests(unittest.TestCase):
         self.assertEqual(fixed.transformed_value, "0")
         self.assertEqual(fixed.decimal_value, Decimal(0))
 
-        checked = transform_inline_xbrl_value(
-            "☒", "ixt-sec:boolballotbox", SEC
-        )
+        checked = transform_inline_xbrl_value("☒", "ixt-sec:boolballotbox", SEC)
         self.assertEqual(checked.transformed_value, "true")
         unchecked = transform_inline_xbrl_value(
             "☐", "ixt-sec:yesnoballotbox", SEC
@@ -125,21 +123,13 @@ class InlineXbrlTransformTests(unittest.TestCase):
         )
         self.assertEqual(month_year.transformed_value, "2024-12")
 
-        year = transform_inline_xbrl_value(
-            "22.3456", "ixt-sec:duryear", SEC
-        )
+        year = transform_inline_xbrl_value("22.3456", "ixt-sec:duryear", SEC)
         self.assertEqual(year.transformed_value, "P22Y4M4D")
-        month = transform_inline_xbrl_value(
-            "22.3456", "ixt-sec:durmonth", SEC
-        )
+        month = transform_inline_xbrl_value("22.3456", "ixt-sec:durmonth", SEC)
         self.assertEqual(month.transformed_value, "P22M10D")
-        days = transform_inline_xbrl_value(
-            "2.4", "ixt-sec:durday", SEC
-        )
+        days = transform_inline_xbrl_value("2.4", "ixt-sec:durday", SEC)
         self.assertEqual(days.transformed_value, "P3D")
-        hour = transform_inline_xbrl_value(
-            "1.5", "ixt-sec:durhour", SEC
-        )
+        hour = transform_inline_xbrl_value("1.5", "ixt-sec:durhour", SEC)
         self.assertEqual(hour.transformed_value, "PT1.5H")
 
         duration_words = transform_inline_xbrl_value(
@@ -180,9 +170,7 @@ class InlineXbrlTransformTests(unittest.TestCase):
             "true", "ixt:boolean-true", IXT
         )
         self.assertEqual(true_value.transformed_value, "true")
-        invalid = transform_inline_xbrl_value(
-            "false", "ixt:boolean-true", IXT
-        )
+        invalid = transform_inline_xbrl_value("false", "ixt:boolean-true", IXT)
         self.assertEqual(invalid.status, "invalid_input")
 
     def test_unknown_formats_and_namespaces_are_never_guessed(self):
