@@ -81,6 +81,11 @@ class InlineXbrlTransformTests(unittest.TestCase):
         )
         self.assertEqual(currency.decimal_value, Decimal("1234.50"))
 
+        negative = transform_inline_xbrl_value(
+            "-1,234.56", "ixt:num-dot-decimal", IXT
+        )
+        self.assertEqual(negative.decimal_value, Decimal("-1234.56"))
+
     def test_fixed_boolean_and_word_transforms(self):
         fixed = transform_inline_xbrl_value("N/A", "ixt:fixed-zero", IXT)
         self.assertEqual(fixed.transformed_value, "0")
@@ -111,6 +116,14 @@ class InlineXbrlTransformTests(unittest.TestCase):
             "31/12/2024", "ixt:date-day-month-year", IXT
         )
         self.assertEqual(day_first.transformed_value, "2024-12-31")
+        named_date = transform_inline_xbrl_value(
+            "31 December 2024", "ixt:date-day-monthname-year-en", IXT
+        )
+        self.assertEqual(named_date.transformed_value, "2024-12-31")
+        month_year = transform_inline_xbrl_value(
+            "December 2024", "ixt:date-monthname-year-en", IXT
+        )
+        self.assertEqual(month_year.transformed_value, "2024-12")
 
         year = transform_inline_xbrl_value(
             "22.3456", "ixt-sec:duryear", SEC
@@ -120,6 +133,10 @@ class InlineXbrlTransformTests(unittest.TestCase):
             "22.3456", "ixt-sec:durmonth", SEC
         )
         self.assertEqual(month.transformed_value, "P22M10D")
+        days = transform_inline_xbrl_value(
+            "2.5", "ixt-sec:durday", SEC
+        )
+        self.assertEqual(days.transformed_value, "P3D")
         hour = transform_inline_xbrl_value(
             "1.5", "ixt-sec:durhour", SEC
         )
