@@ -81,6 +81,7 @@ class SecFilingArchiveCfgTests(unittest.TestCase):
         self.assertEqual(cfg.max_manifest_entries, 5_000)
         self.assertEqual(cfg.max_artifact_bytes, 30_000_000)
         self.assertEqual(cfg.max_total_artifact_bytes, 200_000_000)
+        self.assertTrue(cfg.retain_raw_content)
 
     def test_archive_limits_reject_unbounded_values(self):
         for values in (
