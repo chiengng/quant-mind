@@ -688,7 +688,7 @@ class SecEdgarClient:
             except ValueError as exc:
                 raise ValueError("Invalid SEC filing archive URL") from exc
             relative = (
-                decoded_path[len(directory_path):]
+                decoded_path[len(directory_path) :]
                 if decoded_path.startswith(directory_path)
                 else ""
             )
@@ -727,7 +727,9 @@ class SecEdgarClient:
                             "SEC archive redirect omitted its Location"
                         )
                     if redirect_count == 5:
-                        raise ValueError("Too many SEC filing archive redirects")
+                        raise ValueError(
+                            "Too many SEC filing archive redirects"
+                        )
                     url = validate(urljoin(str(response.url), location))
                     continue
                 response.raise_for_status()
@@ -886,14 +888,17 @@ class SecEdgarClient:
         retain_raw_content: bool = True,
     ) -> SecFilingArchive:
         """Inventory and extract bounded documents from one SEC accession folder."""
-        if min(
-            max_artifacts,
-            max_manifest_entries,
-            max_artifact_bytes,
-            max_total_artifact_bytes,
-            max_archive_entries,
-            max_archive_uncompressed_bytes,
-        ) <= 0:
+        if (
+            min(
+                max_artifacts,
+                max_manifest_entries,
+                max_artifact_bytes,
+                max_total_artifact_bytes,
+                max_archive_entries,
+                max_archive_uncompressed_bytes,
+            )
+            <= 0
+        ):
             raise ValueError("Filing archive limits must be positive")
         base_url = self._filing_archive_directory_url(filing)
         (
@@ -951,8 +956,14 @@ class SecEdgarClient:
             if entry.size is not None and entry.size > max_artifact_bytes:
                 artifacts.append(
                     SecFilingArchiveArtifact(
-                        filing, entry.name, entry.size, None, "",
-                        "skipped_per_file_limit", None, is_primary,
+                        filing,
+                        entry.name,
+                        entry.size,
+                        None,
+                        "",
+                        "skipped_per_file_limit",
+                        None,
+                        is_primary,
                         f"Declared size exceeds {max_artifact_bytes} bytes.",
                     )
                 )
@@ -964,16 +975,20 @@ class SecEdgarClient:
             if remaining <= 0:
                 artifacts.append(
                     SecFilingArchiveArtifact(
-                        filing, entry.name, entry.size, None, "",
-                        "skipped_total_byte_limit", None, is_primary,
+                        filing,
+                        entry.name,
+                        entry.size,
+                        None,
+                        "",
+                        "skipped_total_byte_limit",
+                        None,
+                        is_primary,
                         "Aggregate filing archive byte limit reached.",
                     )
                 )
                 continue
             byte_limit = min(max_artifact_bytes, remaining)
-            resource_url = urljoin(
-                base_url, quote(entry.name, safe="/")
-            )
+            resource_url = urljoin(base_url, quote(entry.name, safe="/"))
             try:
                 (
                     raw,
@@ -992,8 +1007,15 @@ class SecEdgarClient:
                 )
                 artifacts.append(
                     SecFilingArchiveArtifact(
-                        filing, entry.name, entry.size, None, "",
-                        status, None, is_primary, str(exc),
+                        filing,
+                        entry.name,
+                        entry.size,
+                        None,
+                        "",
+                        status,
+                        None,
+                        is_primary,
+                        str(exc),
                     )
                 )
                 warnings.append(
@@ -1014,7 +1036,10 @@ class SecEdgarClient:
                 max_archive_entries=max_archive_entries,
                 max_archive_uncompressed_bytes=max_archive_uncompressed_bytes,
             )
-            if extraction_status in {"metadata_only_binary", "extraction_failed"}:
+            if extraction_status in {
+                "metadata_only_binary",
+                "extraction_failed",
+            }:
                 warnings.append(
                     f"{entry.name}: artifact content status is {extraction_status}."
                 )
