@@ -223,7 +223,12 @@ def _first_descendant(node: _Node, local_name: str) -> _Node | None:
     return matches[0] if matches else None
 
 
-def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
+def _node_text(
+    node: _Node,
+    *,
+    exclude_ix: bool = True,
+    inline_prefixes: set[str] | frozenset[str] = frozenset({"ix", "i"}),
+) -> str:
     """Collect textual descendants while preserving source whitespace."""
     pieces: list[str] = []
     for child in node.children:
@@ -233,10 +238,16 @@ def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
         if (
             exclude_ix
             and _local_name(child.tag) == "exclude"
-            and _prefix(child.tag) in {"ix", "i"}
+            and _prefix(child.tag) in inline_prefixes
         ):
             continue
-        pieces.append(_node_text(child, exclude_ix=exclude_ix))
+        pieces.append(
+            _node_text(
+                child,
+                exclude_ix=exclude_ix,
+                inline_prefixes=inline_prefixes,
+            )
+        )
     return "".join(pieces).replace("\xa0", " ")
 
 
@@ -452,7 +463,7 @@ def _continued_text(
     inline_prefixes: set[str],
 ) -> str:
     """Read a fact value and its continuation chain, guarding cycles."""
-    value = _node_text(node)
+    value = _node_text(node, inline_prefixes=inline_prefixes)
     reference = _attribute(node, "continuedat")
     seen: set[str] = set()
     for _ in range(50):
@@ -464,7 +475,9 @@ def _continued_text(
         continuation = continuation_index.get(reference)
         if continuation is None:
             break
-        value += _node_text(continuation)
+        value += _node_text(
+            continuation, inline_prefixes=inline_prefixes
+        )
         reference = _attribute(continuation, "continuedat")
     return value.strip()
 
