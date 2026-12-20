@@ -24,7 +24,7 @@ contexts/
 │   ├── flow/
 │   │   ├── paper.md            ← source-first Paper Flow V1
 │   │   └── news.md             ← news collection design and behavior
-│   ├── knowledge/paper.md      ← Paper source and artifact models
+│   ├── knowledge/paper.md      ← Paper source and artifact models\n│   ├── knowledge/greenwald.md  ← Greenwald asset and EPV domain models
 │   ├── library/local.md        ← LocalKnowledgeLibrary storage and retrieval
 │   ├── mind/retrieval.md       ← page-preserving structure tree + agentic retrieval
 │   ├── operations/
