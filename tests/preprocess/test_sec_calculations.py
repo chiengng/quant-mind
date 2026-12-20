@@ -192,6 +192,65 @@ class CalculationDiagnosticsTests(unittest.TestCase):
             result.networks[0].checks[0].status, "indeterminate_accuracy"
         )
 
+    def test_precision_accuracy_is_used_when_decimals_is_absent(self):
+        result = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100", decimals=None, context=CONTEXT, unit=UNIT),
+                fact("part-a", self.first, "60", decimals=None, context=CONTEXT, unit=UNIT),
+                fact("part-b", self.second, "40", decimals=None, context=CONTEXT, unit=UNIT),
+            ),
+        )
+        self.assertEqual(
+            result.networks[0].checks[0].status,
+            "indeterminate_accuracy",
+        )
+        precise = tuple(
+            CalculationFactRecord(
+                item.fact_key,
+                item.concept_qname,
+                item.context_signature,
+                item.unit_signature,
+                item.value,
+                None,
+                "3",
+                item.is_nil,
+                item.source_reference,
+            )
+            for item in (
+                fact("total", self.parent, "100", decimals=None),
+                fact("part-a", self.first, "60", decimals=None),
+                fact("part-b", self.second, "40", decimals=None),
+            )
+        )
+        result = check_calculation_relationships(self.relationships, precise)
+        self.assertEqual(result.networks[0].checks[0].status, "consistent")
+
+    def test_nil_children_and_incompatible_units_have_distinct_statuses(self):
+        nil = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, None, is_nil=True),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        self.assertEqual(
+            nil.networks[0].checks[0].status, "nil_child_facts"
+        )
+        incompatible = check_calculation_relationships(
+            self.relationships,
+            (
+                fact("total", self.parent, "100"),
+                fact("part-a", self.first, "60", unit=("measure", ("shares",))),
+                fact("part-b", self.second, "40"),
+            ),
+        )
+        self.assertEqual(
+            incompatible.networks[0].checks[0].status,
+            "incompatible_child_units",
+        )
+
     def test_native_and_inline_adapters_build_context_and_unit_signatures(self):
         dimension = SimpleNamespace(
             axis_expanded="{urn:example}ProductAxis",
