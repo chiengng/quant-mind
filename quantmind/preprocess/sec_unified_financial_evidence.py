@@ -1,12 +1,9 @@
-"""Unified, source-linked SEC financial evidence for Greenwald research.
+"""Unified, source-linked SEC financial evidence for Greenwald research."""
 
-The index connects already-collected Company Facts, Financial Statement and
-Notes, Inline XBRL, and native XBRL observations. It preserves conflicting
-observations and links each record to its original typed source record.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal, TypeAlias
 
 from quantmind.preprocess.sec_edgar import (
@@ -107,7 +104,9 @@ class SecUnifiedFinancialEvidenceIndex:
             for kind in kinds
         )
 
-    def by_accession(self, accession_number: str) -> tuple[SecFinancialEvidence, ...]:
+    def by_accession(
+        self, accession_number: str
+    ) -> tuple[SecFinancialEvidence, ...]:
         """Return all evidence records for one exact SEC accession number."""
         return tuple(
             item
@@ -132,12 +131,9 @@ def _cik_key(value: str) -> str:
     return str(int(digits))
 
 
-def _iso(value: object | None) -> str | None:
-    """Return a date-like object's ISO form without altering source strings."""
-    if value is None:
-        return None
-    isoformat = getattr(value, "isoformat", None)
-    return isoformat() if callable(isoformat) else str(value)
+def _iso(value: date | None) -> str | None:
+    """Return a date as ISO text, preserving missing values."""
+    return value.isoformat() if value is not None else None
 
 
 def _make_id(
@@ -147,9 +143,13 @@ def _make_id(
     ordinal: int,
 ) -> str:
     """Create a stable source-family/filing/record locator."""
-    return ":".join(
-        (kind, accession or "no-accession", filename or "no-filename", f"{ordinal:06d}")
+    parts = (
+        kind,
+        accession or "no-accession",
+        filename or "no-filename",
+        f"{ordinal:06d}",
     )
+    return ":".join(parts)
 
 
 def _dimensions_from_inline(
@@ -178,9 +178,11 @@ def _issuer_identity(
     inline: SecInlineXbrlCollection | None,
     native: SecXbrlInstanceCollection | None,
 ) -> tuple[str, str]:
-    candidates = []
+    candidates: list[tuple[str, str]] = []
     if company_facts is not None:
-        candidates.append((company_facts.issuer.cik, company_facts.issuer.name))
+        candidates.append(
+            (company_facts.issuer.cik, company_facts.issuer.name)
+        )
     if notes is not None:
         candidates.append((notes.issuer_cik, notes.issuer_name))
     if inline is not None:
@@ -189,6 +191,7 @@ def _issuer_identity(
         candidates.append((native.issuer.cik, native.issuer.name))
     if not candidates:
         raise ValueError("at least one SEC evidence source must be provided")
+
     cik, name = candidates[0]
     expected = _cik_key(cik)
     for candidate_cik, candidate_name in candidates[1:]:
@@ -201,6 +204,243 @@ def _issuer_identity(
     return cik.zfill(10), name
 
 
+def _index_company_facts(
+    collection: SecFinancials,
+    evidence: list[SecFinancialEvidence],
+    warnings: list[str],
+) -> None:
+    """Add Company Facts observations with their response provenance."""
+    warnings.extend(collection.warnings)
+    filings = {
+        filing.accession_number: filing for filing in collection.filings
+    }
+    source = next(
+        (
+            item
+            for item in collection.sources
+            if "companyfacts" in item.url.casefold()
+        ),
+        None,
+    )
+    if source is None and collection.facts:
+        warnings.append(
+            "Company Facts records have no matching Company Facts response "
+            "source in SecFinancials.sources; source provenance is unavailable."
+        )
+
+    for ordinal, fact in enumerate(collection.facts, start=1):
+        filing = filings.get(fact.accession_number or "")
+        evidence.append(
+            SecFinancialEvidence(
+                evidence_id=_make_id(
+                    "company_facts", fact.accession_number, None, ordinal
+                ),
+                source_kind="company_facts",
+                issuer_cik=fact.cik.zfill(10),
+                issuer_name=collection.issuer.name,
+                accession_number=fact.accession_number,
+                form=fact.form or (filing.form if filing else None),
+                filing_date=_iso(fact.filed)
+                or (_iso(filing.filing_date) if filing else None),
+                report_date=_iso(filing.report_date) if filing else None,
+                fiscal_year=fact.fiscal_year,
+                fiscal_period=fact.fiscal_period,
+                source_filename=None,
+                taxonomy=fact.taxonomy,
+                concept=fact.tag,
+                concept_label=fact.label,
+                raw_value=str(fact.value),
+                unit=fact.unit,
+                period_start=_iso(fact.start),
+                period_end=_iso(fact.end),
+                period_instant=None,
+                context_ref=None,
+                unit_ref=None,
+                decimals=None,
+                precision=None,
+                dimension_segments=None,
+                dimensions=(),
+                source=source,
+                source_record=fact,
+            )
+        )
+
+
+def _index_notes(
+    collection: SecResearchInputIndex,
+    evidence: list[SecFinancialEvidence],
+    warnings: list[str],
+) -> None:
+    """Add joined Financial Statement and Notes observations."""
+    warnings.extend(collection.warnings)
+    for ordinal, fact in enumerate(collection.facts, start=1):
+        source = SecSource(
+            url=fact.source_url,
+            sha256=fact.source_sha256,
+            retrieved_at=fact.source_retrieved_at,
+        )
+        evidence.append(
+            SecFinancialEvidence(
+                evidence_id=_make_id(
+                    "financial_statement_notes",
+                    fact.accession_number,
+                    fact.table_name.upper(),
+                    ordinal,
+                ),
+                source_kind="financial_statement_notes",
+                issuer_cik=fact.issuer_cik.zfill(10),
+                issuer_name=(
+                    fact.issuer_name or collection.issuer_name
+                ),
+                accession_number=fact.accession_number or None,
+                form=fact.form or None,
+                filing_date=fact.filing_date or None,
+                report_date=fact.report_period or None,
+                fiscal_year=(
+                    int(fact.fiscal_year)
+                    if fact.fiscal_year.isdigit()
+                    else None
+                ),
+                fiscal_period=fact.fiscal_period or None,
+                source_filename=fact.table_name.upper(),
+                taxonomy=fact.taxonomy_version or None,
+                concept=fact.tag,
+                concept_label=fact.concept_label or None,
+                raw_value=fact.raw_value,
+                unit=fact.unit or None,
+                period_start=None,
+                period_end=fact.period_end or None,
+                period_instant=None,
+                context_ref=None,
+                unit_ref=None,
+                decimals=None,
+                precision=None,
+                dimension_segments=fact.dimension_segments or None,
+                dimensions=(),
+                source=source,
+                source_record=fact,
+            )
+        )
+
+
+def _index_inline(
+    collection: SecInlineXbrlCollection,
+    evidence: list[SecFinancialEvidence],
+    warnings: list[str],
+) -> None:
+    """Add Inline XBRL facts with their resolved context and unit objects."""
+    warnings.extend(collection.warnings)
+    for document in collection.documents:
+        warnings.extend(
+            f"{document.filing.accession_number}: {item}"
+            for item in document.data.warnings
+        )
+        contexts = {item.id: item for item in document.data.contexts}
+        units = {item.id: item for item in document.data.units}
+        for ordinal, fact in enumerate(document.data.facts, start=1):
+            context = contexts.get(fact.context_ref or "")
+            unit = units.get(fact.unit_ref or "")
+            evidence.append(
+                SecFinancialEvidence(
+                    evidence_id=_make_id(
+                        "inline_xbrl",
+                        document.filing.accession_number,
+                        document.filing.primary_document,
+                        ordinal,
+                    ),
+                    source_kind="inline_xbrl",
+                    issuer_cik=document.filing.cik.zfill(10),
+                    issuer_name=collection.issuer.name,
+                    accession_number=document.filing.accession_number,
+                    form=document.filing.form,
+                    filing_date=_iso(document.filing.filing_date),
+                    report_date=_iso(document.filing.report_date),
+                    fiscal_year=None,
+                    fiscal_period=None,
+                    source_filename=document.filing.primary_document,
+                    taxonomy=None,
+                    concept=fact.concept_qname or fact.name or "",
+                    concept_label=None,
+                    raw_value=fact.raw_value,
+                    unit=None,
+                    period_start=context.period_start if context else None,
+                    period_end=context.period_end if context else None,
+                    period_instant=(
+                        context.period_instant if context else None
+                    ),
+                    context_ref=fact.context_ref,
+                    unit_ref=fact.unit_ref,
+                    decimals=fact.decimals,
+                    precision=fact.precision,
+                    dimension_segments=None,
+                    dimensions=_dimensions_from_inline(context),
+                    source=document.source,
+                    source_record=fact,
+                    context=context,
+                    unit_definition=unit,
+                )
+            )
+
+
+def _index_native(
+    collection: SecXbrlInstanceCollection,
+    evidence: list[SecFinancialEvidence],
+    warnings: list[str],
+) -> None:
+    """Add native XBRL facts with their resolved context and unit objects."""
+    warnings.extend(collection.warnings)
+    for document in collection.documents:
+        warnings.extend(
+            f"{document.filing.accession_number}/{document.filename}: {item}"
+            for item in document.data.warnings
+        )
+        contexts = {item.id: item for item in document.data.contexts}
+        units = {item.id: item for item in document.data.units}
+        for ordinal, fact in enumerate(document.data.facts, start=1):
+            context = contexts.get(fact.context_ref or "")
+            unit = units.get(fact.unit_ref or "")
+            evidence.append(
+                SecFinancialEvidence(
+                    evidence_id=_make_id(
+                        "native_xbrl",
+                        document.filing.accession_number,
+                        document.filename,
+                        ordinal,
+                    ),
+                    source_kind="native_xbrl",
+                    issuer_cik=document.filing.cik.zfill(10),
+                    issuer_name=collection.issuer.name,
+                    accession_number=document.filing.accession_number,
+                    form=document.filing.form,
+                    filing_date=_iso(document.filing.filing_date),
+                    report_date=_iso(document.filing.report_date),
+                    fiscal_year=None,
+                    fiscal_period=None,
+                    source_filename=document.filename,
+                    taxonomy=None,
+                    concept=fact.concept_qname,
+                    concept_label=None,
+                    raw_value=fact.raw_value,
+                    unit=None,
+                    period_start=context.period_start if context else None,
+                    period_end=context.period_end if context else None,
+                    period_instant=(
+                        context.period_instant if context else None
+                    ),
+                    context_ref=fact.context_ref,
+                    unit_ref=fact.unit_ref,
+                    decimals=fact.decimals,
+                    precision=fact.precision,
+                    dimension_segments=None,
+                    dimensions=_dimensions_from_instance(context),
+                    source=document.source,
+                    source_record=fact,
+                    context=context,
+                    unit_definition=unit,
+                )
+            )
+
+
 def index_sec_financial_evidence(
     *,
     company_facts: SecFinancials | None = None,
@@ -210,10 +450,9 @@ def index_sec_financial_evidence(
 ) -> SecUnifiedFinancialEvidenceIndex:
     """Unify already-collected SEC observations into one provenance-rich index.
 
-    This is a pure indexing operation. It performs no network requests,
-    normalization, reconciliation, deduplication, period derivation or
-    valuation calculations. All original typed records remain attached to
-    their unified evidence records, including dimensional and duplicate facts.
+    This pure indexer performs no network requests, normalization,
+    reconciliation, deduplication, period derivation or valuation calculations.
+    Every input observation retains its original typed source record.
     """
     issuer_cik, issuer_name = _issuer_identity(
         company_facts, financial_statement_notes, inline_xbrl, native_xbrl
@@ -222,210 +461,18 @@ def index_sec_financial_evidence(
     warnings: list[str] = []
 
     if company_facts is not None:
-        warnings.extend(company_facts.warnings)
-        filings = {
-            filing.accession_number: filing for filing in company_facts.filings
-        }
-        source = next(
-            (
-                item
-                for item in company_facts.sources
-                if "companyfacts" in item.url.casefold()
-            ),
-            None,
-        )
-        if source is None and company_facts.facts:
-            warnings.append(
-                "Company Facts records have no matching Company Facts response "
-                "source in SecFinancials.sources; source provenance is unavailable."
-            )
-        for ordinal, fact in enumerate(company_facts.facts, start=1):
-            filing = filings.get(fact.accession_number or "")
-            evidence.append(
-                SecFinancialEvidence(
-                    evidence_id=_make_id("company_facts", fact.accession_number, None, ordinal),
-                    source_kind="company_facts",
-                    issuer_cik=fact.cik.zfill(10),
-                    issuer_name=company_facts.issuer.name,
-                    accession_number=fact.accession_number,
-                    form=fact.form or (filing.form if filing else None),
-                    filing_date=_iso(fact.filed)
-                    or (_iso(filing.filing_date) if filing else None),
-                    report_date=_iso(filing.report_date) if filing else None,
-                    fiscal_year=fact.fiscal_year,
-                    fiscal_period=fact.fiscal_period,
-                    source_filename=None,
-                    taxonomy=fact.taxonomy,
-                    concept=fact.tag,
-                    concept_label=fact.label,
-                    raw_value=str(fact.value),
-                    unit=fact.unit,
-                    period_start=_iso(fact.start),
-                    period_end=_iso(fact.end),
-                    period_instant=None,
-                    context_ref=None,
-                    unit_ref=None,
-                    decimals=None,
-                    precision=None,
-                    dimension_segments=None,
-                    dimensions=(),
-                    source=source,
-                    source_record=fact,
-                )
-            )
-
+        _index_company_facts(company_facts, evidence, warnings)
     if financial_statement_notes is not None:
-        warnings.extend(financial_statement_notes.warnings)
-        for ordinal, fact in enumerate(financial_statement_notes.facts, start=1):
-            source = SecSource(
-                url=fact.source_url,
-                sha256=fact.source_sha256,
-                retrieved_at=fact.source_retrieved_at,
-            )
-            evidence.append(
-                SecFinancialEvidence(
-                    evidence_id=_make_id(
-                        "financial_statement_notes",
-                        fact.accession_number,
-                        fact.table_name.upper(),
-                        ordinal,
-                    ),
-                    source_kind="financial_statement_notes",
-                    issuer_cik=fact.issuer_cik.zfill(10),
-                    issuer_name=fact.issuer_name or financial_statement_notes.issuer_name,
-                    accession_number=fact.accession_number or None,
-                    form=fact.form or None,
-                    filing_date=fact.filing_date or None,
-                    report_date=fact.report_period or None,
-                    fiscal_year=int(fact.fiscal_year)
-                    if fact.fiscal_year.isdigit()
-                    else None,
-                    fiscal_period=fact.fiscal_period or None,
-                    source_filename=fact.table_name.upper(),
-                    taxonomy=fact.taxonomy_version or None,
-                    concept=fact.tag,
-                    concept_label=fact.concept_label or None,
-                    raw_value=fact.raw_value,
-                    unit=fact.unit or None,
-                    period_start=None,
-                    period_end=fact.period_end or None,
-                    period_instant=None,
-                    context_ref=None,
-                    unit_ref=None,
-                    decimals=None,
-                    precision=None,
-                    dimension_segments=fact.dimension_segments or None,
-                    dimensions=(),
-                    source=source,
-                    source_record=fact,
-                )
-            )
-
+        _index_notes(financial_statement_notes, evidence, warnings)
     if inline_xbrl is not None:
-        warnings.extend(inline_xbrl.warnings)
-        for document in inline_xbrl.documents:
-            warnings.extend(
-                f"{document.filing.accession_number}: {item}"
-                for item in document.data.warnings
-            )
-            contexts = {item.id: item for item in document.data.contexts}
-            units = {item.id: item for item in document.data.units}
-            for ordinal, fact in enumerate(document.data.facts, start=1):
-                context = contexts.get(fact.context_ref or "")
-                unit = units.get(fact.unit_ref or "")
-                evidence.append(
-                    SecFinancialEvidence(
-                        evidence_id=_make_id(
-                            "inline_xbrl",
-                            document.filing.accession_number,
-                            document.filing.primary_document,
-                            ordinal,
-                        ),
-                        source_kind="inline_xbrl",
-                        issuer_cik=document.filing.cik.zfill(10),
-                        issuer_name=inline_xbrl.issuer.name,
-                        accession_number=document.filing.accession_number,
-                        form=document.filing.form,
-                        filing_date=_iso(document.filing.filing_date),
-                        report_date=_iso(document.filing.report_date),
-                        fiscal_year=None,
-                        fiscal_period=None,
-                        source_filename=document.filing.primary_document,
-                        taxonomy=None,
-                        concept=fact.concept_qname or fact.name or "",
-                        concept_label=None,
-                        raw_value=fact.raw_value,
-                        unit=None,
-                        period_start=context.period_start if context else None,
-                        period_end=context.period_end if context else None,
-                        period_instant=context.period_instant if context else None,
-                        context_ref=fact.context_ref,
-                        unit_ref=fact.unit_ref,
-                        decimals=fact.decimals,
-                        precision=fact.precision,
-                        dimension_segments=None,
-                        dimensions=_dimensions_from_inline(context),
-                        source=document.source,
-                        source_record=fact,
-                        context=context,
-                        unit_definition=unit,
-                    )
-                )
-
+        _index_inline(inline_xbrl, evidence, warnings)
     if native_xbrl is not None:
-        warnings.extend(native_xbrl.warnings)
-        for document in native_xbrl.documents:
-            warnings.extend(
-                f"{document.filing.accession_number}/{document.filename}: {item}"
-                for item in document.data.warnings
-            )
-            contexts = {item.id: item for item in document.data.contexts}
-            units = {item.id: item for item in document.data.units}
-            for ordinal, fact in enumerate(document.data.facts, start=1):
-                context = contexts.get(fact.context_ref or "")
-                unit = units.get(fact.unit_ref or "")
-                evidence.append(
-                    SecFinancialEvidence(
-                        evidence_id=_make_id(
-                            "native_xbrl",
-                            document.filing.accession_number,
-                            document.filename,
-                            ordinal,
-                        ),
-                        source_kind="native_xbrl",
-                        issuer_cik=document.filing.cik.zfill(10),
-                        issuer_name=native_xbrl.issuer.name,
-                        accession_number=document.filing.accession_number,
-                        form=document.filing.form,
-                        filing_date=_iso(document.filing.filing_date),
-                        report_date=_iso(document.filing.report_date),
-                        fiscal_year=None,
-                        fiscal_period=None,
-                        source_filename=document.filename,
-                        taxonomy=None,
-                        concept=fact.concept_qname,
-                        concept_label=None,
-                        raw_value=fact.raw_value,
-                        unit=None,
-                        period_start=context.period_start if context else None,
-                        period_end=context.period_end if context else None,
-                        period_instant=context.period_instant if context else None,
-                        context_ref=fact.context_ref,
-                        unit_ref=fact.unit_ref,
-                        decimals=fact.decimals,
-                        precision=fact.precision,
-                        dimension_segments=None,
-                        dimensions=_dimensions_from_instance(context),
-                        source=document.source,
-                        source_record=fact,
-                        context=context,
-                        unit_definition=unit,
-                    )
-                )
+        _index_native(native_xbrl, evidence, warnings)
 
     if not evidence:
         warnings.append(
-            "The supplied SEC collections contained no financial fact observations."
+            "The supplied SEC collections contained no financial fact "
+            "observations."
         )
     return SecUnifiedFinancialEvidenceIndex(
         issuer_cik=issuer_cik,
