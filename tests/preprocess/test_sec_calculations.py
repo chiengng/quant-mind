@@ -1,6 +1,7 @@
 """Tests for decimals-aware XBRL calculation diagnostics."""
 
 import unittest
+from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -413,6 +414,17 @@ class CalculationDiagnosticsTests(unittest.TestCase):
         self.assertEqual(
             native_result.networks[0].checks[0].status,
             "consistent",
+        )
+
+    def test_unresolved_calculation_arc_is_indeterminate(self):
+        unresolved = replace(self.relationships[0], to_qname=None)
+        result = check_calculation_relationships(
+            (unresolved,),
+            (fact("total", self.parent, "0"),),
+        )
+        self.assertEqual(
+            result.networks[0].checks[0].status,
+            "indeterminate_relationships",
         )
 
     def test_no_calculation_network_returns_a_warning(self):
