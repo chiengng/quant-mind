@@ -932,6 +932,10 @@ class SecEdgarClient:
         ordered = tuple(sorted(entries, key=priority))
         selected = ordered[:max_artifacts]
         warnings = list(manifest_warnings)
+        if not any(entry.name == primary_name for entry in entries):
+            warnings.append(
+                "The primary filing document is not listed in the accession manifest."
+            )
         if len(ordered) > len(selected):
             warnings.append(
                 f"Filing archive lists {len(ordered)} files; only the first "
