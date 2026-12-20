@@ -15,7 +15,8 @@ from quantmind.preprocess.sec_filing_archive import (
     parse_filing_archive_index,
 )
 
-ACCESSION = "000032019324000001"
+ACCESSION = "0000320193-24-000001"
+ACCESSION_FILENAME = "000032019324000001.txt"
 BASE = (
     "https://www.sec.gov/Archives/edgar/data/320193/"
     "000032019324000001/"
@@ -227,7 +228,7 @@ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
                 "item": [
                     {"name": "index.json", "size": ""},
                     {"name": "annual.htm", "size": "65"},
-                    {"name": f"{ACCESSION}.txt", "size": "40"},
+                    {"name": ACCESSION_FILENAME, "size": "40"},
                     {"name": "exhibit-31.txt", "size": "25"},
                     {"name": "chart.png", "size": "4"},
                 ]
@@ -282,7 +283,7 @@ class SecFilingArchiveClientTests(unittest.IsolatedAsyncioTestCase):
             [item.filename for item in result.artifacts],
             [
                 "annual.htm",
-                f"{ACCESSION}.txt",
+                ACCESSION_FILENAME,
                 "chart.png",
                 "exhibit-31.txt",
             ],
