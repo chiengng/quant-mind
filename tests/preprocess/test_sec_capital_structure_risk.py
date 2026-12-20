@@ -2,8 +2,9 @@
 
 import unittest
 from datetime import date
+from decimal import Decimal
 
-from quantmind.preprocess.sec_edgar import SecSource
+from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
     SecFilingNarrativeSection,
@@ -56,7 +57,22 @@ def _financial_evidence(
         dimension_segments=None,
         dimensions=(),
         source=source,
-        source_record=None,  # type: ignore[arg-type]
+        source_record=SecFact(
+            cik=cik,
+            taxonomy="us-gaap",
+            tag=concept,
+            label=label,
+            value=Decimal("123000000"),
+            unit="USD",
+            start=None,
+            end=date(2023, 12, 31),
+            accession_number=accession,
+            form="10-K",
+            filed=date(2024, 2, 15),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame="CY2023",
+        ),
     )
 
 
