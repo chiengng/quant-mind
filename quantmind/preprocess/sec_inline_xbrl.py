@@ -557,6 +557,8 @@ def _xlink_attribute(node: _Node, name: str) -> str | None:
 def _read_legacy_footnotes(
     root: _Node,
     facts: tuple[InlineXbrlFact, ...],
+    *,
+    tuple_ids: frozenset[str] = frozenset(),
 ) -> tuple[
     tuple[InlineXbrlLegacyFootnote, ...],
     tuple[InlineXbrlLegacyFootnoteLocator, ...],
@@ -566,7 +568,7 @@ def _read_legacy_footnotes(
     """Extract XBRL 2.1 footnoteLink resources, locators and arcs."""
     fact_ids = {
         fact.id for fact in facts if fact.id is not None
-    }
+    } | set(tuple_ids)
     footnotes: list[InlineXbrlLegacyFootnote] = []
     locators_out: list[InlineXbrlLegacyFootnoteLocator] = []
     relationships: list[InlineXbrlLegacyFootnoteRelationship] = []
@@ -1114,13 +1116,19 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     units = _read_units(parser.root)
     facts = _parse_facts(parser.root, inline_prefixes)
     footnotes = _read_footnotes(parser.root, inline_prefixes)
+    tuples, tuple_warnings = _read_tuples(parser.root, inline_prefixes)
     (
         legacy_footnotes,
         legacy_footnote_locators,
         legacy_footnote_relationships,
         legacy_footnote_warnings,
-    ) = _read_legacy_footnotes(parser.root, facts)
-    tuples, tuple_warnings = _read_tuples(parser.root, inline_prefixes)
+    ) = _read_legacy_footnotes(
+        parser.root,
+        facts,
+        tuple_ids=frozenset(
+            item.id for item in tuples if item.id is not None
+        ),
+    )
     relationships, relationship_warnings = _read_relationships(
         parser.root, inline_prefixes, facts, footnotes, tuples
     )
