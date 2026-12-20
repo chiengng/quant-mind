@@ -453,9 +453,7 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(document.data.relationships[0].network, "presentation")
         self.assertEqual(document.data.relationships[0].order, "1")
         self.assertEqual(document.data.labels[0].text, "Revenue")
-        self.assertEqual(
-            document.data.labels[0].link_role, "urn:role:labels"
-        )
+        self.assertEqual(document.data.labels[0].link_role, "urn:role:labels")
         self.assertEqual(
             document.data.references[0].link_role, "urn:role:references"
         )
@@ -479,7 +477,10 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(document.data.references), 1)
         self.assertEqual(
             document.data.references[0].parts[0],
-            ("{urn:example:reference}Name", "Accounting Standards Codification"),
+            (
+                "{urn:example:reference}Name",
+                "Accounting Standards Codification",
+            ),
         )
         self.assertEqual(len(document.taxonomy_sources), 2)
         self.assertTrue(document.source.sha256)
