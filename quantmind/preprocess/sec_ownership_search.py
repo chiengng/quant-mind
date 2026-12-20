@@ -104,7 +104,9 @@ def parse_sec_ownership_search_page(
     else:
         total, relation = total_block, "eq"
     if not isinstance(total, int) or isinstance(total, bool) or total < 0:
-        raise ValueError("SEC full-text search total must be a non-negative integer")
+        raise ValueError(
+            "SEC full-text search total must be a non-negative integer"
+        )
     if not isinstance(relation, str):
         relation = "unknown"
     rows = hits_block.get("hits")
@@ -178,7 +180,9 @@ def parse_sec_ownership_search_page(
                     else None
                 ),
                 display_names=tuple(
-                    str(value) for value in display_names if isinstance(value, str)
+                    str(value)
+                    for value in display_names
+                    if isinstance(value, str)
                 ),
                 document_url=url,
                 query=query,
