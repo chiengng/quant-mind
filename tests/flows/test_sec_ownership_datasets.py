@@ -17,7 +17,6 @@ from quantmind.flows.sec_edgar import (
     collect_sec_insider_transactions,
 )
 
-
 INSIDER_URL = (
     "https://www.sec.gov/files/datastandardsinnovation/data/"
     "insider-transactions-data-sets/2026q3_form345.zip"
