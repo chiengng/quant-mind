@@ -46,7 +46,9 @@ def arc(parent: str, child: str, weight: str = "1") -> TaxonomyRelationship:
         context_element=None,
         target_role=None,
         usable=None,
-        source_url="https://www.sec.gov/Archives/edgar/data/1/acc/issuer_cal.xml",
+        source_url=(
+            "https://www.sec.gov/Archives/edgar/data/1/acc/issuer_cal.xml"
+        ),
     )
 
 
@@ -198,9 +200,18 @@ class CalculationDiagnosticsTests(unittest.TestCase):
         result = check_calculation_relationships(
             self.relationships,
             (
-                fact("total", self.parent, "100", decimals=None, context=CONTEXT, unit=UNIT),
-                fact("part-a", self.first, "60", decimals=None, context=CONTEXT, unit=UNIT),
-                fact("part-b", self.second, "40", decimals=None, context=CONTEXT, unit=UNIT),
+                fact(
+                    "total", self.parent, "100", decimals=None,
+                    context=CONTEXT, unit=UNIT,
+                ),
+                fact(
+                    "part-a", self.first, "60", decimals=None,
+                    context=CONTEXT, unit=UNIT,
+                ),
+                fact(
+                    "part-b", self.second, "40", decimals=None,
+                    context=CONTEXT, unit=UNIT,
+                ),
             ),
         )
         self.assertEqual(
@@ -299,7 +310,12 @@ class CalculationDiagnosticsTests(unittest.TestCase):
         native_records = calculation_facts_from_instance(native)
         self.assertEqual(inline_records[0].context_signature, CONTEXT[:0] + (
             "urn:entity", "123", "2024-01-01", "2024-12-31", None, False,
-            (("{urn:example}ProductAxis", "explicit", "{urn:example}Widget", "segment"),),
+            (
+                (
+                    "{urn:example}ProductAxis", "explicit",
+                    "{urn:example}Widget", "segment",
+                ),
+            ),
         ))
         self.assertEqual(
             inline_records[0].unit_signature, ("measure", ("{urn:iso}USD",))
@@ -402,7 +418,9 @@ class CalculationDiagnosticsTests(unittest.TestCase):
     def test_no_calculation_network_returns_a_warning(self):
         result = check_calculation_relationships((), ())
         self.assertFalse(result.networks)
-        self.assertTrue(any("No summation-item" in item for item in result.warnings))
+        self.assertTrue(
+            any("No summation-item" in item for item in result.warnings)
+        )
 
 
 if __name__ == "__main__":
