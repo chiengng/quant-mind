@@ -880,8 +880,8 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
     if _DOCTYPE_OR_ENTITY.search(raw):
         raise ValueError("DTD and entity declarations are not accepted.")
     try:
-        root, namespaces, namespace_scopes = (
-            _parse_xml_with_namespace_scopes(raw)
+        root, namespaces, namespace_scopes = _parse_xml_with_namespace_scopes(
+            raw
         )
         parents = {
             child: parent for parent in root.iter() for child in list(parent)
