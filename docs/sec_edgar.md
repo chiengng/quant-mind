@@ -144,6 +144,22 @@ async def main():
             len(data.labels),
         )
         print("Unresolved DTS references:", len(data.unresolved_references))
+        print(
+            "Role/arcrole/reference resources:",
+            len(data.role_definitions),
+            len(data.arcrole_definitions),
+            len(data.references),
+        )
+        for network in data.relationship_networks:
+            print(
+                network.network,
+                network.link_role,
+                network.arcrole,
+                "roots=", network.roots,
+                "cycles=", network.cycles,
+            )
+        for reference in data.references:
+            print(reference.concept_qname, reference.parts)
         for dimensional_set in data.dimensional_relationship_sets:
             print(
                 dimensional_set.primary_item_qname,
@@ -180,20 +196,27 @@ count, or bytes are reported as unresolved.
 
 Presentation, calculation and definition arcs retain their role, arcrole,
 endpoint hrefs/QNames, order, weight, preferred label and dimensional
-attributes. The dimensional relationship-set builder follows `all` and
-`notAll`, hypercube-dimension, dimension-domain, domain-member and
-dimension-default arcs, including `targetRole` transitions. It reports
-explicit/typed dimensions, domain members, usability, defaults, open/closed
-status, and traversal warnings. These are extracted relationship structures,
-not a fact-validation result.
+attributes. The collector builds role-qualified relationship networks with
+effective arcs after priority/prohibition handling, root concepts, and detected
+directed cycles. Calculation weights and presentation order remain attached
+to their original arcs. XSD `roleType` and `arcroleType` declarations preserve
+their URI, definition, `usedOn` values and `cyclesAllowed` metadata.
+Reference linkbases preserve concept links and each reference part (such as
+standard, section, paragraph or clause) with its source role and language.
+The dimensional relationship-set builder follows `all` and `notAll`,
+hypercube-dimension, dimension-domain, domain-member and dimension-default
+arcs, including `targetRole` transitions. It reports explicit/typed
+dimensions, domain members, usability, defaults, open/closed status, and
+traversal warnings. These are extracted relationship structures, not a
+calculation consistency or accounting validation result.
 
 This is still not a conformant XBRL processor or full taxonomy validator. It
-does not apply taxonomy package URL remapping, fully interpret role/arcrole
-definitions, validate all XML Schema constructs, process all XBRL 2.1 /
-Dimensions constraints, evaluate calculation or presentation consistency, or
-infer accounting meaning. Large taxonomies can exceed the configured document
-or byte limits; in that case the returned data contains unresolved references
-and warnings rather than implying that the full DTS was loaded.
+does not apply taxonomy-package URL remapping, validate all XML Schema
+constructs or every `usedOn`/role constraint, perform all XBRL 2.1 /
+Dimensions constraint checks, evaluate calculation values against reported
+facts, or infer accounting meaning. Large taxonomies can exceed the configured
+document or byte limits; in that case the returned data contains unresolved
+references and warnings rather than implying that the full DTS was loaded.
 
 For the discovery model, see the [XBRL 2.1 DTS rules](https://www.xbrl.org/Specification/XBRL-2.1/REC-2003-12-31/XBRL-2.1-REC-2003-12-31+corrected-errata-2013-02-20.html) and the [XBRL Dimensions specification](https://specifications.xbrl.org/work-product-index-group-dimensions-dimensions.html). The [SEC standard-taxonomy listing](https://www.sec.gov/files/info/edgar/edgartaxonomies.shtml) and [FASB 2026 taxonomy technical guide](https://xbrl.fasb.org/resources/annualrelease/2026/GAAP_Financial_Reporting_Taxonomy_and_Data_Quality_Committee_Rules_Taxonomy_Technical_Guide.pdf) describe supported standard files and the size/structure of current taxonomy releases.
 
