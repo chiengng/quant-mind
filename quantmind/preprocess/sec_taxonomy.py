@@ -877,8 +877,16 @@ def _effective_relationships(
             arc.link_role,
             arc.arcrole,
             arc.arc_name,
-            arc.from_qname,
-            arc.to_qname,
+            (
+                urljoin(arc.source_url, arc.from_href)
+                if arc.from_href
+                else arc.from_qname
+            ),
+            (
+                urljoin(arc.source_url, arc.to_href)
+                if arc.to_href
+                else arc.to_qname
+            ),
             arc.order,
             arc.weight,
             arc.preferred_label,
