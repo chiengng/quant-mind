@@ -62,6 +62,16 @@ from quantmind.preprocess.outline import (
     OutlineSignals,
     extract_outline_signals,
 )
+from quantmind.preprocess.sec_taxonomy_package import (
+    TaxonomyPackageData,
+    TaxonomyPackageDocument,
+    TaxonomyPackageEntryPoint,
+    TaxonomyPackageExactMapping,
+    TaxonomyPackageRewrite,
+    get_taxonomy_package_document,
+    parse_taxonomy_package,
+    resolve_taxonomy_package_uri,
+)
 from quantmind.preprocess.sec_calculations import (
     CALCULATION_ARCROLE,
     CalculationAnalysis,
@@ -250,6 +260,14 @@ __all__ = [
     "CalculationFactCheck",
     "CalculationFactRecord",
     "CalculationNetworkCheck",
+    "TaxonomyPackageData",
+    "TaxonomyPackageDocument",
+    "TaxonomyPackageEntryPoint",
+    "TaxonomyPackageExactMapping",
+    "TaxonomyPackageRewrite",
+    "get_taxonomy_package_document",
+    "parse_taxonomy_package",
+    "resolve_taxonomy_package_uri",
     "calculation_facts_from_inline",
     "calculation_facts_from_instance",
     "check_calculation_relationships",
