@@ -16,7 +16,6 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesCollection,
     SecFinancialStatementNotesDataset,
 )
-from quantmind.preprocess.sec_edgar import SecSource
 
 ResearchTopic = Literal[
     "asset_base",
