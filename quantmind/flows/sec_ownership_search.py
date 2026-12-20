@@ -68,14 +68,29 @@ async def search_sec_beneficial_ownership(
                 pages.append(page)
                 for hit in page.hits:
                     unique.setdefault((hit.accession_number, hit.filename), hit)
-                if not page.hits or offset + len(page.hits) >= page.total:
-                    break
-                if page.total_relation == "gte" and offset + len(page.hits) >= 10_000:
+                reached_query_window = (
+                    page.total_relation == "gte"
+                    and offset + len(page.hits) >= 10_000
+                )
+                if reached_query_window:
                     warnings.append(
                         "EFTS result window reached its 10,000-document ceiling; "
                         "partition the query by date or search term for more coverage."
                     )
                     break
+                if len(unique) >= cfg.max_hits:
+                    if offset + len(page.hits) < page.total:
+                        warnings.append(
+                            f"Stopped at max_hits={cfg.max_hits}; additional matches may exist."
+                        )
+                    break
+                if not page.hits or offset + len(page.hits) >= page.total:
+                    break
+                if page_number + 1 == cfg.max_pages_per_query:
+                    warnings.append(
+                        f"Reached max_pages_per_query={cfg.max_pages_per_query} "
+                        f"for query {query!r}; additional matches may exist."
+                    )
             if len(unique) >= cfg.max_hits:
                 break
 
