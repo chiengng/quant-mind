@@ -32,7 +32,7 @@ contexts/
 │   │   ├── etl.md              ← whole-run vs micro-batch ETL execution and observation
 │   │   ├── naming.md           ← public operation naming rules
 │   │   └── orchestration.md    ← pipelines vs components (altitude)
-│   ├── preprocess/pdf.md       ← page-aware ParsedDocument
+│   ├── preprocess/pdf.md       ← page-aware ParsedDocument\n│   ├── preprocess/sec_research_inputs.md ← SEC evidence index for Greenwald research
 │   ├── rag/document.md         ← deterministic chunking + BM25
 │   └── utils/
 │       ├── structured_output.md ← structured-output contract
