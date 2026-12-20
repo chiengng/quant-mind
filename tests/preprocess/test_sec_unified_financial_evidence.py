@@ -408,6 +408,17 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
                 for item in index.warnings
             )
         )
+    def test_warns_when_company_facts_have_no_response_source(self):
+        original = _company_facts()
+        without_source = SecFinancials(
+            issuer=original.issuer,
+            filings=original.filings,
+            facts=original.facts,
+            normalized=(),
+            sources=(),
+            warnings=(),
+        )
+        index = index_sec_financial_evidence(company_facts=without_source)
         self.assertTrue(
             any("provenance is unavailable" in item for item in index.warnings)
         )
