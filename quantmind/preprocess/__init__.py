@@ -159,12 +159,6 @@ from quantmind.preprocess.sec_research_inputs import (
     SecResearchInputIndex,
     index_sec_financial_statement_notes,
 )
-from quantmind.preprocess.sec_unified_financial_evidence import (
-    EvidenceSourceKind,
-    SecFinancialEvidence,
-    SecUnifiedFinancialEvidenceIndex,
-    index_sec_financial_evidence,
-)
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyArcroleDefinition,
     TaxonomyConcept,
@@ -191,6 +185,12 @@ from quantmind.preprocess.sec_taxonomy import (
     parse_taxonomy_schema,
     validate_sec_taxonomy_url,
     validate_taxonomy_url,
+)
+from quantmind.preprocess.sec_unified_financial_evidence import (
+    EvidenceSourceKind,
+    SecFinancialEvidence,
+    SecUnifiedFinancialEvidenceIndex,
+    index_sec_financial_evidence,
 )
 from quantmind.preprocess.sec_xbrl_instance import (
     XbrlInstanceContext,
