@@ -416,6 +416,23 @@ class CalculationDiagnosticsTests(unittest.TestCase):
             "consistent",
         )
 
+    def test_supports_current_xbrl_2023_calculation_arcrole(self):
+        relationship = replace(
+            self.relationships[0],
+            arcrole="https://xbrl.org/2023/arcrole/summation-item",
+        )
+        result = check_calculation_relationships(
+            (relationship,),
+            (
+                fact("total", self.parent, "60"),
+                fact("part-a", self.first, "60"),
+            ),
+        )
+        self.assertEqual(
+            result.networks[0].checks[0].status,
+            "consistent",
+        )
+
     def test_unresolved_calculation_arc_is_indeterminate(self):
         unresolved = replace(self.relationships[0], to_qname=None)
         result = check_calculation_relationships(
