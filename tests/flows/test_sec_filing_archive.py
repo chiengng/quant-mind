@@ -15,10 +15,7 @@ from quantmind.preprocess.sec_edgar import (
 
 CIK = "0000320193"
 ACCESSION = "0000320193-24-000001"
-BASE = (
-    "https://www.sec.gov/Archives/edgar/data/320193/"
-    "000032019324000001/"
-)
+BASE = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/"
 
 
 class SecFilingArchiveFlowTests(unittest.IsolatedAsyncioTestCase):
@@ -112,9 +109,7 @@ class SecFilingArchiveFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(cfg.max_documents, 1)
         self.assertEqual(cfg.max_artifacts, 250)
-        self.assertGreater(
-            cfg.max_total_artifact_bytes, cfg.max_artifact_bytes
-        )
+        self.assertGreater(cfg.max_total_artifact_bytes, cfg.max_artifact_bytes)
         self.assertGreater(
             cfg.max_archive_uncompressed_bytes, cfg.max_artifact_bytes
         )
