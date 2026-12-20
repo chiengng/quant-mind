@@ -88,13 +88,35 @@ selected rows were truncated. Add multiple period URLs to the same config to
 build a longer history. Repeated accessions across periods are retained and
 reported as warnings rather than silently deduplicated.
 
-The SEC's files are flattened extracts of information from filed XBRL
-exhibits, not a fully validated XBRL database. Values are retained exactly as
-published in the data set and are not unit-converted, restated, repaired,
-or interpreted by this flow. Amendments and multiple filings can therefore
-contain overlapping or inconsistent observations. Missing table files and
-row-limit truncation are surfaced as warnings. Review the original filing and
-its exhibits before using an observation as an accounting conclusion.
+The SEC describes these data as "as filed" extracts, but they are
+not lossless copies of the underlying XBRL. In particular:
+
+- NUM `value` is rounded to four digits after the decimal point; `ddate`
+  is rounded to month-end and `qtrs` to a whole quarter. `iprx` identifies
+  alternative facts sharing the same primary key; the SEC generally prioritizes
+  `iprx=1`, but retains other values.
+- TXT `value` has whitespace normalized, markup removed from escaped text
+  blocks, and is truncated to 2,048 bytes. TXT footnotes are truncated to
+  512 characters.
+- DIM `segments` is truncated to 1,024 characters when necessary; `segt`
+  indicates that truncation occurred.
+- The data sets may contain redundant or inconsistent as-filed submissions,
+  including amendments, and the SEC does not guarantee their accuracy or
+  completeness.
+
+This importer preserves the data-set fields and lexical values it receives;
+it does not apply additional unit conversion, rounding, restatement, repair,
+or interpretation. The source ZIP therefore improves the breadth of data
+available compared with Company Facts, but is not a full-fidelity replacement
+for the original filing or Inline XBRL. For calculations where the lost
+precision or original contexts matter, use the existing filing/Inline XBRL
+and native XBRL collectors as well. Missing table files and row-limit
+truncation are surfaced as warnings. Review the source filing and exhibits
+before treating an extracted observation as an accounting conclusion.
+
+See the SEC's
+[Financial Statement and Notes data-set specification](https://www.sec.gov/files/aqfsn_1.pdf)
+for the field-level processing rules.
 
 ## Primary filing-document extraction
 
