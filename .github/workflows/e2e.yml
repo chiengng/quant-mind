@@ -4,13 +4,16 @@ on:
   push:
     branches: [master, feat/sec-calculation-diagnostics-phase12]
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12, feat/sec-broader-greenwald-filings-phase13]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12, feat/sec-broader-greenwald-filings-phase13, feat/sec-financial-statement-notes-phase14]
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
       - 'scripts/verify_sec_edgar_e2e.py'
       - 'quantmind/preprocess/sec_edgar.py'
       - 'quantmind/preprocess/sec_financial_statement_notes.py'
+      - 'quantmind/preprocess/sec_ownership_datasets.py'
+      - 'tests/preprocess/test_sec_ownership_datasets.py'
+      - 'tests/flows/test_sec_ownership_datasets.py'
       - 'tests/preprocess/test_sec_financial_statement_notes.py'
       - 'tests/flows/test_sec_financial_statement_notes.py'
       - 'quantmind/preprocess/sec_xbrl_instance.py'
@@ -121,6 +124,9 @@ jobs:
               - 'scripts/verify_sec_edgar_e2e.py'
               - 'quantmind/preprocess/sec_edgar.py'
               - 'quantmind/preprocess/sec_financial_statement_notes.py'
+              - 'quantmind/preprocess/sec_ownership_datasets.py'
+              - 'tests/preprocess/test_sec_ownership_datasets.py'
+              - 'tests/flows/test_sec_ownership_datasets.py'
               - 'tests/preprocess/test_sec_financial_statement_notes.py'
               - 'tests/flows/test_sec_financial_statement_notes.py'
               - 'quantmind/preprocess/sec_xbrl_instance.py'
