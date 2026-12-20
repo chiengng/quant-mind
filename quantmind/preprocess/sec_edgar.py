@@ -24,18 +24,14 @@ from urllib.parse import quote, unquote, urljoin, urlsplit
 import httpx
 
 from quantmind.preprocess.format.html import html_to_markdown
-from quantmind.preprocess.sec_inline_xbrl import (
-    InlineXbrlData,
-    parse_inline_xbrl,
-)
-from quantmind.preprocess.sec_xbrl_instance import (
-    XbrlInstanceData,
-    parse_xbrl_instance,
-)
 from quantmind.preprocess.sec_filing_archive import (
     SecFilingArchiveEntry,
     extract_filing_artifact,
     parse_filing_archive_index,
+)
+from quantmind.preprocess.sec_inline_xbrl import (
+    InlineXbrlData,
+    parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyData,
@@ -54,6 +50,8 @@ from quantmind.preprocess.sec_taxonomy import (
     parse_taxonomy_schema,
     validate_taxonomy_url,
 )
+from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceData
+
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
