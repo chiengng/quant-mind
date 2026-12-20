@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any\nfrom urllib.parse import quote
+from typing import Any
+from urllib.parse import quote
 
 from quantmind.preprocess.sec_edgar import SEC_ARCHIVES_URL, SecSource
 
