@@ -266,7 +266,7 @@ def _fraction_decimal(
     scaled = ratio.numerator
     scaled *= 2 ** (scale - twos)
     scaled *= 5 ** (scale - fives)
-    return Decimal(scaled).scaleb(-scale)
+    return Decimal(f"{scaled}e-{scale}")
 
 
 def _direct_child(
@@ -922,8 +922,13 @@ def extract_xbrl_instance_members(
                 "XBRL ZIP XML members exceed the uncompressed-byte limit."
             )
         for info in candidates:
-            with archive.open(info) as stream:
-                raw = stream.read(info.file_size + 1)
+            try:
+                with archive.open(info) as stream:
+                    raw = stream.read(info.file_size + 1)
+            except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+                raise ValueError(
+                    f"Could not read XBRL ZIP member {info.filename!r}: {exc}"
+                ) from exc
             if len(raw) != info.file_size:
                 raise ValueError(
                     f"XBRL ZIP member {info.filename!r} did not match its declared size."
