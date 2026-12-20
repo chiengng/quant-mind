@@ -9,6 +9,7 @@ from fractions import Fraction
 from html.parser import HTMLParser
 from typing import Iterator, TypeAlias
 from urllib.parse import unquote
+
 from quantmind.preprocess.sec_inline_xbrl_transform import (
     InlineXbrlTransformResult,
     transform_inline_xbrl_value,
