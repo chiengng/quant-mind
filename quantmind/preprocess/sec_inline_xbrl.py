@@ -553,6 +553,7 @@ def _xlink_attribute(node: _Node, name: str) -> str | None:
     """Read an XLink attribute while tolerating unprefixed serialized forms."""
     return _attribute(node, f"xlink:{name}") or _attribute(node, name)
 
+
 def _attributes_tuple(node: _Node) -> tuple[tuple[str, str], ...]:
     """Return present element attributes in a stable, type-safe order."""
     attributes: list[tuple[str, str]] = []
@@ -663,7 +664,7 @@ def _read_legacy_footnotes(
                 language=_attribute(child, "xml:lang"),
                 title=_xlink_attribute(child, "title"),
                 link_role=link_role,
-                attributes=tuple(sorted(child.attrs.items())),
+                attributes=_attributes_tuple(child),
                 link_attributes=link_attributes,
             )
             footnotes.append(resource)
