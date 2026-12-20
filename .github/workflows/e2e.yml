@@ -321,3 +321,9 @@ jobs:
           scripts/verify_sec_edgar_e2e.py
           tests/flows/test_sec_filing_archive.py
           tests/preprocess/test_sec_filing_archive.py
+      - name: Show Ruff import-order changes
+        run: >
+          .venv/bin/ruff check --fix --diff
+          quantmind/preprocess/__init__.py
+          quantmind/preprocess/sec_edgar.py
+          || true
