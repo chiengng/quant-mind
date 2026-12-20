@@ -7,7 +7,9 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecFinancialStatementNotesCfg,
+    SecForm13FCfg,
     SecInlineXbrlCfg,
+    SecInsiderTransactionsCfg,
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
@@ -32,6 +34,15 @@ from quantmind.preprocess.sec_financial_statement_notes import (
 from quantmind.preprocess.sec_xbrl_instance import (
     extract_xbrl_instance_members,
     parse_xbrl_instance,
+)
+from quantmind.preprocess.sec_ownership_datasets import (
+    SecForm13FCollection,
+    SecForm13FDataset,
+    SecInsiderTransactionsCollection,
+    SecInsiderTransactionsDataset,
+    normalize_cusips,
+    parse_sec_form13f_archive,
+    parse_sec_insider_transactions_archive,
 )
 
 
@@ -118,6 +129,165 @@ async def collect_sec_financial_statement_notes(
             )
         return SecFinancialStatementNotesCollection(
             issuer=issuer,
+            datasets=tuple(datasets),
+            warnings=tuple(dict.fromkeys(warnings)),
+        )
+
+
+async def collect_sec_insider_transactions(
+    ticker_or_cik: str, *, cfg: SecInsiderTransactionsCfg
+) -> SecInsiderTransactionsCollection:
+    """Collect global Forms 3/4/5 data for one issuer CIK.
+
+    The SEC ownership data set is filed by reporting owners but includes the
+    issuer CIK in SUBMISSION. This flow therefore filters that global data set
+    by issuer CIK, then joins every related table by ACCESSION_NUMBER.
+    """
+    token = ticker_or_cik.strip()
+    if not token:
+        raise ValueError("ticker_or_cik must not be empty")
+    async with SecEdgarClient(
+        user_agent=cfg.user_agent,
+        timeout=cfg.timeout_seconds,
+        max_bytes=cfg.max_response_bytes,
+        min_interval=cfg.min_request_interval_seconds,
+    ) as client:
+        if token.isdigit() and len(token) <= 10:
+            cik = token.zfill(10)
+            issuer = SecIssuer(cik=cik, name=f"CIK {cik}")
+        else:
+            issuer = await client.resolve_ticker(token)
+
+        datasets: list[SecInsiderTransactionsDataset] = []
+        warnings: list[str] = []
+        accession_sources: dict[str, str] = {}
+        for url in cfg.dataset_urls:
+            archive_file, source = await client.get_sec_insider_transactions_archive(
+                url, max_bytes=cfg.max_dataset_bytes
+            )
+            try:
+                tables, accession_count, parse_warnings = (
+                    parse_sec_insider_transactions_archive(
+                        archive_file,
+                        issuer,
+                        forms=cfg.forms,
+                        start_date=cfg.start_date,
+                        end_date=cfg.end_date,
+                        max_rows_per_table=cfg.max_rows_per_table,
+                        max_archive_entries=cfg.max_dataset_entries,
+                        max_uncompressed_bytes=(
+                            cfg.max_dataset_uncompressed_bytes
+                        ),
+                    )
+                )
+            finally:
+                archive_file.close()
+            dataset = SecInsiderTransactionsDataset(
+                source=source,
+                issuer=issuer,
+                accession_count=accession_count,
+                tables=tables,
+                warnings=parse_warnings,
+            )
+            datasets.append(dataset)
+            label = source.url.rsplit("/", 1)[-1]
+            warnings.extend(f"{label}: {warning}" for warning in parse_warnings)
+            submission = dataset.table("submission")
+            if submission is not None:
+                for row in submission.rows:
+                    accession = row.get("accession_number")
+                    if not accession:
+                        continue
+                    previous = accession_sources.get(accession)
+                    if previous is not None:
+                        warnings.append(
+                            f"Accession {accession} appears in multiple selected "
+                            f"SEC insider data sets ({previous}, {label}); both "
+                            "as-filed records have been retained."
+                        )
+                    else:
+                        accession_sources[accession] = label
+        if not any(dataset.accession_count for dataset in datasets):
+            warnings.append(
+                "No selected Form 345 archive contained matching issuer "
+                "submissions."
+            )
+        return SecInsiderTransactionsCollection(
+            issuer=issuer,
+            datasets=tuple(datasets),
+            warnings=tuple(dict.fromkeys(warnings)),
+        )
+
+
+async def collect_sec_form13f_holdings(
+    cusips: tuple[str, ...], *, cfg: SecForm13FCfg
+) -> SecForm13FCollection:
+    """Collect SEC Form 13F holdings rows matching one or more CUSIPs.
+
+    Form 13F submissions are filed by institutional managers, not by the
+    company whose shares they report. A CUSIP crosswalk must therefore be
+    supplied by the caller; this flow does not infer a security CUSIP from a
+    ticker or issuer CIK.
+    """
+    normalized_cusips = normalize_cusips(cusips)
+    async with SecEdgarClient(
+        user_agent=cfg.user_agent,
+        timeout=cfg.timeout_seconds,
+        max_bytes=cfg.max_response_bytes,
+        min_interval=cfg.min_request_interval_seconds,
+    ) as client:
+        datasets: list[SecForm13FDataset] = []
+        warnings: list[str] = []
+        accession_sources: dict[str, str] = {}
+        for url in cfg.dataset_urls:
+            archive_file, source = await client.get_sec_form13f_archive(
+                url, max_bytes=cfg.max_dataset_bytes
+            )
+            try:
+                tables, accession_count, parse_warnings = parse_sec_form13f_archive(
+                    archive_file,
+                    normalized_cusips,
+                    forms=cfg.forms,
+                    start_date=cfg.start_date,
+                    end_date=cfg.end_date,
+                    max_rows_per_table=cfg.max_rows_per_table,
+                    max_archive_entries=cfg.max_dataset_entries,
+                    max_uncompressed_bytes=cfg.max_dataset_uncompressed_bytes,
+                )
+            finally:
+                archive_file.close()
+            dataset = SecForm13FDataset(
+                source=source,
+                cusips=normalized_cusips,
+                accession_count=accession_count,
+                tables=tables,
+                warnings=parse_warnings,
+            )
+            datasets.append(dataset)
+            label = source.url.rsplit("/", 1)[-1]
+            warnings.extend(f"{label}: {warning}" for warning in parse_warnings)
+            submission = dataset.table("submission")
+            if submission is not None:
+                for row in submission.rows:
+                    accession = row.get("accession_number")
+                    if not accession:
+                        continue
+                    previous = accession_sources.get(accession)
+                    if previous is not None:
+                        warnings.append(
+                            f"Accession {accession} appears in multiple selected "
+                            f"SEC Form 13F data sets ({previous}, {label}); both "
+                            "as-filed records have been retained."
+                        )
+                    else:
+                        accession_sources[accession] = label
+        if not any(dataset.accession_count for dataset in datasets):
+            warnings.append(
+                "No selected Form 13F archive contained holdings matching the "
+                "requested CUSIPs."
+            )
+        return SecForm13FCollection(
+            cusips=normalized_cusips,
             datasets=tuple(datasets),
             warnings=tuple(dict.fromkeys(warnings)),
         )
