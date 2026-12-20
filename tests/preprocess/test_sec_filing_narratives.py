@@ -130,7 +130,9 @@ This table reports beneficial ownership and voting power.
             source=_source("proxy.htm"),
         )
         result = index_sec_filing_narratives(
-            SecFilingDocuments(\n                _issuer(), (document,), (_source("proxy.htm"),), ()\n            )
+            SecFilingDocuments(
+                _issuer(), (document,), (_source("proxy.htm"),), ()
+            )
         )
 
         governance = next(
