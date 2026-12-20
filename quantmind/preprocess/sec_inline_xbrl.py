@@ -753,7 +753,7 @@ def _read_legacy_footnotes(
                 language=_attribute(child, "xml:lang"),
                 title=_xlink_attribute(child, "title"),
                 link_role=link_role,
-                attributes=tuple(sorted(child.attrs.items())),
+                attributes=_attributes_tuple(child),
                 link_attributes=link_attributes,
             )
             footnotes.append(resource)
