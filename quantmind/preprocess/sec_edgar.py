@@ -600,8 +600,11 @@ class SecEdgarClient:
             or parsed.port not in (None, 443)
             or parsed.username is not None
             or parsed.password is not None
-            or not parsed.path.startswith(SEC_FSN_DATASET_PATH)
-            or not parsed.path.lower().endswith(".zip")
+            or not re.fullmatch(
+                re.escape(SEC_FSN_DATASET_PATH) + r"[A-Za-z0-9_-]+\.zip",
+                parsed.path,
+                flags=re.IGNORECASE,
+            )
             or parsed.query
             or parsed.fragment
         ):
