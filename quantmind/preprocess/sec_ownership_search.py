@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from .sec_edgar import SecFiling, SecSource
+from .sec_edgar import SecSource, SecFiling
 
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
@@ -35,7 +35,7 @@ class SecOwnershipSearchHit:
     display_names: tuple[str, ...]
     document_url: str
     query: str
-    source: sec_edgar.SecSource
+    source: SecSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,7 +82,7 @@ def parse_sec_ownership_search_page(
     *,
     query: str,
     offset: int,
-    source: sec_edgar.SecSource,
+    source: SecSource,
 ) -> SecOwnershipSearchPage:
     """Parse one EFTS page while retaining each document and filing locator.
 
