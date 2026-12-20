@@ -43,6 +43,37 @@ class SecFinancialsCfgTests(unittest.TestCase):
         )
         self.assertEqual(cfg.forms, forms)
 
+    def test_capital_structure_and_transaction_forms_are_accepted(self):
+        forms = (
+            "S-1",
+            "S-3",
+            "S-4",
+            "S-8",
+            "F-1",
+            "F-3",
+            "F-4",
+            "424B3",
+            "424B5",
+            "FWP",
+            "144",
+            "8-A",
+            "8-A12B",
+            "8-A12G",
+            "10-12B",
+            "11-K",
+            "SC TO-T",
+            "SC TO-I",
+            "SC 14D9",
+            "SC 13E3",
+            "DEFM14A",
+            "PREM14A",
+        )
+        cfg = SecFilingDocumentsCfg(
+            user_agent="QuantMind research ops@example.org",
+            forms=forms,
+        )
+        self.assertEqual(cfg.forms, forms)
+
     def test_unrecognized_form_rejected(self):
         with self.assertRaises(ValidationError):
             SecFinancialsCfg(
