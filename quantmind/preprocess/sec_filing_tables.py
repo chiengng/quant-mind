@@ -12,7 +12,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal, TypeAlias
 
-from lxml import etree, html
+import lxml.etree as etree
+from lxml import html
 
 from quantmind.preprocess.sec_edgar import (
     SecFilingArchiveArtifact,
