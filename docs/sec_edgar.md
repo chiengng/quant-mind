@@ -252,7 +252,10 @@ converted into sheet/cell text with formulas preserved, DOCX/PPTX files retain
 readable document/slide text, and ZIP packages are expanded in memory to extract readable text/XML/XBRL and spreadsheet members.
 Binary images and other unsupported formats remain in the inventory with
 their original source hash and a `metadata_only_binary` extraction status;
-they are not represented as extracted text.
+they are not represented as extracted text. The exact downloaded bytes are
+also retained by default on each artifact (`raw_content`); set
+`retain_raw_content=False` to return only extracted text and provenance when
+memory use matters.
 
 The default run selects one filing, up to 250 artifacts, 30 MB per artifact
 and 200 MB aggregate downloaded bytes. Nested ZIP/XLSX expansion is separately
