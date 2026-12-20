@@ -89,6 +89,38 @@ class SecFinancialsCfg(BaseFlowCfg):
         return value
 
 
+def _validate_sec_dataset_zip_urls(
+    value: tuple[str, ...], *, path_prefix: str, dataset_name: str
+) -> tuple[str, ...]:
+    """Accept only explicit HTTPS ZIPs from one official SEC data-set path."""
+    if not value or len(set(value)) != len(value):
+        raise ValueError("dataset_urls must be non-empty and contain no duplicates")
+    for url in value:
+        try:
+            parsed = urlsplit(url)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("dataset_urls contains an invalid URL") from exc
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+            or port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or not re.fullmatch(
+                re.escape(path_prefix) + r"[A-Za-z0-9_-]+\\.zip",
+                parsed.path,
+                flags=re.IGNORECASE,
+            )
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                f"dataset_urls must point to official SEC {dataset_name} ZIP archives"
+            )
+    return value
+
+
 class SecFinancialStatementNotesCfg(SecFinancialsCfg):
     """Bounds ingestion of SEC Financial Statement and Notes ZIP datasets."""
 
@@ -104,38 +136,62 @@ class SecFinancialStatementNotesCfg(SecFinancialsCfg):
     @classmethod
     def validate_dataset_urls(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         """Accept only explicit SEC-hosted Financial Statement and Notes ZIPs."""
-        prefix = "/files/dera/data/financial-statement-notes-data-sets/"
-        if not value or len(set(value)) != len(value):
-            raise ValueError(
-                "dataset_urls must be non-empty and contain no duplicates"
-            )
-        for url in value:
-            try:
-                parsed = urlsplit(url)
-                port = parsed.port
-            except ValueError as exc:
-                raise ValueError(
-                    "dataset_urls contains an invalid URL"
-                ) from exc
-            if (
-                parsed.scheme != "https"
-                or parsed.hostname not in {"www.sec.gov", "sec.gov"}
-                or port not in (None, 443)
-                or parsed.username is not None
-                or parsed.password is not None
-                or not re.fullmatch(
-                    re.escape(prefix) + r"[A-Za-z0-9_-]+\.zip",
-                    parsed.path,
-                    flags=re.IGNORECASE,
-                )
-                or parsed.query
-                or parsed.fragment
-            ):
-                raise ValueError(
-                    "dataset_urls must point to SEC-hosted Financial Statement "
-                    "and Notes ZIP archives"
-                )
-        return value
+        return _validate_sec_dataset_zip_urls(
+            value,
+            path_prefix="/files/dera/data/financial-statement-notes-data-sets/",
+            dataset_name="Financial Statement and Notes",
+        )
+
+
+class SecInsiderTransactionsCfg(SecFinancialsCfg):
+    """Bounds ingestion of quarterly SEC Forms 3/4/5 transaction ZIPs."""
+
+    forms: tuple[str, ...] = ("3", "3/A", "4", "4/A", "5", "5/A")
+    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    max_dataset_bytes: int = Field(default=50_000_000, gt=0, le=100_000_000)
+    max_dataset_entries: int = Field(default=32, ge=1, le=128)
+    max_dataset_uncompressed_bytes: int = Field(
+        default=2_000_000_000, gt=0, le=5_000_000_000
+    )
+    max_rows_per_table: int = Field(default=500_000, ge=1, le=2_000_000)
+
+    @field_validator("dataset_urls")
+    @classmethod
+    def validate_dataset_urls(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Accept only official SEC Insider Transactions ZIP archives."""
+        return _validate_sec_dataset_zip_urls(
+            value,
+            path_prefix=(
+                "/files/datastandardsinnovation/data/"
+                "insider-transactions-data-sets/"
+            ),
+            dataset_name="Insider Transactions",
+        )
+
+
+class SecForm13FCfg(SecFinancialsCfg):
+    """Bounds ingestion of quarterly SEC institutional Form 13F ZIPs."""
+
+    forms: tuple[str, ...] = ("13F-HR", "13F-HR/A")
+    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    max_dataset_bytes: int = Field(default=250_000_000, gt=0, le=500_000_000)
+    max_dataset_entries: int = Field(default=32, ge=1, le=128)
+    max_dataset_uncompressed_bytes: int = Field(
+        default=8_000_000_000, gt=0, le=10_000_000_000
+    )
+    max_rows_per_table: int = Field(default=500_000, ge=1, le=2_000_000)
+
+    @field_validator("dataset_urls")
+    @classmethod
+    def validate_dataset_urls(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Accept only official SEC Form 13F ZIP archives."""
+        return _validate_sec_dataset_zip_urls(
+            value,
+            path_prefix=(
+                "/files/datastandardsinnovation/data/form-13f-data-sets/"
+            ),
+            dataset_name="Form 13F",
+        )
 
 
 class SecFilingDocumentsCfg(SecFinancialsCfg):
