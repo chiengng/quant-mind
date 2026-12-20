@@ -111,7 +111,13 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
 )
-from quantmind.preprocess.sec_research_inputs import (\n    ResearchTopic,\n    SecResearchInput,\n    SecResearchInputIndex,\n    index_sec_financial_statement_notes,\n)\nfrom quantmind.preprocess.sec_inline_xbrl import (
+from quantmind.preprocess.sec_research_inputs import (
+    ResearchTopic,
+    SecResearchInput,
+    SecResearchInputIndex,
+    index_sec_financial_statement_notes,
+)
+from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
     InlineXbrlDimension,
@@ -227,7 +233,11 @@ __all__ = [
     "SecDatasetRow",
     "SecFinancialStatementNotesCollection",
     "SecFinancialStatementNotesDataset",
-    "SecFinancialStatementNotesTable",\n    "ResearchTopic",\n    "SecResearchInput",\n    "SecResearchInputIndex",\n    "index_sec_financial_statement_notes",
+    "SecFinancialStatementNotesTable",
+    "ResearchTopic",
+    "SecResearchInput",
+    "SecResearchInputIndex",
+    "index_sec_financial_statement_notes",
     "SecForm13FCollection",
     "SecForm13FDataset",
     "SecInsiderTransactionsCollection",
