@@ -2,7 +2,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
+from quantmind.configs.sec_ownership_search import (
+    SecBeneficialOwnershipSearchCfg,
+)
 from quantmind.flows import sec_ownership_search as flow_module
 from quantmind.preprocess.sec_edgar import SecIssuer, SecSource
 
@@ -51,7 +53,9 @@ class FakeSecClient:
 
 
 @pytest.mark.asyncio
-async def test_search_sec_beneficial_ownership_searches_across_filers(monkeypatch):
+async def test_search_sec_beneficial_ownership_searches_across_filers(
+    monkeypatch,
+):
     fake = FakeSecClient()
     monkeypatch.setattr(flow_module, "SecEdgarClient", lambda **kwargs: fake)
     cfg = SecBeneficialOwnershipSearchCfg(
