@@ -89,3 +89,19 @@ class SecTaxonomyCfg(SecInlineXbrlCfg):
     max_taxonomy_total_bytes: int = Field(
         default=100_000_000, gt=0, le=150_000_000
     )
+
+
+class SecFilingArchiveCfg(SecFinancialsCfg):
+    """Bounds full accession-folder inventory and artifact extraction."""
+
+    max_documents: int = Field(default=1, ge=1, le=10)
+    max_artifacts: int = Field(default=250, ge=1, le=500)
+    max_manifest_entries: int = Field(default=5_000, ge=1, le=10_000)
+    max_artifact_bytes: int = Field(default=30_000_000, gt=0, le=100_000_000)
+    max_total_artifact_bytes: int = Field(
+        default=200_000_000, gt=0, le=500_000_000
+    )
+    max_archive_entries: int = Field(default=2_000, ge=1, le=5_000)
+    max_archive_uncompressed_bytes: int = Field(
+        default=150_000_000, gt=0, le=500_000_000
+    )
