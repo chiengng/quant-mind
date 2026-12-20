@@ -17,10 +17,7 @@ from quantmind.preprocess.sec_edgar import (
 
 CIK = "0000320193"
 ACCESSION = "0000320193-24-000001"
-BASE = (
-    "https://www.sec.gov/Archives/edgar/data/320193/"
-    "000032019324000001/"
-)
+BASE = "https://www.sec.gov/Archives/edgar/data/320193/000032019324000001/"
 INSTANCE = """\
 <xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance"
  xmlns:link="http://www.xbrl.org/2003/linkbase"
@@ -158,9 +155,7 @@ class SecXbrlInstanceFlowTests(unittest.IsolatedAsyncioTestCase):
         )
 
     def test_instance_cfg_exposes_a_separate_instance_count_limit(self):
-        cfg = SecXbrlInstanceCfg(
-            user_agent="QuantMind config test@example.org"
-        )
+        cfg = SecXbrlInstanceCfg(user_agent="QuantMind config test@example.org")
         self.assertEqual(cfg.max_documents, 1)
         self.assertEqual(cfg.max_instance_documents, 100)
         self.assertGreater(cfg.max_instance_documents, cfg.max_documents)
