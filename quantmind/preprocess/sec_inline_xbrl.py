@@ -600,6 +600,215 @@ def _parse_facts(
     return tuple(facts)
 
 
+def _read_footnotes(
+    root: _Node, inline_prefixes: set[str]
+) -> tuple[InlineXbrlFootnote, ...]:
+    """Extract Inline XBRL 1.1 footnote resources and continuation text."""
+    continuations = _continuation_index(root, inline_prefixes)
+    footnotes: list[InlineXbrlFootnote] = []
+    for node, ancestors in _walk(root):
+        if not _is_inline(node, "footnote", inline_prefixes):
+            continue
+        footnote_id = _attribute(node, "id")
+        if not footnote_id:
+            continue
+        language = _attribute(node, "xml:lang")
+        if language is None:
+            for ancestor in reversed(ancestors):
+                language = _attribute(ancestor, "xml:lang")
+                if language is not None:
+                    break
+        attributes = tuple(
+            sorted(
+                (key, value)
+                for key, value in node.attrs.items()
+                if ":" in key and value is not None
+            )
+        )
+        footnotes.append(
+            InlineXbrlFootnote(
+                id=footnote_id,
+                value=_continued_text(node, continuations, inline_prefixes),
+                role=(
+                    _attribute(node, "footnoterole")
+                    or "http://www.xbrl.org/2003/role/footnote"
+                ),
+                language=language,
+                title=_attribute(node, "title"),
+                continued_at=_attribute(node, "continuedat"),
+                attributes=attributes,
+            )
+        )
+    return tuple(footnotes)
+
+
+def _read_tuples(
+    root: _Node,
+    inline_prefixes: set[str],
+) -> tuple[tuple[InlineXbrlTuple, ...], tuple[str, ...]]:
+    """Extract tuple declarations and their inline member references."""
+    nodes = list(_walk(root))
+    tuple_nodes = [
+        (node, ancestors)
+        for node, ancestors in nodes
+        if _is_inline(node, "tuple", inline_prefixes)
+    ]
+    tuples: list[InlineXbrlTuple] = []
+    for tuple_node, ancestors in tuple_nodes:
+        tuple_id = _attribute(tuple_node, "tupleid")
+        member_fact_ids: list[str] = []
+        member_tuple_ids: list[str] = []
+        for descendant, descendant_ancestors in nodes:
+            if descendant is tuple_node or tuple_node not in descendant_ancestors:
+                continue
+            if _is_inline(descendant, "tuple", inline_prefixes):
+                nearest_tuple = next(
+                    (
+                        item
+                        for item in reversed(descendant_ancestors)
+                        if _is_inline(item, "tuple", inline_prefixes)
+                    ),
+                    None,
+                )
+                if nearest_tuple is tuple_node:
+                    child_id = _attribute(descendant, "id")
+                    if child_id:
+                        member_tuple_ids.append(child_id)
+                continue
+            if _local_name(descendant.tag) not in {
+                "nonfraction",
+                "nonnumeric",
+                "fraction",
+            } or _prefix(descendant.tag) not in inline_prefixes:
+                continue
+            nearest_tuple = next(
+                (
+                    item
+                    for item in reversed(descendant_ancestors)
+                    if _is_inline(item, "tuple", inline_prefixes)
+                ),
+                None,
+            )
+            fact_tuple_ref = _attribute(descendant, "tupleref")
+            if nearest_tuple is not tuple_node and (
+                tuple_id is None or fact_tuple_ref != tuple_id
+            ):
+                continue
+            fact_id = _attribute(descendant, "id")
+            if fact_id:
+                member_fact_ids.append(fact_id)
+        hidden = any(
+            _is_inline(ancestor, "hidden", inline_prefixes)
+            for ancestor in ancestors
+        )
+        tuples.append(
+            InlineXbrlTuple(
+                id=_attribute(tuple_node, "id"),
+                name=_attribute(tuple_node, "name"),
+                tuple_id=tuple_id,
+                tuple_ref=_attribute(tuple_node, "tupleref"),
+                order=_attribute(tuple_node, "order"),
+                target=_attribute(tuple_node, "target"),
+                hidden=hidden,
+                member_fact_ids=tuple(dict.fromkeys(member_fact_ids)),
+                member_tuple_ids=tuple(dict.fromkeys(member_tuple_ids)),
+            )
+        )
+
+    declared_tuple_ids = {
+        item.tuple_id for item in tuples if item.tuple_id is not None
+    }
+    warnings: list[str] = []
+    unresolved = {
+        _attribute(node, "tupleref")
+        for node, _ in nodes
+        if (
+            _is_inline(node, "nonfraction", inline_prefixes)
+            or _is_inline(node, "nonnumeric", inline_prefixes)
+            or _is_inline(node, "fraction", inline_prefixes)
+            or _is_inline(node, "tuple", inline_prefixes)
+        )
+        and _attribute(node, "tupleref") is not None
+        and _attribute(node, "tupleref") not in declared_tuple_ids
+    }
+    if unresolved:
+        warnings.append(
+            f"{len(unresolved)} distinct tupleRef values do not match a tupleID."
+        )
+    return tuple(tuples), tuple(warnings)
+
+
+def _read_relationships(
+    root: _Node,
+    inline_prefixes: set[str],
+    facts: tuple[InlineXbrlFact, ...],
+    footnotes: tuple[InlineXbrlFootnote, ...],
+    tuples: tuple[InlineXbrlTuple, ...],
+) -> tuple[tuple[InlineXbrlRelationship, ...], tuple[str, ...]]:
+    """Resolve Inline XBRL 1.1 fromRefs/toRefs against facts and footnotes."""
+    fact_ids = {
+        fact.id for fact in facts if fact.id is not None
+    } | {item.id for item in tuples if item.id is not None}
+    footnote_ids = {item.id for item in footnotes}
+    relationships: list[InlineXbrlRelationship] = []
+    warnings: list[str] = []
+    for node, _ in _walk(root):
+        if not _is_inline(node, "relationship", inline_prefixes):
+            continue
+        from_refs = tuple((_attribute(node, "fromrefs") or "").split())
+        to_refs = tuple((_attribute(node, "torefs") or "").split())
+        if not from_refs or not to_refs:
+            warnings.append(
+                "An ix:relationship is missing fromRefs or toRefs."
+            )
+        resolved_from = tuple(
+            ref for ref in from_refs if ref in fact_ids
+        )
+        resolved_to_facts = tuple(
+            ref for ref in to_refs if ref in fact_ids
+        )
+        resolved_to_footnotes = tuple(
+            ref for ref in to_refs if ref in footnote_ids
+        )
+        unresolved_from = tuple(
+            ref for ref in from_refs if ref not in fact_ids
+        )
+        unresolved_to = tuple(
+            ref
+            for ref in to_refs
+            if ref not in fact_ids and ref not in footnote_ids
+        )
+        if unresolved_from or unresolved_to:
+            warnings.append(
+                "An ix:relationship contains unresolved endpoint references."
+            )
+        if resolved_to_footnotes and resolved_to_facts:
+            warnings.append(
+                "An ix:relationship mixes footnote and fact targets."
+            )
+        relationships.append(
+            InlineXbrlRelationship(
+                from_refs=from_refs,
+                to_refs=to_refs,
+                arcrole=(
+                    _attribute(node, "arcrole")
+                    or "http://www.xbrl.org/2003/arcrole/fact-footnote"
+                ),
+                link_role=(
+                    _attribute(node, "linkrole")
+                    or "http://www.xbrl.org/2003/role/link"
+                ),
+                order=_attribute(node, "order"),
+                from_fact_ids=resolved_from,
+                to_fact_ids=resolved_to_facts,
+                to_footnote_ids=resolved_to_footnotes,
+                unresolved_from_refs=unresolved_from,
+                unresolved_to_refs=unresolved_to,
+            )
+        )
+    return tuple(relationships), tuple(dict.fromkeys(warnings))
+
+
 def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     """Extract Inline XBRL facts, contexts and units from an SEC filing document.
 
