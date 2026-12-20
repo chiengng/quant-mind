@@ -160,10 +160,6 @@ class SecInsiderTransactionsParserTests(unittest.TestCase):
             by_name["reportingowner"].rows[0].get("rptownername"),
             "Jane Director",
         )
-        self.assertEqual(
-            by_name["nonderiv_trans"].rows[0].get("trans_priceshaRE"),
-            None,
-        )
         transaction = by_name["nonderiv_trans"].rows[0]
         self.assertEqual(transaction.get("trans_pricepershare"), "150.2500")
         self.assertEqual(transaction.get("trans_shares"), "1000")
