@@ -39,33 +39,53 @@ from quantmind.preprocess.sec_xbrl_instance import (
 
 
 def _source(url: str) -> SecSource:
-    return SecSource(url, "a" * 64, "2026-12-20T00:00:00+00:00")
+    return SecSource(
+        url=url,
+        sha256="a" * 64,
+        retrieved_at="2026-12-20T00:00:00+00:00",
+    )
 
 
 def _filing() -> SecFiling:
     return SecFiling(
-        "0000000123",
-        "0000000123-24-000001",
-        "10-K",
-        date(2024, 2, 15),
-        date(2023, 12, 31),
-        "annual.htm",
+        cik="0000000123",
+        accession_number="0000000123-24-000001",
+        form="10-K",
+        filing_date=date(2024, 2, 15),
+        report_date=date(2023, 12, 31),
+        primary_document="annual.htm",
     )
 
 
 def _company_facts() -> SecFinancials:
     fact = SecFact(
-        "0000000123", "us-gaap", "Assets", "Assets", Decimal("1000.000"),
-        "USD", None, date(2023, 12, 31), "0000000123-24-000001", "10-K",
-        date(2024, 2, 15), 2023, "FY", "CY2023",
+        cik="0000000123",
+        taxonomy="us-gaap",
+        tag="Assets",
+        label="Assets",
+        value=Decimal("1000.000"),
+        unit="USD",
+        start=None,
+        end=date(2023, 12, 31),
+        accession_number="0000000123-24-000001",
+        form="10-K",
+        filed=date(2024, 2, 15),
+        fiscal_year=2023,
+        fiscal_period="FY",
+        frame="CY2023",
     )
     return SecFinancials(
-        SecIssuer("0000000123", "Example Corp"),
-        (_filing(),),
-        (fact,),
-        (),
-        (_source("https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json"),),
-        ("company facts warning",),
+        issuer=SecIssuer("0000000123", "Example Corp"),
+        filings=(_filing(),),
+        facts=(fact,),
+        normalized=(),
+        sources=(
+            _source(
+                "https://data.sec.gov/api/xbrl/companyfacts/"
+                "CIK0000000123.json"
+            ),
+        ),
+        warnings=("company facts warning",),
     )
 
 
@@ -100,7 +120,10 @@ def _notes() -> SecResearchInputIndex:
         source_retrieved_at="2026-12-20T00:00:00+00:00",
     )
     return SecResearchInputIndex(
-        "0000000123", "Example Corp", (item,), ("notes warning",)
+        issuer_cik="0000000123",
+        issuer_name="Example Corp",
+        facts=(item,),
+        warnings=("notes warning",),
     )
 
 
@@ -114,14 +137,19 @@ def _inline() -> SecInlineXbrlCollection:
         period_instant="2023-12-31",
         dimensions=(
             InlineXbrlDimension(
-                "us-gaap:StatementBusinessSegmentsAxis",
-                "ex:IndustrialMember",
-                "explicit",
-                "segment",
+                axis="us-gaap:StatementBusinessSegmentsAxis",
+                member="ex:IndustrialMember",
+                kind="explicit",
+                location="segment",
             ),
         ),
     )
-    unit = InlineXbrlUnit("u1", ("iso4217:USD",), (), ())
+    unit = InlineXbrlUnit(
+        id="u1",
+        measures=("iso4217:USD",),
+        numerator=(),
+        denominator=(),
+    )
     fact = InlineXbrlFact(
         id="f1",
         name="us-gaap:Assets",
@@ -143,14 +171,23 @@ def _inline() -> SecInlineXbrlCollection:
         concept_qname="{http://fasb.org/us-gaap/2023}Assets",
     )
     return SecInlineXbrlCollection(
-        SecIssuer("0000000123", "Example Corp"),
-        (SecInlineXbrlDocument(
-            _filing(),
-            InlineXbrlData((context,), (unit,), (fact,), ()),
-            _source("https://www.sec.gov/Archives/edgar/data/123/annual.htm"),
-        ),),
-        (),
-        ("inline warning",),
+        issuer=SecIssuer("0000000123", "Example Corp"),
+        documents=(
+            SecInlineXbrlDocument(
+                filing=_filing(),
+                data=InlineXbrlData(
+                    contexts=(context,),
+                    units=(unit,),
+                    facts=(fact,),
+                    warnings=(),
+                ),
+                source=_source(
+                    "https://www.sec.gov/Archives/edgar/data/123/annual.htm"
+                ),
+            ),
+        ),
+        sources=(),
+        warnings=("inline warning",),
     )
 
 
@@ -165,8 +202,14 @@ def _native() -> SecXbrlInstanceCollection:
         period_forever=False,
         dimensions=(
             XbrlInstanceDimension(
-                "ex:ProductAxis", None, "ex:HardwareMember", None,
-                "explicit", "segment", None, (),
+                axis="ex:ProductAxis",
+                axis_expanded=None,
+                member="ex:HardwareMember",
+                member_expanded=None,
+                kind="explicit",
+                location="segment",
+                member_xml=None,
+                attributes=(),
             ),
         ),
         additional_content=(),
@@ -176,7 +219,15 @@ def _native() -> SecXbrlInstanceCollection:
         serialized_xml="<context/>",
     )
     unit = XbrlInstanceUnit(
-        "nu1", ("iso4217:USD",), (None,), (), (), (), (), (), "<unit/>"
+        id="nu1",
+        measures=("iso4217:USD",),
+        measures_expanded=(None,),
+        numerator=(),
+        numerator_expanded=(),
+        denominator=(),
+        denominator_expanded=(),
+        attributes=(),
+        serialized_xml="<unit/>",
     )
     fact = XbrlInstanceFact(
         fact_key="fact-1",
@@ -211,20 +262,24 @@ def _native() -> SecXbrlInstanceCollection:
         warnings=(),
     )
     return SecXbrlInstanceCollection(
-        SecIssuer("0000000123", "Example Corp"),
-        (SecXbrlInstanceDocument(
-            _filing(),
-            "example.xbrl",
-            data,
-            _source("https://www.sec.gov/Archives/edgar/data/123/example.xbrl"),
-        ),),
-        (),
-        ("native warning",),
+        issuer=SecIssuer("0000000123", "Example Corp"),
+        documents=(
+            SecXbrlInstanceDocument(
+                filing=_filing(),
+                filename="example.xbrl",
+                data=data,
+                source=_source(
+                    "https://www.sec.gov/Archives/edgar/data/123/example.xbrl"
+                ),
+            ),
+        ),
+        sources=(),
+        warnings=("native warning",),
     )
 
 
 class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
-    def test_unifies_all_four_source_families_and_retains_source_objects(self):
+    def test_unifies_all_sources_and_retains_source_objects(self):
         index = index_sec_financial_evidence(
             company_facts=_company_facts(),
             financial_statement_notes=_notes(),
@@ -243,20 +298,26 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             },
         )
         for warning in (
-            "company facts warning", "notes warning",
-            "inline warning", "native warning",
+            "company facts warning",
+            "notes warning",
+            "inline warning",
+            "native warning",
         ):
             self.assertIn(warning, index.warnings)
 
         company = index.by_source_kind("company_facts")[0]
         self.assertEqual(company.raw_value, "1000.000")
         self.assertEqual(company.report_date, "2023-12-31")
+        self.assertIsNotNone(company.source)
         self.assertIn("companyfacts", company.source.url)
         self.assertIsInstance(company.source_record, SecFact)
 
         notes = index.by_source_kind("financial_statement_notes")[0]
         self.assertEqual(notes.raw_value, "123456.7800")
-        self.assertEqual(notes.source.retrieved_at, "2026-12-20T00:00:00+00:00")
+        self.assertEqual(
+            notes.source.retrieved_at,
+            "2026-12-20T00:00:00+00:00",
+        )
         self.assertIsInstance(notes.source_record, SecResearchInput)
 
         inline = index.by_source_kind("inline_xbrl")[0]
@@ -285,51 +346,74 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
     def test_keeps_duplicate_source_observations_and_accession_lookup(self):
         original = _company_facts()
         facts = SecFinancials(
-            original.issuer,
-            original.filings,
-            (*original.facts, original.facts[0]),
-            (),
-            original.sources,
-            (),
+            issuer=original.issuer,
+            filings=original.filings,
+            facts=(*original.facts, original.facts[0]),
+            normalized=(),
+            sources=original.sources,
+            warnings=(),
         )
         index = index_sec_financial_evidence(company_facts=facts)
         self.assertEqual(index.evidence_count, 2)
         self.assertEqual(
-            len(index.by_accession("0000000123-24-000001")), 2
+            len(index.by_accession("0000000123-24-000001")),
+            2,
         )
         self.assertNotEqual(
-            index.evidence[0].evidence_id, index.evidence[1].evidence_id
+            index.evidence[0].evidence_id,
+            index.evidence[1].evidence_id,
         )
 
     def test_rejects_mixed_issuer_sources(self):
         other = SecFinancials(
-            SecIssuer("0000000999", "Other Corp"), (), (), (), (), ()
+            issuer=SecIssuer("0000000999", "Other Corp"),
+            filings=(),
+            facts=(),
+            normalized=(),
+            sources=(),
+            warnings=(),
+        )
+        other_notes = SecResearchInputIndex(
+            issuer_cik="999",
+            issuer_name="Other Corp",
+            facts=(),
+            warnings=(),
         )
         with self.assertRaisesRegex(ValueError, "same issuer CIK"):
             index_sec_financial_evidence(
                 company_facts=_company_facts(),
-                financial_statement_notes=SecResearchInputIndex(
-                    "999", "Other Corp", (), ()
-                ),
+                financial_statement_notes=other_notes,
             )
         with self.assertRaisesRegex(ValueError, "same issuer CIK"):
             index_sec_financial_evidence(
-                company_facts=other, inline_xbrl=_inline()
+                company_facts=other,
+                inline_xbrl=_inline(),
             )
 
     def test_requires_source_and_reports_empty_collections(self):
         with self.assertRaisesRegex(ValueError, "at least one"):
             index_sec_financial_evidence()
         empty = SecFinancials(
-            SecIssuer("0000000123", "Example Corp"), (), (), (), (), ()
+            issuer=SecIssuer("0000000123", "Example Corp"),
+            filings=(),
+            facts=(),
+            normalized=(),
+            sources=(),
+            warnings=(),
         )
         index = index_sec_financial_evidence(company_facts=empty)
         self.assertEqual(index.evidence, ())
         self.assertTrue(
-            any("contained no financial fact observations" in item for item in index.warnings)
+            any(
+                "contained no financial fact observations" in item
+                for item in index.warnings
+            )
         )
         self.assertTrue(
-            any("provenance is unavailable" in item for item in index.warnings)
+            any(
+                "provenance is unavailable" in item
+                for item in index.warnings
+            )
         )
 
 
