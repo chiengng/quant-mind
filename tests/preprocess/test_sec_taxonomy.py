@@ -154,9 +154,7 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertEqual(arcrole.cycles_allowed, "none")
         self.assertEqual(arcrole.used_on, ("link:calculationArc",))
-        self.assertEqual(
-            dict(arcrole.attributes)["cyclesAllowed"], "none"
-        )
+        self.assertEqual(dict(arcrole.attributes)["cyclesAllowed"], "none")
 
     def test_extracts_reference_linkbase_parts(self):
         source = """\
@@ -198,8 +196,10 @@ class TaxonomyParserTests(unittest.TestCase):
         )
         self.assertTrue(reference.part_attributes)
         self.assertIn(
-            ("{http://www.w3.org/1999/xlink}arcrole",
-             "http://www.xbrl.org/2003/arcrole/concept-reference"),
+            (
+                "{http://www.w3.org/1999/xlink}arcrole",
+                "http://www.xbrl.org/2003/arcrole/concept-reference",
+            ),
             reference.arc_attributes,
         )
         self.assertEqual(
@@ -243,7 +243,9 @@ class TaxonomyParserTests(unittest.TestCase):
             relationship.from_qname,
             "{https://example.com/acme/2024}Revenue",
         )
-        self.assertEqual(relationship.to_qname, "{https://example.com/acme/2024}Cost")
+        self.assertEqual(
+            relationship.to_qname, "{https://example.com/acme/2024}Cost"
+        )
         self.assertEqual(
             dict(relationship.attributes)["customAttribute"], "preserved"
         )
@@ -318,9 +320,7 @@ class TaxonomyParserTests(unittest.TestCase):
             (*relationships, cycle_arc)
         )
         presentation_network = next(
-            item
-            for item in cyclic
-            if item.network == "presentation"
+            item for item in cyclic if item.network == "presentation"
         )
         self.assertTrue(presentation_network.complete)
         self.assertEqual(len(presentation_network.cycles), 1)
@@ -384,8 +384,10 @@ class TaxonomyParserTests(unittest.TestCase):
         self.assertEqual(labels[0].text, "Revenue (product)")
         self.assertEqual(labels[0].link_role, "urn:role:labels")
         self.assertIn(
-            ("{http://www.w3.org/1999/xlink}arcrole",
-             "http://www.xbrl.org/2003/arcrole/concept-label"),
+            (
+                "{http://www.w3.org/1999/xlink}arcrole",
+                "http://www.xbrl.org/2003/arcrole/concept-label",
+            ),
             labels[0].arc_attributes,
         )
         self.assertEqual(
