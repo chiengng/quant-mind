@@ -285,3 +285,39 @@ jobs:
 
       - name: Run bounded SEC EDGAR smoke test
         run: .venv/bin/python scripts/verify_sec_edgar_e2e.py
+
+  format-diff-phase6:
+    if: github.event_name == 'push' && github.ref_name == 'feat/sec-filing-archive-phase6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install project and development dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Emit Ruff formatting diff
+        run: >
+          .venv/bin/ruff format --diff
+          quantmind/flows/sec_edgar.py
+          quantmind/preprocess/sec_edgar.py
+          quantmind/preprocess/sec_filing_archive.py
+          scripts/verify_sec_edgar_e2e.py
+          tests/flows/test_sec_filing_archive.py
+          tests/preprocess/test_sec_filing_archive.py
