@@ -81,8 +81,7 @@ def _company_facts() -> SecFinancials:
         normalized=(),
         sources=(
             _source(
-                "https://data.sec.gov/api/xbrl/companyfacts/"
-                "CIK0000000123.json"
+                "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json"
             ),
         ),
         warnings=("company facts warning",),
@@ -410,10 +409,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             )
         )
         self.assertTrue(
-            any(
-                "provenance is unavailable" in item
-                for item in index.warnings
-            )
+            any("provenance is unavailable" in item for item in index.warnings)
         )
 
 
