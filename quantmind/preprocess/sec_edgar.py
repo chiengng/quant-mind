@@ -17,8 +17,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
-from typing import Any
 from types import TracebackType
+from typing import Any
 from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import httpx
