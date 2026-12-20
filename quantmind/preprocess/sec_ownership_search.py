@@ -35,7 +35,7 @@ class SecOwnershipSearchHit:
     display_names: tuple[str, ...]
     document_url: str
     query: str
-    source: sec_edgar.SecSource
+    source: sec_edgar.sec_edgar.SecSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +47,7 @@ class SecOwnershipSearchPage:
     total: int
     total_relation: str
     hits: tuple[SecOwnershipSearchHit, ...]
-    source: SecSource
+    source: sec_edgar.SecSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +57,7 @@ class SecOwnershipSearchCollection:
     queries: tuple[str, ...]
     pages: tuple[SecOwnershipSearchPage, ...]
     hits: tuple[SecOwnershipSearchHit, ...]
-    sources: tuple[SecSource, ...]
+    sources: tuple[sec_edgar.SecSource, ...]
     warnings: tuple[str, ...]
 
 
@@ -82,7 +82,7 @@ def parse_sec_ownership_search_page(
     *,
     query: str,
     offset: int,
-    source: sec_edgar.SecSource,
+    source: sec_edgar.sec_edgar.SecSource,
 ) -> SecOwnershipSearchPage:
     """Parse one EFTS page while retaining each document and filing locator.
 
