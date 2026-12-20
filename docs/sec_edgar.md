@@ -315,7 +315,9 @@ Example:
 ```python
 from quantmind.preprocess import check_inline_calculations
 
-analysis = check_inline_calculations(taxonomy_document.data, inline_document.data)
+taxonomy = taxonomy_result.documents[0].data
+inline_data = inline_document.data
+analysis = check_inline_calculations(taxonomy, inline_data)
 for network in analysis.networks:
     for check in network.checks:
         print(
