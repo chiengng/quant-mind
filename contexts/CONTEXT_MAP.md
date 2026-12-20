@@ -38,6 +38,7 @@ contexts/
 │   ├── preprocess/sec_ownership_search.md ← Cross-filer Schedule 13D/G candidate discovery
 │   ├── preprocess/sec_filing_coverage.md ← SEC filing form coverage for capital structure and transactions
 │   ├── preprocess/sec_unified_financial_evidence.md ← Unified Company Facts, notes and XBRL evidence index
+│   ├── preprocess/sec_capital_structure_risk.md ← Source-linked debt, claims and risk discovery leads
 │   ├── rag/document.md         ← deterministic chunking + BM25
 │   └── utils/
 │       ├── structured_output.md ← structured-output contract
