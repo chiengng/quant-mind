@@ -181,6 +181,7 @@ class XbrlInstanceData:
     """Facts, contexts, units, DTS references and footnote networks."""
 
     namespace: str
+    namespace_bindings: tuple[tuple[str, str], ...]
     root_attributes: tuple[tuple[str, str], ...]
     contexts: tuple[XbrlInstanceContext, ...]
     units: tuple[XbrlInstanceUnit, ...]
@@ -859,6 +860,7 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
 
     return XbrlInstanceData(
         namespace=root_namespace,
+        namespace_bindings=tuple(sorted(namespaces.items())),
         root_attributes=tuple(sorted(root.attrib.items())),
         contexts=contexts,
         units=units,
