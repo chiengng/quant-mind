@@ -10,10 +10,6 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
-from quantmind.preprocess.sec_xbrl_instance import (
-    extract_xbrl_instance_members,
-    parse_xbrl_instance,
-)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFilingArchiveCollection,
@@ -26,6 +22,11 @@ from quantmind.preprocess.sec_edgar import (
     SecXbrlInstanceCollection,
     SecXbrlInstanceDocument,
 )
+from quantmind.preprocess.sec_xbrl_instance import (
+    extract_xbrl_instance_members,
+    parse_xbrl_instance,
+)
+
 
 
 async def collect_sec_financials(
