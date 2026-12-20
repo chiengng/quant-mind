@@ -310,9 +310,12 @@ calculation weights. It computes a rounding interval from
 `decimals`, or from `precision` when decimals are absent and the fact value
 is non-zero. The total tolerance combines the parent interval with each
 absolute-weighted child interval. A result is `consistent`,
-`inconsistent`, or explicitly indeterminate/diagnostic when facts are nil,
-missing, duplicated, use incompatible units, have unresolved aspects or lack
-usable accuracy metadata.
+`inconsistent`, or explicitly diagnostic when facts are nil, missing,
+duplicated, use incompatible units, have unresolved relationships/aspects or
+lack usable accuracy metadata. Duplicate matching facts are reported as
+`ambiguous_child_facts`; unresolved calculation arcs are
+`indeterminate_relationships` rather than being treated as zero-valued
+children.
 
 Example:
 
