@@ -442,8 +442,10 @@ def _quarter_end(value: str) -> str | None:
             "third": 3,
             "fourth": 4,
         }
+        if token in names:
+            return names[token]
         digits = re.sub(r"(?:st|nd|rd|th)$", "", token)
-        return names.get(digits, int(digits) if digits.isdigit() else 0)
+        return int(digits) if digits.isdigit() else 0
 
     if match.group(1):
         quarter_num, year = int(match.group(1)), int(match.group(2))
@@ -824,6 +826,8 @@ def transform_inline_xbrl_value(
         "fixedzero",
         "fixedtrue",
         "fixedfalse",
+        "booleantrue",
+        "booleanfalse",
         "fixedempty",
         "datedaymonthyear",
         "datemonthdayyear",
