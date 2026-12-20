@@ -616,6 +616,130 @@ def extract_taxonomy_linkbase_references(
     return tuple(references)
 
 
+def extract_taxonomy_role_definitions(
+    source: str | bytes, *, source_url: str
+) -> tuple[
+    tuple[TaxonomyRoleDefinition, ...],
+    tuple[TaxonomyArcroleDefinition, ...],
+]:
+    """Extract custom roleType and arcroleType declarations from an XSD."""
+    root, _, _ = _safe_xml_root(source)
+    roles: list[TaxonomyRoleDefinition] = []
+    arcroles: list[TaxonomyArcroleDefinition] = []
+    for element in root.iter():
+        namespace, local = _split_tag(element.tag)
+        if namespace != LINK_NS or local not in {"roleType", "arcroleType"}:
+            continue
+        definition_element = next(
+            (
+                child
+                for child in list(element)
+                if _split_tag(child.tag) == (LINK_NS, "definition")
+            ),
+            None,
+        )
+        definition = (
+            "".join(definition_element.itertext()).strip()
+            if definition_element is not None
+            else None
+        )
+        used_on = tuple(
+            "".join(child.itertext()).strip()
+            for child in list(element)
+            if _split_tag(child.tag) == (LINK_NS, "usedOn")
+            and "".join(child.itertext()).strip()
+        )
+        element_id = element.attrib.get("id")
+        if local == "roleType":
+            role_uri = element.attrib.get("roleURI")
+            if role_uri:
+                roles.append(
+                    TaxonomyRoleDefinition(
+                        role_uri,
+                        definition,
+                        used_on,
+                        element_id,
+                        source_url,
+                    )
+                )
+        else:
+            arcrole_uri = element.attrib.get("arcroleURI")
+            if arcrole_uri:
+                arcroles.append(
+                    TaxonomyArcroleDefinition(
+                        arcrole_uri,
+                        definition,
+                        element.attrib.get("cyclesAllowed"),
+                        used_on,
+                        element_id,
+                        source_url,
+                    )
+                )
+    return tuple(roles), tuple(arcroles)
+
+
+def parse_taxonomy_reference_linkbase(
+    source: str | bytes,
+    *,
+    source_url: str,
+    schemas: Mapping[str, Mapping[str, str]] | None = None,
+) -> tuple[TaxonomyReference, ...]:
+    """Extract reference resources and their parts from reference linkbases."""
+    root, _, _ = _safe_xml_root(source)
+    indexes = {
+        _document_key(url): fragments
+        for url, fragments in (schemas or {}).items()
+    }
+    references: list[TaxonomyReference] = []
+    for extended_link in root.iter():
+        namespace, link_name = _split_tag(extended_link.tag)
+        if namespace != LINK_NS or not link_name.endswith("Link"):
+            continue
+        locators: dict[str, str] = {}
+        resources: dict[str, ET.Element] = {}
+        for child in list(extended_link):
+            child_ns, child_name = _split_tag(child.tag)
+            label = _attr(child, "label")
+            if child_ns != LINK_NS or not label:
+                continue
+            if child_name == "loc":
+                href = _attr(child, "href")
+                if href:
+                    locators[label] = href
+            elif child_name == "reference":
+                resources[label] = child
+        for arc in list(extended_link):
+            if _split_tag(arc.tag) != (LINK_NS, "referenceArc"):
+                continue
+            from_label = _attr(arc, "from")
+            to_label = _attr(arc, "to")
+            if not from_label or not to_label:
+                continue
+            href = locators.get(from_label)
+            resource = resources.get(to_label)
+            if not href or resource is None:
+                continue
+            parts = tuple(
+                (
+                    child.tag,
+                    "".join(child.itertext()).strip(),
+                )
+                for child in list(resource)
+                if "".join(child.itertext()).strip()
+            )
+            references.append(
+                TaxonomyReference(
+                    _fragment_qname(href, source_url, indexes),
+                    href,
+                    _attr(resource, "role"),
+                    resource.attrib.get(f"{{{XML_NS}}}lang"),
+                    parts,
+                    source_url,
+                )
+            )
+    return tuple(references)
+
+
 def parse_taxonomy_schema(
     source: str | bytes,
     *,
