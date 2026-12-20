@@ -10,12 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
-from urllib.parse import quote
 
-from quantmind.preprocess.sec_edgar import (
-    SecSource,
-    SEC_ARCHIVES_URL,
-)
+from quantmind.preprocess.sec_edgar import SecFiling, SecSource
 
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
@@ -148,11 +144,16 @@ def parse_sec_ownership_search_page(
         accession_digits = accession.replace("-", "")
         if not accession_digits.isdigit():
             continue
-        url = SEC_ARCHIVES_URL.format(
-            cik=int(ciks[0]),
-            accession=accession_digits,
-            document=quote(filename, safe=""),
+        report_date = _date(source_row.get("period_ending"))
+        filing = SecFiling(
+            cik=ciks[0],
+            accession_number=accession,
+            form=form,
+            filing_date=filed,
+            report_date=report_date,
+            primary_document=filename,
         )
+        url = filing.document_url
         display_names = source_row.get("display_names")
         if not isinstance(display_names, list):
             display_names = []
@@ -170,7 +171,7 @@ def parse_sec_ownership_search_page(
                 form=form,
                 root_form=root_form,
                 filing_date=filed,
-                report_date=_date(source_row.get("period_ending")),
+                report_date=report_date,
                 filename=filename,
                 document_type=(
                     source_row.get("file_type")
