@@ -90,6 +90,7 @@ Revenue increased while operating costs and capital spending changed.
         self.assertEqual(business.accession_number, "0000000123-24-000001")
         self.assertEqual(business.source_url, _source().url)
         self.assertEqual(business.source_sha256, "a" * 64)
+        self.assertEqual(business.source_retrieved_at, _source().retrieved_at)
         self.assertGreaterEqual(business.line_start, 4)
         self.assertIn("industrial software", business.text)
         self.assertIn("business_and_competition", business.topics)
