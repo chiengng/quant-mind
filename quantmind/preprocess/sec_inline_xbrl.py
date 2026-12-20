@@ -646,7 +646,7 @@ def _read_tuples(
     root: _Node,
     inline_prefixes: set[str],
 ) -> tuple[tuple[InlineXbrlTuple, ...], tuple[str, ...]]:
-    """Extract tuple declarations and their explicitly or structurally associated members."""
+    """Extract tuple declarations and their structurally associated members."""
     nodes = list(_walk(root))
     tuple_nodes = [
         (node, ancestors)
