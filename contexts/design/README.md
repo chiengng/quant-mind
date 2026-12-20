@@ -29,6 +29,7 @@ This directory records QuantMind engineering decisions. Use it to understand whi
 | Preprocess | [Unify SEC financial evidence](preprocess/sec_unified_financial_evidence.md) |
 | Preprocess | [Index SEC capital-structure and risk evidence](preprocess/sec_capital_structure_risk.md) |
 | Preprocess | [Index SEC filing tables and footnotes](preprocess/sec_filing_tables.md) |
+| Preprocess | [Review SEC evidence coverage and refresh snapshots](preprocess/sec_evidence_coverage.md) |
 | Flow | [News collection](flow/news.md) |
 | Preprocess | [Page-aware multimodal PDF parsing](preprocess/pdf.md) |
 | RAG | [Page-aware document chunking and retrieval](rag/document.md) |
