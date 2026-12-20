@@ -22,6 +22,7 @@ from quantmind.preprocess import (
 
 
 async def main() -> None:
+    """Collect a bounded issuer sample and display unified evidence."""
     user_agent = "QuantMind research contact@example.org"
     company_facts = await collect_sec_financials(
         "AAPL", cfg=SecFinancialsCfg(user_agent=user_agent)
