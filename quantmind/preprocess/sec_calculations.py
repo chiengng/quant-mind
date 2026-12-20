@@ -173,8 +173,12 @@ def _unit_signature(unit: object) -> tuple[Any, ...]:
         or ()
     )
     if numerator or denominator:
-        return ("divide", tuple(numerator), tuple(denominator))
-    return ("measure", tuple(measures))
+        return (
+            "divide",
+            tuple(sorted(numerator)),
+            tuple(sorted(denominator)),
+        )
+    return ("measure", tuple(sorted(measures)))
 
 
 def _facts_from_data(data: object) -> tuple[CalculationFactRecord, ...]:
