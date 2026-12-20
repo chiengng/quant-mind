@@ -187,9 +187,7 @@ class SecResearchInputIndexTests(unittest.TestCase):
     def test_keeps_unclassified_facts_instead_of_dropping_them(self):
         index = index_sec_financial_statement_notes(_collection())
         item = next(
-            fact
-            for fact in index.facts
-            if fact.tag == "UnmappedConcept"
+            fact for fact in index.facts if fact.tag == "UnmappedConcept"
         )
         self.assertEqual(item.topics, ())
         self.assertEqual(item.raw_value, "raw-unclassified")
