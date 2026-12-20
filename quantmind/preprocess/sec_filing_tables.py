@@ -148,10 +148,14 @@ class SecFilingTableIndex:
         """Return the number of indexed footnote definitions."""
         return len(self.footnotes)
 
-    def by_accession(self, accession_number: str) -> tuple[SecFilingTableEvidence, ...]:
+    def by_accession(
+        self, accession_number: str
+    ) -> tuple[SecFilingTableEvidence, ...]:
         """Return all tables for one filing accession."""
         return tuple(
-            item for item in self.tables if item.accession_number == accession_number
+            item
+            for item in self.tables
+            if item.accession_number == accession_number
         )
 
     def footnotes_by_accession(
@@ -199,7 +203,9 @@ def _is_markdown_table_start(lines: list[str], index: int) -> bool:
     if index + 1 >= len(lines) or "|" not in lines[index]:
         return False
     separator = _markdown_cells(lines[index + 1])
-    return bool(separator) and all(_PIPE_SEPARATOR.fullmatch(cell) for cell in separator)
+    return bool(separator) and all(
+        _PIPE_SEPARATOR.fullmatch(cell) for cell in separator
+    )
 
 
 def _source_values(
@@ -385,7 +391,9 @@ def _html_tables(
                         cell_index=cell_index,
                         cell_type="header" if tag == "th" else "data",
                         text=text,
-                        element_id=str(cell.get("id")) if cell.get("id") else None,
+                        element_id=str(cell.get("id"))
+                        if cell.get("id")
+                        else None,
                         source_line=(line + line_offset) if line else None,
                         references=_references_from_cell(cell),
                         text_truncated=text_truncated,
@@ -428,7 +436,9 @@ def _html_tables(
                 section_line_start=section.line_start if section else None,
                 section_line_end=section.line_end if section else None,
                 caption=caption,
-                summary=str(table.get("summary")) if table.get("summary") else None,
+                summary=str(table.get("summary"))
+                if table.get("summary")
+                else None,
                 rows=tuple(rows),
                 truncated=truncated,
                 source_url=source_url,
@@ -471,7 +481,9 @@ def _markdown_tables(
         header = _markdown_cells(lines[index])
         index += 2  # header and separator
         raw_rows = [(header, start)]
-        while index < len(lines) and "|" in lines[index] and lines[index].strip():
+        while (
+            index < len(lines) and "|" in lines[index] and lines[index].strip()
+        ):
             raw_rows.append((_markdown_cells(lines[index]), index))
             index += 1
         truncated = len(raw_rows) > max_rows_per_table
@@ -525,7 +537,11 @@ def _markdown_tables(
             previous -= 1
         if previous >= 0:
             previous_line = _collapse(lines[previous]).strip("*_ ")
-            if re.match(r"^(?:table|schedule|exhibit)\s+[\w.-]+", previous_line, re.IGNORECASE):
+            if re.match(
+                r"^(?:table|schedule|exhibit)\s+[\w.-]+",
+                previous_line,
+                re.IGNORECASE,
+            ):
                 caption = previous_line
         if truncated:
             warnings.append(
@@ -597,7 +613,9 @@ def _markdown_footnotes(
         while index < len(lines):
             line = lines[index]
             if not line.strip():
-                if index + 1 < len(lines) and lines[index + 1].startswith((" ", "\t")):
+                if index + 1 < len(lines) and lines[index + 1].startswith(
+                    (" ", "\t")
+                ):
                     body.append("")
                     index += 1
                     continue
@@ -611,9 +629,7 @@ def _markdown_footnotes(
         absolute_start = (
             section.line_start + start if section is not None else None
         )
-        absolute_end = (
-            section.line_start + end if section is not None else None
-        )
+        absolute_end = section.line_start + end if section is not None else None
         result.append(
             SecFilingFootnoteEvidence(
                 footnote_id=footnote_id,
@@ -680,9 +696,13 @@ def index_sec_filing_tables(
             (filing_narratives.issuer_cik, filing_narratives.issuer_name)
         )
     if filing_archive is not None:
-        candidates.append((filing_archive.issuer.cik, filing_archive.issuer.name))
+        candidates.append(
+            (filing_archive.issuer.cik, filing_archive.issuer.name)
+        )
     if not candidates:
-        raise ValueError("at least one SEC narrative or archive input is required")
+        raise ValueError(
+            "at least one SEC narrative or archive input is required"
+        )
     issuer_cik, issuer_name = candidates[0]
     expected_cik = _cik_key(issuer_cik)
     for candidate_cik, candidate_name in candidates[1:]:
@@ -708,7 +728,10 @@ def index_sec_filing_tables(
             wrapper = f"{archive.filing.accession_number.replace('-', '')}.txt"
             for artifact in archive.artifacts:
                 archived_files.add(
-                    (artifact.filing.accession_number, artifact.filename.casefold())
+                    (
+                        artifact.filing.accession_number,
+                        artifact.filename.casefold(),
+                    )
                 )
                 if artifact.filename.casefold() == wrapper.casefold():
                     continue
@@ -722,7 +745,9 @@ def index_sec_filing_tables(
                 local_tables: tuple[SecFilingTableEvidence, ...] = ()
                 local_footnotes: tuple[SecFilingFootnoteEvidence, ...] = ()
                 local_warnings: tuple[str, ...] = ()
-                if artifact.raw_content and _is_html_filename(artifact.filename):
+                if artifact.raw_content and _is_html_filename(
+                    artifact.filename
+                ):
                     local_tables, local_warnings = _html_tables(
                         artifact.raw_content,
                         record=record,
@@ -737,7 +762,9 @@ def index_sec_filing_tables(
                     try:
                         root = html.fromstring(
                             artifact.raw_content,
-                            parser=html.HTMLParser(recover=True, no_network=True),
+                            parser=html.HTMLParser(
+                                recover=True, no_network=True
+                            ),
                         )
                         local_footnotes = _html_footnotes(
                             root,
@@ -800,7 +827,9 @@ def index_sec_filing_tables(
                     warnings.append(f"Global table limit {max_tables} reached.")
                     break
                 if len(footnotes) >= max_footnotes:
-                    warnings.append(f"Global footnote limit {max_footnotes} reached.")
+                    warnings.append(
+                        f"Global footnote limit {max_footnotes} reached."
+                    )
 
     if filing_narratives is not None:
         warnings.extend(filing_narratives.warnings)
@@ -846,7 +875,9 @@ def index_sec_filing_tables(
                 warnings.append(f"Global table limit {max_tables} reached.")
                 break
             if len(footnotes) >= max_footnotes:
-                warnings.append(f"Global footnote limit {max_footnotes} reached.")
+                warnings.append(
+                    f"Global footnote limit {max_footnotes} reached."
+                )
 
     if not tables and not footnotes:
         warnings.append(
