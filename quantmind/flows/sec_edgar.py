@@ -21,6 +21,7 @@ from quantmind.preprocess.sec_edgar import (
     SecFilingDocuments,
     SecFinancials,
     SecInlineXbrlCollection,
+    SecSource,
     SecTaxonomyCollection,
     SecXbrlInstanceCollection,
     SecXbrlInstanceDocument,
