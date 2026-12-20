@@ -144,13 +144,13 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
                 "word/document.xml",
                 """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                   <w:body><w:p><w:r><w:t>Material agreement</w:t></w:r></w:p></w:body>
-                </document>""",
+                </w:document>""",
             )
             archive.writestr(
                 "word/header1.xml",
                 """<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
                   <w:p><w:r><w:t>Confidential</w:t></w:r></w:p>
-                </hdr>""",
+                </w:hdr>""",
             )
         word, word_status = await extract_filing_artifact(
             "exhibit.docx", docx.getvalue()
