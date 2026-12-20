@@ -324,6 +324,12 @@ jobs:
       - name: Install project and development dependencies
         run: uv sync --frozen --extra dev
 
+      - name: Emit Ruff import-order diff for SEC EDGAR
+        run: >
+          .venv/bin/ruff check --fix --diff
+          quantmind/preprocess/sec_edgar.py
+          || true
+
       - name: Emit Ruff formatting diff for Phase 10
         run: >
           .venv/bin/ruff format --diff
