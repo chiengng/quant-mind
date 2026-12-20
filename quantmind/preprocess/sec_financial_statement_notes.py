@@ -54,7 +54,9 @@ class SecFinancialStatementNotesDataset:
     def table(self, name: str) -> SecFinancialStatementNotesTable | None:
         """Return a table by its SEC short name (SUB, NUM, TXT, etc.)."""
         target = name.strip().lower()
-        return next((table for table in self.tables if table.name == target), None)
+        return next(
+            (table for table in self.tables if table.name == target), None
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,7 +151,7 @@ def _read_table(
     truncated = False
     with archive.open(member, "r") as binary:
         with io.TextIOWrapper(
-            binary, encoding="utf-8-sig", errors="replace", newline=""
+            binary, encoding="utf-8-sig", errors="strict", newline=""
         ) as stream:
             reader = csv.DictReader(stream, delimiter="\t")
             headers = tuple(
@@ -174,7 +176,10 @@ def _read_table(
                     break
                 rows.append(
                     SecDatasetRow(
-                        tuple((header, normalized.get(header, "")) for header in headers)
+                        tuple(
+                            (header, normalized.get(header, ""))
+                            for header in headers
+                        )
                     )
                 )
     return tuple(rows), truncated
@@ -208,7 +213,9 @@ def parse_sec_financial_statement_notes_archive(
     try:
         archive_context = zipfile.ZipFile(archive_file)
     except (OSError, zipfile.BadZipFile) as exc:
-        raise ValueError(f"SEC financial statement archive is not a valid ZIP: {exc}") from exc
+        raise ValueError(
+            f"SEC financial statement archive is not a valid ZIP: {exc}"
+        ) from exc
 
     with archive_context as archive:
         members, member_warnings = _find_table_members(
@@ -225,7 +232,10 @@ def parse_sec_financial_statement_notes_archive(
                 row_cik = str(int(row.get("cik", "")))
             except ValueError:
                 return False
-            if row_cik != issuer_cik or row.get("form", "") not in allowed_forms:
+            if (
+                row_cik != issuer_cik
+                or row.get("form", "") not in allowed_forms
+            ):
                 return False
             filed = _parse_filed_date(row.get("filed"))
             if start_date is not None and (filed is None or filed < start_date):
@@ -241,7 +251,9 @@ def parse_sec_financial_statement_notes_archive(
             include=include_submission,
         )
         if sub_truncated:
-            warnings.append("SUB table row limit reached; submission rows were truncated.")
+            warnings.append(
+                "SUB table row limit reached; submission rows were truncated."
+            )
         accessions = {
             row.get("adsh") for row in submission_rows if row.get("adsh")
         }
@@ -262,7 +274,9 @@ def parse_sec_financial_statement_notes_archive(
         for table_name in ("num", "txt", "ren", "pre", "cal"):
             member = members.get(table_name)
             if member is None:
-                tables[table_name] = SecFinancialStatementNotesTable(table_name, ())
+                tables[table_name] = SecFinancialStatementNotesTable(
+                    table_name, ()
+                )
                 continue
             rows, truncated = _read_table(
                 archive,
@@ -312,7 +326,9 @@ def parse_sec_financial_statement_notes_archive(
                 "tag", tag_rows, truncated
             )
             if truncated:
-                warnings.append("TAG table row limit reached; tag rows were truncated.")
+                warnings.append(
+                    "TAG table row limit reached; tag rows were truncated."
+                )
         else:
             tables["tag"] = SecFinancialStatementNotesTable("tag", ())
 
@@ -328,7 +344,9 @@ def parse_sec_financial_statement_notes_archive(
                 "dim", dim_rows, truncated
             )
             if truncated:
-                warnings.append("DIM table row limit reached; dimension rows were truncated.")
+                warnings.append(
+                    "DIM table row limit reached; dimension rows were truncated."
+                )
         else:
             tables["dim"] = SecFinancialStatementNotesTable("dim", ())
 
