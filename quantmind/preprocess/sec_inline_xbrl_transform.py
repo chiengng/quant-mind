@@ -142,7 +142,6 @@ _COUNTRY_CODES = {
     "south africa": "ZA",
     "israel": "IL",
     "united arab emirates": "AE",
-    "france": "FR",
     "czech republic": "CZ",
     "poland": "PL",
     "austria": "AT",
@@ -173,7 +172,6 @@ _EXCHANGE_CODES = {
     "nyse arca": "NYSEArca",
     "nyse american": "NYSEAMER",
     "nyse american llc": "NYSEAMER",
-    "nyse american llc": "NYSEAMER",
     "nyse mkt": "NYSEAMER",
     "nyse national": "NYSENAT",
     "nasdaq bx": "BX",
@@ -186,7 +184,6 @@ _EXCHANGE_CODES = {
     "box exchange llc": "BOX",
     "box exchange": "BOX",
     "cboe": "CBOE",
-    "cboe exchange, inc.": "CBOE",
     "cboe exchange, inc.": "CBOE",
     "cboe c2": "C2",
     "cboe c2 exchange, inc.": "C2",
@@ -287,6 +284,7 @@ class InlineXbrlTransformResult:
 
 
 def normalize_transformation_name(value: str | None) -> str:
+    """Return a normalized transformation local name without its prefix."""
     if not value:
         return ""
     return (
