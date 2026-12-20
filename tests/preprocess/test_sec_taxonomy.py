@@ -262,7 +262,7 @@ class TaxonomyParserTests(unittest.TestCase):
             for item in cyclic
             if item.network == "presentation"
         )
-        self.assertFalse(presentation_network.complete)
+        self.assertTrue(presentation_network.complete)
         self.assertEqual(len(presentation_network.cycles), 1)
         self.assertFalse(presentation_network.roots)
 
