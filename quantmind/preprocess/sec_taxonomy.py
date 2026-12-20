@@ -78,6 +78,7 @@ class TaxonomyConcept:
     nillable: bool
     source_url: str
     typed_domain_ref: str | None = None
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +126,10 @@ class TaxonomyLabel:
     language: str | None
     text: str
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
+    link_role: str | None = None
+    arcrole: str | None = None
+    order: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +141,7 @@ class TaxonomyRoleDefinition:
     used_on: tuple[str, ...]
     element_id: str | None
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,6 +154,7 @@ class TaxonomyArcroleDefinition:
     used_on: tuple[str, ...]
     element_id: str | None
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +168,9 @@ class TaxonomyReference:
     parts: tuple[tuple[str, str], ...]
     source_url: str
     attributes: tuple[tuple[str, str], ...] = ()
+    link_role: str | None = None
+    arcrole: str | None = None
+    order: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -518,6 +528,10 @@ def _relationship_and_label_data(
                             resource.attrib.get(f"{{{XML_NS}}}lang"),
                             text_value,
                             source_url,
+                            tuple(sorted(resource.attrib.items())),
+                            link_role,
+                            _attr(arc, "arcrole"),
+                            arc.attrib.get("order"),
                         )
                     )
                 continue
@@ -663,6 +677,7 @@ def extract_taxonomy_role_definitions(
                         used_on,
                         element_id,
                         source_url,
+                        tuple(sorted(element.attrib.items())),
                     )
                 )
         else:
@@ -676,6 +691,7 @@ def extract_taxonomy_role_definitions(
                         used_on,
                         element_id,
                         source_url,
+                        tuple(sorted(element.attrib.items())),
                     )
                 )
     return tuple(roles), tuple(arcroles)
@@ -739,6 +755,9 @@ def parse_taxonomy_reference_linkbase(
                     parts,
                     source_url,
                     tuple(sorted(resource.attrib.items())),
+                    _attr(extended_link, "role"),
+                    _attr(arc, "arcrole"),
+                    arc.attrib.get("order"),
                 )
             )
     return tuple(references)
@@ -785,6 +804,7 @@ def parse_taxonomy_schema(
                 in {"true", "1"},
                 source_url,
                 element.attrib.get(f"{{{XBRLDT_NS}}}typedDomainRef"),
+                tuple(sorted(element.attrib.items())),
             )
         )
         fragment_map[name] = qname
