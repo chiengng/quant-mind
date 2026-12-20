@@ -1,0 +1,37 @@
+# Model Greenwald asset value and earnings power
+
+## Quick Summary
+
+- **Purpose**: Define auditable domain contracts for the first two Greenwald valuation lenses.
+- **Read when**: Adding or using asset-based valuation or earnings-power valuation.
+- **Load next**: See the user-facing [Greenwald valuation guide](../../../docs/greenwald_valuation.md) and canonical models in `quantmind/knowledge/greenwald.py`.
+- **Status**: The first deterministic models are implemented. Growth, franchise value, and portfolio risk are later work.
+
+## Contents
+
+- [Asset value](#asset-value)
+- [Earnings Power Value](#earnings-power-value)
+- [Evidence and assumptions](#evidence-and-assumptions)
+- [Out of scope](#out-of-scope)
+
+## Asset value
+
+Asset valuation has an explicit basis: liquidation or reproduction. Business viability is separately represented as viable, non-viable, or uncertain. The model never chooses a basis from financial statements alone.
+
+Each asset line records a reported amount and a user-supplied adjusted amount. A changed amount requires a rationale. Net asset value is adjusted assets less total liabilities and preferred claims; per-share value uses diluted shares.
+
+## Earnings Power Value
+
+EPV is a no-growth capitalization of sustainable earnings. The model starts with reported operating earnings, applies individually signed and explained normalization adjustments, applies an explicit normalized tax rate, deducts after-tax maintenance capital expenditure, and capitalizes the result at an explicit rate. Net debt is then deducted to derive equity value and diluted per-share value.
+
+Maintenance capex is named and supplied after tax so the model does not quietly assume a tax shield. A negative sustainable earnings result remains negative; the model does not clamp values or invent a floor.
+
+## Evidence and assumptions
+
+The models inherit the knowledge provenance contract: an information cutoff and typed source are mandatory. Reported values and analyst adjustments are separate fields. Rationales explain changed asset values and earnings adjustments. Citations may be attached to the overall knowledge artifact.
+
+SEC extraction can populate reported facts and source citations, but it cannot independently establish replacement costs, asset recovery rates, sustainable earnings, maintenance capex, normalized tax rates, or capitalization rates. Those remain explicit research assumptions.
+
+## Out of scope
+
+Asset value and EPV are independent lenses, not additive components. Growth valuation, franchise fade, value-creation factors, competitive-advantage assessment, margin of safety, market prices, and portfolio risk are not implemented here.
