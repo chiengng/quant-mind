@@ -340,11 +340,50 @@ jobs:
           tests/preprocess/test_sec_inline_xbrl.py
           scripts/verify_sec_edgar_e2e.py
 
+      - name: Emit Ruff formatting diff for the stacked SEC extraction files
+        run: >
+          .venv/bin/ruff format --diff
+          quantmind/configs/sec_edgar.py
+          quantmind/flows/sec_edgar.py
+          quantmind/preprocess/sec_calculations.py
+          quantmind/preprocess/sec_edgar.py
+          quantmind/preprocess/sec_filing_archive.py
+          quantmind/preprocess/sec_inline_xbrl.py
+          quantmind/preprocess/sec_inline_xbrl_transform.py
+          quantmind/preprocess/sec_taxonomy.py
+          quantmind/preprocess/sec_xbrl_instance.py
+          scripts/verify_sec_edgar_e2e.py
+          tests/configs/test_sec_edgar.py
+          tests/flows/test_sec_edgar.py
+          tests/flows/test_sec_filing_archive.py
+          tests/flows/test_sec_xbrl_instance.py
+          tests/preprocess/test_sec_calculations.py
+          tests/preprocess/test_sec_filing_archive.py
+          tests/preprocess/test_sec_inline_xbrl.py
+          tests/preprocess/test_sec_inline_xbrl_transform.py
+          tests/preprocess/test_sec_taxonomy.py
+          tests/preprocess/test_sec_xbrl_instance.py
+
       - name: Check formatting of calculation and Inline XBRL changes
         run: >
           .venv/bin/ruff format --check
+          quantmind/configs/sec_edgar.py
+          quantmind/flows/sec_edgar.py
           quantmind/preprocess/sec_calculations.py
+          quantmind/preprocess/sec_edgar.py
+          quantmind/preprocess/sec_filing_archive.py
           quantmind/preprocess/sec_inline_xbrl.py
-          tests/preprocess/test_sec_calculations.py
-          tests/preprocess/test_sec_inline_xbrl.py
+          quantmind/preprocess/sec_inline_xbrl_transform.py
+          quantmind/preprocess/sec_taxonomy.py
+          quantmind/preprocess/sec_xbrl_instance.py
           scripts/verify_sec_edgar_e2e.py
+          tests/configs/test_sec_edgar.py
+          tests/flows/test_sec_edgar.py
+          tests/flows/test_sec_filing_archive.py
+          tests/flows/test_sec_xbrl_instance.py
+          tests/preprocess/test_sec_calculations.py
+          tests/preprocess/test_sec_filing_archive.py
+          tests/preprocess/test_sec_inline_xbrl.py
+          tests/preprocess/test_sec_inline_xbrl_transform.py
+          tests/preprocess/test_sec_taxonomy.py
+          tests/preprocess/test_sec_xbrl_instance.py
