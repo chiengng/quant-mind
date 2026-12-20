@@ -189,10 +189,7 @@ class SecResearchInputIndex:
     def topic_counts(self) -> tuple[tuple[ResearchTopic, int], ...]:
         """Count evidence records tagged with each broad research topic."""
         return tuple(
-            (
-                topic,
-                sum(topic in item.topics for item in self.facts),
-            )
+            (topic, sum(topic in item.topics for item in self.facts))
             for topic, _ in _TOPIC_TERMS
         )
 
