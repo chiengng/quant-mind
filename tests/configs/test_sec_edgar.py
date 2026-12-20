@@ -103,9 +103,7 @@ class SecFilingArchiveCfgTests(unittest.TestCase):
 
 class SecXbrlInstanceCfgTests(unittest.TestCase):
     def test_instance_limits_have_bounded_defaults(self):
-        cfg = SecXbrlInstanceCfg(
-            user_agent="QuantMind ops@example.org"
-        )
+        cfg = SecXbrlInstanceCfg(user_agent="QuantMind ops@example.org")
         self.assertEqual(cfg.max_documents, 1)
         self.assertEqual(cfg.max_instance_documents, 100)
         self.assertEqual(cfg.max_archive_entries, 2_000)
