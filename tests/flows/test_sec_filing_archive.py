@@ -109,6 +109,7 @@ class SecFilingArchiveFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(cfg.max_documents, 1)
         self.assertEqual(cfg.max_artifacts, 250)
+        self.assertEqual(
             cfg.max_total_artifact_bytes, cfg.max_artifact_bytes
         )
         self.assertGreater(
