@@ -185,7 +185,6 @@ def _xlsx_text(raw: bytes, *, max_uncompressed_bytes: int) -> str:
 
         workbook = ET.fromstring(archive.read("xl/workbook.xml"))
         rel_root = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
-        rel_namespace = "{http://schemas.openxmlformats.org/package/2006/relationships}"
         rels = {
             relation.attrib.get("Id", ""): relation.attrib.get("Target", "")
             for relation in rel_root
@@ -257,6 +256,8 @@ async def _extract_text_file(
     *,
     content_type: str,
     encoding: str | None,
+    max_archive_entries: int,
+    max_archive_uncompressed_bytes: int,
 ) -> tuple[str, str]:
     suffix = PurePosixPath(name).suffix.lower()
     if suffix in _HTML_SUFFIXES or content_type in {
@@ -272,7 +273,7 @@ async def _extract_text_file(
         return text.strip(), "pdf_extracted"
     if suffix in _XLSX_SUFFIXES:
         return (
-            _xlsx_text(raw, max_uncompressed_bytes=100_000_000),
+            _xlsx_text(raw, max_uncompressed_bytes=max_archive_uncompressed_bytes),
             "spreadsheet_extracted",
         )
     if suffix in _ZIP_SUFFIXES or content_type in {
@@ -282,8 +283,8 @@ async def _extract_text_file(
         return (
             await _zip_text(
                 raw,
-                max_entries=2_000,
-                max_uncompressed_bytes=100_000_000,
+                max_entries=max_archive_entries,
+                max_uncompressed_bytes=max_archive_uncompressed_bytes,
             ),
             "archive_text_extracted",
         )
@@ -336,11 +337,18 @@ async def extract_filing_artifact(
     *,
     content_type: str = "application/octet-stream",
     encoding: str | None = "utf-8",
+    max_archive_entries: int = 2_000,
+    max_archive_uncompressed_bytes: int = 100_000_000,
 ) -> tuple[str, str]:
     """Convert one downloaded filing artifact to text, or retain it as metadata-only."""
     try:
         return await _extract_text_file(
-            name, raw, content_type=content_type.lower(), encoding=encoding
+            name,
+            raw,
+            content_type=content_type.lower(),
+            encoding=encoding,
+            max_archive_entries=max_archive_entries,
+            max_archive_uncompressed_bytes=max_archive_uncompressed_bytes,
         )
     except (OSError, ValueError, zipfile.BadZipFile, ET.ParseError) as exc:
         return f"[Extraction failed: {exc}]", "extraction_failed"
