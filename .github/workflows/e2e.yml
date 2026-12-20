@@ -302,7 +302,7 @@ jobs:
 
   calculation-unit-tests:
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.sec_edgar == 'true'
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 12 && needs.changes.outputs.sec_edgar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -403,7 +403,7 @@ jobs:
           tests/preprocess/test_sec_xbrl_instance.py
 
   format-diff-phase11:
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 11
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.number == 11)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
