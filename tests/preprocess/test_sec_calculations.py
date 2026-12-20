@@ -203,16 +203,28 @@ class CalculationDiagnosticsTests(unittest.TestCase):
             self.relationships,
             (
                 fact(
-                    "total", self.parent, "100", decimals=None,
-                    context=CONTEXT, unit=UNIT,
+                    "total",
+                    self.parent,
+                    "100",
+                    decimals=None,
+                    context=CONTEXT,
+                    unit=UNIT,
                 ),
                 fact(
-                    "part-a", self.first, "60", decimals=None,
-                    context=CONTEXT, unit=UNIT,
+                    "part-a",
+                    self.first,
+                    "60",
+                    decimals=None,
+                    context=CONTEXT,
+                    unit=UNIT,
                 ),
                 fact(
-                    "part-b", self.second, "40", decimals=None,
-                    context=CONTEXT, unit=UNIT,
+                    "part-b",
+                    self.second,
+                    "40",
+                    decimals=None,
+                    context=CONTEXT,
+                    unit=UNIT,
                 ),
             ),
         )
@@ -250,9 +262,7 @@ class CalculationDiagnosticsTests(unittest.TestCase):
                 fact("part-b", self.second, "40"),
             ),
         )
-        self.assertEqual(
-            nil.networks[0].checks[0].status, "nil_child_facts"
-        )
+        self.assertEqual(nil.networks[0].checks[0].status, "nil_child_facts")
         incompatible = check_calculation_relationships(
             self.relationships,
             (
@@ -310,15 +320,26 @@ class CalculationDiagnosticsTests(unittest.TestCase):
         )
         inline_records = calculation_facts_from_inline(inline)
         native_records = calculation_facts_from_instance(native)
-        self.assertEqual(inline_records[0].context_signature, CONTEXT[:0] + (
-            "urn:entity", "123", "2024-01-01", "2024-12-31", None, False,
-            (
+        self.assertEqual(
+            inline_records[0].context_signature,
+            CONTEXT[:0]
+            + (
+                "urn:entity",
+                "123",
+                "2024-01-01",
+                "2024-12-31",
+                None,
+                False,
                 (
-                    "{urn:example}ProductAxis", "explicit",
-                    "{urn:example}Widget", "segment",
+                    (
+                        "{urn:example}ProductAxis",
+                        "explicit",
+                        "{urn:example}Widget",
+                        "segment",
+                    ),
                 ),
             ),
-        ))
+        )
         self.assertEqual(
             inline_records[0].unit_signature, ("measure", ("{urn:iso}USD",))
         )
