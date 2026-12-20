@@ -180,7 +180,7 @@ def _unit_signature(unit: object) -> tuple[Any, ...]:
 def _facts_from_data(data: object) -> tuple[CalculationFactRecord, ...]:
     contexts = _context_signatures(getattr(data, "contexts", ()))
     units = {
-        str(getattr(unit, "id")): _unit_signature(unit)
+        str(unit.id): _unit_signature(unit)
         for unit in getattr(data, "units", ())
         if getattr(unit, "id", None) is not None
     }
