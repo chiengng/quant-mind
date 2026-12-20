@@ -34,6 +34,7 @@ contexts/
 │   │   └── orchestration.md    ← pipelines vs components (altitude)
 │   ├── preprocess/pdf.md       ← page-aware ParsedDocument
 │   ├── preprocess/sec_research_inputs.md ← SEC evidence index for Greenwald research
+│   ├── preprocess/sec_filing_narratives.md ← Narrative section index and SEC evidence locators
 │   ├── rag/document.md         ← deterministic chunking + BM25
 │   └── utils/
 │       ├── structured_output.md ← structured-output contract
