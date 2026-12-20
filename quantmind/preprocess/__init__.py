@@ -91,12 +91,12 @@ from quantmind.preprocess.sec_filing_archive import (
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
-    InlineXbrlFootnote,
-    InlineXbrlRelationship,
-    InlineXbrlTuple,
     InlineXbrlData,
     InlineXbrlDimension,
     InlineXbrlFact,
+    InlineXbrlFootnote,
+    InlineXbrlRelationship,
+    InlineXbrlTuple,
     InlineXbrlUnit,
     parse_inline_xbrl,
 )
@@ -105,8 +105,8 @@ from quantmind.preprocess.sec_taxonomy import (
     TaxonomyConcept,
     TaxonomyData,
     TaxonomyDimension,
-    TaxonomyDimensionMember,
     TaxonomyDimensionalRelationshipSet,
+    TaxonomyDimensionMember,
     TaxonomyDtsReference,
     TaxonomyLabel,
     TaxonomyReference,
