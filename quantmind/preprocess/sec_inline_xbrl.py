@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import unquote
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from html.parser import HTMLParser
 from typing import Iterator, TypeAlias
+from urllib.parse import unquote
 
 
 @dataclass(frozen=True, slots=True)
