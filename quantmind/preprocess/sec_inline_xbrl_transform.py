@@ -531,15 +531,20 @@ def _transform_value(name: str, raw: str) -> tuple[str | None, Decimal | None]:
         result = _duration_words(lexical)
         return (result, None) if result else (None, None)
     if name in {"exchnameen", "exchname"}:
-        normalized = re.sub(r"^the\s+", "", lexical.casefold().strip())
+        normalized = lexical.casefold().strip()
+        if normalized.startswith("the "):
+            normalized = normalized[4:]
         result = _EXCHANGE_CODES.get(normalized)
         if result is None:
-            shortened = re.sub(
-                r"(?:,?\s+(?:llc|inc\.?|ltd\.?|limited|corporation))$",
-                "",
-                normalized,
-            ).strip()
-            result = _EXCHANGE_CODES.get(shortened)
+            for suffix in (
+                ", llc", " llc", ", inc.", " inc.", ", inc", " inc",
+                ", ltd.", " ltd.", ", limited", " limited",
+                ", corporation", " corporation",
+            ):
+                if normalized.endswith(suffix):
+                    normalized = normalized[: -len(suffix)].strip()
+                    break
+            result = _EXCHANGE_CODES.get(normalized)
         return (result, None) if result else (None, None)
     if name == "stateprovnameen":
         result = _STATE_CODES.get(lexical.casefold().strip())
