@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import PurePosixPath
-from typing import Iterator
 from xml.etree import ElementTree as ET
 
 XBRLI_NS = "http://www.xbrl.org/2003/instance"
@@ -19,6 +18,8 @@ LINK_NS = "http://www.xbrl.org/2003/linkbase"
 XBRLDI_NS = "http://xbrl.org/2006/xbrldi"
 XML_NS = "http://www.w3.org/XML/1998/namespace"
 XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
+_MAX_NUMERIC_LEXICAL_LENGTH = 1_000
+_MAX_DECIMAL_ADJUSTED_EXPONENT = 1_000
 
 _DOCTYPE_OR_ENTITY = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 _XML_SUFFIXES = {".xml", ".xbrl"}
@@ -235,13 +236,18 @@ def _resolve_qname(value: str | None, namespaces: dict[str, str]) -> str | None:
 
 def _decimal(value: str) -> Decimal | None:
     lexical = value.strip()
-    if not lexical:
+    if not lexical or len(lexical) > _MAX_NUMERIC_LEXICAL_LENGTH:
         return None
     try:
         parsed = Decimal(lexical)
     except InvalidOperation:
         return None
-    return parsed if parsed.is_finite() else None
+    if (
+        not parsed.is_finite()
+        or abs(parsed.adjusted()) > _MAX_DECIMAL_ADJUSTED_EXPONENT
+    ):
+        return None
+    return parsed
 
 
 def _fraction_decimal(
@@ -249,6 +255,13 @@ def _fraction_decimal(
 ) -> Decimal | None:
     if denominator == 0:
         return None
+    for value in (numerator, denominator):
+        if (
+            len(value.as_tuple().digits) > _MAX_NUMERIC_LEXICAL_LENGTH
+            or abs(value.as_tuple().exponent)
+            > _MAX_DECIMAL_ADJUSTED_EXPONENT
+        ):
+            return None
     ratio = Fraction(numerator) / Fraction(denominator)
     remaining = ratio.denominator
     twos = 0
