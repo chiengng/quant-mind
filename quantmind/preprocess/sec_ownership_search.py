@@ -13,8 +13,8 @@ from typing import Any
 from urllib.parse import quote
 
 from quantmind.preprocess.sec_edgar import (
-    SEC_ARCHIVES_URL,
     SecSource,
+    SEC_ARCHIVES_URL,
 )
 
 
