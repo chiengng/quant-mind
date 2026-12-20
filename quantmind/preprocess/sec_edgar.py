@@ -880,7 +880,7 @@ class SecEdgarClient:
         max_total_artifact_bytes: int,
         max_archive_entries: int,
         max_archive_uncompressed_bytes: int,
-        retain_raw_content: bool,
+        retain_raw_content: bool = True,
     ) -> SecFilingArchive:
         """Inventory and extract bounded documents from one SEC accession folder."""
         if min(
