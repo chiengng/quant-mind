@@ -441,7 +441,7 @@ def _is_keyword_heading(line: str) -> bool:
     if cleaned.endswith((".", "?", "!")):
         return False
     normalized = _normalize_search_text(cleaned)
-    return any(_normalize_search_text(term) in normalized for term in _PROXY_HEADING_TERMS)
+    return any(\n        _normalize_search_text(term) in normalized\n        for term in _PROXY_HEADING_TERMS\n    )
 
 
 def _heading_from_line(line: str, line_index: int) -> _Heading | None:
@@ -519,7 +519,7 @@ def _split_sections(
         *,
         order: int,
         heading: str,
-        heading_kind: Literal["markdown", "sec_item", "sec_part", "keyword", "document"],
+        heading_kind: Literal[\n            "markdown", "sec_item", "sec_part", "keyword", "document"\n        ],
         level: int,
         heading_path: tuple[str, ...],
         start_index: int,
@@ -632,7 +632,7 @@ def _primary_documents(
     )
     warnings = list(collection.warnings)
     if len(documents) != len(collection.documents):
-        warnings.append("One or more primary filing documents had empty extracted text.")
+        warnings.append(\n            "One or more primary filing documents had empty extracted text."\n        )
     return documents, tuple(warnings)
 
 
