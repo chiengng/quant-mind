@@ -596,6 +596,48 @@ class SecEdgarClient:
         )
         return payload, source
 
+    async def get_text(self, url: str) -> tuple[str, SecSource]:
+        """Fetch bounded text from an official SEC HTML or text endpoint."""
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        try:
+            parsed = urlsplit(url)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("SEC text URL has an invalid authority") from exc
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+            or port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.fragment
+        ):
+            raise ValueError("SEC text URL must be an HTTPS sec.gov URL")
+        await self._pace()
+        response = await self._client.get(
+            url, headers={"User-Agent": self.user_agent}
+        )
+        response.raise_for_status()
+        final = urlsplit(str(response.url))
+        if (
+            final.scheme != "https"
+            or final.hostname not in {"www.sec.gov", "sec.gov"}
+            or final.port not in (None, 443)
+        ):
+            raise ValueError("SEC text URL redirected outside sec.gov")
+        raw = response.content
+        if len(raw) > self.max_bytes:
+            raise ValueError(f"SEC response exceeds max_bytes={self.max_bytes}")
+        source = SecSource(
+            url=str(response.url),
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        return raw.decode(response.encoding or "utf-8", errors="replace"), source
+
     @staticmethod
     def _validate_sec_dataset_url(
         url: str, *, path_prefix: str, dataset_name: str
