@@ -262,6 +262,7 @@ async def collect_sec_beneficial_ownership_documents(
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
+
 __all__ = [
     "collect_sec_beneficial_ownership_documents",
     "search_sec_beneficial_ownership",
