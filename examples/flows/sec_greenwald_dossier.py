@@ -1,7 +1,6 @@
 """Example composition of previously collected SEC evidence."""
 
 from quantmind.preprocess import (
-    index_sec_greenwald_dossier,
     SecCapitalStructureRiskIndex,
     SecEvidenceCoverageReport,
     SecFilingNarrativeIndex,
@@ -12,6 +11,7 @@ from quantmind.preprocess import (
     SecIssuer,
     SecOwnershipSearchCollection,
     SecUnifiedFinancialEvidenceIndex,
+    index_sec_greenwald_dossier,
 )
 
 

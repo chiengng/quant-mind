@@ -45,13 +45,7 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
-      - name: Diagnose Phase 24 current formatter diff
-        run: uv run ruff format --diff quantmind/preprocess/sec_evidence_coverage.py || true
-
-      - name: Diagnose pending Ruff import ordering
-        run: uv run ruff check --diff --select I examples/flows/sec_greenwald_dossier.py tests/preprocess/test_sec_greenwald_dossier.py || true
-
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 
-# Phases 19–24 validate SEC ownership, filing coverage, unified evidence, risk discovery, filing tables/footnotes and coverage diagnostics.
+# Phases 19–25 validate SEC ownership, filing coverage, unified evidence, risk discovery, filing tables/footnotes, coverage diagnostics and the unified dossier.

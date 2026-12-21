@@ -29,7 +29,6 @@ from quantmind.preprocess.sec_unified_financial_evidence import (
     SecUnifiedFinancialEvidenceIndex,
 )
 
-
 ISSUER = SecIssuer("0000001234", "Example Corporation")
 SOURCE = SecSource(
     "https://data.sec.gov/example",
