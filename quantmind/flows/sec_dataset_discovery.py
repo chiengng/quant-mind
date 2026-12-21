@@ -34,8 +34,7 @@ SEC_DATASET_INDEX_URLS: dict[SecDatasetKind, str] = {
         "insider-transactions-data-sets"
     ),
     "form13f": (
-        "https://www.sec.gov/data-research/sec-markets-data/"
-        "form-13f-data-sets"
+        "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
     ),
 }
 
@@ -66,7 +65,9 @@ class _ArchiveLinkParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.hrefs: list[str] = []
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
         if tag.casefold() != "a":
             return
         for key, value in attrs:
@@ -100,7 +101,9 @@ def _period_for_archive(
             return _monthly_bounds(int(monthly.group(1)), int(monthly.group(2)))
         quarterly = re.fullmatch(r"(\d{4})q([1-4])_notes\.zip", filename, re.I)
         if quarterly:
-            return _quarter_bounds(int(quarterly.group(1)), int(quarterly.group(2)))
+            return _quarter_bounds(
+                int(quarterly.group(1)), int(quarterly.group(2))
+            )
         return None
 
     if dataset_kind == "insider_transactions":

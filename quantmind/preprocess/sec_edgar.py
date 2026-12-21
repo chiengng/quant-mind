@@ -636,7 +636,9 @@ class SecEdgarClient:
             sha256=hashlib.sha256(raw).hexdigest(),
             retrieved_at=datetime.now(timezone.utc).isoformat(),
         )
-        return raw.decode(response.encoding or "utf-8", errors="replace"), source
+        return raw.decode(
+            response.encoding or "utf-8", errors="replace"
+        ), source
 
     @staticmethod
     def _validate_sec_dataset_url(

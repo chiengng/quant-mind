@@ -24,14 +24,18 @@ def _cfg(*, user_agent: str = USER_AGENT, forms: tuple[str, ...] = ("10-K",)):
 @pytest.mark.asyncio
 async def test_collects_and_returns_every_source_family(monkeypatch):
     issuer = SecIssuer("0000000123", "Example Corporation")
-    financials = SimpleNamespace(issuer=issuer, warnings=("financials warning",))
+    financials = SimpleNamespace(
+        issuer=issuer, warnings=("financials warning",)
+    )
     notes = SimpleNamespace(warnings=("notes warning",))
     archive = SimpleNamespace(warnings=("archive warning",))
     inline = SimpleNamespace(warnings=("inline warning",))
     native = SimpleNamespace(warnings=("native warning",))
     taxonomy = SimpleNamespace(warnings=("taxonomy warning",))
     ownership = SimpleNamespace(warnings=("ownership warning",))
-    ownership_documents = SimpleNamespace(warnings=("ownership documents warning",))
+    ownership_documents = SimpleNamespace(
+        warnings=("ownership documents warning",)
+    )
     insiders = SimpleNamespace(warnings=("insider warning",))
     form13f = SimpleNamespace(warnings=("13F warning",))
     notes_index = object()

@@ -30,9 +30,7 @@ def test_fsn_discovery_filters_monthly_and_quarterly_archives_by_date():
                 "/files/dera/data/financial-statement-notes-data-sets/"
                 "2024q4_notes.zip"
             ),
-            _link(
-                "https://example.com/2026_11_notes.zip"
-            ),
+            _link("https://example.com/2026_11_notes.zip"),
         )
     )
     available, selected, warnings = parse_sec_dataset_index_page(
@@ -162,7 +160,9 @@ async def test_auto_discovery_retains_index_page_provenance():
 
 @pytest.mark.asyncio
 async def test_auto_discovery_requires_a_bounded_date_window():
-    with pytest.raises(ValueError, match="requires both start_date and end_date"):
+    with pytest.raises(
+        ValueError, match="requires both start_date and end_date"
+    ):
         await discover_sec_dataset_archives(
             object(),  # type: ignore[arg-type]
             dataset_kind="financial_statement_notes",

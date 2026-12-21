@@ -190,7 +190,9 @@ async def collect_sec_greenwald_research(
         and coverage_end_date is not None
         and coverage_start_date > coverage_end_date
     ):
-        raise ValueError("coverage_start_date must be on or before coverage_end_date")
+        raise ValueError(
+            "coverage_start_date must be on or before coverage_end_date"
+        )
 
     # Acquisition is intentionally sequential. The SEC clients share a
     # process-wide pacing clock, and large ZIP sources should not be fetched in
