@@ -24,6 +24,18 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesDataset,
     SecFinancialStatementNotesTable,
 )
+from quantmind.preprocess.sec_ownership_datasets import (
+    SecForm13FCollection,
+    SecForm13FDataset,
+    SecInsiderTransactionsCollection,
+    SecInsiderTransactionsDataset,
+    SecOwnershipTable,
+)
+from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipSearchCollection,
+    SecOwnershipSearchHit,
+    SecOwnershipSearchPage,
+)
 from quantmind.preprocess.sec_unified_financial_evidence import (
     index_sec_financial_evidence,
 )
@@ -368,6 +380,164 @@ class SecEvidenceCoverageTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(ValueError, "at least one"):
             index_sec_evidence_coverage()
+
+    def test_reports_cross_filer_and_ownership_dataset_source_families(self):
+        search_source = _source(
+            "https://efts.sec.gov/LATEST/search-index?q=Example+Corp",
+            "b" * 64,
+        )
+        hit = SecOwnershipSearchHit(
+            accession_number="0000004567-25-000001",
+            filer_cik="0000004567",
+            filer_ciks=("0000004567",),
+            form="SC 13D",
+            root_form="SC 13D",
+            filing_date=date(2025, 3, 1),
+            report_date=date(2025, 2, 28),
+            filename="sc13d.htm",
+            document_type="SC 13D",
+            document_description="Schedule 13D",
+            display_names=("Reporting Person LLC",),
+            document_url=(
+                "https://www.sec.gov/Archives/edgar/data/4567/"
+                "000000456725000001/sc13d.htm"
+            ),
+            query="Example Corp",
+            source=search_source,
+        )
+        ownership_search = SecOwnershipSearchCollection(
+            queries=("Example Corp",),
+            pages=(
+                SecOwnershipSearchPage(
+                    query="Example Corp",
+                    offset=0,
+                    total=1,
+                    total_relation="eq",
+                    hits=(hit,),
+                    source=search_source,
+                ),
+            ),
+            hits=(hit,),
+            sources=(search_source,),
+            warnings=(),
+        )
+
+        insider_submission = SecDatasetRow(
+            (
+                ("accession_number", "0000000123-25-000002"),
+                ("issuer_cik", "0000000123"),
+                ("document_type", "4"),
+                ("filing_date", "20250212"),
+                ("period_of_report", "20250210"),
+            )
+        )
+        insider_owner = SecDatasetRow(
+            (
+                ("accession_number", "0000000123-25-000002"),
+                ("rptowner_cik", "0000000789"),
+                ("rptowner_name", "Officer Example"),
+            )
+        )
+        insider_dataset = SecInsiderTransactionsDataset(
+            source=_source("https://www.sec.gov/files/insider/2025q1.zip", "c" * 64),
+            issuer=SecIssuer("0000000123", "Example Corp"),
+            accession_count=1,
+            tables=(
+                SecOwnershipTable("submission", (insider_submission,)),
+                SecOwnershipTable("reportingowner", (insider_owner,)),
+            ),
+            warnings=(),
+        )
+        insider_collection = SecInsiderTransactionsCollection(
+            issuer=SecIssuer("0000000123", "Example Corp"),
+            datasets=(insider_dataset,),
+            warnings=(),
+        )
+
+        form13f_submission = SecDatasetRow(
+            (
+                ("accession_number", "0000000789-25-000004"),
+                ("cik", "0000000789"),
+                ("submissiontype", "13F-HR"),
+                ("filing_date", "20250515"),
+                ("period_of_report", "20250331"),
+            )
+        )
+        holding = SecDatasetRow(
+            (
+                ("accession_number", "0000000789-25-000004"),
+                ("cusip", "123456789"),
+                ("nameOfIssuer", "Example Corp"),
+                ("value", "500"),
+            )
+        )
+        form13f_dataset = SecForm13FDataset(
+            source=_source("https://www.sec.gov/files/form13f/2025q1.zip", "d" * 64),
+            cusips=("123456789",),
+            accession_count=1,
+            tables=(
+                SecOwnershipTable("submission", (form13f_submission,)),
+                SecOwnershipTable("infotable", (holding,)),
+            ),
+            warnings=(),
+        )
+        form13f_collection = SecForm13FCollection(
+            cusips=("123456789",),
+            datasets=(form13f_dataset,),
+            warnings=(),
+        )
+
+        report = index_sec_evidence_coverage(
+            financials=_financials(),
+            ownership_search=ownership_search,
+            insider_transactions=insider_collection,
+            form13f=form13f_collection,
+        )
+
+        ownership = report.by_source_kind("beneficial_ownership_search")
+        self.assertIsNotNone(ownership)
+        self.assertTrue(ownership.available)
+        self.assertEqual(ownership.record_count, 1)
+        self.assertEqual(ownership.filing_count, 1)
+        self.assertEqual(ownership.metrics, (
+            ("query_count", 1),
+            ("page_count", 1),
+            ("document_hit_count", 1),
+            ("reported_first_page_total_sum", 1),
+        ))
+
+        insider = report.by_source_kind("insider_transactions")
+        self.assertIsNotNone(insider)
+        self.assertTrue(insider.available)
+        self.assertEqual(insider.record_count, 2)
+        self.assertEqual(insider.filing_count, 1)
+        self.assertEqual(dict(insider.metrics)["submission_count"], 1)
+
+        institutional = report.by_source_kind("form13f")
+        self.assertIsNotNone(institutional)
+        self.assertTrue(institutional.available)
+        self.assertEqual(institutional.record_count, 2)
+        self.assertEqual(institutional.filing_count, 1)
+        self.assertEqual(dict(institutional.metrics)["holding_row_count"], 1)
+        self.assertEqual(
+            {item.source_kind for item in report.artifacts}
+            & {"beneficial_ownership_search", "insider_transactions", "form13f"},
+            {"beneficial_ownership_search", "insider_transactions", "form13f"},
+        )
+
+    def test_unprovided_ownership_sources_are_explicit_coverage_gaps(self):
+        report = index_sec_evidence_coverage(financials=_financials())
+
+        for source_kind in (
+            "beneficial_ownership_search",
+            "insider_transactions",
+            "form13f",
+        ):
+            source = report.by_source_kind(source_kind)
+            self.assertIsNotNone(source)
+            self.assertFalse(source.available)
+            self.assertEqual(source.record_count, 0)
+            self.assertTrue(source.warnings)
 
     def test_refresh_diff_rejects_different_issuers(self):
         first = index_sec_evidence_coverage(financials=_financials())
