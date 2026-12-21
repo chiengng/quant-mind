@@ -82,27 +82,6 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskLead,
     index_sec_capital_structure_risk,
 )
-from quantmind.preprocess.sec_evidence_coverage import (
-    CoverageSourceKind,
-    SecEvidenceArtifactChange,
-    SecEvidenceArtifactFingerprint,
-    SecEvidenceCoverageReport,
-    SecEvidenceRefreshDiff,
-    SecEvidenceSourceCoverage,
-    compare_sec_evidence_coverage,
-    index_sec_evidence_coverage,
-)
-from quantmind.preprocess.sec_greenwald_dossier import (
-    GreenwaldAssociationStatus,
-    GreenwaldEvidenceKind,
-    GreenwaldResearchTopic,
-    SecGreenwaldComparisonCandidate,
-    SecGreenwaldDossier,
-    SecGreenwaldEvidenceRecord,
-    SecGreenwaldFilingRef,
-    SecGreenwaldTopicCoverage,
-    index_sec_greenwald_dossier,
-)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -126,6 +105,16 @@ from quantmind.preprocess.sec_edgar import (
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+)
+from quantmind.preprocess.sec_evidence_coverage import (
+    CoverageSourceKind,
+    SecEvidenceArtifactChange,
+    SecEvidenceArtifactFingerprint,
+    SecEvidenceCoverageReport,
+    SecEvidenceRefreshDiff,
+    SecEvidenceSourceCoverage,
+    compare_sec_evidence_coverage,
+    index_sec_evidence_coverage,
 )
 from quantmind.preprocess.sec_filing_archive import (
     SecFilingArchiveEntry,
@@ -152,6 +141,17 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesDataset,
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
+)
+from quantmind.preprocess.sec_greenwald_dossier import (
+    GreenwaldAssociationStatus,
+    GreenwaldEvidenceKind,
+    GreenwaldResearchTopic,
+    SecGreenwaldComparisonCandidate,
+    SecGreenwaldDossier,
+    SecGreenwaldEvidenceRecord,
+    SecGreenwaldFilingRef,
+    SecGreenwaldTopicCoverage,
+    index_sec_greenwald_dossier,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,

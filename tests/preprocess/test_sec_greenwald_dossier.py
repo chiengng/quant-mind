@@ -8,6 +8,10 @@ from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
     SecFilingNarrativeSection,
 )
+from quantmind.preprocess.sec_financial_statement_notes import SecDatasetRow
+from quantmind.preprocess.sec_greenwald_dossier import (
+    index_sec_greenwald_dossier,
+)
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
     SecForm13FDataset,
@@ -19,14 +23,10 @@ from quantmind.preprocess.sec_ownership_search import (
     SecOwnershipSearchCollection,
     SecOwnershipSearchHit,
 )
-from quantmind.preprocess.sec_financial_statement_notes import SecDatasetRow
 from quantmind.preprocess.sec_unified_financial_evidence import (
     EvidenceSourceKind,
     SecFinancialEvidence,
     SecUnifiedFinancialEvidenceIndex,
-)
-from quantmind.preprocess.sec_greenwald_dossier import (
-    index_sec_greenwald_dossier,
 )
 
 

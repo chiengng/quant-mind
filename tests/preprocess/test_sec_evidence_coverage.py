@@ -197,6 +197,35 @@ def _archive() -> SecFilingArchiveCollection:
 
 
 class SecEvidenceCoverageTests(unittest.TestCase):
+    def test_multiple_additional_sources_receive_distinct_fingerprints(self):
+        financials = _financials()
+        extra_sources = (
+            _source("https://data.sec.gov/api/xbrl/submissions-extra.json", "b" * 64),
+            _source("https://data.sec.gov/api/xbrl/taxonomy-extra.json", "c" * 64),
+        )
+        financials = SecFinancials(
+            issuer=financials.issuer,
+            filings=financials.filings,
+            facts=financials.facts,
+            normalized=financials.normalized,
+            sources=(*financials.sources, *extra_sources),
+            warnings=financials.warnings,
+        )
+
+        report = index_sec_evidence_coverage(financials=financials)
+        additional = tuple(
+            item
+            for item in report.artifacts
+            if item.source_kind == "sec_api_response"
+        )
+
+        self.assertEqual(len(additional), 2)
+        self.assertEqual(len({item.source_key for item in additional}), 2)
+        self.assertEqual(
+            {item.url for item in additional},
+            {source.url for source in extra_sources},
+        )
+
     def test_reports_submission_companyfacts_notes_and_archive_coverage(self):
         financials = _financials()
         unified = index_sec_financial_evidence(company_facts=financials)
