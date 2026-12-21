@@ -48,6 +48,9 @@ jobs:
       - name: Diagnose Phase 24 current formatter diff
         run: uv run ruff format --diff quantmind/preprocess/sec_evidence_coverage.py || true
 
+      - name: Diagnose Phase 25 formatter diff
+        run: uv run ruff format --diff quantmind/preprocess/sec_greenwald_dossier.py tests/preprocess/test_sec_greenwald_dossier.py || true
+
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 

@@ -802,7 +802,8 @@ def index_sec_evidence_coverage(
                     item.source_url is not None for item in filing_tables.tables
                 )
                 + sum(
-                    item.source_url is not None for item in filing_tables.footnotes
+                    item.source_url is not None
+                    for item in filing_tables.footnotes
                 ),
                 missing_provenance_count=sum(
                     item.source_url is None for item in filing_tables.tables
