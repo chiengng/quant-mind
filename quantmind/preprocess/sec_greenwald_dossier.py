@@ -60,9 +60,7 @@ GreenwaldResearchTopic = Literal[
     "shareholder_claims_and_dilution",
     "other_sec_evidence",
 ]
-_OTHER_TOPIC: tuple[GreenwaldResearchTopic, ...] = (
-    "other_sec_evidence",
-)
+_OTHER_TOPIC: tuple[GreenwaldResearchTopic, ...] = ("other_sec_evidence",)
 GreenwaldEvidenceKind = Literal[
     "financial_fact",
     "filing_narrative",
