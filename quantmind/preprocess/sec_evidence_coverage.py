@@ -33,7 +33,9 @@ from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
     SecInsiderTransactionsCollection,
 )
-from quantmind.preprocess.sec_ownership_search import SecOwnershipSearchCollection
+from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipSearchCollection,
+)
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecUnifiedFinancialEvidenceIndex,
 )
@@ -988,13 +990,17 @@ def index_sec_evidence_coverage(
         for dataset in insider_transactions.datasets:
             insider_warnings.extend(dataset.warnings)
             table_row_count += sum(len(table.rows) for table in dataset.tables)
-            truncated_table_count += sum(table.truncated for table in dataset.tables)
+            truncated_table_count += sum(
+                table.truncated for table in dataset.tables
+            )
             submission = dataset.table("submission")
             if submission is None:
                 missing_submission_table_count += 1
             else:
                 for row in submission.rows:
-                    accession = _dataset_row_value(row, "accession_number", "adsh")
+                    accession = _dataset_row_value(
+                        row, "accession_number", "adsh"
+                    )
                     if accession:
                         observations.append(
                             _FilingObservation(
@@ -1034,7 +1040,10 @@ def index_sec_evidence_coverage(
                     ("submission_count", len(insider_observations)),
                     ("table_row_count", table_row_count),
                     ("truncated_table_count", truncated_table_count),
-                    ("missing_submission_table_count", missing_submission_table_count),
+                    (
+                        "missing_submission_table_count",
+                        missing_submission_table_count,
+                    ),
                 ),
             )
         )
@@ -1083,7 +1092,9 @@ def index_sec_evidence_coverage(
                             )
                         )
             infotable = dataset.table("infotable")
-            holding_row_count += len(infotable.rows) if infotable is not None else 0
+            holding_row_count += (
+                len(infotable.rows) if infotable is not None else 0
+            )
             artifacts.append(
                 _artifact(
                     kind="form13f",

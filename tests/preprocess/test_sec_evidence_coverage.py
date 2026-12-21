@@ -439,7 +439,9 @@ class SecEvidenceCoverageTests(unittest.TestCase):
             )
         )
         insider_dataset = SecInsiderTransactionsDataset(
-            source=_source("https://www.sec.gov/files/insider/2025q1.zip", "c" * 64),
+            source=_source(
+                "https://www.sec.gov/files/insider/2025q1.zip", "c" * 64
+            ),
             issuer=SecIssuer("0000000123", "Example Corp"),
             accession_count=1,
             tables=(
@@ -472,7 +474,9 @@ class SecEvidenceCoverageTests(unittest.TestCase):
             )
         )
         form13f_dataset = SecForm13FDataset(
-            source=_source("https://www.sec.gov/files/form13f/2025q1.zip", "d" * 64),
+            source=_source(
+                "https://www.sec.gov/files/form13f/2025q1.zip", "d" * 64
+            ),
             cusips=("123456789",),
             accession_count=1,
             tables=(
@@ -499,12 +503,15 @@ class SecEvidenceCoverageTests(unittest.TestCase):
         self.assertTrue(ownership.available)
         self.assertEqual(ownership.record_count, 1)
         self.assertEqual(ownership.filing_count, 1)
-        self.assertEqual(ownership.metrics, (
-            ("query_count", 1),
-            ("page_count", 1),
-            ("document_hit_count", 1),
-            ("reported_first_page_total_sum", 1),
-        ))
+        self.assertEqual(
+            ownership.metrics,
+            (
+                ("query_count", 1),
+                ("page_count", 1),
+                ("document_hit_count", 1),
+                ("reported_first_page_total_sum", 1),
+            ),
+        )
 
         insider = report.by_source_kind("insider_transactions")
         self.assertIsNotNone(insider)
@@ -521,7 +528,11 @@ class SecEvidenceCoverageTests(unittest.TestCase):
         self.assertEqual(dict(institutional.metrics)["holding_row_count"], 1)
         self.assertEqual(
             {item.source_kind for item in report.artifacts}
-            & {"beneficial_ownership_search", "insider_transactions", "form13f"},
+            & {
+                "beneficial_ownership_search",
+                "insider_transactions",
+                "form13f",
+            },
             {"beneficial_ownership_search", "insider_transactions", "form13f"},
         )
 
