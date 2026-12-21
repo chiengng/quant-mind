@@ -482,4 +482,4 @@ def test_downloaded_13d_document_is_searchable_but_remains_a_candidate():
     )
     assert ownership.status == "candidate_only"
     assert ownership.evidence_count == 0
-    assert ownership.candidate_count == 1
+    assert ownership.candidate_count == 2

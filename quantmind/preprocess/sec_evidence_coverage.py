@@ -745,6 +745,7 @@ def index_sec_evidence_coverage(
                     filename="index.json",
                 )
             )
+        warnings.extend(archive_warnings)
         source_reports.append(
             _source_coverage(
                 kind="filing_archive",
