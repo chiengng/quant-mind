@@ -107,6 +107,16 @@ class SecFinancialStatementNotesCfgTests(unittest.TestCase):
         "financial-statement-notes-data-sets/2026_11_notes.zip"
     )
 
+    def test_empty_dataset_urls_enable_sec_archive_discovery(self):
+        cfg = SecFinancialStatementNotesCfg(
+            user_agent="QuantMind config test@example.org",
+            dataset_urls=(),
+            start_date=date(2025, 1, 1),
+            end_date=date(2026, 12, 31),
+        )
+        self.assertEqual(cfg.dataset_urls, ())
+        self.assertEqual(cfg.max_period_archives, 96)
+
     def test_dataset_config_accepts_official_sec_archive(self):
         cfg = SecFinancialStatementNotesCfg(
             user_agent="QuantMind config test@example.org",
@@ -158,6 +168,24 @@ class SecOwnershipDatasetCfgTests(unittest.TestCase):
         "https://www.sec.gov/files/datastandardsinnovation/data/"
         "form-13f-data-sets/01sep2026-30nov2026_form13f.zip"
     )
+
+    def test_empty_insider_and_13f_urls_enable_discovery(self):
+        insider = SecInsiderTransactionsCfg(
+            user_agent="QuantMind config test@example.org",
+            dataset_urls=(),
+            start_date=date(2025, 1, 1),
+            end_date=date(2026, 12, 31),
+        )
+        form13f = SecForm13FCfg(
+            user_agent="QuantMind config test@example.org",
+            dataset_urls=(),
+            start_date=date(2025, 1, 1),
+            end_date=date(2026, 12, 31),
+        )
+        self.assertEqual(insider.dataset_urls, ())
+        self.assertEqual(form13f.dataset_urls, ())
+        self.assertEqual(insider.max_period_archives, 96)
+        self.assertEqual(form13f.max_period_archives, 96)
 
     def test_insider_config_accepts_official_archive_and_forms(self):
         cfg = SecInsiderTransactionsCfg(
@@ -223,11 +251,15 @@ class SecFilingDocumentsCfgTests(unittest.TestCase):
         cfg = SecFilingDocumentsCfg(user_agent="QuantMind ops@example.org")
         self.assertEqual(cfg.max_documents, 3)
         self.assertEqual(cfg.max_document_bytes, 30_000_000)
+        self.assertEqual(
+            SecFilingDocumentsCfg.model_fields["max_documents"].metadata[-1].le,
+            1_000,
+        )
 
     def test_document_limits_are_bounded(self):
         with self.assertRaises(ValidationError):
             SecFilingDocumentsCfg(
-                user_agent="QuantMind ops@example.org", max_documents=26
+                user_agent="QuantMind ops@example.org", max_documents=1_001
             )
         with self.assertRaises(ValidationError):
             SecFilingDocumentsCfg(
@@ -244,7 +276,7 @@ class SecInlineXbrlCfgTests(unittest.TestCase):
     def test_inline_document_limit_is_bounded(self):
         with self.assertRaises(ValidationError):
             SecInlineXbrlCfg(
-                user_agent="QuantMind ops@example.org", max_documents=11
+                user_agent="QuantMind ops@example.org", max_documents=1_001
             )
 
 
