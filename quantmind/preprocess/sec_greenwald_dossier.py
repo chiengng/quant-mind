@@ -37,6 +37,8 @@ from quantmind.preprocess.sec_ownership_datasets import (
     SecInsiderTransactionsCollection,
 )
 from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipCandidateDocument,
+    SecOwnershipCandidateDocumentsCollection,
     SecOwnershipSearchCollection,
     SecOwnershipSearchHit,
 )
@@ -68,6 +70,7 @@ GreenwaldEvidenceKind = Literal[
     "filing_footnote",
     "capital_structure_risk_lead",
     "beneficial_ownership_search_candidate",
+    "beneficial_ownership_filing_candidate",
     "insider_transaction_dataset_row",
     "institutional_holding_dataset_row",
 ]
@@ -84,6 +87,7 @@ GreenwaldDossierSourceRecord: TypeAlias = (
     | SecFilingFootnoteEvidence
     | SecCapitalStructureRiskLead
     | SecOwnershipSearchHit
+    | SecOwnershipCandidateDocument
     | SecDatasetRow
 )
 
@@ -893,6 +897,43 @@ def _ownership_search_records(
     return records
 
 
+def _ownership_document_records(
+    collection: SecOwnershipCandidateDocumentsCollection,
+    issuer: SecIssuer,
+) -> list[SecGreenwaldEvidenceRecord]:
+    """Index downloaded original documents without promoting candidate status."""
+    records = []
+    for ordinal, item in enumerate(collection.documents, start=1):
+        hit = item.search_hit
+        document = item.document
+        records.append(
+            _make_record(
+                ordinal=ordinal,
+                evidence_kind="beneficial_ownership_filing_candidate",
+                source_family="cross_filer_ownership_filing_documents",
+                issuer=issuer,
+                association_status="cross_filer_search_candidate",
+                topics=("ownership", "management_and_governance"),
+                source_record=item,
+                accession_number=hit.accession_number,
+                form=hit.form,
+                filing_date=hit.filing_date,
+                report_date=hit.report_date,
+                filer_cik=hit.filer_cik,
+                source_filename=hit.filename,
+                concept="Downloaded Schedule 13D/G candidate filing document",
+                raw_text=document.content,
+                matched_terms=hit.display_names,
+                query=hit.query,
+                source_url=document.source.url,
+                source_sha256=document.source.sha256,
+                source_retrieved_at=document.source.retrieved_at,
+                filing_document_url=document.source.url,
+            )
+        )
+    return records
+
+
 def _row_value(row: SecDatasetRow, *names: str) -> str | None:
     for name in names:
         value = row.get(name)
@@ -1209,6 +1250,7 @@ def index_sec_greenwald_dossier(
     filing_tables: SecFilingTableIndex | None = None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
     ownership_search: SecOwnershipSearchCollection | None = None,
+    ownership_documents: SecOwnershipCandidateDocumentsCollection | None = None,
     insider_transactions: SecInsiderTransactionsCollection | None = None,
     form13f: SecForm13FCollection | None = None,
     coverage_report: SecEvidenceCoverageReport | None = None,
@@ -1227,6 +1269,7 @@ def index_sec_greenwald_dossier(
         filing_tables,
         capital_structure_risk,
         ownership_search,
+        ownership_documents,
         insider_transactions,
         form13f,
         coverage_report,
@@ -1255,6 +1298,10 @@ def index_sec_greenwald_dossier(
                 capital_structure_risk.issuer_cik,
                 capital_structure_risk.issuer_name,
             )
+        )
+    if ownership_documents is not None:
+        issuer_candidates.append(
+            (ownership_documents.issuer.cik, ownership_documents.issuer.name)
         )
     if insider_transactions is not None:
         issuer_candidates.append(
@@ -1293,6 +1340,15 @@ def index_sec_greenwald_dossier(
                 "No 13D/G candidates were returned by the supplied search. "
                 "Search scope, index coverage and paper filings limit what a "
                 "zero-result search establishes."
+            )
+    if ownership_documents is not None:
+        warnings.extend(ownership_documents.warnings)
+        records.extend(_ownership_document_records(ownership_documents, issuer))
+        if ownership_documents.documents:
+            warnings.append(
+                "Downloaded Schedule 13D/G documents remain cross-filer candidates. "
+                "Review each filing's subject issuer, security class, CUSIP and "
+                "reporting-person disclosures before associating it with the issuer."
             )
     if insider_transactions is not None:
         warnings.extend(insider_transactions.warnings)
