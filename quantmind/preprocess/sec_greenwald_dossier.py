@@ -60,6 +60,7 @@ GreenwaldResearchTopic = Literal[
     "shareholder_claims_and_dilution",
     "other_sec_evidence",
 ]
+_OTHER_TOPIC: tuple[GreenwaldResearchTopic, ...] = ("other_sec_evidence",)
 GreenwaldEvidenceKind = Literal[
     "financial_fact",
     "filing_narrative",
@@ -551,12 +552,12 @@ def _filing_url_from_source(url: str | None) -> str | None:
 def _infer_text_topics(text: str) -> tuple[GreenwaldResearchTopic, ...]:
     """Apply multi-label retrieval hints; do not infer economic conclusions."""
     normalized = _normalize(text)
-    found = tuple(
+    found: tuple[GreenwaldResearchTopic, ...] = tuple(
         topic
         for topic, terms in _TEXT_RULES
         if any(_normalize(term) in normalized for term in terms)
     )
-    return found or ("other_sec_evidence",)
+    return found or _OTHER_TOPIC
 
 
 def _financial_topics(
@@ -716,7 +717,7 @@ def _narrative_records(
             topic
             for narrative_topic in item.topics
             for topic in _NARRATIVE_TOPIC_MAP.get(
-                narrative_topic, ("other_sec_evidence",)
+                narrative_topic, _OTHER_TOPIC
             )
         )
         source_url = item.source_url
@@ -727,7 +728,7 @@ def _narrative_records(
                 source_family="filing_narratives",
                 issuer=issuer,
                 association_status="issuer_filing_source",
-                topics=topics or ("other_sec_evidence",),
+                topics=topics or _OTHER_TOPIC,
                 source_record=item,
                 accession_number=item.accession_number,
                 form=item.form,
