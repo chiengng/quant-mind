@@ -200,8 +200,12 @@ class SecEvidenceCoverageTests(unittest.TestCase):
     def test_multiple_additional_sources_receive_distinct_fingerprints(self):
         financials = _financials()
         extra_sources = (
-            _source("https://data.sec.gov/api/xbrl/inline-extra.json", "b" * 64),
-            _source("https://data.sec.gov/api/xbrl/taxonomy-extra.json", "c" * 64),
+            _source(
+                "https://data.sec.gov/api/xbrl/inline-extra.json", "b" * 64
+            ),
+            _source(
+                "https://data.sec.gov/api/xbrl/taxonomy-extra.json", "c" * 64
+            ),
         )
         financials = SecFinancials(
             issuer=financials.issuer,
