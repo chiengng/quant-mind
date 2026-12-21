@@ -6,6 +6,14 @@
 - **Status**: Implemented in Phase 25 as a pure integration layer; no network ingestion is performed here.
 - **Load next**: Read the public dossier guide and source-specific designs for the collections being combined.
 
+## Contents
+
+- [Inputs and identity](#inputs-and-identity)
+- [Evidence contract](#evidence-contract)
+- [Navigation, coverage and comparisons](#navigation-coverage-and-comparisons)
+- [Greenwald boundary](#greenwald-boundary)
+- [Validation](#validation)
+
 ## Inputs and identity
 
 The caller supplies an explicit SecIssuer. Financial evidence, filing narratives,

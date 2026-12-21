@@ -275,6 +275,7 @@ class SecEvidenceCoverageTests(unittest.TestCase):
             (
                 ("dataset_count", 1),
                 ("dataset_accession_count_sum", 2),
+                ("sub_table_row_count", 2),
                 ("truncated_table_count", 1),
                 ("missing_sub_table_count", 0),
             ),
