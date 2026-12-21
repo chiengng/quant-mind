@@ -11,7 +11,7 @@ from typing import Literal
 from urllib.parse import urljoin, urlsplit
 
 from quantmind.preprocess.sec_edgar import (
-    SEC_FINANCIAL_STATEMENT_NOTES_DATASET_PATH,
+    SEC_FSN_DATASET_PATH,
     SEC_FORM13F_DATASET_PATH,
     SEC_INSIDER_TRANSACTIONS_PATH,
     SecEdgarClient,
@@ -40,7 +40,7 @@ SEC_DATASET_INDEX_URLS: dict[SecDatasetKind, str] = {
 }
 
 _DATASET_PATHS: dict[SecDatasetKind, str] = {
-    "financial_statement_notes": SEC_FINANCIAL_STATEMENT_NOTES_DATASET_PATH,
+    "financial_statement_notes": SEC_FSN_DATASET_PATH,
     "insider_transactions": SEC_INSIDER_TRANSACTIONS_PATH,
     "form13f": SEC_FORM13F_DATASET_PATH,
 }
