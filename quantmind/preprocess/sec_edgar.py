@@ -1147,8 +1147,14 @@ class SecEdgarClient:
         max_archive_entries: int,
         max_archive_uncompressed_bytes: int,
         retain_raw_content: bool = True,
+        primary_document_is_known: bool = True,
     ) -> SecFilingArchive:
-        """Inventory and extract bounded documents from one SEC accession folder."""
+        """Inventory and extract bounded documents from one SEC accession folder.
+
+        Set primary_document_is_known=False when the filing's primary document
+        cannot be resolved from SEC submission metadata. In that case no
+        matched search filename is promoted to the primary-document role.
+        """
         if (
             min(
                 max_artifacts,
@@ -1186,7 +1192,7 @@ class SecEdgarClient:
         def priority(entry: SecFilingArchiveEntry) -> tuple[int, str]:
             name = entry.name
             lowered = name.lower()
-            if name == primary_name:
+            if primary_document_is_known and name == primary_name:
                 rank = 0
             elif name == accession_text_name:
                 rank = 1
@@ -1201,9 +1207,16 @@ class SecEdgarClient:
         ordered = tuple(sorted(entries, key=priority))
         selected = ordered[:max_artifacts]
         warnings = list(manifest_warnings)
-        if not any(entry.name == primary_name for entry in entries):
+        if primary_document_is_known and not any(
+            entry.name == primary_name for entry in entries
+        ):
             warnings.append(
                 "The primary filing document is not listed in the accession manifest."
+            )
+        elif not primary_document_is_known:
+            warnings.append(
+                "SEC submission metadata did not resolve the primary document; "
+                "no search-hit filename was assumed to be primary."
             )
         if len(ordered) > len(selected):
             warnings.append(
@@ -1213,7 +1226,9 @@ class SecEdgarClient:
         artifacts: list[SecFilingArchiveArtifact] = []
         downloaded_bytes = 0
         for entry in selected:
-            is_primary = entry.name == primary_name
+            is_primary = (
+                primary_document_is_known and entry.name == primary_name
+            )
             if entry.size is not None and entry.size > max_artifact_bytes:
                 artifacts.append(
                     SecFilingArchiveArtifact(

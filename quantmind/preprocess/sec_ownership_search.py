@@ -68,11 +68,15 @@ class SecOwnershipSearchCollection:
 
 @dataclass(frozen=True, slots=True)
 class SecOwnershipCandidateDocument:
-    """One downloaded original SEC document matching an EFTS ownership query."""
+    """One search-hit filing and separately identified original SEC documents."""
 
     search_hit: SecOwnershipSearchHit
-    document: SecFilingDocument | None
+    filing: SecFiling
+    primary_document: SecFilingDocument | None
+    matched_document: SecFilingDocument | None
     archive: SecFilingArchive | None = None
+    submission_sources: tuple[SecSource, ...] = ()
+    primary_document_resolved: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,8 +92,11 @@ class SecOwnershipCandidateDocumentsCollection:
         """Return filing, manifest and attachment provenance in collection order."""
         sources: list[SecSource] = []
         for item in self.documents:
-            if item.document is not None:
-                sources.append(item.document.source)
+            sources.extend(item.submission_sources)
+            if item.primary_document is not None:
+                sources.append(item.primary_document.source)
+            if item.matched_document is not None:
+                sources.append(item.matched_document.source)
             if item.archive is not None:
                 sources.append(item.archive.manifest_source)
                 sources.extend(
