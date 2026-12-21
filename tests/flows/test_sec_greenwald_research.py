@@ -31,6 +31,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     native = SimpleNamespace(warnings=("native warning",))
     taxonomy = SimpleNamespace(warnings=("taxonomy warning",))
     ownership = SimpleNamespace(warnings=("ownership warning",))
+    ownership_documents = SimpleNamespace(warnings=("ownership documents warning",))
     insiders = SimpleNamespace(warnings=("insider warning",))
     form13f = SimpleNamespace(warnings=("13F warning",))
     notes_index = object()
@@ -49,6 +50,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "collect_sec_xbrl_instances": AsyncMock(return_value=native),
         "collect_sec_taxonomy": AsyncMock(return_value=taxonomy),
         "search_sec_beneficial_ownership": AsyncMock(return_value=ownership),
+        "collect_sec_beneficial_ownership_documents": AsyncMock(
+            return_value=ownership_documents
+        ),
         "collect_sec_insider_transactions": AsyncMock(return_value=insiders),
         "collect_sec_form13f_holdings": AsyncMock(return_value=form13f),
     }
@@ -93,6 +97,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.native_xbrl is native
     assert bundle.taxonomy is taxonomy
     assert bundle.ownership_search is ownership
+    assert bundle.ownership_documents is ownership_documents
     assert bundle.insider_transactions is insiders
     assert bundle.form13f is form13f
     assert bundle.financial_statement_notes_index is notes_index
@@ -113,6 +118,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "native warning",
         "taxonomy warning",
         "ownership warning",
+        "ownership documents warning",
         "insider warning",
         "13F warning",
         "coverage warning",
@@ -123,8 +129,11 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
     coverage_kwargs = sync_mocks["index_sec_evidence_coverage"].call_args.kwargs
     assert coverage_kwargs["ownership_search"] is ownership
+    assert coverage_kwargs["ownership_documents"] is ownership_documents
     assert coverage_kwargs["insider_transactions"] is insiders
     assert coverage_kwargs["form13f"] is form13f
+    dossier_kwargs = sync_mocks["index_sec_greenwald_dossier"].call_args.kwargs
+    assert dossier_kwargs["ownership_documents"] is ownership_documents
 
 
 @pytest.mark.asyncio
