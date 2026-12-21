@@ -253,6 +253,7 @@ async def collect_sec_greenwald_research(
         financials.issuer,
         ownership_search,
         cfg=ownership_search_cfg,
+        archive_cfg=filing_archive_cfg,
     )
     insider_transactions = await collect_sec_insider_transactions(
         token, cfg=insider_transactions_cfg

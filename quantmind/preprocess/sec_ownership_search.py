@@ -13,6 +13,7 @@ from typing import Any
 
 from .sec_edgar import (
     SecFiling,
+    SecFilingArchive,
     SecFilingDocument,
     SecIssuer,
     SecSource,
@@ -70,7 +71,8 @@ class SecOwnershipCandidateDocument:
     """One downloaded original SEC document matching an EFTS ownership query."""
 
     search_hit: SecOwnershipSearchHit
-    document: SecFilingDocument
+    document: SecFilingDocument | None
+    archive: SecFilingArchive | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,8 +85,22 @@ class SecOwnershipCandidateDocumentsCollection:
 
     @property
     def sources(self) -> tuple[SecSource, ...]:
-        """Return original filing document provenance in collection order."""
-        return tuple(item.document.source for item in self.documents)
+        """Return filing, manifest and attachment provenance in collection order."""
+        sources: list[SecSource] = []
+        for item in self.documents:
+            if item.document is not None:
+                sources.append(item.document.source)
+            if item.archive is not None:
+                sources.append(item.archive.manifest_source)
+                sources.extend(
+                    artifact.source
+                    for artifact in item.archive.artifacts
+                    if artifact.source is not None
+                )
+        unique: dict[tuple[str, str], SecSource] = {}
+        for source in sources:
+            unique.setdefault((source.url, source.sha256), source)
+        return tuple(unique.values())
 
 
 def _date(value: Any) -> date | None:

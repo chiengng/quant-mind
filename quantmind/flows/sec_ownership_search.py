@@ -2,12 +2,15 @@
 
 from urllib.parse import urlencode
 
+from quantmind.configs.sec_edgar import SecFilingArchiveCfg
 from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFiling,
+    SecFilingArchive,
+    SecFilingDocument,
     SecIssuer,
 )
 from quantmind.preprocess.sec_ownership_search import (
@@ -134,14 +137,21 @@ async def collect_sec_beneficial_ownership_documents(
     search: SecOwnershipSearchCollection,
     *,
     cfg: SecBeneficialOwnershipSearchCfg,
+    archive_cfg: SecFilingArchiveCfg,
 ) -> SecOwnershipCandidateDocumentsCollection:
-    """Download each bounded SEC Archives document returned by ownership search.
+    """Acquire each bounded 13D/G candidate filing and its accession-folder files.
 
-    The downloaded file's own SHA-256 is stored on the filing document, while
-    the original EFTS response hash remains on the search hit. These are
-    distinct artifacts. A match remains a candidate; the downloader does not
-    verify that the filing's subject issuer or security class is the target.
+    The SEC Archives accession manifest, original primary document and
+    supporting exhibits are retrieved under the supplied filing-archive
+    limits. Every artifact has its own source hash. Search-response hashes
+    remain distinct from all downloaded filing artifacts. A match remains a
+    cross-filer candidate until its subject issuer/security is verified.
     """
+    if cfg.user_agent.strip() != archive_cfg.user_agent.strip():
+        raise ValueError(
+            "ownership search and candidate archive configs must use the same "
+            "SEC contact User-Agent"
+        )
     selected = search.hits[: cfg.max_candidate_documents]
     warnings = list(search.warnings)
     if len(search.hits) > len(selected):
@@ -152,48 +162,105 @@ async def collect_sec_beneficial_ownership_documents(
     documents: list[SecOwnershipCandidateDocument] = []
     async with SecEdgarClient(
         user_agent=cfg.user_agent,
-        timeout=cfg.timeout_seconds,
-        max_bytes=max(cfg.max_response_bytes, cfg.max_candidate_document_bytes),
-        min_interval=cfg.min_request_interval_seconds,
+        timeout=archive_cfg.timeout_seconds,
+        max_bytes=max(
+            archive_cfg.max_response_bytes,
+            archive_cfg.max_artifact_bytes,
+            cfg.max_candidate_document_bytes,
+        ),
+        min_interval=archive_cfg.min_request_interval_seconds,
     ) as client:
         for hit in selected:
+            filing = SecFiling(
+                cik=hit.filer_cik,
+                accession_number=hit.accession_number,
+                form=hit.form,
+                filing_date=hit.filing_date,
+                report_date=hit.report_date,
+                primary_document=hit.filename,
+                primary_doc_description=hit.document_description,
+            )
+            archive: SecFilingArchive | None = None
             try:
-                filing = SecFiling(
-                    cik=hit.filer_cik,
-                    accession_number=hit.accession_number,
-                    form=hit.form,
-                    filing_date=hit.filing_date,
-                    report_date=hit.report_date,
-                    primary_document=hit.filename,
-                    primary_doc_description=hit.document_description,
-                )
-                document = await client.get_filing_document(
+                archive = await client.get_filing_archive(
                     filing,
-                    max_bytes=cfg.max_candidate_document_bytes,
+                    max_artifacts=archive_cfg.max_artifacts,
+                    max_manifest_entries=archive_cfg.max_manifest_entries,
+                    max_artifact_bytes=min(
+                        archive_cfg.max_artifact_bytes,
+                        cfg.max_candidate_document_bytes,
+                    ),
+                    max_total_artifact_bytes=archive_cfg.max_total_artifact_bytes,
+                    max_archive_entries=archive_cfg.max_archive_entries,
+                    max_archive_uncompressed_bytes=(
+                        archive_cfg.max_archive_uncompressed_bytes
+                    ),
+                    retain_raw_content=archive_cfg.retain_raw_content,
+                )
+                warnings.extend(
+                    f"{hit.accession_number}: {warning}"
+                    for warning in archive.warnings
                 )
             except Exception as exc:
                 warnings.append(
-                    f"{hit.accession_number}/{hit.filename}: original SEC "
-                    f"document download failed ({type(exc).__name__}: {exc})."
+                    f"{hit.accession_number}: SEC accession-folder inventory "
+                    f"failed ({type(exc).__name__}: {exc}); primary document "
+                    "retrieval will be attempted separately."
                 )
+
+            document: SecFilingDocument | None = None
+            if archive is not None:
+                primary = next(
+                    (
+                        artifact
+                        for artifact in archive.artifacts
+                        if artifact.is_primary
+                    ),
+                    None,
+                )
+                if (
+                    primary is not None
+                    and primary.content.strip()
+                    and primary.source is not None
+                ):
+                    document = SecFilingDocument(
+                        filing=filing,
+                        content=primary.content,
+                        content_type=primary.content_type or "text/html",
+                        source=primary.source,
+                    )
+            if document is None:
+                try:
+                    document = await client.get_filing_document(
+                        filing,
+                        max_bytes=cfg.max_candidate_document_bytes,
+                    )
+                except Exception as exc:
+                    warnings.append(
+                        f"{hit.accession_number}/{hit.filename}: original SEC "
+                        f"primary document download failed "
+                        f"({type(exc).__name__}: {exc})."
+                    )
+            if document is None and archive is None:
                 continue
             documents.append(
                 SecOwnershipCandidateDocument(
                     search_hit=hit,
                     document=document,
+                    archive=archive,
                 )
             )
     if search.hits and not documents:
         warnings.append(
-            "No original Schedule 13D/G candidate documents were successfully "
-            "downloaded; search hits remain available as metadata candidates."
+            "No original Schedule 13D/G filing folders or primary documents "
+            "were successfully downloaded; search hits remain available as "
+            "metadata candidates."
         )
     return SecOwnershipCandidateDocumentsCollection(
         issuer=issuer,
         documents=tuple(documents),
         warnings=tuple(dict.fromkeys(warnings)),
     )
-
 
 __all__ = [
     "collect_sec_beneficial_ownership_documents",
