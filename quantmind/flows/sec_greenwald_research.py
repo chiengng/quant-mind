@@ -258,7 +258,7 @@ async def collect_sec_greenwald_research(
         coverage_report=coverage_report,
     )
 
-    scopes = (
+    scopes = [
         SecGreenwaldSourceScope(
             "company_facts_and_submissions",
             financials_cfg.forms,
@@ -307,19 +307,16 @@ async def collect_sec_greenwald_research(
             insider_transactions_cfg.start_date,
             insider_transactions_cfg.end_date,
         ),
-        *(
-            (
-                SecGreenwaldSourceScope(
-                    "form13f",
-                    form13f_cfg.forms,
-                    form13f_cfg.start_date,
-                    form13f_cfg.end_date,
-                ),
+    ]
+    if form13f_cfg is not None:
+        scopes.append(
+            SecGreenwaldSourceScope(
+                "form13f",
+                form13f_cfg.forms,
+                form13f_cfg.start_date,
+                form13f_cfg.end_date,
             )
-            if form13f_cfg is not None
-            else ()
-        ),
-    )
+        )
     warnings: list[str] = []
     for source_warnings in (
         financials.warnings,
@@ -359,7 +356,7 @@ async def collect_sec_greenwald_research(
         ownership_search=ownership_search,
         insider_transactions=insider_transactions,
         form13f=form13f,
-        source_scopes=scopes,
+        source_scopes=tuple(scopes),
         coverage_report=coverage_report,
         dossier=dossier,
         warnings=tuple(dict.fromkeys(warnings)),

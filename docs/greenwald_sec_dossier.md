@@ -121,3 +121,110 @@ Greenwald research judgments and evidence outside the SEC remain separate
 workstreams. Market data, competitor and industry evidence, asset-condition
 research and other external inputs must be attached through their own
 source-aware research processes.
+
+## End-to-end collection
+
+For a repeatable research run, use `quantmind.flows.collect_sec_greenwald_research`
+instead of manually wiring each collector and indexer. It collects Company
+Facts/submissions, Financial Statement and Notes archives, filing accession
+archives, Inline XBRL, native XBRL, taxonomy, cross-filer Schedule 13D/G search
+results and Form 3/4/5 datasets. It then builds the unified financial evidence,
+narrative, table/footnote and capital-structure indexes, coverage report and
+final dossier.
+
+```python
+from datetime import date
+
+from quantmind.configs.sec_edgar import (
+    SecFilingArchiveCfg,
+    SecFinancialsCfg,
+    SecFinancialStatementNotesCfg,
+    SecInlineXbrlCfg,
+    SecInsiderTransactionsCfg,
+    SecTaxonomyCfg,
+    SecXbrlInstanceCfg,
+)
+from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
+from quantmind.flows import collect_sec_greenwald_research
+
+user_agent = "MyResearchApp analyst@example.com"
+start = date(2016, 1, 1)
+end = date(2026, 12, 20)
+
+bundle = await collect_sec_greenwald_research(
+    "AAPL",
+    financials_cfg=SecFinancialsCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        forms=("10-K", "10-Q", "8-K", "DEF 14A", "DEFA14A"),
+    ),
+    financial_statement_notes_cfg=SecFinancialStatementNotesCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        dataset_urls=notes_dataset_urls,
+    ),
+    filing_archive_cfg=SecFilingArchiveCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        forms=("10-K", "10-Q", "8-K", "DEF 14A", "DEFA14A", "SC 13D", "SC 13G"),
+        max_documents=10,
+        retain_raw_content=True,
+    ),
+    inline_xbrl_cfg=SecInlineXbrlCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_documents=10,
+    ),
+    xbrl_instance_cfg=SecXbrlInstanceCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_documents=10,
+    ),
+    taxonomy_cfg=SecTaxonomyCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_documents=10,
+    ),
+    ownership_search_cfg=SecBeneficialOwnershipSearchCfg(
+        user_agent=user_agent,
+        query_terms=("AAPL", "Apple Inc."),
+        start_date=start,
+        end_date=end,
+    ),
+    insider_transactions_cfg=SecInsiderTransactionsCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        dataset_urls=insider_dataset_urls,
+    ),
+    # Only include a verified external CUSIP crosswalk; do not infer CUSIPs
+    # from a ticker.
+)
+
+for item in bundle.dossier.by_topic("asset_value"):
+    print(item.concept, item.raw_value, item.source_url)
+```
+
+The example's `notes_dataset_urls` and `insider_dataset_urls` are the official
+SEC period ZIP links selected for the requested period. Each source config
+retains its own date/form limits; `bundle.source_scopes` records them so a
+combined dossier does not imply every source family used an identical scope.
+
+The collection is deliberately sequential to respect SEC pacing. Every raw
+collection remains on the bundle, with its source URLs, SHA-256 fingerprints,
+retrieval timestamps, parse warnings and configured limits. An empty source,
+bounded result, unavailable data period or parser truncation is surfaced as a
+gap or warning—not as proof that no SEC disclosure exists.
+
+Form 13F is optional because it requires a caller-supplied CUSIP crosswalk.
+Its rows are manager-reported positions filtered by those CUSIPs; they do not
+prove that the CUSIPs map to the issuer or that the manager is a beneficial
+owner. Schedule 13D/G hits are also cross-filer candidates until each original
+filing's subject issuer, security class and reporting-person disclosures are
+reviewed.

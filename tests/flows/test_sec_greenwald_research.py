@@ -1,0 +1,202 @@
+"""Offline tests for the unified Greenwald SEC collection flow."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+
+from quantmind.flows import sec_greenwald_research as flow
+from quantmind.preprocess.sec_edgar import SecIssuer
+
+
+USER_AGENT = "QuantMind SEC research contact@example.org"
+
+
+def _cfg(*, user_agent: str = USER_AGENT, forms: tuple[str, ...] = ("10-K",)):
+    return SimpleNamespace(
+        user_agent=user_agent,
+        forms=forms,
+        start_date=None,
+        end_date=None,
+    )
+
+
+@pytest.mark.asyncio
+async def test_collects_and_returns_every_source_family(monkeypatch):
+    issuer = SecIssuer("0000000123", "Example Corporation")
+    financials = SimpleNamespace(issuer=issuer, warnings=("financials warning",))
+    notes = SimpleNamespace(warnings=("notes warning",))
+    archive = SimpleNamespace(warnings=("archive warning",))
+    inline = SimpleNamespace(warnings=("inline warning",))
+    native = SimpleNamespace(warnings=("native warning",))
+    taxonomy = SimpleNamespace(warnings=("taxonomy warning",))
+    ownership = SimpleNamespace(warnings=("ownership warning",))
+    insiders = SimpleNamespace(warnings=("insider warning",))
+    form13f = SimpleNamespace(warnings=("13F warning",))
+    notes_index = object()
+    financial_evidence = object()
+    narrative_index = object()
+    table_index = object()
+    risk_index = object()
+    coverage = SimpleNamespace(warnings=("coverage warning",))
+    dossier = SimpleNamespace(warnings=("dossier warning",))
+
+    async_mocks = {
+        "collect_sec_financials": AsyncMock(return_value=financials),
+        "collect_sec_financial_statement_notes": AsyncMock(return_value=notes),
+        "collect_sec_filing_archive": AsyncMock(return_value=archive),
+        "collect_sec_inline_xbrl": AsyncMock(return_value=inline),
+        "collect_sec_xbrl_instances": AsyncMock(return_value=native),
+        "collect_sec_taxonomy": AsyncMock(return_value=taxonomy),
+        "search_sec_beneficial_ownership": AsyncMock(return_value=ownership),
+        "collect_sec_insider_transactions": AsyncMock(return_value=insiders),
+        "collect_sec_form13f_holdings": AsyncMock(return_value=form13f),
+    }
+    sync_mocks = {
+        "index_sec_financial_statement_notes": Mock(return_value=notes_index),
+        "index_sec_financial_evidence": Mock(return_value=financial_evidence),
+        "index_sec_filing_narratives": Mock(return_value=narrative_index),
+        "index_sec_filing_tables": Mock(return_value=table_index),
+        "index_sec_capital_structure_risk": Mock(return_value=risk_index),
+        "index_sec_evidence_coverage": Mock(return_value=coverage),
+        "index_sec_greenwald_dossier": Mock(return_value=dossier),
+    }
+    for name, mock in (*async_mocks.items(), *sync_mocks.items()):
+        monkeypatch.setattr(flow, name, mock)
+
+    config_values = {
+        "financials_cfg": _cfg(forms=("10-K", "10-Q")),
+        "financial_statement_notes_cfg": _cfg(forms=("10-K", "10-Q", "8-K")),
+        "filing_archive_cfg": _cfg(forms=("10-K", "10-Q", "8-K", "DEF 14A")),
+        "inline_xbrl_cfg": _cfg(forms=("10-K", "10-Q")),
+        "xbrl_instance_cfg": _cfg(forms=("10-K", "10-Q")),
+        "taxonomy_cfg": _cfg(forms=("10-K", "10-Q")),
+        "ownership_search_cfg": _cfg(
+            forms=("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
+        ),
+        "insider_transactions_cfg": _cfg(
+            forms=("3", "3/A", "4", "4/A", "5", "5/A")
+        ),
+        "form13f_cfg": _cfg(forms=("13F-HR", "13F-HR/A")),
+    }
+    bundle = await flow.collect_sec_greenwald_research(
+        "EXM",
+        **config_values,
+        cusips=("123456789",),
+    )
+
+    assert bundle.issuer == issuer
+    assert bundle.financials is financials
+    assert bundle.financial_statement_notes is notes
+    assert bundle.filing_archive is archive
+    assert bundle.inline_xbrl is inline
+    assert bundle.native_xbrl is native
+    assert bundle.taxonomy is taxonomy
+    assert bundle.ownership_search is ownership
+    assert bundle.insider_transactions is insiders
+    assert bundle.form13f is form13f
+    assert bundle.financial_statement_notes_index is notes_index
+    assert bundle.financial_evidence is financial_evidence
+    assert bundle.filing_narratives is narrative_index
+    assert bundle.filing_tables is table_index
+    assert bundle.capital_structure_risk is risk_index
+    assert bundle.coverage_report is coverage
+    assert bundle.dossier is dossier
+    assert len(bundle.source_scopes) == 9
+    assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
+    assert bundle.source_scopes[-1].source_family == "form13f"
+    assert set(bundle.warnings) == {
+        "financials warning",
+        "notes warning",
+        "archive warning",
+        "inline warning",
+        "native warning",
+        "taxonomy warning",
+        "ownership warning",
+        "insider warning",
+        "13F warning",
+        "coverage warning",
+        "dossier warning",
+    }
+    async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
+        ("123456789",), cfg=config_values["form13f_cfg"]
+    )
+    coverage_kwargs = sync_mocks["index_sec_evidence_coverage"].call_args.kwargs
+    assert coverage_kwargs["ownership_search"] is ownership
+    assert coverage_kwargs["insider_transactions"] is insiders
+    assert coverage_kwargs["form13f"] is form13f
+
+
+@pytest.mark.asyncio
+async def test_form13f_requires_caller_supplied_cusips():
+    config_values = {
+        "financials_cfg": _cfg(),
+        "financial_statement_notes_cfg": _cfg(),
+        "filing_archive_cfg": _cfg(),
+        "inline_xbrl_cfg": _cfg(),
+        "xbrl_instance_cfg": _cfg(),
+        "taxonomy_cfg": _cfg(),
+        "ownership_search_cfg": _cfg(),
+        "insider_transactions_cfg": _cfg(),
+    }
+    with pytest.raises(ValueError, match="caller-supplied"):
+        await flow.collect_sec_greenwald_research(
+            "EXM",
+            **config_values,
+            form13f_cfg=_cfg(),
+            cusips=(),
+        )
+
+
+@pytest.mark.asyncio
+async def test_cusips_require_a_form13f_config():
+    config_values = {
+        "financials_cfg": _cfg(),
+        "financial_statement_notes_cfg": _cfg(),
+        "filing_archive_cfg": _cfg(),
+        "inline_xbrl_cfg": _cfg(),
+        "xbrl_instance_cfg": _cfg(),
+        "taxonomy_cfg": _cfg(),
+        "ownership_search_cfg": _cfg(),
+        "insider_transactions_cfg": _cfg(),
+    }
+    with pytest.raises(ValueError, match="SecForm13FCfg"):
+        await flow.collect_sec_greenwald_research(
+            "EXM",
+            **config_values,
+            cusips=("123456789",),
+        )
+
+
+@pytest.mark.asyncio
+async def test_all_collectors_must_use_the_same_sec_contact():
+    config_values = {
+        "financials_cfg": _cfg(),
+        "financial_statement_notes_cfg": _cfg(
+            user_agent="OtherResearch contact@example.org"
+        ),
+        "filing_archive_cfg": _cfg(),
+        "inline_xbrl_cfg": _cfg(),
+        "xbrl_instance_cfg": _cfg(),
+        "taxonomy_cfg": _cfg(),
+        "ownership_search_cfg": _cfg(),
+        "insider_transactions_cfg": _cfg(),
+    }
+    with pytest.raises(ValueError, match="same SEC contact User-Agent"):
+        await flow.collect_sec_greenwald_research("EXM", **config_values)
+
+
+@pytest.mark.asyncio
+async def test_blank_ticker_or_cik_is_rejected():
+    config_values = {
+        "financials_cfg": _cfg(),
+        "financial_statement_notes_cfg": _cfg(),
+        "filing_archive_cfg": _cfg(),
+        "inline_xbrl_cfg": _cfg(),
+        "xbrl_instance_cfg": _cfg(),
+        "taxonomy_cfg": _cfg(),
+        "ownership_search_cfg": _cfg(),
+        "insider_transactions_cfg": _cfg(),
+    }
+    with pytest.raises(ValueError, match="must not be blank"):
+        await flow.collect_sec_greenwald_research(" ", **config_values)
