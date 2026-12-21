@@ -3,7 +3,13 @@ from decimal import Decimal
 
 import pytest
 
-from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
+from quantmind.preprocess.sec_edgar import (
+    SecFact,
+    SecFiling,
+    SecFilingDocument,
+    SecIssuer,
+    SecSource,
+)
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
     SecFilingNarrativeSection,
@@ -20,6 +26,8 @@ from quantmind.preprocess.sec_ownership_datasets import (
     SecOwnershipTable,
 )
 from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipCandidateDocument,
+    SecOwnershipCandidateDocumentsCollection,
     SecOwnershipSearchCollection,
     SecOwnershipSearchHit,
 )
@@ -363,3 +371,62 @@ def test_insider_and_13f_dataset_association_limits_remain_explicit():
         "not verified beneficial ownership" in warning
         for warning in dossier.warnings
     )
+
+def test_downloaded_13d_document_is_searchable_but_remains_a_candidate():
+    hit = _ownership_hit()
+    filing = SecFiling(
+        cik=hit.filer_cik,
+        accession_number=hit.accession_number,
+        form=hit.form,
+        filing_date=hit.filing_date,
+        report_date=hit.report_date,
+        primary_document=hit.filename,
+        primary_doc_description=hit.document_description,
+    )
+    original_source = SecSource(
+        hit.document_url,
+        "d" * 64,
+        "2026-12-20T10:01:00+00:00",
+    )
+    document = SecFilingDocument(
+        filing=filing,
+        content=(
+            "Item 2 identifies the reporting person. The reporting person "
+            "holds voting power in the subject class."
+        ),
+        content_type="text/html",
+        source=original_source,
+    )
+    ownership_documents = SecOwnershipCandidateDocumentsCollection(
+        issuer=ISSUER,
+        documents=(
+            SecOwnershipCandidateDocument(
+                search_hit=hit,
+                document=document,
+            ),
+        ),
+        warnings=(),
+    )
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        ownership_documents=ownership_documents,
+    )
+
+    records = dossier.by_type("beneficial_ownership_filing_candidate")
+    assert len(records) == 1
+    record = records[0]
+    assert record.association_status == "cross_filer_search_candidate"
+    assert record.filer_cik == hit.filer_cik
+    assert record.source_url == original_source.url
+    assert record.source_sha256 == original_source.sha256
+    assert record.source_sha256 != hit.source.sha256
+    assert record.filing_document_url == hit.document_url
+    assert "voting power" in (record.raw_text or "")
+    assert dossier.search("voting power") == (record,)
+
+    ownership = next(
+        item for item in dossier.topic_coverage if item.topic == "ownership"
+    )
+    assert ownership.status == "candidate_only"
+    assert ownership.evidence_count == 0
+    assert ownership.candidate_count == 1
