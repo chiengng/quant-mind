@@ -26,10 +26,10 @@ async def collect_greenwald_bundle(
     ticker_or_cik: str,
     *,
     user_agent: str,
-    notes_dataset_urls: tuple[str, ...] = (),
-    insider_dataset_urls: tuple[str, ...] = (),
     start_date: date,
     end_date: date,
+    notes_dataset_urls: tuple[str, ...] = (),
+    insider_dataset_urls: tuple[str, ...] = (),
     cusips: tuple[str, ...] = (),
     form13f_dataset_urls: tuple[str, ...] = (),
 ):

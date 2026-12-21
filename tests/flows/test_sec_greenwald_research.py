@@ -18,6 +18,11 @@ def _cfg(*, user_agent: str = USER_AGENT, forms: tuple[str, ...] = ("10-K",)):
         forms=forms,
         start_date=None,
         end_date=None,
+        max_period_archives=96,
+        max_documents=1,
+        max_hits=1_000,
+        max_candidate_documents=100,
+        dataset_urls=(),
     )
 
 
@@ -25,19 +30,38 @@ def _cfg(*, user_agent: str = USER_AGENT, forms: tuple[str, ...] = ("10-K",)):
 async def test_collects_and_returns_every_source_family(monkeypatch):
     issuer = SecIssuer("0000000123", "Example Corporation")
     financials = SimpleNamespace(
-        issuer=issuer, warnings=("financials warning",)
+        issuer=issuer,
+        filings=(),
+        sources=(),
+        warnings=("financials warning",),
     )
-    notes = SimpleNamespace(warnings=("notes warning",))
-    archive = SimpleNamespace(warnings=("archive warning",))
-    inline = SimpleNamespace(warnings=("inline warning",))
-    native = SimpleNamespace(warnings=("native warning",))
-    taxonomy = SimpleNamespace(warnings=("taxonomy warning",))
-    ownership = SimpleNamespace(warnings=("ownership warning",))
+    notes = SimpleNamespace(
+        datasets=(), sources=(), warnings=("notes warning",)
+    )
+    archive = SimpleNamespace(
+        documents=(), sources=(), warnings=("archive warning",)
+    )
+    inline = SimpleNamespace(
+        documents=(), sources=(), warnings=("inline warning",)
+    )
+    native = SimpleNamespace(
+        documents=(), sources=(), warnings=("native warning",)
+    )
+    taxonomy = SimpleNamespace(
+        documents=(), sources=(), warnings=("taxonomy warning",)
+    )
+    ownership = SimpleNamespace(
+        hits=(), sources=(), warnings=("ownership warning",)
+    )
     ownership_documents = SimpleNamespace(
-        warnings=("ownership documents warning",)
+        documents=(), sources=(), warnings=("ownership documents warning",)
     )
-    insiders = SimpleNamespace(warnings=("insider warning",))
-    form13f = SimpleNamespace(warnings=("13F warning",))
+    insiders = SimpleNamespace(
+        datasets=(), sources=(), warnings=("insider warning",)
+    )
+    form13f = SimpleNamespace(
+        datasets=(), sources=(), warnings=("13F warning",)
+    )
     notes_index = object()
     financial_evidence = object()
     narrative_index = object()
