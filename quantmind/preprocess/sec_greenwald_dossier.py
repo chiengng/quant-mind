@@ -215,7 +215,9 @@ class SecGreenwaldDossier:
         """Search retained text, labels, concepts, filenames and matched terms."""
         needle = _normalize(query)
         if not needle:
-            raise ValueError("query must contain at least one searchable character")
+            raise ValueError(
+                "query must contain at least one searchable character"
+            )
         return tuple(
             item
             for item in self.records
@@ -309,7 +311,9 @@ _TOPIC_LIMITATIONS: dict[GreenwaldResearchTopic, str] = {
     ),
 }
 
-_NARRATIVE_TOPIC_MAP: dict[NarrativeTopic, tuple[GreenwaldResearchTopic, ...]] = {
+_NARRATIVE_TOPIC_MAP: dict[
+    NarrativeTopic, tuple[GreenwaldResearchTopic, ...]
+] = {
     "business_and_competition": (
         "business_understanding",
         "franchise_quality",
@@ -342,7 +346,9 @@ _NARRATIVE_TOPIC_MAP: dict[NarrativeTopic, tuple[GreenwaldResearchTopic, ...]] =
     "material_events_and_disclosures": ("other_sec_evidence",),
 }
 
-_RISK_TOPIC_MAP: dict[CapitalStructureRiskCategory, tuple[GreenwaldResearchTopic, ...]] = {
+_RISK_TOPIC_MAP: dict[
+    CapitalStructureRiskCategory, tuple[GreenwaldResearchTopic, ...]
+] = {
     "debt_maturities": ("liabilities_and_claims", "financial_risk"),
     "leases": ("liabilities_and_claims", "financial_risk"),
     "pensions_and_postemployment": ("liabilities_and_claims", "financial_risk"),
@@ -351,7 +357,10 @@ _RISK_TOPIC_MAP: dict[CapitalStructureRiskCategory, tuple[GreenwaldResearchTopic
         "shareholder_claims_and_dilution",
     ),
     "equity_dilution": ("shareholder_claims_and_dilution",),
-    "guarantees_and_contingencies": ("liabilities_and_claims", "financial_risk"),
+    "guarantees_and_contingencies": (
+        "liabilities_and_claims",
+        "financial_risk",
+    ),
     "covenants_and_restrictions": ("liabilities_and_claims", "financial_risk"),
     "liquidity_and_credit": ("financial_risk", "liabilities_and_claims"),
     "audit_and_internal_controls": ("financial_risk",),
@@ -362,16 +371,27 @@ _CANDIDATE_STATUSES = {
     "cusip_filtered_candidate",
 }
 
-_TEXT_RULES: tuple[
-    tuple[GreenwaldResearchTopic, tuple[str, ...]], ...
-] = (
+_TEXT_RULES: tuple[tuple[GreenwaldResearchTopic, tuple[str, ...]], ...] = (
     (
         "business_understanding",
-        ("business", "product", "service", "customer", "supplier", "distribution"),
+        (
+            "business",
+            "product",
+            "service",
+            "customer",
+            "supplier",
+            "distribution",
+        ),
     ),
     (
         "industry_structure",
-        ("industry", "market share", "competitor", "competition", "cyclicality"),
+        (
+            "industry",
+            "market share",
+            "competitor",
+            "competition",
+            "cyclicality",
+        ),
     ),
     (
         "asset_value",
@@ -428,7 +448,10 @@ _TEXT_RULES: tuple[
             "acquisition",
         ),
     ),
-    ("growth", ("growth", "expansion", "new product", "innovation", "acquisition")),
+    (
+        "growth",
+        ("growth", "expansion", "new product", "innovation", "acquisition"),
+    ),
     (
         "franchise_quality",
         (
@@ -497,7 +520,9 @@ _TEXT_RULES: tuple[
 def _normalize(value: str) -> str:
     """Normalize text for deterministic keyword matching only."""
     return " ".join(
-        "".join(char if char.isalnum() else " " for char in value.casefold()).split()
+        "".join(
+            char if char.isalnum() else " " for char in value.casefold()
+        ).split()
     )
 
 
@@ -534,7 +559,9 @@ def _infer_text_topics(text: str) -> tuple[GreenwaldResearchTopic, ...]:
     return found or ("other_sec_evidence",)
 
 
-def _financial_topics(item: SecFinancialEvidence) -> tuple[GreenwaldResearchTopic, ...]:
+def _financial_topics(
+    item: SecFinancialEvidence,
+) -> tuple[GreenwaldResearchTopic, ...]:
     """Map concept names, labels and dimensions to broad research questions."""
     dimensions = " ".join(part for dim in item.dimensions for part in dim)
     search_text = " ".join(
@@ -550,7 +577,9 @@ def _financial_topics(item: SecFinancialEvidence) -> tuple[GreenwaldResearchTopi
     return _infer_text_topics(search_text)
 
 
-def _source_values(source: SecSource | None) -> tuple[str | None, str | None, str | None]:
+def _source_values(
+    source: SecSource | None,
+) -> tuple[str | None, str | None, str | None]:
     if source is None:
         return None, None, None
     return source.url, source.sha256, source.retrieved_at
@@ -612,7 +641,9 @@ def _make_record(
         form=form,
         filing_date=_iso(filing_date),
         report_date=_iso(report_date),
-        filer_cik=filer_cik.zfill(10) if filer_cik and filer_cik.isdigit() else filer_cik,
+        filer_cik=filer_cik.zfill(10)
+        if filer_cik and filer_cik.isdigit()
+        else filer_cik,
         source_filename=source_filename,
         concept=concept,
         concept_label=concept_label,
@@ -730,7 +761,8 @@ def _table_records(
             " | ".join(cell.text for cell in row.cells) for row in item.rows
         )
         text = " ".join(
-            value for value in (item.caption or "", item.summary or "", raw_text)
+            value
+            for value in (item.caption or "", item.summary or "", raw_text)
         )
         records.append(
             _make_record(
@@ -1025,20 +1057,20 @@ def _topic_coverage(
             status = "evidence_available"
             interpretation = (
                 f"{evidence_count} issuer-linked or issuer-filtered SEC evidence "
-                f"record(s) are indexed. { _TOPIC_LIMITATIONS[topic] }"
+                f"record(s) are indexed. {_TOPIC_LIMITATIONS[topic]}"
             )
         elif candidate_count:
             status = "candidate_only"
             interpretation = (
                 f"Only {candidate_count} candidate record(s) are indexed; their "
-                f"issuer/security relationship is not verified. { _TOPIC_LIMITATIONS[topic] }"
+                f"issuer/security relationship is not verified. {_TOPIC_LIMITATIONS[topic]}"
             )
         else:
             status = "no_indexed_evidence"
             interpretation = (
                 "No record for this topic was supplied to the dossier. This is "
                 "a gap in the selected collections, not proof that the SEC has "
-                f"no relevant disclosure. { _TOPIC_LIMITATIONS[topic] }"
+                f"no relevant disclosure. {_TOPIC_LIMITATIONS[topic]}"
             )
         output.append(
             SecGreenwaldTopicCoverage(
@@ -1061,9 +1093,9 @@ def _filing_history(
     ] = defaultdict(list)
     for item in records:
         if item.accession_number:
-            grouped[
-                (item.accession_number, item.form, item.filer_cik)
-            ].append(item)
+            grouped[(item.accession_number, item.form, item.filer_cik)].append(
+                item
+            )
     output = []
     for (accession, form, filer_cik), items in grouped.items():
         urls = tuple(
@@ -1079,10 +1111,12 @@ def _filing_history(
                 accession_number=accession,
                 form=form,
                 filing_date=next(
-                    (item.filing_date for item in items if item.filing_date), None
+                    (item.filing_date for item in items if item.filing_date),
+                    None,
                 ),
                 report_date=next(
-                    (item.report_date for item in items if item.report_date), None
+                    (item.report_date for item in items if item.report_date),
+                    None,
                 ),
                 filer_ciks=filers,
                 association_statuses=tuple(
@@ -1124,7 +1158,9 @@ def _comparison_candidates(
             or not item.concept
             or not item.unit
             or item.raw_value is None
-            or not any((item.period_start, item.period_end, item.period_instant))
+            or not any(
+                (item.period_start, item.period_end, item.period_instant)
+            )
         ):
             continue
         key = (
@@ -1211,17 +1247,24 @@ def index_sec_greenwald_dossier(
             (filing_narratives.issuer_cik, filing_narratives.issuer_name)
         )
     if filing_tables is not None:
-        issuer_candidates.append((filing_tables.issuer_cik, filing_tables.issuer_name))
+        issuer_candidates.append(
+            (filing_tables.issuer_cik, filing_tables.issuer_name)
+        )
     if capital_structure_risk is not None:
         issuer_candidates.append(
-            (capital_structure_risk.issuer_cik, capital_structure_risk.issuer_name)
+            (
+                capital_structure_risk.issuer_cik,
+                capital_structure_risk.issuer_name,
+            )
         )
     if insider_transactions is not None:
         issuer_candidates.append(
             (insider_transactions.issuer.cik, insider_transactions.issuer.name)
         )
     if coverage_report is not None:
-        issuer_candidates.append((coverage_report.issuer_cik, coverage_report.issuer_name))
+        issuer_candidates.append(
+            (coverage_report.issuer_cik, coverage_report.issuer_name)
+        )
     _validate_issuer(issuer, issuer_candidates)
 
     records: list[SecGreenwaldEvidenceRecord] = []
@@ -1267,7 +1310,10 @@ def index_sec_greenwald_dossier(
             "are manager-reported position evidence, not verified beneficial "
             "ownership or proof that the CUSIPs map to the issuer."
         )
-        if not any(item.evidence_kind == "institutional_holding_dataset_row" for item in records):
+        if not any(
+            item.evidence_kind == "institutional_holding_dataset_row"
+            for item in records
+        ):
             warnings.append(
                 "No matching 13F rows were supplied; this does not establish "
                 "that institutional holdings are absent."

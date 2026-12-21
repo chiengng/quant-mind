@@ -359,7 +359,8 @@ def test_insider_and_13f_dataset_association_limits_remain_explicit():
     assert {item.association_status for item in institutional_records} == {
         "cusip_filtered_candidate"
     }
-    assert {item.filer_cik for item in institutional_records} == {
-        "0000005678"
-    }
-    assert any("not verified beneficial ownership" in warning for warning in dossier.warnings)
+    assert {item.filer_cik for item in institutional_records} == {"0000005678"}
+    assert any(
+        "not verified beneficial ownership" in warning
+        for warning in dossier.warnings
+    )
