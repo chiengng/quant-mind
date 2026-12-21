@@ -166,7 +166,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert coverage_kwargs["form13f"] is form13f
     dossier_kwargs = sync_mocks["index_sec_greenwald_dossier"].call_args.kwargs
     assert dossier_kwargs["ownership_documents"] is ownership_documents
-    async_mocks["collect_sec_beneficial_ownership_documents"].assert_awaited_once_with(
+    async_mocks[
+        "collect_sec_beneficial_ownership_documents"
+    ].assert_awaited_once_with(
         issuer,
         ownership,
         cfg=config_values["ownership_search_cfg"],

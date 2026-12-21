@@ -468,7 +468,9 @@ def test_downloaded_13d_document_is_searchable_but_remains_a_candidate():
     assert record.filing_document_url == hit.document_url
     assert "voting power" in (record.raw_text or "")
     assert dossier.search("voting power") == (record,)
-    attachments = dossier.by_type("beneficial_ownership_filing_artifact_candidate")
+    attachments = dossier.by_type(
+        "beneficial_ownership_filing_artifact_candidate"
+    )
     assert len(attachments) == 1
     assert attachments[0].source_filename == "ex99-1.htm"
     assert attachments[0].association_status == "cross_filer_search_candidate"

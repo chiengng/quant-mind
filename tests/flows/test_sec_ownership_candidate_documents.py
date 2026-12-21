@@ -214,7 +214,9 @@ async def test_document_download_limit_is_explicit(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_archive_failure_falls_back_to_bounded_primary_document(monkeypatch):
+async def test_archive_failure_falls_back_to_bounded_primary_document(
+    monkeypatch,
+):
     target = SecIssuer("0000001234", "Example Corporation")
     hit = _hit("0000005678-25-000099", "sc13da.htm")
     filing = SecFiling(
@@ -229,7 +231,9 @@ async def test_archive_failure_falls_back_to_bounded_primary_document(monkeypatc
         filing=filing,
         content="Fallback primary filing content.",
         content_type="text/html",
-        source=SecSource(hit.document_url, "e" * 64, "2026-12-20T10:01:00+00:00"),
+        source=SecSource(
+            hit.document_url, "e" * 64, "2026-12-20T10:01:00+00:00"
+        ),
     )
 
     class FakeClient:

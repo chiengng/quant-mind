@@ -1084,12 +1084,16 @@ def index_sec_evidence_coverage(
                     and source.sha256 == document.source.sha256
                 ):
                     continue
-                if archive_artifact.error or archive_artifact.extraction_status in {
-                    "download_failed",
-                    "extraction_failed",
-                    "skipped_per_file_limit",
-                    "skipped_total_byte_limit",
-                }:
+                if (
+                    archive_artifact.error
+                    or archive_artifact.extraction_status
+                    in {
+                        "download_failed",
+                        "extraction_failed",
+                        "skipped_per_file_limit",
+                        "skipped_total_byte_limit",
+                    }
+                ):
                     artifact_error_count += 1
                 if source is None:
                     artifact_missing_source_count += 1
@@ -1135,14 +1139,26 @@ def index_sec_evidence_coverage(
                     ),
                     (
                         "downloaded_primary_document_count",
-                        sum(item.document is not None for item in ownership_documents.documents),
+                        sum(
+                            item.document is not None
+                            for item in ownership_documents.documents
+                        ),
                     ),
                     ("archive_count", archive_count),
                     ("manifest_listed_file_count", listed_file_count),
-                    ("selected_archive_artifact_count", selected_artifact_count),
+                    (
+                        "selected_archive_artifact_count",
+                        selected_artifact_count,
+                    ),
                     ("artifact_error_count", artifact_error_count),
-                    ("artifact_missing_source_count", artifact_missing_source_count),
-                    ("artifact_missing_content_count", artifact_missing_content_count),
+                    (
+                        "artifact_missing_source_count",
+                        artifact_missing_source_count,
+                    ),
+                    (
+                        "artifact_missing_content_count",
+                        artifact_missing_content_count,
+                    ),
                     ("archive_downloaded_bytes", archive_downloaded_bytes),
                 ),
             )

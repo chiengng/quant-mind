@@ -263,7 +263,6 @@ async def collect_sec_beneficial_ownership_documents(
     )
 
 
-
 __all__ = [
     "collect_sec_beneficial_ownership_documents",
     "search_sec_beneficial_ownership",
