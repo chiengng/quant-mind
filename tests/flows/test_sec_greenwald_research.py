@@ -228,7 +228,6 @@ async def test_all_collectors_must_use_the_same_sec_contact():
         await flow.collect_sec_greenwald_research("EXM", **config_values)
 
 
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("field", "message"),

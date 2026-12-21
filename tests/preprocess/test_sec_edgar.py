@@ -251,7 +251,9 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(route.called)
         self.assertEqual(content, html)
         self.assertEqual(source.url, url)
-        self.assertEqual(source.sha256, hashlib.sha256(html.encode()).hexdigest())
+        self.assertEqual(
+            source.sha256, hashlib.sha256(html.encode()).hexdigest()
+        )
         self.assertEqual(
             route.calls[0].request.headers["User-Agent"], user_agent
         )
@@ -268,7 +270,9 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
         async with SecEdgarClient(
             user_agent="QuantMind SEC index test@example.org"
         ) as client:
-            with self.assertRaisesRegex(ValueError, "redirected outside sec.gov"):
+            with self.assertRaisesRegex(
+                ValueError, "redirected outside sec.gov"
+            ):
                 await client.get_text(url)
         self.assertTrue(route.called)
         self.assertEqual(len(respx.calls), 1)
