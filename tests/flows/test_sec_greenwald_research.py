@@ -9,7 +9,6 @@ import pytest
 from quantmind.flows import sec_greenwald_research as flow
 from quantmind.preprocess.sec_edgar import SecIssuer
 
-
 USER_AGENT = "QuantMind SEC research contact@example.org"
 
 
