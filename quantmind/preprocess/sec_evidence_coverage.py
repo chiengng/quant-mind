@@ -34,6 +34,7 @@ from quantmind.preprocess.sec_ownership_datasets import (
     SecInsiderTransactionsCollection,
 )
 from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipCandidateDocumentsCollection,
     SecOwnershipSearchCollection,
 )
 from quantmind.preprocess.sec_unified_financial_evidence import (
@@ -52,6 +53,7 @@ CoverageSourceKind = Literal[
     "filing_tables",
     "capital_structure_risk",
     "beneficial_ownership_search",
+    "beneficial_ownership_filing_documents",
     "insider_transactions",
     "form13f",
 ]
@@ -328,6 +330,7 @@ def index_sec_evidence_coverage(
     filing_tables: SecFilingTableIndex | None = None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
     ownership_search: SecOwnershipSearchCollection | None = None,
+    ownership_documents: SecOwnershipCandidateDocumentsCollection | None = None,
     insider_transactions: SecInsiderTransactionsCollection | None = None,
     form13f: SecForm13FCollection | None = None,
     requested_forms: tuple[str, ...] = (),
@@ -390,6 +393,10 @@ def index_sec_evidence_coverage(
                 capital_structure_risk.issuer_cik,
                 capital_structure_risk.issuer_name,
             )
+        )
+    if ownership_documents is not None:
+        issuer_candidates.append(
+            (ownership_documents.issuer.cik, ownership_documents.issuer.name)
         )
     if insider_transactions is not None:
         issuer_candidates.append(
@@ -988,6 +995,65 @@ def index_sec_evidence_coverage(
                 available=False,
                 warnings=(
                     "No cross-filer Schedule 13D/G search collection was supplied.",
+                ),
+            )
+        )
+
+    if ownership_documents is not None:
+        document_observations = tuple(
+            _FilingObservation(
+                accession=item.document.filing.accession_number,
+                form=item.document.filing.form,
+                filed=item.document.filing.filing_date.isoformat(),
+                report_period=(
+                    item.document.filing.report_date.isoformat()
+                    if item.document.filing.report_date is not None
+                    else None
+                ),
+            )
+            for item in ownership_documents.documents
+        )
+        warnings.extend(ownership_documents.warnings)
+        for item in ownership_documents.documents:
+            hit = item.search_hit
+            document = item.document
+            artifacts.append(
+                _artifact(
+                    kind="beneficial_ownership_filing_candidate",
+                    key=(
+                        f"beneficial_ownership_filing_candidate:"
+                        f"{hit.accession_number}:{hit.filename}:{document.source.url}"
+                    ),
+                    source=document.source,
+                    accession=hit.accession_number,
+                    filename=hit.filename,
+                )
+            )
+        all_observations.extend(document_observations)
+        source_reports.append(
+            _source_coverage(
+                kind="beneficial_ownership_filing_documents",
+                available=True,
+                observations=document_observations,
+                record_count=len(ownership_documents.documents),
+                artifact_count=len(ownership_documents.documents),
+                warnings=ownership_documents.warnings,
+                metrics=(
+                    ("downloaded_document_count", len(ownership_documents.documents)),
+                    (
+                        "search_hit_count",
+                        len(document_observations),
+                    ),
+                ),
+            )
+        )
+    else:
+        source_reports.append(
+            _source_coverage(
+                kind="beneficial_ownership_filing_documents",
+                available=False,
+                warnings=(
+                    "No original Schedule 13D/G search-hit filing documents were acquired.",
                 ),
             )
         )
