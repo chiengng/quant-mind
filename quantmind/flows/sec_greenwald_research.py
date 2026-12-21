@@ -33,7 +33,10 @@ from quantmind.flows.sec_edgar import (
     collect_sec_taxonomy,
     collect_sec_xbrl_instances,
 )
-from quantmind.flows.sec_ownership_search import search_sec_beneficial_ownership
+from quantmind.flows.sec_ownership_search import (
+    collect_sec_beneficial_ownership_documents,
+    search_sec_beneficial_ownership,
+)
 from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
     index_sec_capital_structure_risk,
@@ -70,6 +73,7 @@ from quantmind.preprocess.sec_ownership_datasets import (
     SecInsiderTransactionsCollection,
 )
 from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipCandidateDocumentsCollection,
     SecOwnershipSearchCollection,
 )
 from quantmind.preprocess.sec_research_inputs import (
@@ -109,6 +113,7 @@ class SecGreenwaldResearchBundle:
     filing_tables: SecFilingTableIndex
     capital_structure_risk: SecCapitalStructureRiskIndex
     ownership_search: SecOwnershipSearchCollection
+    ownership_documents: SecOwnershipCandidateDocumentsCollection
     insider_transactions: SecInsiderTransactionsCollection
     form13f: SecForm13FCollection | None
     source_scopes: tuple[SecGreenwaldSourceScope, ...]
@@ -201,6 +206,11 @@ async def collect_sec_greenwald_research(
     ownership_search = await search_sec_beneficial_ownership(
         token, cfg=ownership_search_cfg
     )
+    ownership_documents = await collect_sec_beneficial_ownership_documents(
+        financials.issuer,
+        ownership_search,
+        cfg=ownership_search_cfg,
+    )
     insider_transactions = await collect_sec_insider_transactions(
         token, cfg=insider_transactions_cfg
     )
@@ -240,6 +250,7 @@ async def collect_sec_greenwald_research(
         filing_tables=filing_tables,
         capital_structure_risk=capital_structure_risk,
         ownership_search=ownership_search,
+        ownership_documents=ownership_documents,
         insider_transactions=insider_transactions,
         form13f=form13f,
         requested_forms=selected_coverage_forms,
@@ -253,6 +264,7 @@ async def collect_sec_greenwald_research(
         filing_tables=filing_tables,
         capital_structure_risk=capital_structure_risk,
         ownership_search=ownership_search,
+        ownership_documents=ownership_documents,
         insider_transactions=insider_transactions,
         form13f=form13f,
         coverage_report=coverage_report,
@@ -326,6 +338,7 @@ async def collect_sec_greenwald_research(
         native_xbrl.warnings,
         taxonomy.warnings,
         ownership_search.warnings,
+        ownership_documents.warnings,
         insider_transactions.warnings,
         coverage_report.warnings,
         dossier.warnings,
@@ -354,6 +367,7 @@ async def collect_sec_greenwald_research(
         filing_tables=filing_tables,
         capital_structure_risk=capital_structure_risk,
         ownership_search=ownership_search,
+        ownership_documents=ownership_documents,
         insider_transactions=insider_transactions,
         form13f=form13f,
         source_scopes=tuple(scopes),
@@ -368,4 +382,3 @@ __all__ = [
     "SecGreenwaldSourceScope",
     "collect_sec_greenwald_research",
 ]
-
