@@ -716,9 +716,7 @@ def _narrative_records(
         topics = tuple(
             topic
             for narrative_topic in item.topics
-            for topic in _NARRATIVE_TOPIC_MAP.get(
-                narrative_topic, _OTHER_TOPIC
-            )
+            for topic in _NARRATIVE_TOPIC_MAP.get(narrative_topic, _OTHER_TOPIC)
         )
         source_url = item.source_url
         records.append(
