@@ -182,7 +182,8 @@ def _validate_sec_dataset_zip_urls(
 class SecFinancialStatementNotesCfg(SecFinancialsCfg):
     """Bounds ingestion of SEC Financial Statement and Notes ZIP datasets."""
 
-    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    dataset_urls: tuple[str, ...] = ()
+    max_period_archives: int = Field(default=48, ge=1, le=240)
     max_dataset_bytes: int = Field(default=800_000_000, gt=0, le=1_000_000_000)
     max_dataset_entries: int = Field(default=32, ge=1, le=128)
     max_dataset_uncompressed_bytes: int = Field(
@@ -205,7 +206,8 @@ class SecInsiderTransactionsCfg(SecFinancialsCfg):
     """Bounds ingestion of quarterly SEC Forms 3/4/5 transaction ZIPs."""
 
     forms: tuple[str, ...] = ("3", "3/A", "4", "4/A", "5", "5/A")
-    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    dataset_urls: tuple[str, ...] = ()
+    max_period_archives: int = Field(default=48, ge=1, le=240)
     max_dataset_bytes: int = Field(default=50_000_000, gt=0, le=100_000_000)
     max_dataset_entries: int = Field(default=32, ge=1, le=128)
     max_dataset_uncompressed_bytes: int = Field(
@@ -231,7 +233,8 @@ class SecForm13FCfg(SecFinancialsCfg):
     """Bounds ingestion of quarterly SEC institutional Form 13F ZIPs."""
 
     forms: tuple[str, ...] = ("13F-HR", "13F-HR/A")
-    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    dataset_urls: tuple[str, ...] = ()
+    max_period_archives: int = Field(default=48, ge=1, le=240)
     max_dataset_bytes: int = Field(default=250_000_000, gt=0, le=500_000_000)
     max_dataset_entries: int = Field(default=32, ge=1, le=128)
     max_dataset_uncompressed_bytes: int = Field(
