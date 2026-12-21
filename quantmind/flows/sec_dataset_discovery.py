@@ -11,8 +11,8 @@ from typing import Literal
 from urllib.parse import urljoin, urlsplit
 
 from quantmind.preprocess.sec_edgar import (
-    SEC_FSN_DATASET_PATH,
     SEC_FORM13F_DATASET_PATH,
+    SEC_FSN_DATASET_PATH,
     SEC_INSIDER_TRANSACTIONS_PATH,
     SecEdgarClient,
     SecSource,

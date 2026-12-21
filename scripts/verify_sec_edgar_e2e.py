@@ -22,11 +22,11 @@ from quantmind.flows.sec_edgar import (
     collect_sec_taxonomy,
     collect_sec_xbrl_instances,
 )
-from quantmind.preprocess.sec_edgar import SecEdgarClient
 from quantmind.preprocess.sec_calculations import (
     check_inline_calculations,
     check_instance_calculations,
 )
+from quantmind.preprocess.sec_edgar import SecEdgarClient
 
 
 async def main() -> int:

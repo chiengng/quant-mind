@@ -26,9 +26,9 @@ from quantmind.preprocess.sec_edgar import (
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeIndex
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_financial_statement_notes import (
+    SecDatasetRow,
     SecFinancialStatementNotesCollection,
 )
-from quantmind.preprocess.sec_research_inputs import SecResearchInputIndex
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
     SecInsiderTransactionsCollection,
@@ -37,6 +37,7 @@ from quantmind.preprocess.sec_ownership_search import (
     SecOwnershipCandidateDocumentsCollection,
     SecOwnershipSearchCollection,
 )
+from quantmind.preprocess.sec_research_inputs import SecResearchInputIndex
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecUnifiedFinancialEvidenceIndex,
 )
