@@ -428,6 +428,7 @@ async def collect_sec_greenwald_research(
         ownership_search.warnings,
         ownership_documents.warnings,
         insider_transactions.warnings,
+        *((form13f.warnings,) if form13f is not None else ()),
         coverage_report.warnings,
         dossier.warnings,
     ):

@@ -210,6 +210,17 @@ def _unique_artifacts(
     return tuple(unique[key] for key in sorted(unique))
 
 
+def _dataset_date_iso(value: str) -> str:
+    """Normalize SEC DERA date strings (YYYYMMDD) to ISO for comparisons."""
+    raw = value.strip()
+    if len(raw) == 8 and raw.isdigit():
+        try:
+            return date(int(raw[:4]), int(raw[4:6]), int(raw[6:8])).isoformat()
+        except ValueError:
+            return raw
+    return raw[:10] if len(raw) >= 10 else raw
+
+
 def _dataset_row_value(row: SecDatasetRow, *names: str) -> str:
     """Return the first non-empty SEC dataset column from a preserved row."""
     for name in names:
@@ -424,8 +435,8 @@ def index_sec_evidence_coverage(
     warnings: list[str] = []
 
     if financials is not None:
-        risk_observations = _observations_from_filings(financials.filings)
-        all_observations.extend(risk_observations)
+        financial_observations = _observations_from_filings(financials.filings)
+        all_observations.extend(financial_observations)
         warnings.extend(financials.warnings)
         submission_sources = tuple(
             source
@@ -470,7 +481,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="submissions",
                 available=True,
-                observations=risk_observations,
+                observations=financial_observations,
                 record_count=len(financials.filings),
                 artifact_count=len(submission_sources),
                 warnings=financials.warnings,
@@ -514,8 +525,8 @@ def index_sec_evidence_coverage(
                 for row in sub.rows:
                     accession = row.get("adsh") or ""
                     form = row.get("form") or ""
-                    filed = row.get("filed") or ""
-                    period = row.get("period") or ""
+                    filed = _dataset_date_iso(row.get("filed") or "")
+                    period = _dataset_date_iso(row.get("period") or "")
                     if accession:
                         notes_observations.append(
                             _FilingObservation(
@@ -573,7 +584,7 @@ def index_sec_evidence_coverage(
         )
 
     if financial_statement_notes_index is not None:
-        risk_observations = tuple(
+        notes_index_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number or "",
                 form=item.form or "",
@@ -582,7 +593,7 @@ def index_sec_evidence_coverage(
             )
             for item in financial_statement_notes_index.facts
         )
-        all_observations.extend(risk_observations)
+        all_observations.extend(notes_index_observations)
         warnings.extend(financial_statement_notes_index.warnings)
         source_fingerprints: list[SecEvidenceArtifactFingerprint] = []
         missing = 0
@@ -606,7 +617,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="financial_statement_notes",
                 available=True,
-                observations=risk_observations,
+                observations=notes_index_observations,
                 record_count=len(financial_statement_notes_index.facts),
                 artifact_count=len(source_fingerprints),
                 missing_provenance_count=missing,
@@ -630,7 +641,7 @@ def index_sec_evidence_coverage(
             ):
                 continue
             records = financial_evidence.by_source_kind(kind)
-            risk_observations = tuple(
+            financial_source_observations = tuple(
                 _FilingObservation(
                     accession=item.accession_number or "",
                     form=item.form or "",
@@ -641,7 +652,7 @@ def index_sec_evidence_coverage(
                 )
                 for item in records
             )
-            all_observations.extend(risk_observations)
+            all_observations.extend(financial_source_observations)
             for item in records:
                 if item.source is None:
                     continue
@@ -661,7 +672,7 @@ def index_sec_evidence_coverage(
                 _source_coverage(
                     kind=kind,
                     available=True,
-                    observations=risk_observations,
+                    observations=financial_source_observations,
                     record_count=len(records),
                     artifact_count=len(
                         {
@@ -677,7 +688,7 @@ def index_sec_evidence_coverage(
             )
 
     if filing_archive is not None:
-        risk_observations = tuple(
+        archive_observations = tuple(
             _FilingObservation(
                 accession=archive.filing.accession_number,
                 form=archive.filing.form,
@@ -686,7 +697,7 @@ def index_sec_evidence_coverage(
             )
             for archive in filing_archive.documents
         )
-        all_observations.extend(risk_observations)
+        all_observations.extend(archive_observations)
         warnings.extend(filing_archive.warnings)
         archive_warnings: list[str] = list(filing_archive.warnings)
         listed = selected = failed = missing_source = missing_content = (
@@ -738,7 +749,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_archive",
                 available=True,
-                observations=risk_observations,
+                observations=archive_observations,
                 record_count=selected,
                 artifact_count=sum(
                     archive.listed_file_count >= 0
@@ -763,7 +774,7 @@ def index_sec_evidence_coverage(
         )
 
     if filing_narratives is not None:
-        risk_observations = tuple(
+        narrative_observations = tuple(
             _FilingObservation(
                 accession=section.accession_number,
                 form=section.form,
@@ -772,13 +783,13 @@ def index_sec_evidence_coverage(
             )
             for section in filing_narratives.sections
         )
-        all_observations.extend(risk_observations)
+        all_observations.extend(narrative_observations)
         warnings.extend(filing_narratives.warnings)
         source_reports.append(
             _source_coverage(
                 kind="filing_narratives",
                 available=True,
-                observations=risk_observations,
+                observations=narrative_observations,
                 record_count=len(filing_narratives.sections),
                 artifact_count=len(
                     {
@@ -819,7 +830,7 @@ def index_sec_evidence_coverage(
             )
 
     if filing_tables is not None:
-        risk_observations = tuple(
+        table_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number,
                 form=item.form,
@@ -828,7 +839,7 @@ def index_sec_evidence_coverage(
             )
             for item in filing_tables.tables
         )
-        all_observations.extend(risk_observations)
+        all_observations.extend(table_observations)
         warnings.extend(filing_tables.warnings)
         warnings.extend(
             f"Filing table {item.table_id} is truncated."
@@ -839,7 +850,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_tables",
                 available=True,
-                observations=risk_observations,
+                observations=table_observations,
                 record_count=len(filing_tables.tables)
                 + len(filing_tables.footnotes),
                 artifact_count=sum(
@@ -1089,13 +1100,19 @@ def index_sec_evidence_coverage(
                                 form=_dataset_row_value(
                                     row, "document_type", "form"
                                 ),
-                                filed=_dataset_row_value(
-                                    row, "filing_date", "filed"
+                                filed=_dataset_date_iso(
+                                    _dataset_row_value(
+                                        row, "filing_date", "filed"
+                                    )
                                 ),
-                                report_period=_dataset_row_value(
-                                    row, "period_of_report", "period"
-                                )
-                                or None,
+                                report_period=(
+                                    _dataset_date_iso(
+                                        _dataset_row_value(
+                                            row, "period_of_report", "period"
+                                        )
+                                    )
+                                    or None
+                                ),
                             )
                         )
             artifacts.append(
@@ -1176,13 +1193,21 @@ def index_sec_evidence_coverage(
                                 form=_dataset_row_value(
                                     row, "submissiontype", "form"
                                 ),
-                                filed=_dataset_row_value(
-                                    row, "filing_date", "filed"
+                                filed=_dataset_date_iso(
+                                    _dataset_row_value(
+                                        row, "filing_date", "filed"
+                                    )
                                 ),
-                                report_period=_dataset_row_value(
-                                    row, "period_of_report", "periodofreport"
-                                )
-                                or None,
+                                report_period=(
+                                    _dataset_date_iso(
+                                        _dataset_row_value(
+                                            row,
+                                            "period_of_report",
+                                            "periodofreport",
+                                        )
+                                    )
+                                    or None
+                                ),
                             )
                         )
             infotable = dataset.table("infotable")

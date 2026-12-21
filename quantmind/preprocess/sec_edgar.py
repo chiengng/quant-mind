@@ -616,18 +616,42 @@ class SecEdgarClient:
             or parsed.fragment
         ):
             raise ValueError("SEC text URL must be an HTTPS sec.gov URL")
-        await self._pace()
-        response = await self._client.get(
-            url, headers={"User-Agent": self.user_agent}
-        )
-        response.raise_for_status()
-        final = urlsplit(str(response.url))
-        if (
-            final.scheme != "https"
-            or final.hostname not in {"www.sec.gov", "sec.gov"}
-            or final.port not in (None, 443)
-        ):
-            raise ValueError("SEC text URL redirected outside sec.gov")
+        for redirect_count in range(6):
+            await self._pace()
+            response = await self._client.get(
+                url,
+                headers={"User-Agent": self.user_agent},
+                follow_redirects=False,
+            )
+            if response.is_redirect:
+                location = response.headers.get("location")
+                if not location:
+                    raise ValueError("SEC text redirect omitted its Location")
+                redirect_url = urljoin(str(response.url), location)
+                final = urlsplit(redirect_url)
+                if (
+                    final.scheme != "https"
+                    or final.hostname not in {"www.sec.gov", "sec.gov"}
+                    or final.port not in (None, 443)
+                    or final.username is not None
+                    or final.password is not None
+                ):
+                    raise ValueError("SEC text URL redirected outside sec.gov")
+                if redirect_count == 5:
+                    raise ValueError("Too many SEC text URL redirects")
+                url = redirect_url
+                continue
+            response.raise_for_status()
+            final = urlsplit(str(response.url))
+            if (
+                final.scheme != "https"
+                or final.hostname not in {"www.sec.gov", "sec.gov"}
+                or final.port not in (None, 443)
+            ):
+                raise ValueError("SEC text URL redirected outside sec.gov")
+            break
+        else:
+            raise ValueError("Too many SEC text URL redirects")
         raw = response.content
         if len(raw) > self.max_bytes:
             raise ValueError(f"SEC response exceeds max_bytes={self.max_bytes}")
