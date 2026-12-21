@@ -529,6 +529,17 @@ def index_sec_evidence_coverage(
                     source=dataset.source,
                 )
             )
+        for index, source in enumerate(
+            financial_statement_notes.discovery_sources
+        ):
+            artifacts.append(
+                _artifact(
+                    kind="sec_api_response",
+                    key=f"financial_statement_notes_index:{source.url}:{index}",
+                    source=source,
+                    filename="financial-statement-notes-data-sets",
+                )
+            )
         all_observations.extend(notes_observations)
         warnings.extend(notes_warnings)
         source_reports.append(
@@ -1024,6 +1035,15 @@ def index_sec_evidence_coverage(
                     source=dataset.source,
                 )
             )
+        for index, source in enumerate(insider_transactions.discovery_sources):
+            artifacts.append(
+                _artifact(
+                    kind="sec_api_response",
+                    key=f"insider_transactions_index:{source.url}:{index}",
+                    source=source,
+                    filename="insider-transactions-data-sets",
+                )
+            )
         insider_observations = tuple(observations)
         all_observations.extend(insider_observations)
         warnings.extend(insider_warnings)
@@ -1100,6 +1120,15 @@ def index_sec_evidence_coverage(
                     kind="form13f",
                     key=f"form13f:{dataset.source.url}",
                     source=dataset.source,
+                )
+            )
+        for index, source in enumerate(form13f.discovery_sources):
+            artifacts.append(
+                _artifact(
+                    kind="sec_api_response",
+                    key=f"form13f_index:{source.url}:{index}",
+                    source=source,
+                    filename="form-13f-data-sets",
                 )
             )
         form13f_observations = tuple(observations)
