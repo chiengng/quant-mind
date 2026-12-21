@@ -717,10 +717,12 @@ def _narrative_records(
 ) -> list[SecGreenwaldEvidenceRecord]:
     records = []
     for ordinal, item in enumerate(index.sections, start=1):
-        topics = tuple(
-            topic
+        topics: tuple[GreenwaldResearchTopic, ...] = tuple(
+            mapped_topic
             for narrative_topic in item.topics
-            for topic in _NARRATIVE_TOPIC_MAP.get(narrative_topic, _OTHER_TOPIC)
+            for mapped_topic in _NARRATIVE_TOPIC_MAP.get(
+                narrative_topic, _OTHER_TOPIC
+            )
         )
         source_url = item.source_url
         records.append(

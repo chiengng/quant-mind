@@ -424,8 +424,8 @@ def index_sec_evidence_coverage(
     warnings: list[str] = []
 
     if financials is not None:
-        observations = _observations_from_filings(financials.filings)
-        all_observations.extend(observations)
+        risk_observations = _observations_from_filings(financials.filings)
+        all_observations.extend(risk_observations)
         warnings.extend(financials.warnings)
         submission_sources = tuple(
             source
@@ -470,7 +470,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="submissions",
                 available=True,
-                observations=observations,
+                risk_observations=risk_observations,
                 record_count=len(financials.filings),
                 artifact_count=len(submission_sources),
                 warnings=financials.warnings,
@@ -480,7 +480,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="company_facts",
                 available=True,
-                observations=tuple(
+                risk_observations=tuple(
                     _FilingObservation(
                         accession=fact.accession_number or "",
                         form=fact.form or "",
@@ -554,7 +554,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="financial_statement_notes_archives",
                 available=True,
-                observations=tuple(notes_observations),
+                risk_observations=tuple(notes_observations),
                 record_count=sum(
                     len(table.rows)
                     for dataset in financial_statement_notes.datasets
@@ -573,7 +573,7 @@ def index_sec_evidence_coverage(
         )
 
     if financial_statement_notes_index is not None:
-        observations = tuple(
+        risk_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number or "",
                 form=item.form or "",
@@ -582,7 +582,7 @@ def index_sec_evidence_coverage(
             )
             for item in financial_statement_notes_index.facts
         )
-        all_observations.extend(observations)
+        all_observations.extend(risk_observations)
         warnings.extend(financial_statement_notes_index.warnings)
         source_fingerprints: list[SecEvidenceArtifactFingerprint] = []
         missing = 0
@@ -606,7 +606,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="financial_statement_notes",
                 available=True,
-                observations=observations,
+                risk_observations=risk_observations,
                 record_count=len(financial_statement_notes_index.facts),
                 artifact_count=len(source_fingerprints),
                 missing_provenance_count=missing,
@@ -630,7 +630,7 @@ def index_sec_evidence_coverage(
             ):
                 continue
             records = financial_evidence.by_source_kind(kind)
-            observations = tuple(
+            risk_observations = tuple(
                 _FilingObservation(
                     accession=item.accession_number or "",
                     form=item.form or "",
@@ -641,7 +641,7 @@ def index_sec_evidence_coverage(
                 )
                 for item in records
             )
-            all_observations.extend(observations)
+            all_observations.extend(risk_observations)
             for item in records:
                 if item.source is None:
                     continue
@@ -661,7 +661,7 @@ def index_sec_evidence_coverage(
                 _source_coverage(
                     kind=kind,
                     available=True,
-                    observations=observations,
+                    risk_observations=risk_observations,
                     record_count=len(records),
                     artifact_count=len(
                         {
@@ -677,7 +677,7 @@ def index_sec_evidence_coverage(
             )
 
     if filing_archive is not None:
-        observations = tuple(
+        risk_observations = tuple(
             _FilingObservation(
                 accession=archive.filing.accession_number,
                 form=archive.filing.form,
@@ -686,7 +686,7 @@ def index_sec_evidence_coverage(
             )
             for archive in filing_archive.documents
         )
-        all_observations.extend(observations)
+        all_observations.extend(risk_observations)
         warnings.extend(filing_archive.warnings)
         archive_warnings: list[str] = list(filing_archive.warnings)
         listed = selected = failed = missing_source = missing_content = (
@@ -738,7 +738,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_archive",
                 available=True,
-                observations=observations,
+                risk_observations=risk_observations,
                 record_count=selected,
                 artifact_count=sum(
                     archive.listed_file_count >= 0
@@ -763,7 +763,7 @@ def index_sec_evidence_coverage(
         )
 
     if filing_narratives is not None:
-        observations = tuple(
+        risk_observations = tuple(
             _FilingObservation(
                 accession=section.accession_number,
                 form=section.form,
@@ -772,13 +772,13 @@ def index_sec_evidence_coverage(
             )
             for section in filing_narratives.sections
         )
-        all_observations.extend(observations)
+        all_observations.extend(risk_observations)
         warnings.extend(filing_narratives.warnings)
         source_reports.append(
             _source_coverage(
                 kind="filing_narratives",
                 available=True,
-                observations=observations,
+                risk_observations=risk_observations,
                 record_count=len(filing_narratives.sections),
                 artifact_count=len(
                     {
@@ -819,7 +819,7 @@ def index_sec_evidence_coverage(
             )
 
     if filing_tables is not None:
-        observations = tuple(
+        risk_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number,
                 form=item.form,
@@ -828,7 +828,7 @@ def index_sec_evidence_coverage(
             )
             for item in filing_tables.tables
         )
-        all_observations.extend(observations)
+        all_observations.extend(risk_observations)
         warnings.extend(filing_tables.warnings)
         warnings.extend(
             f"Filing table {item.table_id} is truncated."
@@ -839,7 +839,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_tables",
                 available=True,
-                observations=observations,
+                risk_observations=risk_observations,
                 record_count=len(filing_tables.tables)
                 + len(filing_tables.footnotes),
                 artifact_count=sum(
@@ -887,7 +887,7 @@ def index_sec_evidence_coverage(
                 )
 
     if capital_structure_risk is not None:
-        observations = tuple(
+        risk_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number,
                 form=item.form,
@@ -897,13 +897,13 @@ def index_sec_evidence_coverage(
             for item in capital_structure_risk.leads
             if item.accession_number and item.form and item.filing_date
         )
-        all_observations.extend(observations)
+        all_observations.extend(risk_observations)
         warnings.extend(capital_structure_risk.warnings)
         source_reports.append(
             _source_coverage(
                 kind="capital_structure_risk",
                 available=True,
-                observations=observations,
+                risk_observations=risk_observations,
                 record_count=len(capital_structure_risk.leads),
                 artifact_count=sum(
                     item.source_url is not None
@@ -947,7 +947,7 @@ def index_sec_evidence_coverage(
                 )
 
     if ownership_search is not None:
-        observations = tuple(
+        ownership_search_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number,
                 form=item.form,
@@ -956,7 +956,7 @@ def index_sec_evidence_coverage(
             )
             for item in ownership_search.hits
         )
-        all_observations.extend(observations)
+        all_observations.extend(ownership_search_observations)
         warnings.extend(ownership_search.warnings)
         pages = ownership_search.pages
         for index, page in enumerate(pages):
@@ -974,7 +974,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="beneficial_ownership_search",
                 available=True,
-                observations=observations,
+                ownership_search_observations=ownership_search_observations,
                 record_count=len(ownership_search.hits),
                 artifact_count=len(pages),
                 warnings=ownership_search.warnings,
@@ -1063,7 +1063,7 @@ def index_sec_evidence_coverage(
         )
 
     if insider_transactions is not None:
-        observations: list[_FilingObservation] = []
+        insider_observations_list: list[_FilingObservation] = []
         table_row_count = 0
         truncated_table_count = 0
         missing_submission_table_count = 0
@@ -1083,7 +1083,7 @@ def index_sec_evidence_coverage(
                         row, "accession_number", "adsh"
                     )
                     if accession:
-                        observations.append(
+                        insider_observations_list.append(
                             _FilingObservation(
                                 accession=accession,
                                 form=_dataset_row_value(
@@ -1114,7 +1114,7 @@ def index_sec_evidence_coverage(
                     filename="insider-transactions-data-sets",
                 )
             )
-        insider_observations = tuple(observations)
+        insider_observations = tuple(insider_observations_list)
         all_observations.extend(insider_observations)
         warnings.extend(insider_warnings)
         source_reports.append(
@@ -1149,7 +1149,7 @@ def index_sec_evidence_coverage(
         )
 
     if form13f is not None:
-        observations = []
+        form13f_observations_list: list[_FilingObservation] = []
         table_row_count = 0
         holding_row_count = 0
         truncated_table_count = 0
@@ -1170,7 +1170,7 @@ def index_sec_evidence_coverage(
                         row, "accession_number", "adsh"
                     )
                     if accession:
-                        observations.append(
+                        form13f_observations_list.append(
                             _FilingObservation(
                                 accession=accession,
                                 form=_dataset_row_value(
@@ -1205,7 +1205,7 @@ def index_sec_evidence_coverage(
                     filename="form-13f-data-sets",
                 )
             )
-        form13f_observations = tuple(observations)
+        form13f_observations = tuple(form13f_observations_list)
         all_observations.extend(form13f_observations)
         warnings.extend(form13f_warnings)
         source_reports.append(
