@@ -128,6 +128,7 @@ async def search_sec_beneficial_ownership(
             warnings=tuple(dict.fromkeys(warnings)),
         )
 
+
 async def collect_sec_beneficial_ownership_documents(
     issuer: SecIssuer,
     search: SecOwnershipSearchCollection,

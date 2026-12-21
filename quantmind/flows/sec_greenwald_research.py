@@ -376,7 +376,9 @@ async def collect_sec_greenwald_research(
             end_date=ownership_search_cfg.end_date,
             record_limit=ownership_search_cfg.max_hits,
             records_collected=len(ownership_search.hits),
-            source_urls=tuple(source.url for source in ownership_search.sources),
+            source_urls=tuple(
+                source.url for source in ownership_search.sources
+            ),
         ),
         SecGreenwaldSourceScope(
             source_family="beneficial_ownership_filing_documents",
@@ -385,7 +387,9 @@ async def collect_sec_greenwald_research(
             end_date=ownership_search_cfg.end_date,
             record_limit=ownership_search_cfg.max_candidate_documents,
             records_collected=len(ownership_documents.documents),
-            source_urls=tuple(source.url for source in ownership_documents.sources),
+            source_urls=tuple(
+                source.url for source in ownership_documents.sources
+            ),
         ),
         SecGreenwaldSourceScope(
             source_family="insider_transactions",
@@ -394,7 +398,9 @@ async def collect_sec_greenwald_research(
             end_date=insider_transactions_cfg.end_date,
             record_limit=insider_transactions_cfg.max_period_archives,
             records_collected=len(insider_transactions.datasets),
-            source_urls=tuple(source.url for source in insider_transactions.sources),
+            source_urls=tuple(
+                source.url for source in insider_transactions.sources
+            ),
             auto_discovered=not insider_transactions_cfg.dataset_urls,
         ),
     ]

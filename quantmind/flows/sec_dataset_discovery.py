@@ -111,7 +111,9 @@ def _period_for_archive(
             r"(\d{4})q([1-4])_form345\.zip", filename, re.I
         )
         if quarterly:
-            return _quarter_bounds(int(quarterly.group(1)), int(quarterly.group(2)))
+            return _quarter_bounds(
+                int(quarterly.group(1)), int(quarterly.group(2))
+            )
         return None
 
     if dataset_kind == "form13f":
@@ -128,7 +130,9 @@ def _period_for_archive(
             return None
         quarterly = re.fullmatch(r"(\d{4})q([1-4])_13f\.zip", filename, re.I)
         if quarterly:
-            return _quarter_bounds(int(quarterly.group(1)), int(quarterly.group(2)))
+            return _quarter_bounds(
+                int(quarterly.group(1)), int(quarterly.group(2))
+            )
         return None
     raise ValueError(f"Unsupported SEC dataset kind: {dataset_kind}")
 

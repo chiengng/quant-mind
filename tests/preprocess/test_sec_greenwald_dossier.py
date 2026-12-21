@@ -372,6 +372,7 @@ def test_insider_and_13f_dataset_association_limits_remain_explicit():
         for warning in dossier.warnings
     )
 
+
 def test_downloaded_13d_document_is_searchable_but_remains_a_candidate():
     hit = _ownership_hit()
     filing = SecFiling(
