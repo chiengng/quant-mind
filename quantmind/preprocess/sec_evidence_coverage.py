@@ -1014,33 +1014,105 @@ def index_sec_evidence_coverage(
     if ownership_documents is not None:
         document_observations = tuple(
             _FilingObservation(
-                accession=item.document.filing.accession_number,
-                form=item.document.filing.form,
-                filed=item.document.filing.filing_date.isoformat(),
+                accession=item.search_hit.accession_number,
+                form=item.search_hit.form,
+                filed=item.search_hit.filing_date.isoformat(),
                 report_period=(
-                    item.document.filing.report_date.isoformat()
-                    if item.document.filing.report_date is not None
+                    item.search_hit.report_date.isoformat()
+                    if item.search_hit.report_date is not None
                     else None
                 ),
             )
             for item in ownership_documents.documents
         )
         warnings.extend(ownership_documents.warnings)
+        artifact_count = 0
+        archive_count = 0
+        listed_file_count = 0
+        selected_artifact_count = 0
+        artifact_error_count = 0
+        artifact_missing_source_count = 0
+        artifact_missing_content_count = 0
+        archive_downloaded_bytes = 0
         for item in ownership_documents.documents:
             hit = item.search_hit
             document = item.document
+            if document is not None:
+                artifacts.append(
+                    _artifact(
+                        kind="beneficial_ownership_filing_candidate",
+                        key=(
+                            f"beneficial_ownership_filing_candidate:"
+                            f"{hit.accession_number}:{hit.filename}:{document.source.url}"
+                        ),
+                        source=document.source,
+                        accession=hit.accession_number,
+                        filename=hit.filename,
+                    )
+                )
+                artifact_count += 1
+            archive = item.archive
+            if archive is None:
+                continue
+            archive_count += 1
+            listed_file_count += archive.listed_file_count
+            selected_artifact_count += len(archive.artifacts)
+            archive_downloaded_bytes += archive.downloaded_bytes
+            warnings.extend(
+                f"{hit.accession_number}: {warning}"
+                for warning in archive.warnings
+            )
             artifacts.append(
                 _artifact(
-                    kind="beneficial_ownership_filing_candidate",
+                    kind="beneficial_ownership_filing_archive_manifest",
                     key=(
-                        f"beneficial_ownership_filing_candidate:"
-                        f"{hit.accession_number}:{hit.filename}:{document.source.url}"
+                        f"beneficial_ownership_filing_archive_manifest:"
+                        f"{hit.accession_number}:{archive.manifest_source.url}"
                     ),
-                    source=document.source,
+                    source=archive.manifest_source,
                     accession=hit.accession_number,
-                    filename=hit.filename,
+                    filename="index.json",
                 )
             )
+            artifact_count += 1
+            for archive_artifact in archive.artifacts:
+                source = archive_artifact.source
+                if (
+                    archive_artifact.is_primary
+                    and document is not None
+                    and source is not None
+                    and source.sha256 == document.source.sha256
+                ):
+                    continue
+                if archive_artifact.error or archive_artifact.extraction_status in {
+                    "download_failed",
+                    "extraction_failed",
+                    "skipped_per_file_limit",
+                    "skipped_total_byte_limit",
+                }:
+                    artifact_error_count += 1
+                if source is None:
+                    artifact_missing_source_count += 1
+                    continue
+                if (
+                    not archive_artifact.content.strip()
+                    and archive_artifact.raw_content is None
+                ):
+                    artifact_missing_content_count += 1
+                artifacts.append(
+                    _artifact(
+                        kind="beneficial_ownership_filing_archive_artifact",
+                        key=(
+                            f"beneficial_ownership_filing_archive_artifact:"
+                            f"{hit.accession_number}:{archive_artifact.filename}:"
+                            f"{source.url}"
+                        ),
+                        source=source,
+                        accession=hit.accession_number,
+                        filename=archive_artifact.filename,
+                    )
+                )
+                artifact_count += 1
         all_observations.extend(document_observations)
         source_reports.append(
             _source_coverage(
@@ -1048,17 +1120,30 @@ def index_sec_evidence_coverage(
                 available=True,
                 observations=document_observations,
                 record_count=len(ownership_documents.documents),
-                artifact_count=len(ownership_documents.documents),
-                warnings=ownership_documents.warnings,
+                artifact_count=artifact_count,
+                warnings=ownership_documents.warnings
+                + tuple(
+                    warning
+                    for item in ownership_documents.documents
+                    if item.archive is not None
+                    for warning in item.archive.warnings
+                ),
                 metrics=(
                     (
-                        "downloaded_document_count",
+                        "candidate_filing_count",
                         len(ownership_documents.documents),
                     ),
                     (
-                        "search_hit_count",
-                        len(document_observations),
+                        "downloaded_primary_document_count",
+                        sum(item.document is not None for item in ownership_documents.documents),
                     ),
+                    ("archive_count", archive_count),
+                    ("manifest_listed_file_count", listed_file_count),
+                    ("selected_archive_artifact_count", selected_artifact_count),
+                    ("artifact_error_count", artifact_error_count),
+                    ("artifact_missing_source_count", artifact_missing_source_count),
+                    ("artifact_missing_content_count", artifact_missing_content_count),
+                    ("archive_downloaded_bytes", archive_downloaded_bytes),
                 ),
             )
         )

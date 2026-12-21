@@ -6,6 +6,8 @@ import pytest
 from quantmind.preprocess.sec_edgar import (
     SecFact,
     SecFiling,
+    SecFilingArchive,
+    SecFilingArchiveArtifact,
     SecFilingDocument,
     SecIssuer,
     SecSource,
@@ -398,12 +400,54 @@ def test_downloaded_13d_document_is_searchable_but_remains_a_candidate():
         content_type="text/html",
         source=original_source,
     )
+    exhibit_source = SecSource(
+        hit.document_url.rsplit("/", 1)[0] + "/ex99-1.htm",
+        "e" * 64,
+        "2026-12-20T10:02:00+00:00",
+    )
+    archive = SecFilingArchive(
+        filing=filing,
+        manifest_source=SecSource(
+            hit.document_url.rsplit("/", 1)[0] + "/index.json",
+            "f" * 64,
+            "2026-12-20T10:00:00+00:00",
+        ),
+        listed_file_count=2,
+        downloaded_bytes=100,
+        artifacts=(
+            SecFilingArchiveArtifact(
+                filing=filing,
+                filename=hit.filename,
+                declared_size=50,
+                content_type="text/html",
+                content=document.content,
+                extraction_status="html_extracted",
+                source=original_source,
+                is_primary=True,
+            ),
+            SecFilingArchiveArtifact(
+                filing=filing,
+                filename="ex99-1.htm",
+                declared_size=50,
+                content_type="text/html",
+                content=(
+                    "Material Agreement. Reporting person may nominate two "
+                    "directors and has consent rights."
+                ),
+                extraction_status="html_extracted",
+                source=exhibit_source,
+                is_primary=False,
+            ),
+        ),
+        warnings=(),
+    )
     ownership_documents = SecOwnershipCandidateDocumentsCollection(
         issuer=ISSUER,
         documents=(
             SecOwnershipCandidateDocument(
                 search_hit=hit,
                 document=document,
+                archive=archive,
             ),
         ),
         warnings=(),
@@ -424,6 +468,12 @@ def test_downloaded_13d_document_is_searchable_but_remains_a_candidate():
     assert record.filing_document_url == hit.document_url
     assert "voting power" in (record.raw_text or "")
     assert dossier.search("voting power") == (record,)
+    attachments = dossier.by_type("beneficial_ownership_filing_artifact_candidate")
+    assert len(attachments) == 1
+    assert attachments[0].source_filename == "ex99-1.htm"
+    assert attachments[0].association_status == "cross_filer_search_candidate"
+    assert "nominate two directors" in (attachments[0].raw_text or "")
+    assert dossier.search("consent rights") == attachments
 
     ownership = next(
         item for item in dossier.topic_coverage if item.topic == "ownership"

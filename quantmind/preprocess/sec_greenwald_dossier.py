@@ -71,6 +71,7 @@ GreenwaldEvidenceKind = Literal[
     "capital_structure_risk_lead",
     "beneficial_ownership_search_candidate",
     "beneficial_ownership_filing_candidate",
+    "beneficial_ownership_filing_artifact_candidate",
     "insider_transaction_dataset_row",
     "institutional_holding_dataset_row",
 ]
@@ -903,36 +904,86 @@ def _ownership_document_records(
     collection: SecOwnershipCandidateDocumentsCollection,
     issuer: SecIssuer,
 ) -> list[SecGreenwaldEvidenceRecord]:
-    """Index downloaded original documents without promoting candidate status."""
-    records = []
-    for ordinal, item in enumerate(collection.documents, start=1):
+    """Index original 13D/G text and accession-folder attachments as candidates."""
+    records: list[SecGreenwaldEvidenceRecord] = []
+    ordinal = 0
+    for item in collection.documents:
         hit = item.search_hit
         document = item.document
-        records.append(
-            _make_record(
-                ordinal=ordinal,
-                evidence_kind="beneficial_ownership_filing_candidate",
-                source_family="cross_filer_ownership_filing_documents",
-                issuer=issuer,
-                association_status="cross_filer_search_candidate",
-                topics=("ownership", "management_and_governance"),
-                source_record=item,
-                accession_number=hit.accession_number,
-                form=hit.form,
-                filing_date=hit.filing_date,
-                report_date=hit.report_date,
-                filer_cik=hit.filer_cik,
-                source_filename=hit.filename,
-                concept="Downloaded Schedule 13D/G candidate filing document",
-                raw_text=document.content,
-                matched_terms=hit.display_names,
-                query=hit.query,
-                source_url=document.source.url,
-                source_sha256=document.source.sha256,
-                source_retrieved_at=document.source.retrieved_at,
-                filing_document_url=document.source.url,
+        if document is not None:
+            ordinal += 1
+            records.append(
+                _make_record(
+                    ordinal=ordinal,
+                    evidence_kind="beneficial_ownership_filing_candidate",
+                    source_family="cross_filer_ownership_filing_documents",
+                    issuer=issuer,
+                    association_status="cross_filer_search_candidate",
+                    topics=("ownership", "management_and_governance"),
+                    source_record=item,
+                    accession_number=hit.accession_number,
+                    form=hit.form,
+                    filing_date=hit.filing_date,
+                    report_date=hit.report_date,
+                    filer_cik=hit.filer_cik,
+                    source_filename=hit.filename,
+                    concept="Downloaded Schedule 13D/G candidate filing document",
+                    raw_text=document.content,
+                    matched_terms=hit.display_names,
+                    query=hit.query,
+                    source_url=document.source.url,
+                    source_sha256=document.source.sha256,
+                    source_retrieved_at=document.source.retrieved_at,
+                    filing_document_url=document.source.url,
+                )
             )
-        )
+        archive = item.archive
+        if archive is None:
+            continue
+        for artifact in archive.artifacts:
+            if (
+                artifact.is_primary
+                and document is not None
+                and artifact.source is not None
+                and artifact.source.sha256 == document.source.sha256
+            ):
+                continue
+            ordinal += 1
+            artifact_topics = _infer_text_topics(
+                f"{artifact.filename} {artifact.content}"
+            )
+            if "ownership" not in artifact_topics:
+                artifact_topics = (*artifact_topics, "ownership")
+            source = artifact.source
+            records.append(
+                _make_record(
+                    ordinal=ordinal,
+                    evidence_kind="beneficial_ownership_filing_artifact_candidate",
+                    source_family="cross_filer_ownership_filing_archive_artifacts",
+                    issuer=issuer,
+                    association_status="cross_filer_search_candidate",
+                    topics=artifact_topics,
+                    source_record=item,
+                    accession_number=hit.accession_number,
+                    form=hit.form,
+                    filing_date=hit.filing_date,
+                    report_date=hit.report_date,
+                    filer_cik=hit.filer_cik,
+                    source_filename=artifact.filename,
+                    concept="Schedule 13D/G accession-folder artifact",
+                    raw_text=artifact.content or "",
+                    matched_terms=hit.display_names,
+                    query=hit.query,
+                    source_url=source.url if source is not None else None,
+                    source_sha256=source.sha256 if source is not None else None,
+                    source_retrieved_at=(
+                        source.retrieved_at if source is not None else None
+                    ),
+                    filing_document_url=(
+                        source.url if source is not None else hit.document_url
+                    ),
+                )
+            )
     return records
 
 
