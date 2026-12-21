@@ -92,6 +92,17 @@ from quantmind.preprocess.sec_evidence_coverage import (
     compare_sec_evidence_coverage,
     index_sec_evidence_coverage,
 )
+from quantmind.preprocess.sec_greenwald_dossier import (
+    GreenwaldAssociationStatus,
+    GreenwaldEvidenceKind,
+    GreenwaldResearchTopic,
+    SecGreenwaldComparisonCandidate,
+    SecGreenwaldDossier,
+    SecGreenwaldEvidenceRecord,
+    SecGreenwaldFilingRef,
+    SecGreenwaldTopicCoverage,
+    index_sec_greenwald_dossier,
+)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -278,6 +289,15 @@ __all__ = [
     "RawNewsDocument",
     "RawPaper",
     "SecEdgarClient",
+    "GreenwaldAssociationStatus",
+    "GreenwaldEvidenceKind",
+    "GreenwaldResearchTopic",
+    "SecGreenwaldComparisonCandidate",
+    "SecGreenwaldDossier",
+    "SecGreenwaldEvidenceRecord",
+    "SecGreenwaldFilingRef",
+    "SecGreenwaldTopicCoverage",
+    "index_sec_greenwald_dossier",
     "SecFact",
     "SecFiling",
     "SecFilingArchive",
