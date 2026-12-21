@@ -470,7 +470,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="submissions",
                 available=True,
-                risk_observations=risk_observations,
+                observations=risk_observations,
                 record_count=len(financials.filings),
                 artifact_count=len(submission_sources),
                 warnings=financials.warnings,
@@ -480,7 +480,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="company_facts",
                 available=True,
-                risk_observations=tuple(
+                observations=tuple(
                     _FilingObservation(
                         accession=fact.accession_number or "",
                         form=fact.form or "",
@@ -554,7 +554,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="financial_statement_notes_archives",
                 available=True,
-                risk_observations=tuple(notes_observations),
+                observations=tuple(notes_observations),
                 record_count=sum(
                     len(table.rows)
                     for dataset in financial_statement_notes.datasets
@@ -606,7 +606,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="financial_statement_notes",
                 available=True,
-                risk_observations=risk_observations,
+                observations=risk_observations,
                 record_count=len(financial_statement_notes_index.facts),
                 artifact_count=len(source_fingerprints),
                 missing_provenance_count=missing,
@@ -661,7 +661,7 @@ def index_sec_evidence_coverage(
                 _source_coverage(
                     kind=kind,
                     available=True,
-                    risk_observations=risk_observations,
+                    observations=risk_observations,
                     record_count=len(records),
                     artifact_count=len(
                         {
@@ -738,7 +738,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_archive",
                 available=True,
-                risk_observations=risk_observations,
+                observations=risk_observations,
                 record_count=selected,
                 artifact_count=sum(
                     archive.listed_file_count >= 0
@@ -778,7 +778,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_narratives",
                 available=True,
-                risk_observations=risk_observations,
+                observations=risk_observations,
                 record_count=len(filing_narratives.sections),
                 artifact_count=len(
                     {
@@ -839,7 +839,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_tables",
                 available=True,
-                risk_observations=risk_observations,
+                observations=risk_observations,
                 record_count=len(filing_tables.tables)
                 + len(filing_tables.footnotes),
                 artifact_count=sum(
@@ -903,7 +903,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="capital_structure_risk",
                 available=True,
-                risk_observations=risk_observations,
+                observations=risk_observations,
                 record_count=len(capital_structure_risk.leads),
                 artifact_count=sum(
                     item.source_url is not None
@@ -974,7 +974,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="beneficial_ownership_search",
                 available=True,
-                ownership_search_observations=ownership_search_observations,
+                observations=ownership_search_observations,
                 record_count=len(ownership_search.hits),
                 artifact_count=len(pages),
                 warnings=ownership_search.warnings,
