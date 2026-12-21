@@ -152,7 +152,7 @@ from quantmind.flows import collect_sec_greenwald_research
 
 user_agent = "MyResearchApp analyst@example.com"
 start = date(2016, 1, 1)
-end = date(2026, 12, 20)
+end = date(2026, 12, 21)
 
 bundle = await collect_sec_greenwald_research(
     "AAPL",
@@ -186,7 +186,7 @@ bundle = await collect_sec_greenwald_research(
         user_agent=user_agent,
         start_date=start,
         end_date=end,
-        max_documents=10,
+        max_documents=250,
     ),
     taxonomy_cfg=SecTaxonomyCfg(
         user_agent=user_agent,
@@ -223,7 +223,9 @@ date/form/result limits; `bundle.source_scopes` records configured limits,
 collected counts, source URLs and whether the period archives were discovered
 automatically.
 
-The collection is deliberately sequential to respect SEC pacing. Every raw
+The collection is deliberately sequential to respect SEC pacing. Its dataset
+auto-discovery fails early when a DERA source has empty `dataset_urls` but
+missing date bounds; pass explicit official ZIP URLs to bypass discovery. Every raw
 collection remains on the bundle, with its source URLs, SHA-256 fingerprints,
 retrieval timestamps, parse warnings and configured limits. An empty source,
 bounded result, unavailable data period or parser truncation is surfaced as a

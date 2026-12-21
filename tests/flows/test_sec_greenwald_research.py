@@ -1,5 +1,6 @@
 """Offline tests for the unified Greenwald SEC collection flow."""
 
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -16,8 +17,8 @@ def _cfg(*, user_agent: str = USER_AGENT, forms: tuple[str, ...] = ("10-K",)):
     return SimpleNamespace(
         user_agent=user_agent,
         forms=forms,
-        start_date=None,
-        end_date=None,
+        start_date=date(2025, 1, 1),
+        end_date=date(2026, 12, 21),
         max_period_archives=96,
         max_documents=1,
         max_hits=1_000,
@@ -225,6 +226,47 @@ async def test_all_collectors_must_use_the_same_sec_contact():
     }
     with pytest.raises(ValueError, match="same SEC contact User-Agent"):
         await flow.collect_sec_greenwald_research("EXM", **config_values)
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("field", "message"),
+    [
+        ("financial_statement_notes_cfg", "financial_statement_notes_cfg"),
+        ("insider_transactions_cfg", "insider_transactions_cfg"),
+        ("form13f_cfg", "form13f_cfg"),
+    ],
+)
+async def test_auto_discovery_requires_date_bounds_before_collection(
+    field, message, monkeypatch
+):
+    collector = AsyncMock()
+    monkeypatch.setattr(flow, "collect_sec_financials", collector)
+    config_values = {
+        "financials_cfg": _cfg(),
+        "financial_statement_notes_cfg": _cfg(),
+        "filing_archive_cfg": _cfg(),
+        "inline_xbrl_cfg": _cfg(),
+        "xbrl_instance_cfg": _cfg(),
+        "taxonomy_cfg": _cfg(),
+        "ownership_search_cfg": _cfg(),
+        "insider_transactions_cfg": _cfg(),
+    }
+    missing_bounds = _cfg()
+    missing_bounds.start_date = None
+    missing_bounds.end_date = None
+    if field == "form13f_cfg":
+        config_values[field] = missing_bounds
+        kwargs = {"cusips": ("123456789",)}
+    else:
+        config_values[field] = missing_bounds
+        kwargs = {}
+    with pytest.raises(ValueError, match=message):
+        await flow.collect_sec_greenwald_research(
+            "EXM", **config_values, **kwargs
+        )
+    collector.assert_not_awaited()
 
 
 @pytest.mark.asyncio

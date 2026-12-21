@@ -2,9 +2,9 @@ name: e2e
 
 on:
   push:
-    branches: [master, feat/sec-calculation-diagnostics-phase12]
+    branches: [master, feat/sec-calculation-diagnostics-phase12, feat/sec-greenwald-research-dossier-phase25]
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12, feat/sec-broader-greenwald-filings-phase13, feat/sec-financial-statement-notes-phase14]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12, feat/sec-broader-greenwald-filings-phase13, feat/sec-financial-statement-notes-phase14, feat/sec-beneficial-ownership-search-phase19, feat/sec-capital-structure-filing-coverage-phase20, feat/sec-unified-financial-evidence-phase21, feat/sec-capital-structure-risk-evidence-phase22, feat/sec-filing-tables-footnotes-phase23, feat/sec-evidence-coverage-diagnostics-phase24, feat/sec-greenwald-research-dossier-phase25]
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
@@ -39,6 +39,21 @@ on:
       - 'tests/configs/test_sec_edgar.py'
       - 'tests/flows/test_sec_edgar.py'
       - 'docs/sec_edgar.md'
+      - 'quantmind/flows/sec_dataset_discovery.py'
+      - 'quantmind/flows/sec_greenwald_research.py'
+      - 'quantmind/flows/sec_ownership_search.py'
+      - 'quantmind/preprocess/sec_greenwald_dossier.py'
+      - 'quantmind/preprocess/sec_evidence_coverage.py'
+      - 'quantmind/configs/sec_ownership_search.py'
+      - 'tests/flows/test_sec_dataset_discovery.py'
+      - 'tests/flows/test_sec_greenwald_research.py'
+      - 'tests/flows/test_sec_ownership_candidate_documents.py'
+      - 'tests/preprocess/test_sec_greenwald_dossier.py'
+      - 'tests/preprocess/test_sec_evidence_coverage.py'
+      - 'tests/configs/test_sec_ownership_search.py'
+      - 'docs/greenwald_sec_dossier.md'
+      - 'examples/flows/sec_greenwald_research.py'
+      - 'contexts/design/flow/sec_greenwald_research.md'
       - 'quantmind/preprocess/_news_types.py'
       - 'quantmind/preprocess/clean.py'
       - 'quantmind/preprocess/news.py'
@@ -148,6 +163,21 @@ jobs:
               - 'tests/configs/test_sec_edgar.py'
               - 'tests/flows/test_sec_edgar.py'
               - 'docs/sec_edgar.md'
+                    - 'quantmind/flows/sec_dataset_discovery.py'
+                    - 'quantmind/flows/sec_greenwald_research.py'
+                    - 'quantmind/flows/sec_ownership_search.py'
+                    - 'quantmind/preprocess/sec_greenwald_dossier.py'
+                    - 'quantmind/preprocess/sec_evidence_coverage.py'
+                    - 'quantmind/configs/sec_ownership_search.py'
+                    - 'tests/flows/test_sec_dataset_discovery.py'
+                    - 'tests/flows/test_sec_greenwald_research.py'
+                    - 'tests/flows/test_sec_ownership_candidate_documents.py'
+                    - 'tests/preprocess/test_sec_greenwald_dossier.py'
+                    - 'tests/preprocess/test_sec_evidence_coverage.py'
+                    - 'tests/configs/test_sec_ownership_search.py'
+                    - 'docs/greenwald_sec_dossier.md'
+                    - 'examples/flows/sec_greenwald_research.py'
+                    - 'contexts/design/flow/sec_greenwald_research.md'
               - 'pyproject.toml'
             structure:
               - '.github/workflows/e2e.yml'

@@ -126,6 +126,21 @@ class SecGreenwaldResearchBundle:
     warnings: tuple[str, ...]
 
 
+def _require_dataset_date_bounds(
+    source_name: str,
+    *,
+    dataset_urls: tuple[str, ...],
+    start_date: date | None,
+    end_date: date | None,
+) -> None:
+    """Require explicit bounds before resolving an SEC dataset index page."""
+    if not dataset_urls and (start_date is None or end_date is None):
+        raise ValueError(
+            f"{source_name} requires start_date and end_date when "
+            "dataset_urls is empty and SEC archive auto-discovery is enabled"
+        )
+
+
 async def collect_sec_greenwald_research(
     ticker_or_cik: str,
     *,
@@ -151,8 +166,10 @@ async def collect_sec_greenwald_research(
     the Company Facts filing forms but leaves the global date bounds open
     because the other SEC source families may use different windows.
 
-    Financial Statement and Notes, insider and 13F archives are official SEC
-    ZIP data sets. Their configs must contain the data-set URLs to retrieve.
+    Financial Statement and Notes, insider and optional 13F archives are
+    official SEC ZIP data sets. Empty dataset_urls trigger bounded discovery
+    from their official SEC index pages and therefore require start/end dates.
+    Explicit SEC ZIP URL lists remain supported.
     The 13F source is only collected when both a 13F config and a caller-supplied
     CUSIP crosswalk are supplied; the flow never guesses CUSIPs from a ticker.
 
@@ -196,6 +213,26 @@ async def collect_sec_greenwald_research(
     ):
         raise ValueError(
             "coverage_start_date must be on or before coverage_end_date"
+        )
+
+    _require_dataset_date_bounds(
+        "financial_statement_notes_cfg",
+        dataset_urls=financial_statement_notes_cfg.dataset_urls,
+        start_date=financial_statement_notes_cfg.start_date,
+        end_date=financial_statement_notes_cfg.end_date,
+    )
+    _require_dataset_date_bounds(
+        "insider_transactions_cfg",
+        dataset_urls=insider_transactions_cfg.dataset_urls,
+        start_date=insider_transactions_cfg.start_date,
+        end_date=insider_transactions_cfg.end_date,
+    )
+    if form13f_cfg is not None:
+        _require_dataset_date_bounds(
+            "form13f_cfg",
+            dataset_urls=form13f_cfg.dataset_urls,
+            start_date=form13f_cfg.start_date,
+            end_date=form13f_cfg.end_date,
         )
 
     # Acquisition is intentionally sequential. The SEC clients share a

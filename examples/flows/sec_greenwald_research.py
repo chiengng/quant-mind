@@ -1,7 +1,8 @@
 """Example orchestration of the SEC source families used for Greenwald research.
 
-The caller supplies official SEC DERA ZIP archive URLs and, if collecting
-Form 13F, a separately verified issuer CUSIP crosswalk.
+Official SEC DERA ZIP archives are auto-discovered by date range unless the
+caller pins explicit ZIP URLs. Form 13F additionally requires a separately
+verified issuer CUSIP crosswalk.
 """
 
 from datetime import date
@@ -99,7 +100,7 @@ async def collect_greenwald_bundle(
             forms=("10-K", "10-Q"),
             start_date=start_date,
             end_date=end_date,
-            max_documents=10,
+            max_documents=250,
         ),
         ownership_search_cfg=SecBeneficialOwnershipSearchCfg(
             user_agent=user_agent,
