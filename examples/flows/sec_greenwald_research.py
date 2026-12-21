@@ -26,8 +26,8 @@ async def collect_greenwald_bundle(
     ticker_or_cik: str,
     *,
     user_agent: str,
-    notes_dataset_urls: tuple[str, ...],
-    insider_dataset_urls: tuple[str, ...],
+    notes_dataset_urls: tuple[str, ...] = (),
+    insider_dataset_urls: tuple[str, ...] = (),
     start_date: date,
     end_date: date,
     cusips: tuple[str, ...] = (),
@@ -77,7 +77,7 @@ async def collect_greenwald_bundle(
             ),
             start_date=start_date,
             end_date=end_date,
-            max_documents=10,
+            max_documents=250,
             retain_raw_content=True,
         ),
         inline_xbrl_cfg=SecInlineXbrlCfg(
@@ -85,14 +85,14 @@ async def collect_greenwald_bundle(
             forms=("10-K", "10-Q"),
             start_date=start_date,
             end_date=end_date,
-            max_documents=10,
+            max_documents=250,
         ),
         xbrl_instance_cfg=SecXbrlInstanceCfg(
             user_agent=user_agent,
             forms=("10-K", "10-Q"),
             start_date=start_date,
             end_date=end_date,
-            max_documents=10,
+            max_documents=250,
         ),
         taxonomy_cfg=SecTaxonomyCfg(
             user_agent=user_agent,
@@ -122,10 +122,10 @@ async def collect_greenwald_bundle(
 # bundle = await collect_greenwald_bundle(
 #     "AAPL",
 #     user_agent="MyResearchApp analyst@example.com",
-#     notes_dataset_urls=(...),    # official SEC Financial Statement and Notes ZIPs
-#     insider_dataset_urls=(...),  # official SEC Insider Transactions ZIPs
+#     notes_dataset_urls=(),       # empty means auto-discover official SEC ZIPs
+#     insider_dataset_urls=(),     # empty means auto-discover official SEC ZIPs
 #     start_date=date(2016, 1, 1),
-#     end_date=date(2026, 12, 20),
+#     end_date=date(2026, 12, 21),
 #     cusips=(),  # add only from a reviewed security crosswalk
 # )
 # for record in bundle.dossier.by_topic("ownership"):

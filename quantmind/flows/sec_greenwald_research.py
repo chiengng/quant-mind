@@ -88,12 +88,16 @@ from quantmind.preprocess.sec_unified_financial_evidence import (
 
 @dataclass(frozen=True, slots=True)
 class SecGreenwaldSourceScope:
-    """The actual caller-supplied filing scope for one SEC source family."""
+    """Configured and observed bounds for one SEC source family."""
 
     source_family: str
     forms: tuple[str, ...]
     start_date: date | None
     end_date: date | None
+    record_limit: int | None
+    records_collected: int
+    source_urls: tuple[str, ...]
+    auto_discovered: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,61 +278,100 @@ async def collect_sec_greenwald_research(
 
     scopes = [
         SecGreenwaldSourceScope(
-            "company_facts_and_submissions",
-            financials_cfg.forms,
-            financials_cfg.start_date,
-            financials_cfg.end_date,
+            source_family="company_facts_and_submissions",
+            forms=financials_cfg.forms,
+            start_date=financials_cfg.start_date,
+            end_date=financials_cfg.end_date,
+            record_limit=None,
+            records_collected=len(financials.filings),
+            source_urls=tuple(source.url for source in financials.sources),
         ),
         SecGreenwaldSourceScope(
-            "financial_statement_notes",
-            financial_statement_notes_cfg.forms,
-            financial_statement_notes_cfg.start_date,
-            financial_statement_notes_cfg.end_date,
+            source_family="financial_statement_notes",
+            forms=financial_statement_notes_cfg.forms,
+            start_date=financial_statement_notes_cfg.start_date,
+            end_date=financial_statement_notes_cfg.end_date,
+            record_limit=financial_statement_notes_cfg.max_period_archives,
+            records_collected=len(notes.datasets),
+            source_urls=tuple(source.url for source in notes.sources),
+            auto_discovered=not financial_statement_notes_cfg.dataset_urls,
         ),
         SecGreenwaldSourceScope(
-            "filing_archive",
-            filing_archive_cfg.forms,
-            filing_archive_cfg.start_date,
-            filing_archive_cfg.end_date,
+            source_family="filing_archive",
+            forms=filing_archive_cfg.forms,
+            start_date=filing_archive_cfg.start_date,
+            end_date=filing_archive_cfg.end_date,
+            record_limit=filing_archive_cfg.max_documents,
+            records_collected=len(archive.documents),
+            source_urls=tuple(source.url for source in archive.sources),
         ),
         SecGreenwaldSourceScope(
-            "inline_xbrl",
-            inline_xbrl_cfg.forms,
-            inline_xbrl_cfg.start_date,
-            inline_xbrl_cfg.end_date,
+            source_family="inline_xbrl",
+            forms=inline_xbrl_cfg.forms,
+            start_date=inline_xbrl_cfg.start_date,
+            end_date=inline_xbrl_cfg.end_date,
+            record_limit=inline_xbrl_cfg.max_documents,
+            records_collected=len(inline_xbrl.documents),
+            source_urls=tuple(source.url for source in inline_xbrl.sources),
         ),
         SecGreenwaldSourceScope(
-            "native_xbrl",
-            xbrl_instance_cfg.forms,
-            xbrl_instance_cfg.start_date,
-            xbrl_instance_cfg.end_date,
+            source_family="native_xbrl",
+            forms=xbrl_instance_cfg.forms,
+            start_date=xbrl_instance_cfg.start_date,
+            end_date=xbrl_instance_cfg.end_date,
+            record_limit=xbrl_instance_cfg.max_documents,
+            records_collected=len(native_xbrl.documents),
+            source_urls=tuple(source.url for source in native_xbrl.sources),
         ),
         SecGreenwaldSourceScope(
-            "taxonomy",
-            taxonomy_cfg.forms,
-            taxonomy_cfg.start_date,
-            taxonomy_cfg.end_date,
+            source_family="taxonomy",
+            forms=taxonomy_cfg.forms,
+            start_date=taxonomy_cfg.start_date,
+            end_date=taxonomy_cfg.end_date,
+            record_limit=taxonomy_cfg.max_documents,
+            records_collected=len(taxonomy.documents),
+            source_urls=tuple(source.url for source in taxonomy.sources),
         ),
         SecGreenwaldSourceScope(
-            "beneficial_ownership_search",
-            ownership_search_cfg.forms,
-            ownership_search_cfg.start_date,
-            ownership_search_cfg.end_date,
+            source_family="beneficial_ownership_search",
+            forms=ownership_search_cfg.forms,
+            start_date=ownership_search_cfg.start_date,
+            end_date=ownership_search_cfg.end_date,
+            record_limit=ownership_search_cfg.max_hits,
+            records_collected=len(ownership_search.hits),
+            source_urls=tuple(source.url for source in ownership_search.sources),
         ),
         SecGreenwaldSourceScope(
-            "insider_transactions",
-            insider_transactions_cfg.forms,
-            insider_transactions_cfg.start_date,
-            insider_transactions_cfg.end_date,
+            source_family="beneficial_ownership_filing_documents",
+            forms=ownership_search_cfg.forms,
+            start_date=ownership_search_cfg.start_date,
+            end_date=ownership_search_cfg.end_date,
+            record_limit=ownership_search_cfg.max_candidate_documents,
+            records_collected=len(ownership_documents.documents),
+            source_urls=tuple(source.url for source in ownership_documents.sources),
+        ),
+        SecGreenwaldSourceScope(
+            source_family="insider_transactions",
+            forms=insider_transactions_cfg.forms,
+            start_date=insider_transactions_cfg.start_date,
+            end_date=insider_transactions_cfg.end_date,
+            record_limit=insider_transactions_cfg.max_period_archives,
+            records_collected=len(insider_transactions.datasets),
+            source_urls=tuple(source.url for source in insider_transactions.sources),
+            auto_discovered=not insider_transactions_cfg.dataset_urls,
         ),
     ]
-    if form13f_cfg is not None:
+    if form13f_cfg is not None and form13f is not None:
         scopes.append(
             SecGreenwaldSourceScope(
-                "form13f",
-                form13f_cfg.forms,
-                form13f_cfg.start_date,
-                form13f_cfg.end_date,
+                source_family="form13f",
+                forms=form13f_cfg.forms,
+                start_date=form13f_cfg.start_date,
+                end_date=form13f_cfg.end_date,
+                record_limit=form13f_cfg.max_period_archives,
+                records_collected=len(form13f.datasets),
+                source_urls=tuple(source.url for source in form13f.sources),
+                auto_discovered=not form13f_cfg.dataset_urls,
             )
         )
     warnings: list[str] = []

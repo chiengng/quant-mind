@@ -111,9 +111,13 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.capital_structure_risk is risk_index
     assert bundle.coverage_report is coverage
     assert bundle.dossier is dossier
-    assert len(bundle.source_scopes) == 9
+    assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
+    assert bundle.source_scopes[0].record_limit is None
+    assert bundle.source_scopes[0].records_collected == 0
     assert bundle.source_scopes[-1].source_family == "form13f"
+    assert bundle.source_scopes[-1].record_limit == 96
+    assert bundle.source_scopes[-1].records_collected == 0
     assert set(bundle.warnings) == {
         "financials warning",
         "notes warning",

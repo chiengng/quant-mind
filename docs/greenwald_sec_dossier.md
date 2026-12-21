@@ -71,9 +71,11 @@ for comparison in dossier.comparison_candidates:
 For a 13D/G hit, the source URL and SHA-256 identify the SEC full-text
 search response that produced the candidate. The filing-document URL identifies
 the matching SEC Archives document. The search-response hash is not represented
-as a hash of the filing itself. The full filing archive still needs to be
-downloaded and parsed before its subject issuer and cover-page details can be
-treated as verified evidence.
+as a hash of the filing itself. The original filing document is now downloaded (within
+`max_candidate_documents` and `max_candidate_document_bytes`) and indexed as
+searchable candidate text. Its own hash is distinct from the EFTS search
+response hash. Its subject issuer, security class and reporting-person
+disclosures still require review before it is treated as verified evidence.
 
 The dossier preserves accession, form, filing date and report date. Amendment
 filings remain separate filing-history entries; records are not collapsed by
@@ -128,7 +130,8 @@ For a repeatable research run, use `quantmind.flows.collect_sec_greenwald_resear
 instead of manually wiring each collector and indexer. It collects Company
 Facts/submissions, Financial Statement and Notes archives, filing accession
 archives, Inline XBRL, native XBRL, taxonomy, cross-filer Schedule 13D/G search
-results and Form 3/4/5 datasets. It then builds the unified financial evidence,
+results, downloads bounded original 13D/G candidate filing documents, and
+collects Form 3/4/5 datasets. It then builds the unified financial evidence,
 narrative, table/footnote and capital-structure indexes, coverage report and
 final dossier.
 
@@ -163,21 +166,21 @@ bundle = await collect_sec_greenwald_research(
         user_agent=user_agent,
         start_date=start,
         end_date=end,
-        dataset_urls=notes_dataset_urls,
+        max_period_archives=96,
     ),
     filing_archive_cfg=SecFilingArchiveCfg(
         user_agent=user_agent,
         start_date=start,
         end_date=end,
         forms=("10-K", "10-Q", "8-K", "DEF 14A", "DEFA14A", "SC 13D", "SC 13G"),
-        max_documents=10,
+        max_documents=250,
         retain_raw_content=True,
     ),
     inline_xbrl_cfg=SecInlineXbrlCfg(
         user_agent=user_agent,
         start_date=start,
         end_date=end,
-        max_documents=10,
+        max_documents=250,
     ),
     xbrl_instance_cfg=SecXbrlInstanceCfg(
         user_agent=user_agent,
@@ -201,7 +204,7 @@ bundle = await collect_sec_greenwald_research(
         user_agent=user_agent,
         start_date=start,
         end_date=end,
-        dataset_urls=insider_dataset_urls,
+        max_period_archives=96,
     ),
     # Only include a verified external CUSIP crosswalk; do not infer CUSIPs
     # from a ticker.
@@ -211,10 +214,14 @@ for item in bundle.dossier.by_topic("asset_value"):
     print(item.concept, item.raw_value, item.source_url)
 ```
 
-The example's `notes_dataset_urls` and `insider_dataset_urls` are the official
-SEC period ZIP links selected for the requested period. Each source config
-retains its own date/form limits; `bundle.source_scopes` records them so a
-combined dossier does not imply every source family used an identical scope.
+The DERA dataset configs discover official SEC ZIP links automatically from
+their index pages when `dataset_urls=()` (the default). Supply explicit
+`dataset_urls` only when you need to pin a known archive list. Automatic
+discovery requires both date bounds. The index-page response and each ZIP are
+retained as separate provenance records. Each source config retains its own
+date/form/result limits; `bundle.source_scopes` records configured limits,
+collected counts, source URLs and whether the period archives were discovered
+automatically.
 
 The collection is deliberately sequential to respect SEC pacing. Every raw
 collection remains on the bundle, with its source URLs, SHA-256 fingerprints,

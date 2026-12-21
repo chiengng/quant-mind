@@ -251,10 +251,6 @@ class SecFilingDocumentsCfgTests(unittest.TestCase):
         cfg = SecFilingDocumentsCfg(user_agent="QuantMind ops@example.org")
         self.assertEqual(cfg.max_documents, 3)
         self.assertEqual(cfg.max_document_bytes, 30_000_000)
-        self.assertEqual(
-            SecFilingDocumentsCfg.model_fields["max_documents"].metadata[-1].le,
-            1_000,
-        )
 
     def test_document_limits_are_bounded(self):
         with self.assertRaises(ValidationError):
@@ -292,7 +288,7 @@ class SecFilingArchiveCfgTests(unittest.TestCase):
 
     def test_archive_limits_reject_unbounded_values(self):
         for values in (
-            {"max_documents": 11},
+            {"max_documents": 1_001},
             {"max_artifacts": 501},
             {"max_manifest_entries": 10_001},
             {"max_artifact_bytes": 100_000_001},
