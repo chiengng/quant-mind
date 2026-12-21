@@ -11,7 +11,12 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from .sec_edgar import SecFiling, SecSource
+from .sec_edgar import (
+    SecFiling,
+    SecFilingDocument,
+    SecIssuer,
+    SecSource,
+)
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
 SEC_EFTS_SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
@@ -58,6 +63,28 @@ class SecOwnershipSearchCollection:
     hits: tuple[SecOwnershipSearchHit, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecOwnershipCandidateDocument:
+    """One downloaded original SEC document matching an EFTS ownership query."""
+
+    search_hit: SecOwnershipSearchHit
+    document: SecFilingDocument
+
+
+@dataclass(frozen=True, slots=True)
+class SecOwnershipCandidateDocumentsCollection:
+    """Downloaded candidate documents from cross-filer Schedule 13D/G hits."""
+
+    issuer: SecIssuer
+    documents: tuple[SecOwnershipCandidateDocument, ...]
+    warnings: tuple[str, ...]
+
+    @property
+    def sources(self) -> tuple[SecSource, ...]:
+        """Return original filing document provenance in collection order."""
+        return tuple(item.document.source for item in self.documents)
 
 
 def _date(value: Any) -> date | None:

@@ -5,9 +5,15 @@ from urllib.parse import urlencode
 from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
-from quantmind.preprocess.sec_edgar import SecEdgarClient
+from quantmind.preprocess.sec_edgar import (
+    SecEdgarClient,
+    SecFiling,
+    SecIssuer,
+)
 from quantmind.preprocess.sec_ownership_search import (
     SEC_EFTS_SEARCH_URL,
+    SecOwnershipCandidateDocument,
+    SecOwnershipCandidateDocumentsCollection,
     SecOwnershipSearchCollection,
     SecOwnershipSearchHit,
     parse_sec_ownership_search_page,
@@ -121,3 +127,74 @@ async def search_sec_beneficial_ownership(
             sources=tuple(sources),
             warnings=tuple(dict.fromkeys(warnings)),
         )
+
+async def collect_sec_beneficial_ownership_documents(
+    issuer: SecIssuer,
+    search: SecOwnershipSearchCollection,
+    *,
+    cfg: SecBeneficialOwnershipSearchCfg,
+) -> SecOwnershipCandidateDocumentsCollection:
+    """Download each bounded SEC Archives document returned by ownership search.
+
+    The downloaded file's own SHA-256 is stored on the filing document, while
+    the original EFTS response hash remains on the search hit. These are
+    distinct artifacts. A match remains a candidate; the downloader does not
+    verify that the filing's subject issuer or security class is the target.
+    """
+    selected = search.hits[: cfg.max_candidate_documents]
+    warnings = list(search.warnings)
+    if len(search.hits) > len(selected):
+        warnings.append(
+            f"Downloaded {len(selected)} of {len(search.hits)} ownership "
+            "search hits because max_candidate_documents limits acquisition."
+        )
+    documents: list[SecOwnershipCandidateDocument] = []
+    async with SecEdgarClient(
+        user_agent=cfg.user_agent,
+        timeout=cfg.timeout_seconds,
+        max_bytes=max(cfg.max_response_bytes, cfg.max_candidate_document_bytes),
+        min_interval=cfg.min_request_interval_seconds,
+    ) as client:
+        for hit in selected:
+            try:
+                filing = SecFiling(
+                    cik=hit.filer_cik,
+                    accession_number=hit.accession_number,
+                    form=hit.form,
+                    filing_date=hit.filing_date,
+                    report_date=hit.report_date,
+                    primary_document=hit.filename,
+                    primary_doc_description=hit.document_description,
+                )
+                document = await client.get_filing_document(
+                    filing,
+                    max_bytes=cfg.max_candidate_document_bytes,
+                )
+            except Exception as exc:
+                warnings.append(
+                    f"{hit.accession_number}/{hit.filename}: original SEC "
+                    f"document download failed ({type(exc).__name__}: {exc})."
+                )
+                continue
+            documents.append(
+                SecOwnershipCandidateDocument(
+                    search_hit=hit,
+                    document=document,
+                )
+            )
+    if search.hits and not documents:
+        warnings.append(
+            "No original Schedule 13D/G candidate documents were successfully "
+            "downloaded; search hits remain available as metadata candidates."
+        )
+    return SecOwnershipCandidateDocumentsCollection(
+        issuer=issuer,
+        documents=tuple(documents),
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
+__all__ = [
+    "collect_sec_beneficial_ownership_documents",
+    "search_sec_beneficial_ownership",
+]
