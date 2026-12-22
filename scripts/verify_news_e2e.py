@@ -73,6 +73,25 @@ async def _check_rss() -> bool:
     return passed
 
 
+def _is_transient_provider_outage(
+    result: PRNewswireDiscovery,
+) -> bool:
+    """Identify upstream blocks/outages without hiding parser regressions."""
+    if result.page_count or result.observations or len(result.failures) != 1:
+        return False
+    failure = result.failures[0]
+    if (
+        failure.stage != "discovery_fetch"
+        or failure.error_type != "http_status"
+    ):
+        return False
+    match = re.search(r"\b([1-5]\d{2})\b", failure.message)
+    if match is None:
+        return False
+    status = int(match.group(1))
+    return status in {403, 429} or 500 <= status <= 599
+
+
 async def _check_discovery(
     start: datetime,
     end: datetime,
@@ -85,6 +104,14 @@ async def _check_discovery(
     except Exception as exc:
         print(f"[FAIL] pr-newswire-discovery: {type(exc).__name__}: {exc}")
         return False, None
+
+    if _is_transient_provider_outage(result):
+        failure = result.failures[0]
+        print(
+            "[SKIP] pr-newswire-discovery: provider temporarily unavailable "
+            f"({failure.message})"
+        )
+        return True, None
 
     urls = [observation.canonical_url for observation in result.observations]
     duplicate_count = len(urls) - len(set(urls))
@@ -206,7 +233,10 @@ async def main(*, now: datetime | None = None) -> int:
 
     rss_passed = await _check_rss()
     discovery_passed, discovery = await _check_discovery(start, end)
-    if discovery is None:
+    if discovery is None and discovery_passed:
+        print("[SKIP] pr-newswire-ticker-hints: discovery provider unavailable")
+        ticker_hints_passed = True
+    elif discovery is None:
         print("[FAIL] pr-newswire-ticker-hints: discovery unavailable")
         ticker_hints_passed = False
     else:

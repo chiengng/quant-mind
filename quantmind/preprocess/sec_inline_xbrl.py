@@ -64,6 +64,53 @@ class InlineXbrlFact:
     continued_at: str | None
     tuple_ref: str | None
     tuple_id: str | None
+    tuple_order: str | None = None
+    target: str | None = None
+    footnote_refs: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlFootnote:
+    """One Inline XBRL footnote resource and its preserved text value."""
+
+    id: str
+    value: str
+    role: str
+    language: str | None
+    title: str | None
+    continued_at: str | None
+    attributes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlTuple:
+    """Tuple declaration and its explicitly or structurally associated members."""
+
+    id: str | None
+    name: str | None
+    tuple_id: str | None
+    tuple_ref: str | None
+    order: str | None
+    target: str | None
+    hidden: bool
+    member_fact_ids: tuple[str, ...] = ()
+    member_tuple_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InlineXbrlRelationship:
+    """One Inline XBRL 1.1 relationship between facts and/or footnotes."""
+
+    from_refs: tuple[str, ...]
+    to_refs: tuple[str, ...]
+    arcrole: str
+    link_role: str
+    order: str | None
+    from_fact_ids: tuple[str, ...]
+    to_fact_ids: tuple[str, ...]
+    to_footnote_ids: tuple[str, ...]
+    unresolved_from_refs: tuple[str, ...] = ()
+    unresolved_to_refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +121,9 @@ class InlineXbrlData:
     units: tuple[InlineXbrlUnit, ...]
     facts: tuple[InlineXbrlFact, ...]
     warnings: tuple[str, ...]
+    footnotes: tuple[InlineXbrlFootnote, ...] = ()
+    relationships: tuple[InlineXbrlRelationship, ...] = ()
+    tuples: tuple[InlineXbrlTuple, ...] = ()
 
 
 @dataclass(slots=True)
@@ -173,7 +223,12 @@ def _first_descendant(node: _Node, local_name: str) -> _Node | None:
     return matches[0] if matches else None
 
 
-def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
+def _node_text(
+    node: _Node,
+    *,
+    exclude_ix: bool = True,
+    inline_prefixes: set[str] | frozenset[str] = frozenset({"ix", "i"}),
+) -> str:
     """Collect textual descendants while preserving source whitespace."""
     pieces: list[str] = []
     for child in node.children:
@@ -183,10 +238,16 @@ def _node_text(node: _Node, *, exclude_ix: bool = True) -> str:
         if (
             exclude_ix
             and _local_name(child.tag) == "exclude"
-            and _prefix(child.tag) in {"ix", "i"}
+            and _prefix(child.tag) in inline_prefixes
         ):
             continue
-        pieces.append(_node_text(child, exclude_ix=exclude_ix))
+        pieces.append(
+            _node_text(
+                child,
+                exclude_ix=exclude_ix,
+                inline_prefixes=inline_prefixes,
+            )
+        )
     return "".join(pieces).replace("\xa0", " ")
 
 
@@ -396,13 +457,26 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
     return tuple(units)
 
 
+def _continuation_index(
+    root: _Node, inline_prefixes: set[str]
+) -> dict[str, _Node]:
+    """Index the document's inline continuation elements by their IDs."""
+    continuations: dict[str, _Node] = {}
+    for node, _ in _walk(root):
+        if _is_inline(node, "continuation", inline_prefixes):
+            continuation_id = _attribute(node, "id")
+            if continuation_id:
+                continuations[continuation_id] = node
+    return continuations
+
+
 def _continued_text(
     node: _Node,
     continuation_index: dict[str, _Node],
     inline_prefixes: set[str],
 ) -> str:
     """Read a fact value and its continuation chain, guarding cycles."""
-    value = _node_text(node)
+    value = _node_text(node, inline_prefixes=inline_prefixes)
     reference = _attribute(node, "continuedat")
     seen: set[str] = set()
     for _ in range(50):
@@ -414,7 +488,7 @@ def _continued_text(
         continuation = continuation_index.get(reference)
         if continuation is None:
             break
-        value += _node_text(continuation)
+        value += _node_text(continuation, inline_prefixes=inline_prefixes)
         reference = _attribute(continuation, "continuedat")
     return value.strip()
 
@@ -423,12 +497,7 @@ def _parse_facts(
     root: _Node, inline_prefixes: set[str]
 ) -> tuple[InlineXbrlFact, ...]:
     nodes = list(_walk(root))
-    continuations: dict[str, _Node] = {}
-    for node, _ in nodes:
-        if _is_inline(node, "continuation", inline_prefixes):
-            continuation_id = _attribute(node, "id")
-            if continuation_id:
-                continuations[continuation_id] = node
+    continuations = _continuation_index(root, inline_prefixes)
     facts: list[InlineXbrlFact] = []
     for node, ancestors in nodes:
         local = _local_name(node.tag)
@@ -519,9 +588,271 @@ def _parse_facts(
                 continued_at=_attribute(node, "continuedat"),
                 tuple_ref=_attribute(node, "tupleref"),
                 tuple_id=_attribute(node, "tupleid"),
+                tuple_order=_attribute(node, "order"),
+                target=_attribute(node, "target"),
+                footnote_refs=tuple(
+                    (_attribute(node, "footnoterefs") or "").split()
+                ),
             )
         )
     return tuple(facts)
+
+
+def _read_footnotes(
+    root: _Node, inline_prefixes: set[str]
+) -> tuple[InlineXbrlFootnote, ...]:
+    """Extract Inline XBRL 1.1 footnote resources and continuation text."""
+    continuations = _continuation_index(root, inline_prefixes)
+    footnotes: list[InlineXbrlFootnote] = []
+    for node, ancestors in _walk(root):
+        if not _is_inline(node, "footnote", inline_prefixes):
+            continue
+        footnote_id = _attribute(node, "id")
+        if not footnote_id:
+            continue
+        language = _attribute(node, "xml:lang")
+        if language is None:
+            for ancestor in reversed(ancestors):
+                language = _attribute(ancestor, "xml:lang")
+                if language is not None:
+                    break
+        attributes = tuple(
+            sorted(
+                (key, value)
+                for key, value in node.attrs.items()
+                if ":" in key and value is not None
+            )
+        )
+        footnotes.append(
+            InlineXbrlFootnote(
+                id=footnote_id,
+                value=_continued_text(node, continuations, inline_prefixes),
+                role=(
+                    _attribute(node, "footnoterole")
+                    or "http://www.xbrl.org/2003/role/footnote"
+                ),
+                language=language,
+                title=_attribute(node, "title"),
+                continued_at=_attribute(node, "continuedat"),
+                attributes=attributes,
+            )
+        )
+    return tuple(footnotes)
+
+
+def _read_tuples(
+    root: _Node,
+    inline_prefixes: set[str],
+) -> tuple[tuple[InlineXbrlTuple, ...], tuple[str, ...]]:
+    """Extract tuple declarations and their structurally associated members."""
+    nodes = list(_walk(root))
+    tuple_nodes = [
+        (node, ancestors)
+        for node, ancestors in nodes
+        if _is_inline(node, "tuple", inline_prefixes)
+    ]
+    tuples: list[InlineXbrlTuple] = []
+    for tuple_node, ancestors in tuple_nodes:
+        tuple_id = _attribute(tuple_node, "tupleid")
+        member_fact_ids: list[str] = []
+        member_tuple_ids: list[str] = []
+        for descendant, descendant_ancestors in nodes:
+            if descendant is tuple_node:
+                continue
+            is_descendant = tuple_node in descendant_ancestors
+            if _is_inline(descendant, "tuple", inline_prefixes):
+                child_tuple_ref = _attribute(descendant, "tupleref")
+                nearest_tuple = next(
+                    (
+                        item
+                        for item in reversed(descendant_ancestors)
+                        if _is_inline(item, "tuple", inline_prefixes)
+                    ),
+                    None,
+                )
+                is_member = (is_descendant and nearest_tuple is tuple_node) or (
+                    tuple_id is not None and child_tuple_ref == tuple_id
+                )
+                if is_member:
+                    child_id = _attribute(descendant, "id")
+                    if child_id:
+                        member_tuple_ids.append(child_id)
+                continue
+            if (
+                _local_name(descendant.tag)
+                not in {"nonfraction", "nonnumeric", "fraction"}
+                or _prefix(descendant.tag) not in inline_prefixes
+            ):
+                continue
+            fact_tuple_ref = _attribute(descendant, "tupleref")
+            nearest_tuple = next(
+                (
+                    item
+                    for item in reversed(descendant_ancestors)
+                    if _is_inline(item, "tuple", inline_prefixes)
+                ),
+                None,
+            )
+            is_member = (
+                is_descendant
+                and nearest_tuple is tuple_node
+                and fact_tuple_ref is None
+            ) or (tuple_id is not None and fact_tuple_ref == tuple_id)
+            if is_member:
+                fact_id = _attribute(descendant, "id")
+                if fact_id:
+                    member_fact_ids.append(fact_id)
+        hidden = any(
+            _is_inline(ancestor, "hidden", inline_prefixes)
+            for ancestor in ancestors
+        )
+        tuples.append(
+            InlineXbrlTuple(
+                id=_attribute(tuple_node, "id"),
+                name=_attribute(tuple_node, "name"),
+                tuple_id=tuple_id,
+                tuple_ref=_attribute(tuple_node, "tupleref"),
+                order=_attribute(tuple_node, "order"),
+                target=_attribute(tuple_node, "target"),
+                hidden=hidden,
+                member_fact_ids=tuple(dict.fromkeys(member_fact_ids)),
+                member_tuple_ids=tuple(dict.fromkeys(member_tuple_ids)),
+            )
+        )
+
+    declared_tuple_ids = {
+        item.tuple_id for item in tuples if item.tuple_id is not None
+    }
+    unresolved = {
+        reference
+        for node, _ in nodes
+        if (
+            _is_inline(node, "tuple", inline_prefixes)
+            or _is_inline(node, "nonfraction", inline_prefixes)
+            or _is_inline(node, "nonnumeric", inline_prefixes)
+            or _is_inline(node, "fraction", inline_prefixes)
+        )
+        for reference in (_attribute(node, "tupleref"),)
+        if reference is not None and reference not in declared_tuple_ids
+    }
+    warnings: list[str] = []
+    if unresolved:
+        warnings.append(
+            f"{len(unresolved)} distinct tupleRef values do not match a tupleID."
+        )
+    return tuple(tuples), tuple(warnings)
+
+
+def _read_relationships(
+    root: _Node,
+    inline_prefixes: set[str],
+    facts: tuple[InlineXbrlFact, ...],
+    footnotes: tuple[InlineXbrlFootnote, ...],
+    tuples: tuple[InlineXbrlTuple, ...],
+) -> tuple[tuple[InlineXbrlRelationship, ...], tuple[str, ...]]:
+    """Resolve Inline XBRL 1.1 fromRefs/toRefs against facts and footnotes."""
+    fact_ids = {fact.id for fact in facts if fact.id is not None} | {
+        item.id for item in tuples if item.id is not None
+    }
+    footnote_ids = {item.id for item in footnotes}
+    relationships: list[InlineXbrlRelationship] = []
+    warnings: list[str] = []
+    for node, _ in _walk(root):
+        if not _is_inline(node, "relationship", inline_prefixes):
+            continue
+        from_refs = tuple((_attribute(node, "fromrefs") or "").split())
+        to_refs = tuple((_attribute(node, "torefs") or "").split())
+        if not from_refs or not to_refs:
+            warnings.append("An ix:relationship is missing fromRefs or toRefs.")
+        resolved_from = tuple(ref for ref in from_refs if ref in fact_ids)
+        resolved_to_facts = tuple(ref for ref in to_refs if ref in fact_ids)
+        resolved_to_footnotes = tuple(
+            ref for ref in to_refs if ref in footnote_ids
+        )
+        unresolved_from = tuple(ref for ref in from_refs if ref not in fact_ids)
+        unresolved_to = tuple(
+            ref
+            for ref in to_refs
+            if ref not in fact_ids and ref not in footnote_ids
+        )
+        if unresolved_from or unresolved_to:
+            warnings.append(
+                "An ix:relationship contains unresolved endpoint references."
+            )
+        if resolved_to_footnotes and resolved_to_facts:
+            warnings.append(
+                "An ix:relationship mixes footnote and fact targets."
+            )
+        relationships.append(
+            InlineXbrlRelationship(
+                from_refs=from_refs,
+                to_refs=to_refs,
+                arcrole=(
+                    _attribute(node, "arcrole")
+                    or "http://www.xbrl.org/2003/arcrole/fact-footnote"
+                ),
+                link_role=(
+                    _attribute(node, "linkrole")
+                    or "http://www.xbrl.org/2003/role/link"
+                ),
+                order=_attribute(node, "order"),
+                from_fact_ids=resolved_from,
+                to_fact_ids=resolved_to_facts,
+                to_footnote_ids=resolved_to_footnotes,
+                unresolved_from_refs=unresolved_from,
+                unresolved_to_refs=unresolved_to,
+            )
+        )
+    return tuple(relationships), tuple(dict.fromkeys(warnings))
+
+
+def _continuation_warnings(
+    root: _Node,
+    inline_prefixes: set[str],
+    facts: tuple[InlineXbrlFact, ...],
+    footnotes: tuple[InlineXbrlFootnote, ...],
+) -> tuple[str, ...]:
+    """Report missing, cyclic, or overlong continuation chains."""
+    index = _continuation_index(root, inline_prefixes)
+    references = {
+        reference
+        for item in (*facts, *footnotes)
+        for reference in (item.continued_at,)
+        if reference is not None
+    }
+    missing: set[str] = set()
+    cyclic: set[str] = set()
+    overlong: set[str] = set()
+    for initial in references:
+        current: str | None = initial
+        seen: set[str] = set()
+        for _ in range(50):
+            if current is None:
+                break
+            if current in seen:
+                cyclic.add(initial)
+                break
+            seen.add(current)
+            node = index.get(current)
+            if node is None:
+                missing.add(current)
+                break
+            current = _attribute(node, "continuedat")
+        else:
+            if current is not None:
+                overlong.add(initial)
+    warnings: list[str] = []
+    if missing:
+        warnings.append(
+            f"{len(missing)} continuation IDs could not be resolved."
+        )
+    if cyclic:
+        warnings.append(f"{len(cyclic)} continuation chains contain cycles.")
+    if overlong:
+        warnings.append(
+            f"{len(overlong)} continuation chains exceed the 50-link safety limit."
+        )
+    return tuple(warnings)
 
 
 def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
@@ -546,8 +877,17 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
     contexts = _read_contexts(parser.root)
     units = _read_units(parser.root)
     facts = _parse_facts(parser.root, inline_prefixes)
+    footnotes = _read_footnotes(parser.root, inline_prefixes)
+    tuples, tuple_warnings = _read_tuples(parser.root, inline_prefixes)
+    relationships, relationship_warnings = _read_relationships(
+        parser.root, inline_prefixes, facts, footnotes, tuples
+    )
 
-    warnings: list[str] = []
+    warnings: list[str] = [
+        *tuple_warnings,
+        *relationship_warnings,
+        *_continuation_warnings(parser.root, inline_prefixes, facts, footnotes),
+    ]
     if not facts:
         warnings.append("No Inline XBRL facts were found in the document.")
     if not contexts:
@@ -574,9 +914,23 @@ def parse_inline_xbrl(source: str | bytes) -> InlineXbrlData:
             "Some numeric facts use transformations that are not converted; "
             "their raw values and format attributes are preserved."
         )
+    footnote_ids = {footnote.id for footnote in footnotes}
+    unresolved_legacy = {
+        ref
+        for fact in facts
+        for ref in fact.footnote_refs
+        if ref not in footnote_ids
+    }
+    if unresolved_legacy:
+        warnings.append(
+            f"{len(unresolved_legacy)} legacy footnoteRefs do not match a footnote."
+        )
     return InlineXbrlData(
         contexts=contexts,
         units=units,
         facts=facts,
-        warnings=tuple(warnings),
+        warnings=tuple(dict.fromkeys(warnings)),
+        footnotes=footnotes,
+        relationships=relationships,
+        tuples=tuples,
     )
