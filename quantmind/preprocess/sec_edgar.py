@@ -50,6 +50,7 @@ from quantmind.preprocess.sec_taxonomy import (
     parse_taxonomy_schema,
     validate_taxonomy_url,
 )
+from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceData
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
@@ -260,6 +261,27 @@ class SecInlineXbrlCollection:
 
     issuer: SecIssuer
     documents: tuple[SecInlineXbrlDocument, ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecXbrlInstanceDocument:
+    """One native XBRL instance, standalone or inside an XBRL ZIP."""
+
+    filing: SecFiling
+    filename: str
+    data: XbrlInstanceData
+    source: SecSource
+    container_source: SecSource | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SecXbrlInstanceCollection:
+    """Native XBRL instance extraction results for one issuer."""
+
+    issuer: SecIssuer
+    documents: tuple[SecXbrlInstanceDocument, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 

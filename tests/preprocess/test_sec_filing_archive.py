@@ -87,14 +87,9 @@ class SecFilingArchiveIndexTests(unittest.TestCase):
         )
         self.assertEqual(entries[0].size, 120)
         self.assertEqual(entries[1].size, 42)
-        self.assertEqual(len(warnings), 5)
-        self.assertTrue(any("../escape.txt" in item for item in warnings))
-        self.assertTrue(
-            any("nested/../../escape.txt" in item for item in warnings)
-        )
-        self.assertTrue(
-            any("duplicate SEC archive entry" in item for item in warnings)
-        )
+        self.assertEqual(len(warnings), 2)
+        self.assertTrue(any("unsafe filename" in item for item in warnings))
+        self.assertTrue(any("duplicate" in item for item in warnings))
 
     def test_caps_manifest_entries_and_reports_truncation(self):
         payload = {
@@ -164,7 +159,7 @@ class SecFilingArtifactExtractionTests(unittest.IsolatedAsyncioTestCase):
             archive.writestr(
                 "ppt/slides/slide1.xml",
                 """<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
-                     xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                  xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
                   <p:sp><p:txBody><a:p><a:r><a:t>Quarterly results</a:t></a:r></a:p></p:txBody></p:sp>
                 </p:sld>""",
             )

@@ -292,6 +292,78 @@ was downloaded. The SEC directory manifest lists the accession's files, while
 the [SEC EDGAR access guide](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
 describes the archive directory structure and complete-submission text files.
 
+## Native XBRL 2.1 instance XML
+
+The filing archive can contain native instance XML as a standalone
+`.xml`/`.xbrl` file or inside an issuer's XBRL ZIP package. Use
+`collect_sec_xbrl_instances` to parse these files independently from Inline
+XBRL HTML.
+
+```python
+import asyncio
+from datetime import date
+
+from quantmind.configs import SecXbrlInstanceCfg
+from quantmind.flows import collect_sec_xbrl_instances
+
+async def main():
+    cfg = SecXbrlInstanceCfg(
+        user_agent="QuantMind research contact@example.org",
+        start_date=date(2023, 1, 1),
+        max_documents=1,
+        max_instance_documents=100,
+        max_artifacts=250,
+        max_artifact_bytes=30_000_000,
+        max_total_artifact_bytes=200_000_000,
+    )
+    result = await collect_sec_xbrl_instances("AAPL", cfg=cfg)
+    for document in result.documents:
+        data = document.data
+        print(
+            document.filename,
+            len(data.facts),
+            len(data.contexts),
+            len(data.units),
+        )
+        for fact in data.facts:
+            print(
+                fact.concept_qname,
+                fact.raw_value,
+                fact.context_ref,
+                fact.unit_ref,
+            )
+
+asyncio.run(main())
+```
+
+The parser preserves the instance namespace bindings, root attributes and
+serialized XML for each fact, context and unit. Facts retain their concept
+QName, raw lexical value, context/unit references, decimals/precision,
+nil/language attributes and tuple parent. Decimal values are parsed without
+binary floating point; fractions are converted only when the exact rational
+has a terminating decimal representation. Tuple items and nested tuples
+preserve their original child order. Contexts retain entity identifiers,
+instant/duration/forever periods, explicit and typed dimensions in segment
+and scenario, plus non-dimensional content. Units preserve simple measures
+and compound numerator/denominator measures. The parser also extracts
+schema/linkbase/role/arcrole references and XBRL 2.1 footnote links,
+resources, locators and arcs.
+
+When an instance is inside a ZIP, each safe `.xml`/`.xbrl` member is parsed
+in memory under the configured entry-count and uncompressed-byte limits.
+Path traversal and symbolic-link members are rejected. Each extracted member
+gets its own SHA-256 source record and a reference to the original SEC ZIP
+source. The total parsed instance count is independently bounded by
+`max_instance_documents`. Taxonomy schemas and linkbases inside the ZIP are
+not treated as instances; documents with a non-`xbrl` root are ignored.
+
+This is source extraction, not schema/DTS validation. It does not resolve
+taxonomy substitution groups to prove whether every tuple/item classification
+is valid, apply all XML Schema datatypes, validate every XBRL 2.1 constraint,
+run dimensional validation, evaluate calculations, or infer accounting
+meaning. Unresolved contexts, units and footnote references are retained with
+warnings. Original SEC bytes remain available through the archive artifacts.
+
 ## Data, provenance, and limitations
 
 - Public endpoints: SEC ticker mapping, submissions JSON, Company Facts JSON and SEC Archives accession-folder artifacts (primary documents, exhibits and supporting files).
@@ -307,7 +379,7 @@ describes the archive directory structure and complete-submission text files.
 Run the offline tests with:
 
 ```bash
-uv run pytest tests/preprocess/test_sec_edgar.py tests/preprocess/test_sec_inline_xbrl.py tests/preprocess/test_sec_taxonomy.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py tests/preprocess/test_sec_filing_archive.py tests/flows/test_sec_filing_archive.py
+uv run pytest tests/preprocess/test_sec_edgar.py tests/preprocess/test_sec_inline_xbrl.py tests/preprocess/test_sec_taxonomy.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py tests/preprocess/test_sec_filing_archive.py tests/flows/test_sec_filing_archive.py tests/preprocess/test_sec_xbrl_instance.py tests/flows/test_sec_xbrl_instance.py
 ```
 
 For the bounded live smoke test, set `SEC_USER_AGENT` to a descriptive application name and monitored contact email, then run:
@@ -316,4 +388,4 @@ For the bounded live smoke test, set `SEC_USER_AGENT` to a descriptive applicati
 uv run python scripts/verify_sec_edgar_e2e.py
 ```
 
-For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads a primary filing document, extracts Inline XBRL facts/contexts/units, resolves a bounded set of local taxonomy schemas and linkbases, and inventories a bounded accession-folder archive. The network-free deterministic test suite does not require this contact identity.
+For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads a primary filing document, extracts Inline XBRL facts/contexts/units, resolves a bounded set of local taxonomy schemas and linkbases, and inventories a bounded accession-folder archive, including native XBRL instance XML from standalone files or XBRL ZIP packages. The network-free deterministic test suite does not require this contact identity.
