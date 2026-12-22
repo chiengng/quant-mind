@@ -16,6 +16,7 @@ from quantmind.configs.retrieval import RetrievalCfg
 from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecInlineXbrlCfg,
 )
 from quantmind.configs.structure import PaperStructureCfg
 
@@ -32,4 +33,5 @@ __all__ = [
     "RetrievalCfg",
     "SecFilingDocumentsCfg",
     "SecFinancialsCfg",
+    "SecInlineXbrlCfg",
 ]

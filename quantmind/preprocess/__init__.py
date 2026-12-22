@@ -69,6 +69,8 @@ from quantmind.preprocess.sec_edgar import (
     SecFilingDocument,
     SecFilingDocuments,
     SecFinancials,
+    SecInlineXbrlCollection,
+    SecInlineXbrlDocument,
     SecIssuer,
     SecSource,
     filter_sec_filings,
@@ -76,6 +78,14 @@ from quantmind.preprocess.sec_edgar import (
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+)
+from quantmind.preprocess.sec_inline_xbrl import (
+    InlineXbrlContext,
+    InlineXbrlData,
+    InlineXbrlDimension,
+    InlineXbrlFact,
+    InlineXbrlUnit,
+    parse_inline_xbrl,
 )
 from quantmind.preprocess.time import (
     business_days_between,
@@ -115,6 +125,14 @@ __all__ = [
     "SecFilingDocument",
     "SecFilingDocuments",
     "SecFinancials",
+    "SecInlineXbrlCollection",
+    "SecInlineXbrlDocument",
+    "InlineXbrlContext",
+    "InlineXbrlData",
+    "InlineXbrlDimension",
+    "InlineXbrlFact",
+    "InlineXbrlUnit",
+    "parse_inline_xbrl",
     "SecIssuer",
     "SecSource",
     "TextBlock",
