@@ -75,6 +75,7 @@ GreenwaldEvidenceKind = Literal[
     "capital_structure_risk_lead",
     "beneficial_ownership_search_candidate",
     "beneficial_ownership_filing_candidate",
+    "beneficial_ownership_search_hit_document_candidate",
     "beneficial_ownership_filing_artifact_candidate",
     "insider_transaction_dataset_row",
     "institutional_holding_dataset_row",
