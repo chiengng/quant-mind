@@ -218,6 +218,40 @@ def _namespace_map(raw: bytes) -> dict[str, str]:
     return namespaces
 
 
+def _parse_xml_with_namespace_scopes(
+    raw: bytes,
+) -> tuple[ET.Element, dict[str, str], dict[int, dict[str, str]]]:
+    """Parse XML while retaining the namespace bindings active per element."""
+    iterator = ET.iterparse(
+        io.BytesIO(raw),
+        events=("start", "end", "start-ns", "end-ns"),
+    )
+    namespaces: dict[str, str] = {}
+    all_namespaces: dict[str, str] = {}
+    pending: list[tuple[str, str]] = []
+    previous_scopes: list[dict[str, str]] = []
+    element_scopes: dict[int, dict[str, str]] = {}
+    root: ET.Element | None = None
+    for event, item in iterator:
+        if event == "start-ns":
+            prefix, uri = item
+            normalized_prefix = prefix or ""
+            pending.append((normalized_prefix, uri))
+            all_namespaces.setdefault(normalized_prefix, uri)
+        elif event == "start":
+            if root is None:
+                root = item
+            previous_scopes.append(dict(namespaces))
+            namespaces.update(pending)
+            pending.clear()
+            element_scopes[id(item)] = dict(namespaces)
+        elif event == "end":
+            namespaces = previous_scopes.pop()
+    if root is None:
+        raise ET.ParseError("The XBRL instance XML has no document element.")
+    return root, all_namespaces, element_scopes
+
+
 def _resolve_qname(value: str | None, namespaces: dict[str, str]) -> str | None:
     if value is None:
         return None
@@ -304,7 +338,9 @@ def _direct_children(
 
 
 def _parse_contexts(
-    root: ET.Element, namespaces: dict[str, str]
+    root: ET.Element,
+    namespaces: dict[str, str],
+    namespace_scopes: dict[int, dict[str, str]],
 ) -> tuple[XbrlInstanceContext, ...]:
     contexts: list[XbrlInstanceContext] = []
     for context in root.iter(f"{{{XBRLI_NS}}}context"):
@@ -345,10 +381,16 @@ def _parse_contexts(
                     dimensions.append(
                         XbrlInstanceDimension(
                             axis=axis,
-                            axis_expanded=_resolve_qname(axis, namespaces),
+                            axis_expanded=_resolve_qname(
+                                axis,
+                                namespace_scopes.get(id(child), namespaces),
+                            ),
                             member=member,
                             member_expanded=(
-                                _resolve_qname(member, namespaces)
+                                _resolve_qname(
+                                    member,
+                                    namespace_scopes.get(id(child), namespaces),
+                                )
                                 if local == "explicitMember"
                                 else None
                             ),
@@ -405,7 +447,9 @@ def _parse_contexts(
 
 
 def _parse_units(
-    root: ET.Element, namespaces: dict[str, str]
+    root: ET.Element,
+    namespaces: dict[str, str],
+    namespace_scopes: dict[int, dict[str, str]],
 ) -> tuple[XbrlInstanceUnit, ...]:
     units: list[XbrlInstanceUnit] = []
     for unit in root.iter(f"{{{XBRLI_NS}}}unit"):
@@ -423,7 +467,11 @@ def _parse_units(
                     id=unit_id,
                     measures=measures,
                     measures_expanded=tuple(
-                        _resolve_qname(item, namespaces) for item in measures
+                        _resolve_qname(
+                            _text(item),
+                            namespace_scopes.get(id(item), namespaces),
+                        )
+                        for item in _direct_children(unit, XBRLI_NS, "measure")
                     ),
                     numerator=(),
                     numerator_expanded=(),
@@ -457,11 +505,21 @@ def _parse_units(
                 measures_expanded=(),
                 numerator=numerator,
                 numerator_expanded=tuple(
-                    _resolve_qname(item, namespaces) for item in numerator
+                    _resolve_qname(
+                        _text(item), namespace_scopes.get(id(item), namespaces)
+                    )
+                    for item in _direct_children(
+                        numerator_container, XBRLI_NS, "measure"
+                    )
                 ),
                 denominator=denominator,
                 denominator_expanded=tuple(
-                    _resolve_qname(item, namespaces) for item in denominator
+                    _resolve_qname(
+                        _text(item), namespace_scopes.get(id(item), namespaces)
+                    )
+                    for item in _direct_children(
+                        denominator_container, XBRLI_NS, "measure"
+                    )
                 ),
                 attributes=tuple(sorted(unit.attrib.items())),
                 serialized_xml=_serialized(unit),
@@ -827,8 +885,9 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
     if _DOCTYPE_OR_ENTITY.search(raw):
         raise ValueError("DTD and entity declarations are not accepted.")
     try:
-        root = ET.fromstring(raw)
-        namespaces = _namespace_map(raw)
+        root, namespaces, namespace_scopes = _parse_xml_with_namespace_scopes(
+            raw
+        )
         parents = {
             child: parent for parent in root.iter() for child in list(parent)
         }
@@ -844,8 +903,8 @@ def parse_xbrl_instance(source: str | bytes) -> XbrlInstanceData:
             "The XBRL instance root does not use the standard XBRL instance namespace."
         )
 
-    contexts = _parse_contexts(root, namespaces)
-    units = _parse_units(root, namespaces)
+    contexts = _parse_contexts(root, namespaces, namespace_scopes)
+    units = _parse_units(root, namespaces, namespace_scopes)
     facts, tuples = _parse_facts_and_tuples(root, parents)
     dts_references = _parse_dts_references(root)
     (

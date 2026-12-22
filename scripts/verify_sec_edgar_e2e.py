@@ -21,10 +21,14 @@ from quantmind.flows.sec_edgar import (
     collect_sec_taxonomy,
     collect_sec_xbrl_instances,
 )
+from quantmind.preprocess.sec_calculations import (
+    check_inline_calculations,
+    check_instance_calculations,
+)
 
 
 async def main() -> int:
-    """Run a small live SEC API smoke test when a contact identity is configured."""
+    """Run a bounded live SEC API smoke test with a configured contact identity."""
     user_agent = os.environ.get("SEC_USER_AGENT")
     if not user_agent:
         print(
@@ -102,13 +106,16 @@ async def main() -> int:
         )
     print(
         f"PASS: {inline_document.filing.form} Inline XBRL: "
-        f"{len(inline_data.facts)} facts, {len(inline_data.contexts)} contexts, "
+        f"{len(inline_data.facts)} facts, "
+        f"{len(inline_data.contexts)} contexts, "
         f"{len(inline_data.units)} units, "
         f"{len(inline_data.footnotes)} Inline footnotes, "
         f"{len(inline_data.relationships)} Inline relationships, "
         f"{len(inline_data.legacy_footnotes)} legacy footnotes, "
-        f"{len(inline_data.legacy_footnote_locators)} legacy footnote locators, "
-        f"{len(inline_data.legacy_footnote_relationships)} legacy footnote arcs, "
+        f"{len(inline_data.legacy_footnote_locators)} legacy footnote "
+        f"locators, "
+        f"{len(inline_data.legacy_footnote_relationships)} legacy "
+        f"footnote arcs, "
         f"{len(inline_data.tuples)} tuples, {numeric_facts} numeric values; "
         f"SHA-256 {inline_document.source.sha256}"
     )
@@ -150,6 +157,26 @@ async def main() -> int:
         raise AssertionError(
             "DTS source metadata does not match retrieved files"
         )
+    relationship_counts: dict[str, int] = {}
+    for relationship in taxonomy_data.relationships:
+        key = f"{relationship.network}:{relationship.arcrole}"
+        relationship_counts[key] = relationship_counts.get(key, 0) + 1
+    inline_calculations = check_inline_calculations(taxonomy_data, inline_data)
+    inline_check_counts: dict[str, int] = {}
+    for network in inline_calculations.networks:
+        for check in network.checks:
+            inline_check_counts[check.status] = (
+                inline_check_counts.get(check.status, 0) + 1
+            )
+    inline_check_count = sum(inline_check_counts.values())
+    calculation_label = "PASS" if inline_check_count else "WARN"
+    print(
+        f"{calculation_label}: Inline XBRL calculation diagnostics: "
+        f"{inline_check_count} parent checks, "
+        f"statuses={inline_check_counts}, "
+        f"relationship arcs={relationship_counts}, "
+        f"warnings={len(inline_calculations.warnings)}"
+    )
     print(
         f"PASS: {taxonomy_document.filing.form} DTS: "
         f"{len(taxonomy_data.entry_schema_urls)} entry schemas, "
@@ -240,6 +267,8 @@ async def main() -> int:
     instance_unit_count = 0
     instance_tuple_count = 0
     instance_footnote_count = 0
+    instance_calculation_checks = 0
+    instance_calculation_statuses: dict[str, int] = {}
     for instance_document in instance_result.documents:
         if not instance_document.source.sha256:
             raise AssertionError("Native XBRL instance source hash is missing")
@@ -250,13 +279,21 @@ async def main() -> int:
         instance_unit_count += len(data.units)
         instance_tuple_count += len(data.tuples)
         instance_footnote_count += len(data.footnotes)
+        calculation_analysis = check_instance_calculations(taxonomy_data, data)
+        for network in calculation_analysis.networks:
+            for check in network.checks:
+                instance_calculation_checks += 1
+                instance_calculation_statuses[check.status] = (
+                    instance_calculation_statuses.get(check.status, 0) + 1
+                )
     if (
         instance_fact_count == 0
         or instance_context_count == 0
         or instance_unit_count == 0
     ):
         raise AssertionError(
-            "Native XBRL instance extraction returned no facts, contexts or units"
+            "Native XBRL instance extraction returned no facts, contexts "
+            "or units"
         )
     print(
         "PASS: native XBRL instances: "
@@ -265,7 +302,9 @@ async def main() -> int:
         f"{instance_context_count} contexts, "
         f"{instance_unit_count} units, "
         f"{instance_tuple_count} tuples, "
-        f"{instance_footnote_count} footnotes"
+        f"{instance_footnote_count} footnotes; "
+        f"{instance_calculation_checks} calculation checks, "
+        f"statuses={instance_calculation_statuses}"
     )
 
     return 0

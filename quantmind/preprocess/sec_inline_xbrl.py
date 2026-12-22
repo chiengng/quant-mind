@@ -24,6 +24,8 @@ class InlineXbrlDimension:
     member: str
     kind: str
     location: str
+    axis_expanded: str | None = None
+    member_expanded: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +39,7 @@ class InlineXbrlContext:
     period_end: str | None
     period_instant: str | None
     dimensions: tuple[InlineXbrlDimension, ...]
+    period_forever: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +50,9 @@ class InlineXbrlUnit:
     measures: tuple[str, ...]
     numerator: tuple[str, ...]
     denominator: tuple[str, ...]
+    measures_expanded: tuple[str | None, ...] = ()
+    numerator_expanded: tuple[str | None, ...] = ()
+    denominator_expanded: tuple[str | None, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +83,7 @@ class InlineXbrlFact:
     transformed_value: str | None = None
     transformation_status: str = "not_requested"
     transformation_warning: str | None = None
+    concept_qname: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -264,6 +271,26 @@ def _attribute(node: _Node, name: str) -> str | None:
     return node.attrs.get(name.lower())
 
 
+def _expanded_qname(
+    value: str | None, node: _Node, ancestors: tuple[_Node, ...]
+) -> str | None:
+    """Resolve a QName using namespace declarations in its element scope."""
+    if not value:
+        return None
+    lexical = value.strip()
+    if not lexical:
+        return None
+    if lexical.startswith("{") and "}" in lexical:
+        return lexical
+    prefix, separator, local = lexical.partition(":")
+    namespace_key = f"xmlns:{prefix.lower()}" if separator else "xmlns"
+    for candidate in reversed((*ancestors, node)):
+        namespace = candidate.attrs.get(namespace_key)
+        if namespace:
+            return f"{{{namespace.strip()}}}{local if separator else lexical}"
+    return lexical
+
+
 def _walk(
     node: _Node, ancestors: tuple[_Node, ...] = ()
 ) -> Iterator[tuple[_Node, tuple[_Node, ...]]]:
@@ -421,7 +448,7 @@ def _read_contexts(
     root: _Node,
 ) -> tuple[InlineXbrlContext, ...]:
     contexts: list[InlineXbrlContext] = []
-    for node, _ in _walk(root):
+    for node, outer_ancestors in _walk(root):
         if _local_name(node.tag) != "context":
             continue
         context_id = _attribute(node, "id")
@@ -442,7 +469,7 @@ def _read_contexts(
                     period_values[local] = _node_text(child).strip()
 
         dimensions: list[InlineXbrlDimension] = []
-        for member, ancestors in _walk(node):
+        for member, ancestors in _walk(node, outer_ancestors):
             local = _local_name(member.tag)
             if local not in {"explicitmember", "typedmember"}:
                 continue
@@ -461,6 +488,14 @@ def _read_contexts(
                     member=_node_text(member).strip(),
                     kind="explicit" if local == "explicitmember" else "typed",
                     location=location,
+                    axis_expanded=_expanded_qname(axis, member, ancestors),
+                    member_expanded=(
+                        _expanded_qname(
+                            _node_text(member).strip(), member, ancestors
+                        )
+                        if local == "explicitmember"
+                        else None
+                    ),
                 )
             )
         contexts.append(
@@ -476,6 +511,11 @@ def _read_contexts(
                 period_end=period_values["enddate"],
                 period_instant=period_values["instant"],
                 dimensions=tuple(dimensions),
+                period_forever=(
+                    _first_descendant(period, "forever") is not None
+                    if period is not None
+                    else False
+                ),
             )
         )
     return tuple(contexts)
@@ -483,7 +523,7 @@ def _read_contexts(
 
 def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
     units: list[InlineXbrlUnit] = []
-    for node, _ in _walk(root):
+    for node, ancestors in _walk(root):
         if _local_name(node.tag) != "unit":
             continue
         unit_id = _attribute(node, "id")
@@ -491,34 +531,74 @@ def _read_units(root: _Node) -> tuple[InlineXbrlUnit, ...]:
             continue
         divide = _first_descendant(node, "divide")
         if divide is None:
+            measure_nodes = [
+                (item, item_ancestors)
+                for item, item_ancestors in _walk(node, ancestors)
+                if item is not node and _local_name(item.tag) == "measure"
+            ]
             measures = tuple(
                 _node_text(item).strip()
-                for item in _descendants(node, "measure")
+                for item, _ in measure_nodes
                 if _node_text(item).strip()
             )
-            units.append(InlineXbrlUnit(unit_id, measures, (), ()))
+            expanded = tuple(
+                _expanded_qname(_node_text(item).strip(), item, item_ancestors)
+                for item, item_ancestors in measure_nodes
+                if _node_text(item).strip()
+            )
+            units.append(InlineXbrlUnit(unit_id, measures, (), (), expanded))
             continue
         numerator_node = _first_descendant(divide, "unitnumerator")
         denominator_node = _first_descendant(divide, "unitdenominator")
-        numerator = (
-            tuple(
-                _node_text(item).strip()
-                for item in _descendants(numerator_node, "measure")
-                if _node_text(item).strip()
-            )
+        numerator_nodes = (
+            [
+                (item, item_ancestors)
+                for item, item_ancestors in _walk(
+                    numerator_node, (*ancestors, node, divide)
+                )
+                if item is not numerator_node
+                and _local_name(item.tag) == "measure"
+            ]
             if numerator_node
-            else ()
+            else []
         )
-        denominator = (
-            tuple(
-                _node_text(item).strip()
-                for item in _descendants(denominator_node, "measure")
-                if _node_text(item).strip()
-            )
+        denominator_nodes = (
+            [
+                (item, item_ancestors)
+                for item, item_ancestors in _walk(
+                    denominator_node, (*ancestors, node, divide)
+                )
+                if item is not denominator_node
+                and _local_name(item.tag) == "measure"
+            ]
             if denominator_node
-            else ()
+            else []
         )
-        units.append(InlineXbrlUnit(unit_id, (), numerator, denominator))
+        numerator = tuple(
+            _node_text(item).strip() for item, _ in numerator_nodes
+        )
+        denominator = tuple(
+            _node_text(item).strip() for item, _ in denominator_nodes
+        )
+        numerator_expanded = tuple(
+            _expanded_qname(_node_text(item).strip(), item, item_ancestors)
+            for item, item_ancestors in numerator_nodes
+        )
+        denominator_expanded = tuple(
+            _expanded_qname(_node_text(item).strip(), item, item_ancestors)
+            for item, item_ancestors in denominator_nodes
+        )
+        units.append(
+            InlineXbrlUnit(
+                unit_id,
+                (),
+                numerator,
+                denominator,
+                (),
+                numerator_expanded,
+                denominator_expanded,
+            )
+        )
     return tuple(units)
 
 
@@ -904,6 +984,9 @@ def _parse_facts(
                     transformation.warning
                     if transformation is not None
                     else None
+                ),
+                concept_qname=_expanded_qname(
+                    _attribute(node, "name"), node, ancestors
                 ),
             )
         )

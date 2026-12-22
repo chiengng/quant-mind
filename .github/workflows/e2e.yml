@@ -2,7 +2,7 @@ name: e2e
 
 on:
   push:
-    branches: [master, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11]
+    branches: [master, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8, feat/sec-xbrl-legacy-footnotes-phase9, feat/sec-xbrl-instance-xml-phase10, feat/sec-inline-transformations-phase11, feat/sec-calculation-diagnostics-phase12]
   pull_request:
     branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8]
     paths:
@@ -522,3 +522,37 @@ jobs:
           tests/preprocess/test_sec_inline_xbrl_transform.py
           tests/preprocess/test_sec_taxonomy.py
           tests/preprocess/test_sec_xbrl_instance.py
+
+  format-diff-phase12:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.number == 12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install project and development dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Emit Ruff formatting diff for Phase 12
+        run: >
+          .venv/bin/ruff format --diff
+          quantmind/preprocess/sec_xbrl_instance.py
+          tests/preprocess/test_sec_xbrl_instance.py
+          scripts/verify_news_e2e.py
+          tests/scripts/test_verify_news_e2e.py
