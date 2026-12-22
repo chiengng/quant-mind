@@ -45,6 +45,9 @@ jobs:
           source .venv/bin/activate
           SKIP=ruff,ruff-format pre-commit run --all-files --hook-stage pre-commit
 
+      - name: Diagnose ownership primary/exhibit formatting
+        run: uv run ruff format --diff quantmind/flows/sec_ownership_search.py quantmind/preprocess/sec_evidence_coverage.py quantmind/preprocess/sec_greenwald_dossier.py tests/flows/test_sec_ownership_candidate_documents.py || true
+
       - name: Run deterministic verification
         run: bash scripts/verify.sh
 
