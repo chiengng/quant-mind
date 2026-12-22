@@ -446,6 +446,54 @@ run dimensional validation, evaluate calculations, or infer accounting
 meaning. Unresolved contexts, units and footnote references are retained with
 warnings. Original SEC bytes remain available through the archive artifacts.
 
+## Additional filing types for Greenwald research
+
+The `forms` setting accepts the following recognized SEC filing types in
+addition to the annual and quarterly reports already supported:
+
+- Current and foreign-issuer reports: `8-K`, `8-K/A`, `6-K`, `6-K/A`.
+- Proxy materials: `DEF 14A`, `DEFA14A`, `DEFR14A`, `PRE 14A`,
+  `PREC14A`, `PRER14A`.
+- Section 16 ownership reports: `3`, `3/A`, `4`, `4/A`, `5`,
+  `5/A`.
+- Beneficial ownership schedules: `SC 13D`, `SC 13D/A`, `SC 13G`,
+  `SC 13G/A`.
+- Institutional holdings reports: `13F-HR`, `13F-HR/A`, `13F-NT`,
+  `13F-NT/A`.
+
+For example, retrieve a company's proxy and current reports from its own
+submissions history with the existing archive collector:
+
+```python
+from quantmind.configs import SecFilingArchiveCfg
+from quantmind.flows import collect_sec_filing_archive
+
+cfg = SecFilingArchiveCfg(
+    user_agent="QuantMind research contact@example.org",
+    forms=("10-K", "10-Q", "8-K", "DEF 14A", "DEFA14A"),
+    max_documents=10,
+)
+result = await collect_sec_filing_archive("AAPL", cfg=cfg)
+```
+
+The default form selection remains limited to `10-K`, `10-Q` and their
+amendments so that standard financial-metric collection does not become
+dominated by event or ownership filings. Use `SecFilingDocumentsCfg` or
+`SecFilingArchiveCfg` for qualitative disclosures, and keep the selected
+forms narrow enough to fit the configured document and archive bounds.
+
+**Filer identity matters.** The submissions API returns filings made under
+the CIK being queried. Proxy statements and current reports are generally
+filed by the issuer, but Forms 3/4/5 and Schedules 13D/G are filed by the
+reporting insider or beneficial owner, and Forms 13F-HR/13F-NT by the
+institutional investment manager. Querying the operating company's CIK
+therefore does not enumerate every insider transaction, activist filing or
+institutional holding concerning that company. The SEC's separate
+[Insider Transactions Data Sets](https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets)
+and [Form 13F Data Sets](https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets)
+are the appropriate issuer-independent starting points for those universes;
+dedicated importers and issuer/security crosswalks are still future work.
+
 ## Data, provenance, and limitations
 
 - Public endpoints: SEC ticker mapping, submissions JSON, Company Facts JSON and SEC Archives accession-folder artifacts (primary documents, exhibits and supporting files).
