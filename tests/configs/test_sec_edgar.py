@@ -9,6 +9,7 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
+    SecTaxonomyCfg,
 )
 
 
@@ -69,6 +70,28 @@ class SecInlineXbrlCfgTests(unittest.TestCase):
             SecInlineXbrlCfg(
                 user_agent="QuantMind ops@example.org", max_documents=11
             )
+
+
+class SecTaxonomyCfgTests(unittest.TestCase):
+    def test_taxonomy_limits_have_bounded_defaults(self):
+        cfg = SecTaxonomyCfg(user_agent="QuantMind ops@example.org")
+        self.assertEqual(cfg.max_documents, 1)
+        self.assertEqual(cfg.max_taxonomy_documents, 20)
+        self.assertEqual(cfg.max_taxonomy_document_bytes, 5_000_000)
+        self.assertEqual(cfg.max_taxonomy_total_bytes, 40_000_000)
+
+    def test_taxonomy_limits_are_bounded(self):
+        for values in (
+            {"max_taxonomy_documents": 51},
+            {"max_taxonomy_document_bytes": 20_000_001},
+            {"max_taxonomy_total_bytes": 100_000_001},
+            {"max_taxonomy_total_bytes": 0},
+        ):
+            with self.subTest(values=values):
+                with self.assertRaises(ValidationError):
+                    SecTaxonomyCfg(
+                        user_agent="QuantMind ops@example.org", **values
+                    )
 
 
 if __name__ == "__main__":

@@ -108,6 +108,70 @@ Decimal conversion is deliberately conservative. Plain decimal strings and the c
 
 The default `max_documents` is 1 (maximum 10) to keep this deeper extraction bounded. The per-document byte limit defaults to 30 MB. This parser is an extraction layer, not a full XBRL processor: it does not resolve taxonomy schemas/linkbases, validate dimensional relationships, evaluate calculation/presentation networks, apply the entire transformation registry, or infer accounting meaning. Source hashes refer to the original filing bytes, not the extracted representation.
 
+## XBRL taxonomy schema and linkbase extraction
+
+Use `collect_sec_taxonomy` to resolve the custom entry-point schema referenced
+by a filing and the local linkbases declared by that schema.
+
+```python
+import asyncio
+from datetime import date
+
+from quantmind.configs import SecTaxonomyCfg
+from quantmind.flows import collect_sec_taxonomy
+
+async def main():
+    cfg = SecTaxonomyCfg(
+        user_agent="QuantMind research contact@example.org",
+        start_date=date(2023, 1, 1),
+        max_documents=1,
+        max_taxonomy_documents=20,
+    )
+    result = await collect_sec_taxonomy("AAPL", cfg=cfg)
+    for filing in result.documents:
+        data = filing.data
+        print(
+            filing.filing.form,
+            len(data.concepts),
+            len(data.relationships),
+            len(data.labels),
+        )
+        for relationship in data.relationships:
+            print(
+                relationship.network,
+                relationship.link_role,
+                relationship.from_qname,
+                relationship.to_qname,
+                relationship.order,
+            )
+
+asyncio.run(main())
+```
+
+The parser extracts XML Schema concept declarations (expanded QName, type,
+substitution group, period type, balance, abstract and nillable attributes),
+linkbase references, presentation/calculation/definition arcs, dimensional
+arc attributes, and language- and role-qualified labels. It preserves link
+roles, arcroles, arc order, calculation weight, preferred labels, target
+roles, and original locator hrefs. Each retrieved schema/linkbase has a
+`SecSource` with its SEC URL, retrieval timestamp and SHA-256 hash.
+
+Taxonomy retrieval is intentionally constrained: the filing's
+`link:schemaRef` and schema `link:linkbaseRef` values must resolve to HTTPS
+SEC Archives documents in the same accession directory as the primary filing.
+Redirects are checked against the same directory; document count, per-file
+bytes and aggregate taxonomy bytes are bounded. DTD/entity declarations are
+rejected. External taxonomy imports/includes and locators are not followed;
+relationships whose endpoints refer to an unavailable external schema retain
+their raw href and may have an unresolved QName.
+
+This remains an extraction layer, not a conformant XBRL DTS processor. It does
+not resolve taxonomy imports/includes, discover arbitrary DTS dependencies,
+process schema substitution semantics, validate dimensional relationship sets,
+evaluate presentation/calculation consistency, or perform accounting
+interpretation. In particular, relationship graphs are exposed as authored;
+no hierarchy or financial meaning is inferred.
+
 ## Data, provenance, and limitations
 
 - Public endpoints: SEC ticker mapping, submissions JSON, Company Facts JSON and SEC Archives primary filing documents.
@@ -115,7 +179,7 @@ The default `max_documents` is 1 (maximum 10) to keep this deeper extraction bou
 - Company Facts values are parsed as `Decimal`; original taxonomy/tag, unit, duration/instant dates, accession, form, filed date, fiscal year/period and frame remain attached.
 - Filing-document extraction preserves the raw source hash, filing identity and source URL. Extracted Markdown is a text representation, not a byte-for-byte representation of the original filing.
 - The HTML-to-Markdown extractor attempts to retain tables, but it is not the source of Inline XBRL facts. Use the separate Inline XBRL flow for tagged facts and contexts.
-- Inline XBRL extraction preserves custom concept names and dimensional data but does not resolve taxonomies/linkbases or interpret accounting meaning. Company Facts still does not contain every custom taxonomy fact or dimensional segment disclosure.
+- Inline XBRL extraction preserves custom concept names and dimensional data. The separate taxonomy flow resolves local SEC-hosted schemas/linkbases but does not build a complete DTS or interpret accounting meaning. Company Facts still does not contain every custom taxonomy fact or dimensional segment disclosure.
 - No currency/unit conversion, inferred standalone-quarter derivation, or financial statement analysis is performed.
 
 ## Validation
@@ -123,7 +187,7 @@ The default `max_documents` is 1 (maximum 10) to keep this deeper extraction bou
 Run the offline tests with:
 
 ```bash
-uv run pytest tests/preprocess/test_sec_edgar.py tests/preprocess/test_sec_inline_xbrl.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py
+uv run pytest tests/preprocess/test_sec_edgar.py tests/preprocess/test_sec_inline_xbrl.py tests/preprocess/test_sec_taxonomy.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py
 ```
 
 For the bounded live smoke test, set `SEC_USER_AGENT` to a descriptive application name and monitored contact email, then run:
@@ -132,4 +196,4 @@ For the bounded live smoke test, set `SEC_USER_AGENT` to a descriptive applicati
 uv run python scripts/verify_sec_edgar_e2e.py
 ```
 
-For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads one primary filing document, and extracts Inline XBRL facts, contexts and units from that document. The network-free deterministic test suite does not require this contact identity.
+For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads a primary filing document, extracts Inline XBRL facts/contexts/units, and resolves a bounded set of local taxonomy schemas and linkbases. The network-free deterministic test suite does not require this contact identity.

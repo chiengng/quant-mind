@@ -17,6 +17,7 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
+    SecTaxonomyCfg,
 )
 from quantmind.configs.structure import PaperStructureCfg
 
@@ -34,4 +35,5 @@ __all__ = [
     "SecFilingDocumentsCfg",
     "SecFinancialsCfg",
     "SecInlineXbrlCfg",
+    "SecTaxonomyCfg",
 ]

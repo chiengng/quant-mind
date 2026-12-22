@@ -30,6 +30,7 @@ from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financials,
     collect_sec_inline_xbrl,
+    collect_sec_taxonomy,
 )
 from quantmind.knowledge import PaperCitationValidationError
 
@@ -44,4 +45,5 @@ __all__ = [
     "collect_sec_filing_documents",
     "collect_sec_financials",
     "collect_sec_inline_xbrl",
+    "collect_sec_taxonomy",
 ]
