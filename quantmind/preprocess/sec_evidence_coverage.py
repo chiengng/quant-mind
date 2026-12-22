@@ -30,7 +30,6 @@ from quantmind.preprocess.sec_financial_statement_notes import (
 )
 from quantmind.preprocess.sec_research_inputs import SecResearchInputIndex
 from quantmind.preprocess.sec_unified_financial_evidence import (
-    EvidenceSourceKind,
     SecUnifiedFinancialEvidenceIndex,
 )
 
@@ -425,7 +424,7 @@ def index_sec_evidence_coverage(
             for source in financials.sources
             if source not in (*submission_sources, *fact_sources)
         )
-        for source in other_sources:
+        for index, source in enumerate(other_sources):
             artifacts.append(
                 _artifact(
                     kind="sec_api_response",
