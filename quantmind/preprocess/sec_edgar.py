@@ -1,0 +1,535 @@
+"""Free, source-faithful SEC EDGAR submissions and Company Facts ingestion.
+
+The SEC's public JSON APIs require no API key. Values remain Decimal and each
+fact retains its taxonomy, tag, unit, period, accession and filing provenance.
+Company Facts omits custom taxonomy facts and dimensional disclosures.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import re
+import threading
+import time
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
+from email.utils import parseaddr
+from types import TracebackType
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
+SEC_SUBMISSIONS_FILE_URL = "https://data.sec.gov/submissions/{name}"
+SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+SEC_ARCHIVES_URL = (
+    "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
+)
+_CIK_RE = re.compile(r"^\d{1,10}$")
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+_REQUIRED_SUBMISSION_FIELDS = (
+    "accessionNumber",
+    "filingDate",
+    "form",
+    "primaryDocument",
+)
+_STATEMENT_TAGS = {
+    "revenue": (
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+        "SalesRevenueNet",
+    ),
+    "cost_of_revenue": ("CostOfRevenue", "CostOfGoodsAndServicesSold"),
+    "gross_profit": ("GrossProfit",),
+    "operating_income": ("OperatingIncomeLoss",),
+    "net_income": ("NetIncomeLoss", "ProfitLoss"),
+    "cash_and_equivalents": ("CashAndCashEquivalentsAtCarryingValue",),
+    "assets": ("Assets",),
+    "current_assets": ("AssetsCurrent",),
+    "liabilities": ("Liabilities",),
+    "current_liabilities": ("LiabilitiesCurrent",),
+    "current_debt": ("LongTermDebtCurrent",),
+    "long_term_debt_noncurrent": ("LongTermDebtNoncurrent",),
+    "long_term_debt": ("LongTermDebt",),
+    "stockholders_equity": (
+        "StockholdersEquity",
+        "StockholdersEquityIncludingPortionAttributableTo"
+        "NoncontrollingInterest",
+    ),
+    "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
+    "capital_expenditures": ("PaymentsToAcquirePropertyPlantAndEquipment",),
+    "investing_cash_flow": ("NetCashProvidedByUsedInInvestingActivities",),
+    "financing_cash_flow": ("NetCashProvidedByUsedInFinancingActivities",),
+}
+_TAG_TO_METRIC = {
+    tag: metric for metric, tags in _STATEMENT_TAGS.items() for tag in tags
+}
+
+
+@dataclass(frozen=True, slots=True)
+class SecIssuer:
+    """SEC registrant identity resolved from ticker metadata or a CIK."""
+
+    cik: str
+    name: str
+    ticker: str | None = None
+    exchange: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SecFiling:
+    """Filing metadata with the original SEC accession and document path."""
+
+    cik: str
+    accession_number: str
+    form: str
+    filing_date: date
+    report_date: date | None
+    primary_document: str
+    primary_doc_description: str | None = None
+
+    @property
+    def document_url(self) -> str:
+        """Return the canonical SEC Archives URL for this filing document."""
+        accession = self.accession_number.replace("-", "")
+        return SEC_ARCHIVES_URL.format(
+            cik=int(self.cik),
+            accession=accession,
+            document=quote(self.primary_document, safe="/"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SecFact:
+    """One Company Facts observation with its source filing context."""
+
+    cik: str
+    taxonomy: str
+    tag: str
+    label: str
+    value: Decimal
+    unit: str
+    start: date | None
+    end: date
+    accession_number: str | None
+    form: str | None
+    filed: date | None
+    fiscal_year: int | None
+    fiscal_period: str | None
+    frame: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class SecSource:
+    """Provenance and content hash for one retrieved SEC response."""
+
+    url: str
+    sha256: str
+    retrieved_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class SecFinancials:
+    """Collected issuer filings, facts, normalized metrics, and provenance."""
+
+    issuer: SecIssuer
+    filings: tuple[SecFiling, ...]
+    facts: tuple[SecFact, ...]
+    normalized: tuple[tuple[str, SecFact], ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+def _parse_date(value: Any) -> date | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def parse_ticker_mapping(payload: Any) -> dict[str, SecIssuer]:
+    """Parse SEC company_tickers.json into a normalized ticker lookup."""
+    if not isinstance(payload, dict):
+        raise ValueError("ticker mapping must be a JSON object")
+    result: dict[str, SecIssuer] = {}
+    for item in payload.values():
+        if not isinstance(item, dict):
+            continue
+        ticker = str(item.get("ticker", "")).strip().upper()
+        cik = str(item.get("cik_str", "")).strip()
+        name = str(item.get("title", "")).strip()
+        if ticker and _CIK_RE.fullmatch(cik) and name:
+            result[ticker] = SecIssuer(
+                cik=cik.zfill(10), name=name, ticker=ticker
+            )
+    return result
+
+
+def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
+    """Parse recent submissions and historical shards into filing records.
+
+    SEC historical shards do not necessarily include every optional column
+    present in the recent-submissions response, so only core columns determine
+    the number of usable rows.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("submissions payload must be a JSON object")
+    filing_index = payload.get("filings")
+    recent = (
+        filing_index.get("recent") if isinstance(filing_index, dict) else None
+    )
+    rows = recent if isinstance(recent, dict) else payload
+    if not isinstance(rows, dict):
+        raise ValueError("submissions payload has no filing arrays")
+    columns = {key: rows.get(key, []) for key in _REQUIRED_SUBMISSION_FIELDS}
+    if any(not isinstance(value, list) for value in columns.values()):
+        raise ValueError("submissions payload has invalid filing arrays")
+    count = min(len(value) for value in columns.values())
+    report_dates = rows.get("reportDate", [])
+    descriptions = rows.get("primaryDocDescription", [])
+    if not isinstance(report_dates, list):
+        report_dates = []
+    if not isinstance(descriptions, list):
+        descriptions = []
+    output: list[SecFiling] = []
+    for index in range(count):
+        accession = columns["accessionNumber"][index]
+        form = columns["form"][index]
+        filed = _parse_date(columns["filingDate"][index])
+        document = columns["primaryDocument"][index]
+        if not (
+            isinstance(accession, str)
+            and isinstance(form, str)
+            and filed
+            and isinstance(document, str)
+            and document
+        ):
+            continue
+        report = _parse_date(
+            report_dates[index] if index < len(report_dates) else None
+        )
+        desc = descriptions[index] if index < len(descriptions) else None
+        output.append(
+            SecFiling(
+                cik=cik.zfill(10),
+                accession_number=accession,
+                form=form,
+                filing_date=filed,
+                report_date=report,
+                primary_document=document,
+                primary_doc_description=desc if isinstance(desc, str) else None,
+            )
+        )
+    return tuple(output)
+
+
+def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
+    """Parse SEC companyfacts facts while retaining every filing context."""
+    if not isinstance(payload, dict) or not isinstance(
+        payload.get("facts"), dict
+    ):
+        raise ValueError("Company Facts payload must contain a facts object")
+    facts: list[SecFact] = []
+    for taxonomy, namespace in payload["facts"].items():
+        if not isinstance(namespace, dict):
+            continue
+        for tag, definition in namespace.items():
+            if not isinstance(definition, dict) or not isinstance(
+                definition.get("units"), dict
+            ):
+                continue
+            label = str(definition.get("label") or tag)
+            for unit, observations in definition["units"].items():
+                if not isinstance(observations, list):
+                    continue
+                for item in observations:
+                    if not isinstance(item, dict):
+                        continue
+                    end = _parse_date(item.get("end"))
+                    raw_value = item.get("val")
+                    if end is None or isinstance(raw_value, bool):
+                        continue
+                    try:
+                        value = Decimal(str(raw_value))
+                    except (InvalidOperation, ValueError):
+                        continue
+                    if not value.is_finite():
+                        continue
+                    start = _parse_date(item.get("start"))
+                    facts.append(
+                        SecFact(
+                            cik=cik.zfill(10),
+                            taxonomy=str(taxonomy),
+                            tag=str(tag),
+                            label=label,
+                            value=value,
+                            unit=str(unit),
+                            start=start,
+                            end=end,
+                            accession_number=item.get("accn"),
+                            form=item.get("form"),
+                            filed=_parse_date(item.get("filed")),
+                            fiscal_year=(
+                                item.get("fy")
+                                if isinstance(item.get("fy"), int)
+                                else None
+                            ),
+                            fiscal_period=(
+                                item.get("fp")
+                                if isinstance(item.get("fp"), str)
+                                else None
+                            ),
+                            frame=(
+                                item.get("frame")
+                                if isinstance(item.get("frame"), str)
+                                else None
+                            ),
+                        )
+                    )
+    return tuple(facts)
+
+
+def normalize_sec_facts(
+    facts: tuple[SecFact, ...],
+) -> tuple[tuple[str, SecFact], ...]:
+    """Map known US-GAAP tags to conservative canonical metric names.
+
+    No unit conversion, quarter derivation, or guessing is performed. When
+    multiple tags map to one metric/context, preserve the preferred tag order.
+    """
+    rank = {
+        tag: index
+        for metric_tags in _STATEMENT_TAGS.values()
+        for index, tag in enumerate(metric_tags)
+    }
+    chosen: dict[tuple[Any, ...], tuple[str, SecFact]] = {}
+    for fact in facts:
+        if fact.taxonomy != "us-gaap" or fact.tag not in _TAG_TO_METRIC:
+            continue
+        metric = _TAG_TO_METRIC[fact.tag]
+        key = (metric, fact.unit, fact.start, fact.end, fact.accession_number)
+        previous = chosen.get(key)
+        if previous is None or rank[fact.tag] < rank[previous[1].tag]:
+            chosen[key] = (metric, fact)
+    return tuple(
+        sorted(
+            chosen.values(),
+            key=lambda pair: (
+                pair[0],
+                pair[1].end,
+                pair[1].start or pair[1].end,
+                pair[1].accession_number or "",
+            ),
+        )
+    )
+
+
+def filter_sec_filings(
+    filings: tuple[SecFiling, ...],
+    *,
+    forms: tuple[str, ...] = ("10-K", "10-Q"),
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> tuple[SecFiling, ...]:
+    """Filter filings without collapsing amendments or duplicate periods."""
+    allowed = set(forms)
+    return tuple(
+        f
+        for f in filings
+        if f.form in allowed
+        and (start_date is None or f.filing_date >= start_date)
+        and (end_date is None or f.filing_date <= end_date)
+    )
+
+
+class SecEdgarClient:
+    """Small async SEC client with explicit identity and conservative pacing."""
+
+    _pace_lock = threading.Lock()
+    _next_request_at = 0.0
+
+    def __init__(
+        self,
+        *,
+        user_agent: str,
+        timeout: float = 30.0,
+        max_bytes: int = 100_000_000,
+        min_interval: float = 0.12,
+    ) -> None:
+        _, address = parseaddr(user_agent)
+        if not _EMAIL_RE.fullmatch(address):
+            address = user_agent.strip().rsplit(maxsplit=1)[-1].strip("<>")
+        if not user_agent.strip() or not _EMAIL_RE.fullmatch(address):
+            raise ValueError(
+                "user_agent must identify the application and a contact email"
+            )
+        if timeout <= 0 or max_bytes <= 0 or min_interval < 0.1:
+            raise ValueError(
+                "timeout/max_bytes must be positive and min_interval >= 0.1"
+            )
+        self.user_agent, self.timeout = user_agent, timeout
+        self.max_bytes, self.min_interval = max_bytes, min_interval
+        self._client: httpx.AsyncClient | None = None
+        self._tickers: dict[str, SecIssuer] | None = None
+
+    async def __aenter__(self) -> "SecEdgarClient":
+        self._client = httpx.AsyncClient(
+            timeout=self.timeout, follow_redirects=True
+        )
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        if self._client is not None:
+            await self._client.aclose()
+            self._client = None
+
+    async def get_json(self, url: str) -> tuple[Any, SecSource]:
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        with self._pace_lock:
+            now = time.monotonic()
+            delay = max(0.0, self._next_request_at - now)
+            type(self)._next_request_at = (
+                max(now, self._next_request_at) + self.min_interval
+            )
+        if delay > 0:
+            await asyncio.sleep(delay)
+        response = await self._client.get(
+            url, headers={"User-Agent": self.user_agent}
+        )
+        response.raise_for_status()
+        if len(response.content) > self.max_bytes:
+            raise ValueError(f"SEC response exceeds max_bytes={self.max_bytes}")
+        raw = response.content
+        payload = response.json()
+        source = SecSource(
+            url=url,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        return payload, source
+
+    async def resolve_ticker(self, ticker: str) -> SecIssuer:
+        if self._tickers is None:
+            payload, _ = await self.get_json(SEC_TICKERS_URL)
+            self._tickers = parse_ticker_mapping(payload)
+        try:
+            return self._tickers[ticker.strip().upper()]
+        except KeyError as exc:
+            raise LookupError(f"SEC ticker not found: {ticker}") from exc
+
+    async def collect(
+        self,
+        ticker_or_cik: str,
+        *,
+        forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A"),
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> SecFinancials:
+        token = ticker_or_cik.strip()
+        if _CIK_RE.fullmatch(token):
+            cik = token.zfill(10)
+            issuer = SecIssuer(cik=cik, name=f"CIK {cik}")
+        else:
+            issuer = await self.resolve_ticker(token)
+            cik = issuer.cik
+        submissions, submissions_source = await self.get_json(
+            SEC_SUBMISSIONS_URL.format(cik=cik)
+        )
+        submission_sources = [submissions_source]
+        filing_rows = list(parse_submissions(cik, submissions))
+        # Older filing rows live in separate SEC JSON shards. Fetch only
+        # shards whose advertised date range overlaps the requested window.
+        if start_date is not None or end_date is not None:
+            filing_index = submissions.get("filings", {})
+            recent_rows = (
+                filing_index.get("recent", {})
+                if isinstance(filing_index, dict)
+                else {}
+            )
+            recent_dates = (
+                [
+                    parsed
+                    for raw in recent_rows.get("filingDate", [])
+                    if (parsed := _parse_date(raw)) is not None
+                ]
+                if isinstance(recent_rows, dict)
+                else []
+            )
+            needs_history = (
+                not recent_dates
+                or (start_date is not None and start_date < min(recent_dates))
+                or (end_date is not None and end_date < min(recent_dates))
+            )
+            if needs_history:
+                shard_files = (
+                    filing_index.get("files", [])
+                    if isinstance(filing_index, dict)
+                    else []
+                )
+                for shard in shard_files:
+                    if not isinstance(shard, dict):
+                        continue
+                    name = shard.get("name")
+                    shard_from = _parse_date(shard.get("filingFrom"))
+                    shard_to = _parse_date(shard.get("filingTo"))
+                    if not isinstance(name, str) or "/" in name or "\\" in name:
+                        continue
+                    if shard_from and end_date and shard_from > end_date:
+                        continue
+                    if shard_to and start_date and shard_to < start_date:
+                        continue
+                    shard_payload, shard_source = await self.get_json(
+                        SEC_SUBMISSIONS_FILE_URL.format(name=name)
+                    )
+                    filing_rows.extend(parse_submissions(cik, shard_payload))
+                    submission_sources.append(shard_source)
+        facts_payload, facts_source = await self.get_json(
+            SEC_FACTS_URL.format(cik=cik)
+        )
+        filings = filter_sec_filings(
+            tuple(filing_rows),
+            forms=forms,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        facts = parse_company_facts(cik, facts_payload)
+        accessions = {f.accession_number for f in filings}
+        facts = tuple(
+            fact for fact in facts if fact.accession_number in accessions
+        )
+        normalized = normalize_sec_facts(facts)
+        warnings = []
+        if not filings:
+            warnings.append(
+                "No filings matched the requested forms/date range."
+            )
+        if not facts:
+            warnings.append(
+                "No Company Facts observations matched the selected filings."
+            )
+        if not normalized:
+            warnings.append(
+                "No supported standard US-GAAP tags were normalized."
+            )
+        return SecFinancials(
+            issuer,
+            filings,
+            facts,
+            normalized,
+            tuple([*submission_sources, facts_source]),
+            tuple(warnings),
+        )

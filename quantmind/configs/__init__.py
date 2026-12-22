@@ -13,6 +13,7 @@ from quantmind.configs.earnings import EarningsFlowCfg, EarningsInput
 from quantmind.configs.news import NewsCollectionCfg, NewsWindow
 from quantmind.configs.paper import PaperInput, PaperSemanticCfg
 from quantmind.configs.retrieval import RetrievalCfg
+from quantmind.configs.sec_edgar import SecFinancialsCfg
 from quantmind.configs.structure import PaperStructureCfg
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "PaperInput",
     "PaperStructureCfg",
     "RetrievalCfg",
+    "SecFinancialsCfg",
 ]

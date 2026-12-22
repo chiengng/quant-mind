@@ -1,0 +1,41 @@
+"""Configuration validation for SEC collection."""
+
+import unittest
+from datetime import date
+
+from pydantic import ValidationError
+
+from quantmind.configs.sec_edgar import SecFinancialsCfg
+
+
+class SecFinancialsCfgTests(unittest.TestCase):
+    def test_valid_contact_user_agent_and_dates(self):
+        cfg = SecFinancialsCfg(
+            user_agent="QuantMind research ops@example.org",
+            start_date=date(2020, 1, 1),
+            end_date=date(2024, 12, 31),
+        )
+        self.assertEqual(cfg.min_request_interval_seconds, 0.12)
+
+    def test_missing_contact_rejected(self):
+        with self.assertRaises(ValidationError):
+            SecFinancialsCfg(user_agent="QuantMind no contact supplied")
+
+    def test_invalid_date_range_rejected(self):
+        with self.assertRaises(ValidationError):
+            SecFinancialsCfg(
+                user_agent="QuantMind ops@example.org",
+                start_date=date(2024, 1, 1),
+                end_date=date(2023, 1, 1),
+            )
+
+    def test_rate_limit_floor_enforced(self):
+        with self.assertRaises(ValidationError):
+            SecFinancialsCfg(
+                user_agent="QuantMind ops@example.org",
+                min_request_interval_seconds=0.01,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
