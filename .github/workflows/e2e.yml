@@ -2,9 +2,9 @@ name: e2e
 
 on:
   push:
-    branches: [master, feat/sec-inline-xbrl-resources-phase7]
+    branches: [master, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8]
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5, feat/sec-filing-archive-phase6, feat/sec-inline-xbrl-resources-phase7, feat/sec-taxonomy-networks-phase8]
     paths:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
@@ -325,3 +325,51 @@ jobs:
           tests/preprocess/test_sec_inline_xbrl.py
           scripts/verify_news_e2e.py
           tests/scripts/test_verify_news_e2e.py
+
+format-diff-phase8:
+    if: github.event_name == 'push' && github.ref_name == 'feat/sec-taxonomy-networks-phase8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install project and development dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Show Ruff import-order changes
+        run: >
+          .venv/bin/ruff check --fix --diff
+          quantmind/preprocess/__init__.py
+          quantmind/preprocess/sec_edgar.py
+          || true
+
+      - name: Emit Ruff formatting diff
+        run: >
+          .venv/bin/ruff format --diff
+          quantmind/flows/sec_edgar.py
+          quantmind/preprocess/sec_edgar.py
+          quantmind/preprocess/sec_filing_archive.py
+          quantmind/preprocess/sec_inline_xbrl.py
+          quantmind/preprocess/sec_taxonomy.py
+          scripts/verify_sec_edgar_e2e.py
+          tests/flows/test_sec_edgar.py
+          tests/flows/test_sec_filing_archive.py
+          tests/preprocess/test_sec_filing_archive.py
+          tests/preprocess/test_sec_inline_xbrl.py
+          tests/preprocess/test_sec_taxonomy.py

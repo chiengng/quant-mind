@@ -353,12 +353,22 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
   substitutionGroup="xbrli:item" xbrli:periodType="duration"/>
  <xs:annotation><xs:appinfo>
   <link:linkbaseRef xlink:type="simple" xlink:href="acme_pre.xml"/>
+  <link:roleType roleURI="urn:role:stmt" id="stmt">
+   <link:definition>Primary financial statement</link:definition>
+   <link:usedOn>link:presentationLink</link:usedOn>
+  </link:roleType>
+  <link:arcroleType arcroleURI="urn:arcrole:custom" id="custom"
+   cyclesAllowed="none">
+   <link:definition>Custom calculation relationship</link:definition>
+   <link:usedOn>link:calculationArc</link:usedOn>
+  </link:arcroleType>
  </xs:appinfo></xs:annotation>
 </xs:schema>
 """
         linkbase = """\
 <link:linkbase xmlns:link="http://www.xbrl.org/2003/linkbase"
- xmlns:xlink="http://www.w3.org/1999/xlink">
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:ref="urn:example:reference">
  <link:presentationLink xlink:type="extended" xlink:role="urn:role:stmt">
   <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
   <link:loc xlink:label="cost" xlink:href="acme.xsd#Cost"/>
@@ -374,6 +384,17 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
   <link:labelArc xlink:from="revenue" xlink:to="label-en"
    xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-label"/>
  </link:labelLink>
+ <link:referenceLink xlink:type="extended"
+  xlink:role="urn:role:references">
+  <link:loc xlink:label="revenue" xlink:href="acme.xsd#Revenue"/>
+  <link:reference xlink:label="ref1" xlink:role="urn:role:authoritative"
+   xml:lang="en">
+   <ref:Name>Accounting Standards Codification</ref:Name>
+   <ref:Paragraph>606-10-25-1</ref:Paragraph>
+  </link:reference>
+  <link:referenceArc xlink:from="revenue" xlink:to="ref1"
+   xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-reference"/>
+ </link:referenceLink>
 </link:linkbase>
 """
         respx.get(SEC_TICKERS_URL).mock(
@@ -432,6 +453,35 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(document.data.relationships[0].network, "presentation")
         self.assertEqual(document.data.relationships[0].order, "1")
         self.assertEqual(document.data.labels[0].text, "Revenue")
+        self.assertEqual(document.data.labels[0].link_role, "urn:role:labels")
+        self.assertEqual(
+            document.data.references[0].link_role, "urn:role:references"
+        )
+        self.assertEqual(
+            document.data.references[0].arcrole,
+            "http://www.xbrl.org/2003/arcrole/concept-reference",
+        )
+        self.assertEqual(
+            document.data.relationship_networks[0].roots,
+            ("{urn:acme}Revenue",),
+        )
+        self.assertEqual(len(document.data.role_definitions), 1)
+        self.assertEqual(
+            document.data.role_definitions[0].definition,
+            "Primary financial statement",
+        )
+        self.assertEqual(len(document.data.arcrole_definitions), 1)
+        self.assertEqual(
+            document.data.arcrole_definitions[0].cycles_allowed, "none"
+        )
+        self.assertEqual(len(document.data.references), 1)
+        self.assertEqual(
+            document.data.references[0].parts[0],
+            (
+                "{urn:example:reference}Name",
+                "Accounting Standards Codification",
+            ),
+        )
         self.assertEqual(len(document.taxonomy_sources), 2)
         self.assertTrue(document.source.sha256)
         self.assertTrue(
