@@ -292,6 +292,35 @@ was downloaded. The SEC directory manifest lists the accession's files, while
 the [SEC EDGAR access guide](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
 describes the archive directory structure and complete-submission text files.
 
+## Inline XBRL transformation handling
+
+Inline XBRL fact records preserve the source `format` QName and its resolved
+namespace URI. Supported transformation namespaces are allowlisted; the parser
+does not apply a rule merely because an unfamiliar namespace uses a familiar
+local name. For every fact, `transformation_status` records whether the value
+was transformed, was unformatted, was nil, or could not be processed because
+the namespace/format/input/modifier was unresolved or unsupported.
+`transformed_value` stores the normalized lexical representation and
+`decimal_value` is populated only for numeric transformations. The original
+`raw_value` is always retained.
+
+The currently implemented subset includes common Registry 5 numeric,
+fixed-value, Boolean and date formats, plus SEC-specific numeric-word, duration,
+ballot-box, quarter-end date, exchange, state/province, country, EDGAR
+jurisdiction-code and filer-category transformations. Duration conversions
+produce ISO 8601 duration strings; fraction-like numeric values are converted
+to `Decimal` only when an exact terminating representation is available.
+Transformation warnings are aggregated in the parse result, and per-fact
+warnings/statuses remain available for audit.
+
+This is deliberately not advertised as a complete implementation of every
+transformation in every historical registry release. The SEC also maintains
+its own permitted registry list and filing-specific requirements. A
+transformation namespace or rule not included in the supported set is left
+unapplied rather than guessed. The upstream references are the
+[XBRL Inline XBRL Transformation Registry 5](https://www.xbrl.org/Specification/inlineXBRL-transformationRegistry/REC-2022-02-16/inlineXBRL-transformationRegistry-REC-2022-02-16.html)
+and the [SEC EDGAR Filer Manual](https://www.sec.gov/edgar/filer-information/current-edgar-filer-manual).
+
 ## Native XBRL 2.1 instance XML
 
 The filing archive can contain native instance XML as a standalone
