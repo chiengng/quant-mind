@@ -226,7 +226,7 @@ async def collect_sec_beneficial_ownership_documents(
                 warnings.append(
                     f"{hit.accession_number}: SEC submissions did not resolve "
                     "the primary document; the EFTS-matched file is retained "
-                    "separately and is not labelled primary."
+                    "separately and is not assumed to be primary."
                 )
             assert filing is not None
 
