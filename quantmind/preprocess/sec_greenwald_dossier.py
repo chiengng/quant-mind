@@ -966,8 +966,8 @@ def _ownership_document_records(
             continue
         indexed_sources.add(identity)
         ordinal += 1
-        matched_topics: tuple[GreenwaldResearchTopic, ...] = (
-            _infer_text_topics(f"{hit.filename} {document.content}")
+        matched_topics: tuple[GreenwaldResearchTopic, ...] = _infer_text_topics(
+            f"{hit.filename} {document.content}"
         )
         if "ownership" not in matched_topics:
             matched_topics = (*matched_topics, "ownership")
