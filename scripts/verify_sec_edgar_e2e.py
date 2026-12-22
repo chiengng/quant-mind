@@ -6,12 +6,14 @@ import sys
 from datetime import date
 
 from quantmind.configs.sec_edgar import (
+    SecFilingArchiveCfg,
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
     SecTaxonomyCfg,
 )
 from quantmind.flows.sec_edgar import (
+    collect_sec_filing_archive,
     collect_sec_filing_documents,
     collect_sec_financials,
     collect_sec_inline_xbrl,
@@ -150,6 +152,55 @@ async def main() -> int:
         f"{len(taxonomy_data.labels)} labels, "
         f"{len(taxonomy_data.dimensional_relationship_sets)} dimensional sets, "
         f"{len(taxonomy_data.unresolved_references)} unresolved references"
+    )
+
+    archive_cfg = SecFilingArchiveCfg(
+        user_agent=user_agent,
+        start_date=date(2023, 1, 1),
+        end_date=date.today(),
+        max_documents=1,
+        max_artifacts=25,
+        max_manifest_entries=5_000,
+        max_artifact_bytes=30_000_000,
+        max_total_artifact_bytes=150_000_000,
+        max_archive_entries=2_000,
+        max_archive_uncompressed_bytes=150_000_000,
+        min_request_interval_seconds=0.12,
+    )
+    archive_result = await collect_sec_filing_archive("AAPL", cfg=archive_cfg)
+    if not archive_result.documents:
+        raise AssertionError("AAPL returned no filing archive extraction")
+    archive_document = archive_result.documents[0]
+    primary_artifacts = [
+        artifact
+        for artifact in archive_document.artifacts
+        if artifact.is_primary
+    ]
+    if (
+        archive_document.listed_file_count < 1
+        or not primary_artifacts
+        or primary_artifacts[0].source is None
+        or not primary_artifacts[0].source.sha256
+        or not primary_artifacts[0].content
+    ):
+        raise AssertionError(
+            "SEC filing archive did not extract and hash the primary document"
+        )
+    extracted_count = sum(
+        bool(artifact.content) for artifact in archive_document.artifacts
+    )
+    status_counts: dict[str, int] = {}
+    for artifact in archive_document.artifacts:
+        status_counts[artifact.extraction_status] = (
+            status_counts.get(artifact.extraction_status, 0) + 1
+        )
+    print(
+        f"PASS: {archive_document.filing.form} accession archive: "
+        f"{archive_document.listed_file_count} files listed, "
+        f"{len(archive_document.artifacts)} artifacts selected, "
+        f"{extracted_count} with extracted text, "
+        f"{archive_document.downloaded_bytes} bytes downloaded, "
+        f"statuses={status_counts}"
     )
 
     return 0

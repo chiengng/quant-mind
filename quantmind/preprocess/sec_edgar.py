@@ -19,11 +19,16 @@ from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from types import TracebackType
 from typing import Any
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import httpx
 
 from quantmind.preprocess.format.html import html_to_markdown
+from quantmind.preprocess.sec_filing_archive import (
+    SecFilingArchiveEntry,
+    extract_filing_artifact,
+    parse_filing_archive_index,
+)
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlData,
     parse_inline_xbrl,
@@ -195,6 +200,44 @@ class SecFilingDocuments:
 
     issuer: SecIssuer
     documents: tuple[SecFilingDocument, ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecFilingArchiveArtifact:
+    """One document or data file published in a filing accession folder."""
+
+    filing: SecFiling
+    filename: str
+    declared_size: int | None
+    content_type: str | None
+    content: str
+    extraction_status: str
+    source: SecSource | None
+    is_primary: bool
+    error: str | None = None
+    raw_content: bytes | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SecFilingArchive:
+    """Bounded extraction of every selected document in one SEC filing folder."""
+
+    filing: SecFiling
+    manifest_source: SecSource
+    listed_file_count: int
+    downloaded_bytes: int
+    artifacts: tuple[SecFilingArchiveArtifact, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecFilingArchiveCollection:
+    """Filing archive extractions for a bounded set of issuer filings."""
+
+    issuer: SecIssuer
+    documents: tuple[SecFilingArchive, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 
@@ -594,6 +637,122 @@ class SecEdgarClient:
                 return b"".join(chunks), content_type, encoding, resolved_url
         raise ValueError("Too many SEC filing document redirects")
 
+    @staticmethod
+    def _filing_archive_directory_url(filing: SecFiling) -> str:
+        """Return the exact SEC accession directory for one filing."""
+        try:
+            accession = filing.accession_number.replace("-", "")
+            if not re.fullmatch(r"\d{1,20}", accession):
+                raise ValueError("Invalid SEC accession number")
+            directory_path = (
+                f"/Archives/edgar/data/{int(filing.cik)}/{accession}/"
+            )
+            parsed = urlsplit(filing.document_url)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Invalid SEC filing archive identity") from exc
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or not parsed.path.startswith(directory_path)
+        ):
+            raise ValueError(
+                "Filing primary document is outside its SEC accession directory"
+            )
+        return f"https://{parsed.hostname}{directory_path}"
+
+    async def _get_sec_archive_payload(
+        self,
+        url: str,
+        *,
+        filing: SecFiling,
+        max_bytes: int,
+    ) -> tuple[bytes, str, str, str]:
+        """Fetch one bounded resource without leaving its SEC accession folder."""
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        if max_bytes <= 0:
+            raise ValueError("max_bytes must be positive")
+        archive_directory = self._filing_archive_directory_url(filing)
+        directory_path = urlsplit(archive_directory).path
+
+        def validate(candidate: str) -> str:
+            try:
+                parsed = urlsplit(candidate)
+                port = parsed.port
+                decoded_path = unquote(parsed.path)
+            except ValueError as exc:
+                raise ValueError("Invalid SEC filing archive URL") from exc
+            relative = (
+                decoded_path[len(directory_path) :]
+                if decoded_path.startswith(directory_path)
+                else ""
+            )
+            if (
+                parsed.scheme != "https"
+                or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+                or port not in (None, 443)
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+                or not relative
+                or "\\" in relative
+                or any(ord(char) < 32 for char in relative)
+                or any(part in {"", ".", ".."} for part in relative.split("/"))
+            ):
+                raise ValueError(
+                    "SEC filing archive resource must remain inside "
+                    "its accession directory"
+                )
+            return f"https://{parsed.hostname}{parsed.path}"
+
+        url = validate(url)
+        for redirect_count in range(6):
+            await self._pace()
+            async with self._client.stream(
+                "GET",
+                url,
+                headers={"User-Agent": self.user_agent},
+                follow_redirects=False,
+            ) as response:
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if not location:
+                        raise ValueError(
+                            "SEC archive redirect omitted its Location"
+                        )
+                    if redirect_count == 5:
+                        raise ValueError(
+                            "Too many SEC filing archive redirects"
+                        )
+                    url = validate(urljoin(str(response.url), location))
+                    continue
+                response.raise_for_status()
+                resolved_url = validate(str(response.url))
+                chunks: list[bytes] = []
+                received = 0
+                async for chunk in response.aiter_bytes():
+                    received += len(chunk)
+                    if received > max_bytes:
+                        raise ValueError(
+                            f"SEC filing archive resource exceeds max_bytes={max_bytes}"
+                        )
+                    chunks.append(chunk)
+                content_type = (
+                    response.headers.get("content-type", "")
+                    .split(";", 1)[0]
+                    .strip()
+                    .lower()
+                )
+                encoding = response.encoding or "utf-8"
+                return b"".join(chunks), content_type, encoding, resolved_url
+        raise ValueError("Too many SEC filing archive redirects")
+
     async def _get_taxonomy_payload(
         self,
         url: str,
@@ -714,6 +873,202 @@ class SecEdgarClient:
             content=extracted,
             content_type=content_type,
             source=source,
+        )
+
+    async def get_filing_archive(
+        self,
+        filing: SecFiling,
+        *,
+        max_artifacts: int,
+        max_manifest_entries: int,
+        max_artifact_bytes: int,
+        max_total_artifact_bytes: int,
+        max_archive_entries: int,
+        max_archive_uncompressed_bytes: int,
+        retain_raw_content: bool = True,
+    ) -> SecFilingArchive:
+        """Inventory and extract bounded documents from one SEC accession folder."""
+        if (
+            min(
+                max_artifacts,
+                max_manifest_entries,
+                max_artifact_bytes,
+                max_total_artifact_bytes,
+                max_archive_entries,
+                max_archive_uncompressed_bytes,
+            )
+            <= 0
+        ):
+            raise ValueError("Filing archive limits must be positive")
+        base_url = self._filing_archive_directory_url(filing)
+        (
+            index_raw,
+            _,
+            _,
+            index_url,
+        ) = await self._get_sec_archive_payload(
+            urljoin(base_url, "index.json"),
+            filing=filing,
+            max_bytes=min(self.max_bytes, max_artifact_bytes),
+        )
+        manifest_source = SecSource(
+            url=index_url,
+            sha256=hashlib.sha256(index_raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        entries, manifest_warnings = parse_filing_archive_index(
+            index_raw, max_entries=max_manifest_entries
+        )
+        accession_text_name = f"{filing.accession_number.replace('-', '')}.txt"
+        primary_name = filing.primary_document
+
+        def priority(entry: SecFilingArchiveEntry) -> tuple[int, str]:
+            name = entry.name
+            lowered = name.lower()
+            if name == primary_name:
+                rank = 0
+            elif name == accession_text_name:
+                rank = 1
+            elif lowered.endswith("-xbrl.zip"):
+                rank = 2
+            elif lowered.endswith("financial_report.xlsx"):
+                rank = 3
+            else:
+                rank = 4
+            return rank, name.casefold()
+
+        ordered = tuple(sorted(entries, key=priority))
+        selected = ordered[:max_artifacts]
+        warnings = list(manifest_warnings)
+        if not any(entry.name == primary_name for entry in entries):
+            warnings.append(
+                "The primary filing document is not listed in the accession manifest."
+            )
+        if len(ordered) > len(selected):
+            warnings.append(
+                f"Filing archive lists {len(ordered)} files; only the first "
+                f"{len(selected)} were selected by max_artifacts."
+            )
+        artifacts: list[SecFilingArchiveArtifact] = []
+        downloaded_bytes = 0
+        for entry in selected:
+            is_primary = entry.name == primary_name
+            if entry.size is not None and entry.size > max_artifact_bytes:
+                artifacts.append(
+                    SecFilingArchiveArtifact(
+                        filing,
+                        entry.name,
+                        entry.size,
+                        None,
+                        "",
+                        "skipped_per_file_limit",
+                        None,
+                        is_primary,
+                        f"Declared size exceeds {max_artifact_bytes} bytes.",
+                    )
+                )
+                warnings.append(
+                    f"Skipped {entry.name}: declared size exceeds the per-file limit."
+                )
+                continue
+            remaining = max_total_artifact_bytes - downloaded_bytes
+            if remaining <= 0:
+                artifacts.append(
+                    SecFilingArchiveArtifact(
+                        filing,
+                        entry.name,
+                        entry.size,
+                        None,
+                        "",
+                        "skipped_total_byte_limit",
+                        None,
+                        is_primary,
+                        "Aggregate filing archive byte limit reached.",
+                    )
+                )
+                continue
+            byte_limit = min(max_artifact_bytes, remaining)
+            resource_url = urljoin(base_url, quote(entry.name, safe="/"))
+            try:
+                (
+                    raw,
+                    content_type,
+                    encoding,
+                    resolved_url,
+                ) = await self._get_sec_archive_payload(
+                    resource_url, filing=filing, max_bytes=byte_limit
+                )
+            except (httpx.HTTPError, ValueError) as exc:
+                status = (
+                    "skipped_total_byte_limit"
+                    if "exceeds max_bytes" in str(exc)
+                    and remaining < max_artifact_bytes
+                    else "download_failed"
+                )
+                artifacts.append(
+                    SecFilingArchiveArtifact(
+                        filing,
+                        entry.name,
+                        entry.size,
+                        None,
+                        "",
+                        status,
+                        None,
+                        is_primary,
+                        str(exc),
+                    )
+                )
+                warnings.append(
+                    f"Could not retrieve filing artifact {entry.name!r}: {exc}"
+                )
+                continue
+            downloaded_bytes += len(raw)
+            source = SecSource(
+                url=resolved_url,
+                sha256=hashlib.sha256(raw).hexdigest(),
+                retrieved_at=datetime.now(timezone.utc).isoformat(),
+            )
+            content, extraction_status = await extract_filing_artifact(
+                entry.name,
+                raw,
+                content_type=content_type,
+                encoding=encoding,
+                max_archive_entries=max_archive_entries,
+                max_archive_uncompressed_bytes=max_archive_uncompressed_bytes,
+            )
+            if extraction_status in {
+                "metadata_only_binary",
+                "extraction_failed",
+            }:
+                warnings.append(
+                    f"{entry.name}: artifact content status is {extraction_status}."
+                )
+            artifacts.append(
+                SecFilingArchiveArtifact(
+                    filing,
+                    entry.name,
+                    entry.size,
+                    content_type,
+                    content,
+                    extraction_status,
+                    source,
+                    is_primary,
+                    raw_content=raw if retain_raw_content else None,
+                )
+            )
+
+        if len(entries) >= max_manifest_entries:
+            warnings.append(
+                "Filing archive manifest may have been truncated at "
+                f"{max_manifest_entries} entries."
+            )
+        return SecFilingArchive(
+            filing=filing,
+            manifest_source=manifest_source,
+            listed_file_count=len(entries),
+            downloaded_bytes=downloaded_bytes,
+            artifacts=tuple(artifacts),
+            warnings=tuple(dict.fromkeys(warnings)),
         )
 
     async def get_filing_inline_xbrl(

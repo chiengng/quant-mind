@@ -6,6 +6,7 @@ from datetime import date
 from pydantic import ValidationError
 
 from quantmind.configs.sec_edgar import (
+    SecFilingArchiveCfg,
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecInlineXbrlCfg,
@@ -70,6 +71,33 @@ class SecInlineXbrlCfgTests(unittest.TestCase):
             SecInlineXbrlCfg(
                 user_agent="QuantMind ops@example.org", max_documents=11
             )
+
+
+class SecFilingArchiveCfgTests(unittest.TestCase):
+    def test_archive_limits_have_bounded_defaults(self):
+        cfg = SecFilingArchiveCfg(user_agent="QuantMind ops@example.org")
+        self.assertEqual(cfg.max_documents, 1)
+        self.assertEqual(cfg.max_artifacts, 250)
+        self.assertEqual(cfg.max_manifest_entries, 5_000)
+        self.assertEqual(cfg.max_artifact_bytes, 30_000_000)
+        self.assertEqual(cfg.max_total_artifact_bytes, 200_000_000)
+        self.assertTrue(cfg.retain_raw_content)
+
+    def test_archive_limits_reject_unbounded_values(self):
+        for values in (
+            {"max_documents": 11},
+            {"max_artifacts": 501},
+            {"max_manifest_entries": 10_001},
+            {"max_artifact_bytes": 100_000_001},
+            {"max_total_artifact_bytes": 500_000_001},
+            {"max_archive_entries": 5_001},
+            {"max_archive_uncompressed_bytes": 500_000_001},
+        ):
+            with self.subTest(values=values):
+                with self.assertRaises(ValidationError):
+                    SecFilingArchiveCfg(
+                        user_agent="QuantMind ops@example.org", **values
+                    )
 
 
 class SecTaxonomyCfgTests(unittest.TestCase):

@@ -197,12 +197,82 @@ and warnings rather than implying that the full DTS was loaded.
 
 For the discovery model, see the [XBRL 2.1 DTS rules](https://www.xbrl.org/Specification/XBRL-2.1/REC-2003-12-31/XBRL-2.1-REC-2003-12-31+corrected-errata-2013-02-20.html) and the [XBRL Dimensions specification](https://specifications.xbrl.org/work-product-index-group-dimensions-dimensions.html). The [SEC standard-taxonomy listing](https://www.sec.gov/files/info/edgar/edgartaxonomies.shtml) and [FASB 2026 taxonomy technical guide](https://xbrl.fasb.org/resources/annualrelease/2026/GAAP_Financial_Reporting_Taxonomy_and_Data_Quality_Committee_Rules_Taxonomy_Technical_Guide.pdf) describe supported standard files and the size/structure of current taxonomy releases.
 
+## Full filing accession archive and exhibit extraction
+
+Use `collect_sec_filing_archive` when you need more than the primary report.
+It reads the SEC accession-folder `index.json` manifest and inventories the
+individual documents filed with that accession, including exhibits, complete
+submission text, XBRL ZIP packages, and spreadsheet renderings when present.
+
+```python
+import asyncio
+from datetime import date
+
+from quantmind.configs import SecFilingArchiveCfg
+from quantmind.flows import collect_sec_filing_archive
+
+async def main():
+    cfg = SecFilingArchiveCfg(
+        user_agent="QuantMind research contact@example.org",
+        start_date=date(2023, 1, 1),
+        max_documents=1,
+        max_artifacts=250,
+        max_artifact_bytes=30_000_000,
+        max_total_artifact_bytes=200_000_000,
+    )
+    result = await collect_sec_filing_archive("AAPL", cfg=cfg)
+    for archive in result.documents:
+        print(
+            archive.filing.accession_number,
+            archive.listed_file_count,
+            archive.downloaded_bytes,
+        )
+        for artifact in archive.artifacts:
+            print(
+                artifact.filename,
+                artifact.extraction_status,
+                artifact.source.sha256 if artifact.source else None,
+            )
+            print(artifact.content[:2_000])
+
+asyncio.run(main())
+```
+
+The accession manifest is fetched directly from the matching SEC Archives
+folder. Every file URL is validated against that exact folder, and every
+redirect is checked before following it. The primary document, complete
+submission text, XBRL ZIP and financial-report spreadsheet receive retrieval
+priority; remaining exhibits and supporting files are then processed in
+filename order. Each downloaded artifact retains the filing identity, source
+URL, retrieval timestamp and SHA-256 of the original bytes.
+
+HTML/XHTML is converted to Markdown, PDFs use the existing page-aware PDF
+text extractor, text/XML/CSV/JSON/SGML files remain text, XLSX files are
+converted into sheet/cell text with formulas preserved, DOCX/PPTX files retain
+readable document/slide text, and ZIP packages are expanded in memory to extract readable text/XML/XBRL and spreadsheet members.
+Binary images and other unsupported formats remain in the inventory with
+their original source hash and a `metadata_only_binary` extraction status;
+they are not represented as extracted text. The exact downloaded bytes are
+also retained by default on each artifact (`raw_content`); set
+`retain_raw_content=False` to return only extracted text and provenance when
+memory use matters.
+
+The default run selects one filing, up to 250 artifacts, 30 MB per artifact
+and 200 MB aggregate downloaded bytes. Nested ZIP/XLSX expansion is separately
+limited by archive entry count and uncompressed bytes. Entries skipped by
+these limits, failed requests, and extraction failures remain visible in the
+result with status/error details and warnings. Increase limits deliberately
+for large accessions; do not treat a bounded run as evidence that every file
+was downloaded. The SEC directory manifest lists the accession's files, while
+the [SEC EDGAR access guide](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
+describes the archive directory structure and complete-submission text files.
+
 ## Data, provenance, and limitations
 
-- Public endpoints: SEC ticker mapping, submissions JSON, Company Facts JSON and SEC Archives primary filing documents.
+- Public endpoints: SEC ticker mapping, submissions JSON, Company Facts JSON and SEC Archives accession-folder artifacts (primary documents, exhibits and supporting files).
 - Supply a descriptive User-Agent with a monitored contact email. The client paces requests at a minimum 100 ms interval; SEC fair-access guidance caps aggregate traffic at 10 requests/second.
 - Company Facts values are parsed as `Decimal`; original taxonomy/tag, unit, duration/instant dates, accession, form, filed date, fiscal year/period and frame remain attached.
-- Filing-document extraction preserves the raw source hash, filing identity and source URL. Extracted Markdown is a text representation, not a byte-for-byte representation of the original filing.
+- Filing-document and filing-archive extraction preserve original source hashes, filing identity and source URLs. Extracted Markdown/text is a text representation, not a byte-for-byte representation of the original files.
 - The HTML-to-Markdown extractor attempts to retain tables, but it is not the source of Inline XBRL facts. Use the separate Inline XBRL flow for tagged facts and contexts.
 - Inline XBRL extraction preserves custom concept names and dimensional data. The separate taxonomy flow resolves a bounded DTS using SEC and standard-taxonomy references but does not perform full XBRL validation or accounting interpretation. Company Facts still does not contain every custom taxonomy fact or dimensional segment disclosure.
 - No currency/unit conversion, inferred standalone-quarter derivation, or financial statement analysis is performed.
@@ -212,7 +282,7 @@ For the discovery model, see the [XBRL 2.1 DTS rules](https://www.xbrl.org/Speci
 Run the offline tests with:
 
 ```bash
-uv run pytest tests/preprocess/test_sec_edgar.py tests/preprocess/test_sec_inline_xbrl.py tests/preprocess/test_sec_taxonomy.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py
+uv run pytest tests/preprocess/test_sec_edgar.py tests/preprocess/test_sec_inline_xbrl.py tests/preprocess/test_sec_taxonomy.py tests/configs/test_sec_edgar.py tests/flows/test_sec_edgar.py tests/preprocess/test_sec_filing_archive.py tests/flows/test_sec_filing_archive.py
 ```
 
 For the bounded live smoke test, set `SEC_USER_AGENT` to a descriptive application name and monitored contact email, then run:
@@ -221,4 +291,4 @@ For the bounded live smoke test, set `SEC_USER_AGENT` to a descriptive applicati
 uv run python scripts/verify_sec_edgar_e2e.py
 ```
 
-For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads a primary filing document, extracts Inline XBRL facts/contexts/units, and resolves a bounded set of local taxonomy schemas and linkbases. The network-free deterministic test suite does not require this contact identity.
+For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads a primary filing document, extracts Inline XBRL facts/contexts/units, resolves a bounded set of local taxonomy schemas and linkbases, and inventories a bounded accession-folder archive. The network-free deterministic test suite does not require this contact identity.

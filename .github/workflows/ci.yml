@@ -2,9 +2,9 @@ name: ci
 
 on:
   pull_request:
-    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4]
+    branches: [master, feat/sec-edgar-phase1, feat/sec-filing-documents-phase2, feat/sec-inline-xbrl-phase3, feat/sec-xbrl-taxonomy-phase4, feat/sec-xbrl-dts-phase5]
   push:
-    branches: [master]
+    branches: [master, feat/sec-filing-archive-phase6]
   workflow_dispatch:
 
 permissions:
