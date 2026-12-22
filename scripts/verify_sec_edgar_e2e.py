@@ -5,8 +5,14 @@ import os
 import sys
 from datetime import date
 
-from quantmind.configs.sec_edgar import SecFinancialsCfg
-from quantmind.flows.sec_edgar import collect_sec_financials
+from quantmind.configs.sec_edgar import (
+    SecFilingDocumentsCfg,
+    SecFinancialsCfg,
+)
+from quantmind.flows.sec_edgar import (
+    collect_sec_filing_documents,
+    collect_sec_financials,
+)
 
 
 async def main() -> int:
@@ -36,6 +42,27 @@ async def main() -> int:
         f"PASS: {result.issuer.name}: {len(result.filings)} filings, "
         f"{len(result.facts)} facts, "
         f"{len(result.normalized)} normalized metrics"
+    )
+    document_cfg = SecFilingDocumentsCfg(
+        user_agent=user_agent,
+        start_date=date(2023, 1, 1),
+        end_date=date.today(),
+        max_documents=1,
+        max_document_bytes=30_000_000,
+        min_request_interval_seconds=0.12,
+    )
+    document_result = await collect_sec_filing_documents(
+        "AAPL", cfg=document_cfg
+    )
+    if not document_result.documents:
+        raise AssertionError("AAPL returned no primary filing documents")
+    document = document_result.documents[0]
+    if len(document.content) < 1_000 or not document.source.sha256:
+        raise AssertionError("SEC primary filing document extraction is empty")
+    print(
+        f"PASS: {document.filing.form} primary document: "
+        f"{len(document.content)} characters, "
+        f"SHA-256 {document.source.sha256}"
     )
     return 0
 

@@ -1,11 +1,18 @@
 """Offline tests for SEC EDGAR parsing and normalization."""
 
+import hashlib
 import unittest
 from datetime import date
 from decimal import Decimal
 
+import httpx
+import respx
+
 from quantmind.preprocess.sec_edgar import (
+    SEC_ARCHIVES_URL,
+    SecEdgarClient,
     SecFact,
+    SecFiling,
     filter_sec_filings,
     normalize_sec_facts,
     parse_company_facts,
@@ -174,6 +181,135 @@ class SecEdgarParsingTests(unittest.TestCase):
             start_date=date(2024, 1, 1),
         )
         self.assertEqual(selected, ())
+
+
+class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
+    @respx.mock
+    async def test_fetch_html_document_extracts_tables_and_hashes_source(self):
+        html = (
+            "<html><head><title>Annual report</title></head><body>"
+            "<h1>Item 1. Business</h1><p>Operations summary.</p>"
+            "<table><tr><th>Metric</th><th>Value</th></tr>"
+            "<tr><td>Revenue</td><td>125</td></tr></table>"
+            "</body></html>"
+        )
+        filing = SecFiling(
+            cik="0000320193",
+            accession_number="000032019324000001",
+            form="10-K",
+            filing_date=date(2024, 2, 1),
+            report_date=date(2023, 12, 30),
+            primary_document="aapl-20231230.htm",
+        )
+        url = SEC_ARCHIVES_URL.format(
+            cik=320193,
+            accession="000032019324000001",
+            document="aapl-20231230.htm",
+        )
+        route = respx.get(url).mock(
+            return_value=httpx.Response(
+                200,
+                text=html,
+                headers={"content-type": "text/html; charset=utf-8"},
+            )
+        )
+        user_agent = "QuantMind test test@example.org"
+        async with SecEdgarClient(user_agent=user_agent) as client:
+            document = await client.get_filing_document(filing)
+        self.assertTrue(route.called)
+        self.assertEqual(document.filing, filing)
+        self.assertEqual(document.content_type, "text/html")
+        self.assertIn("Business", document.content)
+        self.assertIn("Revenue", document.content)
+        self.assertIn("125", document.content)
+        self.assertEqual(
+            document.source.sha256, hashlib.sha256(html.encode()).hexdigest()
+        )
+        self.assertEqual(
+            route.calls[0].request.headers["User-Agent"], user_agent
+        )
+
+    async def test_primary_document_path_rejects_traversal(self):
+        filing = SecFiling(
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
+            primary_document="../outside.htm",
+        )
+        with self.assertRaises(ValueError):
+            _ = filing.document_url
+
+    @respx.mock
+    async def test_document_size_limit_is_enforced(self):
+        filing = SecFiling(
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
+            primary_document="report.htm",
+        )
+        respx.get(filing.document_url).mock(
+            return_value=httpx.Response(
+                200,
+                text="<html><body>Too large</body></html>",
+                headers={"content-type": "text/html"},
+            )
+        )
+        async with SecEdgarClient(
+            user_agent="QuantMind test test@example.org"
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "exceeds max_bytes"):
+                await client.get_filing_document(filing, max_bytes=8)
+
+    @respx.mock
+    async def test_external_redirect_is_rejected_without_following_it(self):
+        filing = SecFiling(
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
+            primary_document="report.htm",
+        )
+        route = respx.get(filing.document_url).mock(
+            return_value=httpx.Response(
+                302,
+                headers={"location": "https://example.com/redirected.htm"},
+            )
+        )
+        async with SecEdgarClient(
+            user_agent="QuantMind test test@example.org"
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "redirect target"):
+                await client.get_filing_document(filing)
+        self.assertTrue(route.called)
+        self.assertEqual(len(respx.calls), 1)
+
+    @respx.mock
+    async def test_unsupported_document_content_type_rejected(self):
+        filing = SecFiling(
+            cik="1",
+            accession_number="0001",
+            form="10-K",
+            filing_date=date(2024, 1, 1),
+            report_date=None,
+            primary_document="report.pdf",
+        )
+        respx.get(filing.document_url).mock(
+            return_value=httpx.Response(
+                200,
+                content=b"%PDF",
+                headers={"content-type": "application/pdf"},
+            )
+        )
+        async with SecEdgarClient(
+            user_agent="QuantMind test test@example.org"
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "Unsupported SEC filing"):
+                await client.get_filing_document(filing)
 
 
 if __name__ == "__main__":

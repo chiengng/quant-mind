@@ -1,4 +1,4 @@
-"""Free, source-faithful SEC EDGAR submissions and Company Facts ingestion.
+"""SEC EDGAR submissions, Company Facts, and filing-document ingestion.
 
 The SEC's public JSON APIs require no API key. Values remain Decimal and each
 fact retains its taxonomy, tag, unit, period, accession and filing provenance.
@@ -18,9 +18,11 @@ from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from types import TracebackType
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
+
+from quantmind.preprocess.format.html import html_to_markdown
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
@@ -95,11 +97,25 @@ class SecFiling:
     @property
     def document_url(self) -> str:
         """Return the canonical SEC Archives URL for this filing document."""
+        document = self.primary_document.strip()
+        parts = document.split("/")
+        if (
+            not document
+            or document.startswith("/")
+            or "\\" in document
+            or any(part in {"", ".", ".."} for part in parts)
+            or any(ord(char) < 32 for char in document)
+        ):
+            raise ValueError(
+                "primary_document must be a safe relative SEC path"
+            )
         accession = self.accession_number.replace("-", "")
+        if not re.fullmatch(r"\d{1,20}", accession):
+            raise ValueError("accession_number must contain only SEC digits")
         return SEC_ARCHIVES_URL.format(
             cik=int(self.cik),
             accession=accession,
-            document=quote(self.primary_document, safe="/"),
+            document=quote(document, safe="/"),
         )
 
 
@@ -140,6 +156,26 @@ class SecFinancials:
     filings: tuple[SecFiling, ...]
     facts: tuple[SecFact, ...]
     normalized: tuple[tuple[str, SecFact], ...]
+    sources: tuple[SecSource, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecFilingDocument:
+    """Extracted primary filing document with a hash of the original bytes."""
+
+    filing: SecFiling
+    content: str
+    content_type: str
+    source: SecSource
+
+
+@dataclass(frozen=True, slots=True)
+class SecFilingDocuments:
+    """Primary filing documents retrieved for one issuer."""
+
+    issuer: SecIssuer
+    documents: tuple[SecFilingDocument, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
 
@@ -394,11 +430,8 @@ class SecEdgarClient:
             await self._client.aclose()
             self._client = None
 
-    async def get_json(self, url: str) -> tuple[Any, SecSource]:
-        if self._client is None:
-            raise RuntimeError(
-                "SecEdgarClient must be used as an async context manager"
-            )
+    async def _pace(self) -> None:
+        """Wait for the shared SEC request slot."""
         with self._pace_lock:
             now = time.monotonic()
             delay = max(0.0, self._next_request_at - now)
@@ -407,6 +440,13 @@ class SecEdgarClient:
             )
         if delay > 0:
             await asyncio.sleep(delay)
+
+    async def get_json(self, url: str) -> tuple[Any, SecSource]:
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        await self._pace()
         response = await self._client.get(
             url, headers={"User-Agent": self.user_agent}
         )
@@ -422,6 +462,116 @@ class SecEdgarClient:
         )
         return payload, source
 
+    async def get_filing_document(
+        self,
+        filing: SecFiling,
+        *,
+        max_bytes: int | None = None,
+    ) -> SecFilingDocument:
+        """Download and extract one filing's SEC-hosted primary document."""
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        byte_limit = self.max_bytes if max_bytes is None else max_bytes
+        if byte_limit <= 0:
+            raise ValueError("max_bytes must be positive")
+        url = filing.document_url
+        chunks: list[bytes] = []
+        received = 0
+        for redirect_count in range(6):
+            await self._pace()
+            async with self._client.stream(
+                "GET",
+                url,
+                headers={"User-Agent": self.user_agent},
+                follow_redirects=False,
+            ) as response:
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if not location:
+                        raise ValueError(
+                            "SEC filing document redirect omitted its Location"
+                        )
+                    redirect_url = urljoin(str(response.url), location)
+                    parsed_url = urlsplit(redirect_url)
+                    if (
+                        parsed_url.scheme != "https"
+                        or parsed_url.hostname not in {"www.sec.gov", "sec.gov"}
+                        or parsed_url.port not in (None, 443)
+                        or parsed_url.username is not None
+                        or parsed_url.password is not None
+                    ):
+                        raise ValueError(
+                            "SEC filing document redirect target is not an "
+                            "allowed SEC URL"
+                        )
+                    if redirect_count == 5:
+                        raise ValueError(
+                            "Too many SEC filing document redirects"
+                        )
+                    url = redirect_url
+                    continue
+                response.raise_for_status()
+                host = urlsplit(str(response.url)).hostname
+                if host not in {"www.sec.gov", "sec.gov"}:
+                    raise ValueError(
+                        "SEC filing document redirected outside sec.gov"
+                    )
+                async for chunk in response.aiter_bytes():
+                    received += len(chunk)
+                    if received > byte_limit:
+                        raise ValueError(
+                            f"SEC filing document exceeds max_bytes={byte_limit}"
+                        )
+                    chunks.append(chunk)
+                content_type = (
+                    response.headers.get("content-type", "")
+                    .split(";", 1)[0]
+                    .strip()
+                    .lower()
+                )
+                encoding = response.encoding or "utf-8"
+                resolved_url = str(response.url)
+                break
+        else:
+            raise ValueError("Too many SEC filing document redirects")
+
+        if content_type not in {
+            "text/html",
+            "application/xhtml+xml",
+            "text/plain",
+            "text/xml",
+            "application/xml",
+        }:
+            raise ValueError(
+                f"Unsupported SEC filing content type: {content_type or 'unknown'}"
+            )
+        raw = b"".join(chunks)
+        source_text = raw.decode(encoding, errors="replace")
+        if content_type in {"text/html", "application/xhtml+xml"}:
+            extracted = await html_to_markdown(
+                source_text, strip_boilerplate=False
+            )
+        else:
+            extracted = source_text.replace("\r\n", "\n").replace("\r", "\n")
+        extracted = extracted.strip()
+        if not extracted:
+            raise ValueError(
+                "SEC filing document contained no extractable text"
+            )
+        source = SecSource(
+            url=resolved_url,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        return SecFilingDocument(
+            filing=filing,
+            content=extracted,
+            content_type=content_type,
+            source=source,
+        )
+
     async def resolve_ticker(self, ticker: str) -> SecIssuer:
         if self._tickers is None:
             payload, _ = await self.get_json(SEC_TICKERS_URL)
@@ -431,14 +581,15 @@ class SecEdgarClient:
         except KeyError as exc:
             raise LookupError(f"SEC ticker not found: {ticker}") from exc
 
-    async def collect(
+    async def get_filings(
         self,
         ticker_or_cik: str,
         *,
         forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A"),
         start_date: date | None = None,
         end_date: date | None = None,
-    ) -> SecFinancials:
+    ) -> tuple[SecIssuer, tuple[SecFiling, ...], tuple[SecSource, ...]]:
+        """Resolve an issuer and retrieve filing metadata without facts."""
         token = ticker_or_cik.strip()
         if _CIK_RE.fullmatch(token):
             cik = token.zfill(10)
@@ -497,14 +648,32 @@ class SecEdgarClient:
                     )
                     filing_rows.extend(parse_submissions(cik, shard_payload))
                     submission_sources.append(shard_source)
-        facts_payload, facts_source = await self.get_json(
-            SEC_FACTS_URL.format(cik=cik)
-        )
         filings = filter_sec_filings(
             tuple(filing_rows),
             forms=forms,
             start_date=start_date,
             end_date=end_date,
+        )
+        return issuer, filings, tuple(submission_sources)
+
+    async def collect(
+        self,
+        ticker_or_cik: str,
+        *,
+        forms: tuple[str, ...] = ("10-K", "10-Q", "10-K/A", "10-Q/A"),
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> SecFinancials:
+        """Collect filing metadata and standard Company Facts for one issuer."""
+        issuer, filings, submission_sources = await self.get_filings(
+            ticker_or_cik,
+            forms=forms,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        cik = issuer.cik
+        facts_payload, facts_source = await self.get_json(
+            SEC_FACTS_URL.format(cik=cik)
         )
         facts = parse_company_facts(cik, facts_payload)
         accessions = {f.accession_number for f in filings}
