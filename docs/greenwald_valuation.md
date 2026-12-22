@@ -1,0 +1,41 @@
+# Greenwald valuation primitives
+
+This guide documents the first deterministic valuation contracts. They are
+inputs-and-calculations, not automated appraisals or investment recommendations.
+
+## Asset value
+
+Use AssetValuation for one explicitly chosen basis: liquidation for a non-viable
+business, or reproduction for a viable business. Business viability is recorded
+separately so an uncertain classification is visible rather than silently
+resolved. Every asset has both its reported amount and an adjusted amount. If
+those amounts differ, a rationale is required.
+
+Net asset value = sum(adjusted assets) - total liabilities - preferred claims.
+Per-share value divides that amount by diluted shares. No recovery rates,
+replacement costs, hidden asset categories, or liability estimates are inferred.
+
+## Earnings Power Value
+
+EarningsPowerValuation records reported operating earnings and signed,
+individually explained adjustments. Its deterministic calculation is:
+
+1. Normalized operating earnings = reported operating earnings + adjustments.
+2. Normalized after-tax earnings = normalized operating earnings x (1 - tax rate).
+3. Sustainable earnings = normalized after-tax earnings - after-tax maintenance capex.
+4. Enterprise value = sustainable earnings / capitalization rate.
+5. Equity value = enterprise value - net debt.
+6. Per-share EPV = equity value / diluted shares.
+
+The maintenance-capex field is explicitly after tax; this avoids silently
+assuming a tax shield. The capitalization rate is a user-supplied no-growth
+capitalization assumption. These models do not infer sustainable earnings,
+maintenance capex, tax rates, or cost of capital from SEC data.
+
+## Important boundaries
+
+Asset value and EPV are separate valuation lenses and should not be added
+together. Growth, franchise economics, competitive-advantage analysis, portfolio
+construction, market prices, and margin-of-safety decisions are intentionally
+outside this first phase. Facts and analyst assumptions should be separately
+documented in the source and rationale fields.
