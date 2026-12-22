@@ -206,6 +206,10 @@ async def collect_sec_beneficial_ownership_documents(
                 filing_by_accession[filing.accession_number] = filing
 
         documents: list[SecOwnershipCandidateDocument] = []
+        archive_cache: dict[tuple[str, str], SecFilingArchive | None] = {}
+        primary_document_cache: dict[
+            tuple[str, str], SecFilingDocument | None
+        ] = {}
         for hit in selected:
             filing = filing_by_accession.get(hit.accession_number)
             primary_document_resolved = (
@@ -230,39 +234,42 @@ async def collect_sec_beneficial_ownership_documents(
                 )
             assert filing is not None
 
-            archive: SecFilingArchive | None = None
-            try:
-                archive = await client.get_filing_archive(
-                    filing,
-                    max_artifacts=archive_cfg.max_artifacts,
-                    max_manifest_entries=archive_cfg.max_manifest_entries,
-                    max_artifact_bytes=min(
-                        archive_cfg.max_artifact_bytes,
-                        cfg.max_candidate_document_bytes,
-                    ),
-                    max_total_artifact_bytes=archive_cfg.max_total_artifact_bytes,
-                    max_archive_entries=archive_cfg.max_archive_entries,
-                    max_archive_uncompressed_bytes=(
-                        archive_cfg.max_archive_uncompressed_bytes
-                    ),
-                    retain_raw_content=archive_cfg.retain_raw_content,
-                    primary_document_is_known=primary_document_resolved,
-                )
-                warnings.extend(
-                    f"{hit.accession_number}: {warning}"
-                    for warning in archive.warnings
-                )
-            except Exception as exc:
-                warnings.append(
-                    f"{hit.accession_number}: SEC accession-folder inventory "
-                    f"failed ({type(exc).__name__}: {exc}); individual document "
-                    "retrieval will be attempted separately."
-                )
+            accession_key = (hit.filer_cik, hit.accession_number)
+            if accession_key not in archive_cache:
+                archive: SecFilingArchive | None = None
+                try:
+                    archive = await client.get_filing_archive(
+                        filing,
+                        max_artifacts=archive_cfg.max_artifacts,
+                        max_manifest_entries=archive_cfg.max_manifest_entries,
+                        max_artifact_bytes=min(
+                            archive_cfg.max_artifact_bytes,
+                            cfg.max_candidate_document_bytes,
+                        ),
+                        max_total_artifact_bytes=archive_cfg.max_total_artifact_bytes,
+                        max_archive_entries=archive_cfg.max_archive_entries,
+                        max_archive_uncompressed_bytes=(
+                            archive_cfg.max_archive_uncompressed_bytes
+                        ),
+                        retain_raw_content=archive_cfg.retain_raw_content,
+                        primary_document_is_known=primary_document_resolved,
+                    )
+                    warnings.extend(
+                        f"{hit.accession_number}: {warning}"
+                        for warning in archive.warnings
+                    )
+                except Exception as exc:
+                    warnings.append(
+                        f"{hit.accession_number}: SEC accession-folder inventory "
+                        f"failed ({type(exc).__name__}: {exc}); individual document "
+                        "retrieval will be attempted separately."
+                    )
+                archive_cache[accession_key] = archive
+            archive = archive_cache[accession_key]
 
-            primary_document: SecFilingDocument | None = None
-            matched_document: SecFilingDocument | None = None
-            if archive is not None:
-                if primary_document_resolved:
+            if accession_key not in primary_document_cache:
+                primary_document: SecFilingDocument | None = None
+                if archive is not None and primary_document_resolved:
                     primary_artifact = next(
                         (
                             artifact
@@ -284,6 +291,23 @@ async def collect_sec_beneficial_ownership_documents(
                             ),
                             source=primary_artifact.source,
                         )
+                if primary_document_resolved and primary_document is None:
+                    try:
+                        primary_document = await client.get_filing_document(
+                            filing,
+                            max_bytes=cfg.max_candidate_document_bytes,
+                        )
+                    except Exception as exc:
+                        warnings.append(
+                            f"{hit.accession_number}: original primary SEC filing "
+                            f"document download failed "
+                            f"({type(exc).__name__}: {exc})."
+                        )
+                primary_document_cache[accession_key] = primary_document
+            primary_document = primary_document_cache[accession_key]
+
+            matched_document: SecFilingDocument | None = None
+            if archive is not None:
                 matched_artifact = next(
                     (
                         artifact
@@ -311,17 +335,6 @@ async def collect_sec_beneficial_ownership_documents(
                         content_type=matched_artifact.content_type
                         or "text/html",
                         source=matched_artifact.source,
-                    )
-            if primary_document_resolved and primary_document is None:
-                try:
-                    primary_document = await client.get_filing_document(
-                        filing,
-                        max_bytes=cfg.max_candidate_document_bytes,
-                    )
-                except Exception as exc:
-                    warnings.append(
-                        f"{hit.accession_number}: original primary SEC filing "
-                        f"document download failed ({type(exc).__name__}: {exc})."
                     )
             if matched_document is None and (
                 primary_document is None

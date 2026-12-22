@@ -1027,6 +1027,7 @@ def index_sec_evidence_coverage(
             for item in ownership_documents.documents
         )
         warnings.extend(ownership_documents.warnings)
+        ownership_archive_warnings = list(ownership_documents.warnings)
         artifact_count = 0
         submission_metadata_source_count = 0
         primary_document_count = 0
@@ -1038,10 +1039,15 @@ def index_sec_evidence_coverage(
         artifact_missing_source_count = 0
         artifact_missing_content_count = 0
         archive_downloaded_bytes = 0
+        indexed_source_identities: set[tuple[str, str]] = set()
+        seen_accession_archives: set[tuple[str, str]] = set()
         for item in ownership_documents.documents:
             hit = item.search_hit
-            indexed_sources: set[tuple[str, str]] = set()
             for index, source in enumerate(item.submission_sources):
+                identity = (source.url, source.sha256)
+                if identity in indexed_source_identities:
+                    continue
+                indexed_source_identities.add(identity)
                 artifacts.append(
                     _artifact(
                         kind="beneficial_ownership_submission_metadata",
@@ -1056,30 +1062,39 @@ def index_sec_evidence_coverage(
                 )
                 submission_metadata_source_count += 1
                 artifact_count += 1
+
+        for item in ownership_documents.documents:
+            hit = item.search_hit
             primary_document = item.primary_document
             if primary_document is not None:
                 source = primary_document.source
-                indexed_sources.add((source.url, source.sha256))
-                artifacts.append(
-                    _artifact(
-                        kind="beneficial_ownership_primary_filing_document",
-                        key=(
-                            f"beneficial_ownership_primary_filing_document:"
-                            f"{hit.accession_number}:{item.filing.primary_document}:"
-                            f"{source.url}"
-                        ),
-                        source=source,
-                        accession=hit.accession_number,
-                        filename=item.filing.primary_document,
+                identity = (source.url, source.sha256)
+                if identity not in indexed_source_identities:
+                    indexed_source_identities.add(identity)
+                    artifacts.append(
+                        _artifact(
+                            kind="beneficial_ownership_primary_filing_document",
+                            key=(
+                                f"beneficial_ownership_primary_filing_document:"
+                                f"{hit.accession_number}:"
+                                f"{item.filing.primary_document}:{source.url}"
+                            ),
+                            source=source,
+                            accession=hit.accession_number,
+                            filename=item.filing.primary_document,
+                        )
                     )
-                )
-                primary_document_count += 1
-                artifact_count += 1
+                    primary_document_count += 1
+                    artifact_count += 1
+
+        for item in ownership_documents.documents:
+            hit = item.search_hit
             matched_document = item.matched_document
             if matched_document is not None:
                 source = matched_document.source
                 identity = (source.url, source.sha256)
-                if identity not in indexed_sources:
+                if identity not in indexed_source_identities:
+                    indexed_source_identities.add(identity)
                     artifacts.append(
                         _artifact(
                             kind="beneficial_ownership_search_hit_document",
@@ -1092,47 +1107,52 @@ def index_sec_evidence_coverage(
                             filename=hit.filename,
                         )
                     )
-                    indexed_sources.add(identity)
                     matched_document_count += 1
                     artifact_count += 1
-                elif primary_document is None:
-                    matched_document_count += 1
 
+        for item in ownership_documents.documents:
+            hit = item.search_hit
             archive = item.archive
             if archive is None:
                 continue
+            accession_key = (hit.filer_cik, hit.accession_number)
+            if accession_key in seen_accession_archives:
+                continue
+            seen_accession_archives.add(accession_key)
             archive_count += 1
             listed_file_count += archive.listed_file_count
             selected_artifact_count += len(archive.artifacts)
             archive_downloaded_bytes += archive.downloaded_bytes
+            ownership_archive_warnings.extend(archive.warnings)
             warnings.extend(
                 f"{hit.accession_number}: {warning}"
                 for warning in archive.warnings
             )
-            artifacts.append(
-                _artifact(
-                    kind="beneficial_ownership_filing_archive_manifest",
-                    key=(
-                        f"beneficial_ownership_filing_archive_manifest:"
-                        f"{hit.accession_number}:{archive.manifest_source.url}"
-                    ),
-                    source=archive.manifest_source,
-                    accession=hit.accession_number,
-                    filename="index.json",
-                )
+            manifest_identity = (
+                archive.manifest_source.url,
+                archive.manifest_source.sha256,
             )
-            artifact_count += 1
+            if manifest_identity not in indexed_source_identities:
+                indexed_source_identities.add(manifest_identity)
+                artifacts.append(
+                    _artifact(
+                        kind="beneficial_ownership_filing_archive_manifest",
+                        key=(
+                            f"beneficial_ownership_filing_archive_manifest:"
+                            f"{hit.accession_number}:{archive.manifest_source.url}"
+                        ),
+                        source=archive.manifest_source,
+                        accession=hit.accession_number,
+                        filename="index.json",
+                    )
+                )
+                artifact_count += 1
             for archive_artifact in archive.artifacts:
                 source = archive_artifact.source
-                if (
-                    source is not None
-                    and (
-                        source.url,
-                        source.sha256,
-                    )
-                    in indexed_sources
-                ):
-                    continue
+                if source is not None:
+                    identity = (source.url, source.sha256)
+                    if identity in indexed_source_identities:
+                        continue
                 if (
                     archive_artifact.error
                     or archive_artifact.extraction_status
@@ -1152,6 +1172,7 @@ def index_sec_evidence_coverage(
                     and archive_artifact.raw_content is None
                 ):
                     artifact_missing_content_count += 1
+                indexed_source_identities.add((source.url, source.sha256))
                 artifacts.append(
                     _artifact(
                         kind="beneficial_ownership_filing_archive_artifact",
@@ -1165,9 +1186,13 @@ def index_sec_evidence_coverage(
                         filename=archive_artifact.filename,
                     )
                 )
-                indexed_sources.add((source.url, source.sha256))
                 artifact_count += 1
         all_observations.extend(document_observations)
+        resolved_accessions = {
+            (item.search_hit.filer_cik, item.filing.accession_number)
+            for item in ownership_documents.documents
+            if item.primary_document_resolved
+        }
         source_reports.append(
             _source_coverage(
                 kind="beneficial_ownership_filing_documents",
@@ -1175,13 +1200,7 @@ def index_sec_evidence_coverage(
                 observations=document_observations,
                 record_count=len(ownership_documents.documents),
                 artifact_count=artifact_count,
-                warnings=ownership_documents.warnings
-                + tuple(
-                    warning
-                    for item in ownership_documents.documents
-                    if item.archive is not None
-                    for warning in item.archive.warnings
-                ),
+                warnings=tuple(dict.fromkeys(ownership_archive_warnings)),
                 metrics=(
                     (
                         "candidate_filing_count",
@@ -1189,10 +1208,7 @@ def index_sec_evidence_coverage(
                     ),
                     (
                         "primary_document_metadata_resolved_count",
-                        sum(
-                            item.primary_document_resolved
-                            for item in ownership_documents.documents
-                        ),
+                        len(resolved_accessions),
                     ),
                     (
                         "downloaded_primary_document_count",

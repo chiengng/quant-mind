@@ -910,94 +910,115 @@ def _ownership_document_records(
     collection: SecOwnershipCandidateDocumentsCollection,
     issuer: SecIssuer,
 ) -> list[SecGreenwaldEvidenceRecord]:
-    """Index the filing primary, EFTS-matched file and supporting artifacts."""
+    """Index primary, matched and supporting files once per source identity."""
     records: list[SecGreenwaldEvidenceRecord] = []
+    indexed_sources: set[tuple[str, str]] = set()
+    seen_unfingerprinted_artifacts: set[tuple[str, str]] = set()
     ordinal = 0
+
+    # Primary filing documents are unique at the accession level. Index all of
+    # them before matched hits so an EFTS result for the primary stays primary.
     for item in collection.documents:
         hit = item.search_hit
-        primary_document = item.primary_document
-        matched_document = item.matched_document
-        indexed_sources: set[tuple[str, str]] = set()
-        if primary_document is not None:
-            ordinal += 1
-            indexed_sources.add(
-                (primary_document.source.url, primary_document.source.sha256)
+        document = item.primary_document
+        if document is None:
+            continue
+        identity = (document.source.url, document.source.sha256)
+        if identity in indexed_sources:
+            continue
+        indexed_sources.add(identity)
+        ordinal += 1
+        records.append(
+            _make_record(
+                ordinal=ordinal,
+                evidence_kind="beneficial_ownership_filing_candidate",
+                source_family="cross_filer_ownership_filing_documents",
+                issuer=issuer,
+                association_status="cross_filer_search_candidate",
+                topics=("ownership", "management_and_governance"),
+                source_record=item,
+                accession_number=hit.accession_number,
+                form=hit.form,
+                filing_date=hit.filing_date,
+                report_date=hit.report_date,
+                filer_cik=hit.filer_cik,
+                source_filename=item.filing.primary_document,
+                concept="Primary Schedule 13D/G candidate filing document",
+                raw_text=document.content,
+                matched_terms=hit.display_names,
+                query=hit.query,
+                source_url=document.source.url,
+                source_sha256=document.source.sha256,
+                source_retrieved_at=document.source.retrieved_at,
+                filing_document_url=document.source.url,
             )
-            records.append(
-                _make_record(
-                    ordinal=ordinal,
-                    evidence_kind="beneficial_ownership_filing_candidate",
-                    source_family="cross_filer_ownership_filing_documents",
-                    issuer=issuer,
-                    association_status="cross_filer_search_candidate",
-                    topics=("ownership", "management_and_governance"),
-                    source_record=item,
-                    accession_number=hit.accession_number,
-                    form=hit.form,
-                    filing_date=hit.filing_date,
-                    report_date=hit.report_date,
-                    filer_cik=hit.filer_cik,
-                    source_filename=item.filing.primary_document,
-                    concept="Primary Schedule 13D/G candidate filing document",
-                    raw_text=primary_document.content,
-                    matched_terms=hit.display_names,
-                    query=hit.query,
-                    source_url=primary_document.source.url,
-                    source_sha256=primary_document.source.sha256,
-                    source_retrieved_at=primary_document.source.retrieved_at,
-                    filing_document_url=primary_document.source.url,
-                )
+        )
+
+    # Keep each distinct EFTS-matched file separate from the primary and from
+    # other matched files in the same accession.
+    for item in collection.documents:
+        hit = item.search_hit
+        document = item.matched_document
+        if document is None:
+            continue
+        identity = (document.source.url, document.source.sha256)
+        if identity in indexed_sources:
+            continue
+        indexed_sources.add(identity)
+        ordinal += 1
+        matched_topics: tuple[GreenwaldResearchTopic, ...] = (
+            _infer_text_topics(f"{hit.filename} {document.content}")
+        )
+        if "ownership" not in matched_topics:
+            matched_topics = (*matched_topics, "ownership")
+        records.append(
+            _make_record(
+                ordinal=ordinal,
+                evidence_kind="beneficial_ownership_search_hit_document_candidate",
+                source_family="cross_filer_ownership_search_hit_documents",
+                issuer=issuer,
+                association_status="cross_filer_search_candidate",
+                topics=matched_topics,
+                source_record=item,
+                accession_number=hit.accession_number,
+                form=hit.form,
+                filing_date=hit.filing_date,
+                report_date=hit.report_date,
+                filer_cik=hit.filer_cik,
+                source_filename=hit.filename,
+                concept="EFTS-matched Schedule 13D/G document; may be an exhibit",
+                raw_text=document.content,
+                matched_terms=hit.display_names,
+                query=hit.query,
+                source_url=document.source.url,
+                source_sha256=document.source.sha256,
+                source_retrieved_at=document.source.retrieved_at,
+                filing_document_url=document.source.url,
             )
-        if matched_document is not None:
-            identity = (
-                matched_document.source.url,
-                matched_document.source.sha256,
-            )
-            if identity not in indexed_sources:
-                ordinal += 1
-                indexed_sources.add(identity)
-                matched_topics: tuple[GreenwaldResearchTopic, ...] = (
-                    _infer_text_topics(
-                        f"{hit.filename} {matched_document.content}"
-                    )
-                )
-                if "ownership" not in matched_topics:
-                    matched_topics = (*matched_topics, "ownership")
-                records.append(
-                    _make_record(
-                        ordinal=ordinal,
-                        evidence_kind="beneficial_ownership_search_hit_document_candidate",
-                        source_family="cross_filer_ownership_search_hit_documents",
-                        issuer=issuer,
-                        association_status="cross_filer_search_candidate",
-                        topics=matched_topics,
-                        source_record=item,
-                        accession_number=hit.accession_number,
-                        form=hit.form,
-                        filing_date=hit.filing_date,
-                        report_date=hit.report_date,
-                        filer_cik=hit.filer_cik,
-                        source_filename=hit.filename,
-                        concept="EFTS-matched Schedule 13D/G document; may be an exhibit",
-                        raw_text=matched_document.content,
-                        matched_terms=hit.display_names,
-                        query=hit.query,
-                        source_url=matched_document.source.url,
-                        source_sha256=matched_document.source.sha256,
-                        source_retrieved_at=matched_document.source.retrieved_at,
-                        filing_document_url=matched_document.source.url,
-                    )
-                )
+        )
+
+    # The archive is shared by all hits in an accession. Its remaining files
+    # should therefore contribute one dossier artifact record apiece.
+    for item in collection.documents:
+        hit = item.search_hit
         archive = item.archive
         if archive is None:
             continue
         for artifact in archive.artifacts:
             source = artifact.source
-            if (
-                source is not None
-                and (source.url, source.sha256) in indexed_sources
-            ):
-                continue
+            if source is not None:
+                identity = (source.url, source.sha256)
+                if identity in indexed_sources:
+                    continue
+                indexed_sources.add(identity)
+            else:
+                identity_without_source = (
+                    hit.accession_number,
+                    artifact.filename,
+                )
+                if identity_without_source in seen_unfingerprinted_artifacts:
+                    continue
+                seen_unfingerprinted_artifacts.add(identity_without_source)
             ordinal += 1
             artifact_topics: tuple[GreenwaldResearchTopic, ...] = (
                 _infer_text_topics(f"{artifact.filename} {artifact.content}")
