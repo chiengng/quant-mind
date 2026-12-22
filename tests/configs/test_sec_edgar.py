@@ -11,6 +11,7 @@ from quantmind.configs.sec_edgar import (
     SecFinancialsCfg,
     SecInlineXbrlCfg,
     SecTaxonomyCfg,
+    SecXbrlInstanceCfg,
 )
 
 
@@ -98,6 +99,21 @@ class SecFilingArchiveCfgTests(unittest.TestCase):
                     SecFilingArchiveCfg(
                         user_agent="QuantMind ops@example.org", **values
                     )
+
+
+class SecXbrlInstanceCfgTests(unittest.TestCase):
+    def test_instance_limits_have_bounded_defaults(self):
+        cfg = SecXbrlInstanceCfg(user_agent="QuantMind ops@example.org")
+        self.assertEqual(cfg.max_documents, 1)
+        self.assertEqual(cfg.max_instance_documents, 100)
+        self.assertEqual(cfg.max_archive_entries, 2_000)
+
+    def test_instance_count_limit_is_bounded(self):
+        with self.assertRaises(ValidationError):
+            SecXbrlInstanceCfg(
+                user_agent="QuantMind ops@example.org",
+                max_instance_documents=1_001,
+            )
 
 
 class SecTaxonomyCfgTests(unittest.TestCase):

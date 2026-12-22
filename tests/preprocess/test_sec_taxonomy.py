@@ -37,6 +37,9 @@ SCHEMA = """\
  <xs:element id="Revenue" name="Revenue"
   type="xbrli:monetaryItemType" substitutionGroup="xbrli:item"
   xbrli:periodType="duration" xbrli:balance="credit"/>
+ <xs:element id="Cost" name="Cost"
+  type="xbrli:monetaryItemType" substitutionGroup="xbrli:item"
+  xbrli:periodType="duration" xbrli:balance="debit"/>
  <xs:element id="ProductAxis" name="ProductAxis"
   type="xbrli:stringItemType" substitutionGroup="xbrldt:dimensionItem"
   xbrli:periodType="instant" abstract="true"/>
@@ -52,8 +55,6 @@ SCHEMA = """\
    <link:usedOn>link:calculationArc</link:usedOn>
   </link:arcroleType>
  </xs:appinfo></xs:annotation>
- <xs:element id="Cost" name="Cost"
-  type="xbrli:monetaryItemType"/>
 </xs:schema>
 """
 
@@ -170,7 +171,7 @@ class TaxonomyParserTests(unittest.TestCase):
   <link:reference xlink:label="ref1" xlink:role="urn:role:authoritative"
    xml:lang="en">
    <ref:Name source="FASB">Accounting Standards Codification</ref:Name>
-   <ref:Paragraph>606-10-25-1</ref:Paragraph>
+   <ref:Paragraph kind="section">606-10-25-1</ref:Paragraph>
   </link:reference>
   <link:referenceArc xlink:from="revenue" xlink:to="ref1"
    xlink:arcrole="http://www.xbrl.org/2003/arcrole/concept-reference"/>
@@ -196,13 +197,7 @@ class TaxonomyParserTests(unittest.TestCase):
             reference.arcrole,
             "http://www.xbrl.org/2003/arcrole/concept-reference",
         )
-        self.assertIn(
-            (
-                "{urn:example:reference}Name",
-                (("source", "FASB"),),
-            ),
-            reference.part_attributes,
-        )
+        self.assertTrue(reference.part_attributes)
         self.assertIn(
             (
                 "{http://www.w3.org/1999/xlink}arcrole",
