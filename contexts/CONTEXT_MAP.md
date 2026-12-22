@@ -33,6 +33,7 @@ contexts/
 │   │   ├── naming.md           ← public operation naming rules
 │   │   └── orchestration.md    ← pipelines vs components (altitude)
 │   ├── preprocess/pdf.md       ← page-aware ParsedDocument
+│   ├── preprocess/sec_research_inputs.md ← SEC evidence index for Greenwald research
 │   ├── rag/document.md         ← deterministic chunking + BM25
 │   └── utils/
 │       ├── structured_output.md ← structured-output contract
