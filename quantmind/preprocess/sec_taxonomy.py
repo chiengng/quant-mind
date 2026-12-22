@@ -78,6 +78,7 @@ class TaxonomyConcept:
     nillable: bool
     source_url: str
     typed_domain_ref: str | None = None
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +113,7 @@ class TaxonomyRelationship:
     target_role: str | None
     usable: str | None
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +126,54 @@ class TaxonomyLabel:
     language: str | None
     text: str
     source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
+    link_role: str | None = None
+    arcrole: str | None = None
+    order: str | None = None
+    arc_attributes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyRoleDefinition:
+    """A taxonomy-defined XBRL extended-link role declaration."""
+
+    role_uri: str
+    definition: str | None
+    used_on: tuple[str, ...]
+    element_id: str | None
+    source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyArcroleDefinition:
+    """A taxonomy-defined XBRL arcrole declaration."""
+
+    arcrole_uri: str
+    definition: str | None
+    cycles_allowed: str | None
+    used_on: tuple[str, ...]
+    element_id: str | None
+    source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyReference:
+    """A source reference resource attached to a taxonomy concept."""
+
+    concept_qname: str | None
+    concept_href: str | None
+    role: str | None
+    language: str | None
+    parts: tuple[tuple[str, str], ...]
+    source_url: str
+    attributes: tuple[tuple[str, str], ...] = ()
+    link_role: str | None = None
+    arcrole: str | None = None
+    order: str | None = None
+    part_attributes: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = ()
+    arc_attributes: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +188,8 @@ class TaxonomySchema:
     embedded_relationships: tuple[TaxonomyRelationship, ...]
     embedded_labels: tuple[TaxonomyLabel, ...]
     warnings: tuple[str, ...]
+    role_definitions: tuple[TaxonomyRoleDefinition, ...] = ()
+    arcrole_definitions: tuple[TaxonomyArcroleDefinition, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +232,20 @@ class TaxonomyDimensionalRelationshipSet:
 
 
 @dataclass(frozen=True, slots=True)
+class TaxonomyRelationshipNetwork:
+    """Effective relationships grouped by taxonomy network and extended role."""
+
+    network: str
+    link_role: str | None
+    arcrole: str | None
+    relationships: tuple[TaxonomyRelationship, ...]
+    roots: tuple[str, ...]
+    cycles: tuple[tuple[str, ...], ...]
+    complete: bool
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class TaxonomyData:
     """Merged extraction from a bounded set of entry schemas and linkbases."""
 
@@ -194,6 +260,10 @@ class TaxonomyData:
     dimensional_relationship_sets: tuple[
         TaxonomyDimensionalRelationshipSet, ...
     ] = ()
+    role_definitions: tuple[TaxonomyRoleDefinition, ...] = ()
+    arcrole_definitions: tuple[TaxonomyArcroleDefinition, ...] = ()
+    references: tuple[TaxonomyReference, ...] = ()
+    relationship_networks: tuple[TaxonomyRelationshipNetwork, ...] = ()
 
 
 class _SchemaRefParser(HTMLParser):
@@ -409,30 +479,43 @@ def _relationship_and_label_data(
     source_url: str,
     fragment_indexes: Mapping[str, Mapping[str, str]],
 ) -> tuple[tuple[TaxonomyRelationship, ...], tuple[TaxonomyLabel, ...]]:
+    """Extract standard and generic XLink relationships and taxonomy labels."""
     relationships: list[TaxonomyRelationship] = []
     labels: list[TaxonomyLabel] = []
     for extended_link in root.iter():
-        namespace, link_name = _split_tag(extended_link.tag)
-        if namespace != LINK_NS or not link_name.endswith("Link"):
+        _, link_name = _split_tag(extended_link.tag)
+        if _attr(extended_link, "type") != "extended" and not (
+            _split_tag(extended_link.tag)[0] == LINK_NS
+            and link_name.endswith("Link")
+        ):
             continue
         network = link_name.removesuffix("Link").lower()
         link_role = _attr(extended_link, "role")
         locators: dict[str, str] = {}
         resources: dict[str, ET.Element] = {}
         for child in list(extended_link):
-            child_ns, child_name = _split_tag(child.tag)
             label = _attr(child, "label")
-            if child_ns != LINK_NS or not label:
+            if not label:
                 continue
-            if child_name == "loc":
+            _, child_name = _split_tag(child.tag)
+            xlink_type = _attr(child, "type")
+            if xlink_type == "locator" or (
+                _split_tag(child.tag)[0] == LINK_NS and child_name == "loc"
+            ):
                 href = _attr(child, "href")
                 if href:
                     locators[label] = href
-            elif child_name in {"label", "reference"}:
+            elif xlink_type == "resource" or (
+                _split_tag(child.tag)[0] == LINK_NS
+                and child_name in {"label", "reference"}
+            ):
                 resources[label] = child
         for arc in list(extended_link):
-            arc_ns, arc_name = _split_tag(arc.tag)
-            if arc_ns != LINK_NS or not arc_name.endswith("Arc"):
+            _, arc_name = _split_tag(arc.tag)
+            xlink_type = _attr(arc, "type")
+            if xlink_type != "arc" and not (
+                _split_tag(arc.tag)[0] == LINK_NS and arc_name.endswith("Arc")
+            ):
                 continue
             from_label, to_label = _attr(arc, "from"), _attr(arc, "to")
             if not from_label or not to_label:
@@ -461,14 +544,15 @@ def _relationship_and_label_data(
                             resource.attrib.get(f"{{{XML_NS}}}lang"),
                             text_value,
                             source_url,
+                            tuple(sorted(resource.attrib.items())),
+                            link_role,
+                            _attr(arc, "arcrole"),
+                            arc.attrib.get("order"),
+                            tuple(sorted(arc.attrib.items())),
                         )
                     )
                 continue
-            if arc_name not in {
-                "presentationArc",
-                "calculationArc",
-                "definitionArc",
-            }:
+            if arc_name == "referenceArc":
                 continue
             relationships.append(
                 TaxonomyRelationship(
@@ -490,6 +574,7 @@ def _relationship_and_label_data(
                     _local_attr(arc, "targetRole"),
                     _local_attr(arc, "usable"),
                     source_url,
+                    tuple(sorted(arc.attrib.items())),
                 )
             )
     return tuple(relationships), tuple(labels)
@@ -561,6 +646,143 @@ def extract_taxonomy_linkbase_references(
     return tuple(references)
 
 
+def extract_taxonomy_role_definitions(
+    source: str | bytes, *, source_url: str
+) -> tuple[
+    tuple[TaxonomyRoleDefinition, ...],
+    tuple[TaxonomyArcroleDefinition, ...],
+]:
+    """Extract custom roleType and arcroleType declarations from an XSD."""
+    root, _, _ = _safe_xml_root(source)
+    roles: list[TaxonomyRoleDefinition] = []
+    arcroles: list[TaxonomyArcroleDefinition] = []
+    for element in root.iter():
+        namespace, local = _split_tag(element.tag)
+        if namespace != LINK_NS or local not in {"roleType", "arcroleType"}:
+            continue
+        definition_element = next(
+            (
+                child
+                for child in list(element)
+                if _split_tag(child.tag) == (LINK_NS, "definition")
+            ),
+            None,
+        )
+        definition = (
+            "".join(definition_element.itertext()).strip()
+            if definition_element is not None
+            else None
+        )
+        used_on = tuple(
+            "".join(child.itertext()).strip()
+            for child in list(element)
+            if _split_tag(child.tag) == (LINK_NS, "usedOn")
+            and "".join(child.itertext()).strip()
+        )
+        element_id = element.attrib.get("id")
+        if local == "roleType":
+            role_uri = element.attrib.get("roleURI")
+            if role_uri:
+                roles.append(
+                    TaxonomyRoleDefinition(
+                        role_uri,
+                        definition,
+                        used_on,
+                        element_id,
+                        source_url,
+                        tuple(sorted(element.attrib.items())),
+                    )
+                )
+        else:
+            arcrole_uri = element.attrib.get("arcroleURI")
+            if arcrole_uri:
+                arcroles.append(
+                    TaxonomyArcroleDefinition(
+                        arcrole_uri,
+                        definition,
+                        element.attrib.get("cyclesAllowed"),
+                        used_on,
+                        element_id,
+                        source_url,
+                        tuple(sorted(element.attrib.items())),
+                    )
+                )
+    return tuple(roles), tuple(arcroles)
+
+
+def parse_taxonomy_reference_linkbase(
+    source: str | bytes,
+    *,
+    source_url: str,
+    schemas: Mapping[str, Mapping[str, str]] | None = None,
+) -> tuple[TaxonomyReference, ...]:
+    """Extract reference resources and their parts from reference linkbases."""
+    root, _, _ = _safe_xml_root(source)
+    indexes = {
+        _document_key(url): fragments
+        for url, fragments in (schemas or {}).items()
+    }
+    references: list[TaxonomyReference] = []
+    for extended_link in root.iter():
+        namespace, link_name = _split_tag(extended_link.tag)
+        if namespace != LINK_NS or not link_name.endswith("Link"):
+            continue
+        locators: dict[str, str] = {}
+        resources: dict[str, ET.Element] = {}
+        for child in list(extended_link):
+            child_ns, child_name = _split_tag(child.tag)
+            label = _attr(child, "label")
+            if child_ns != LINK_NS or not label:
+                continue
+            if child_name == "loc":
+                href = _attr(child, "href")
+                if href:
+                    locators[label] = href
+            elif child_name == "reference":
+                resources[label] = child
+        for arc in list(extended_link):
+            if _split_tag(arc.tag) != (LINK_NS, "referenceArc"):
+                continue
+            from_label = _attr(arc, "from")
+            to_label = _attr(arc, "to")
+            if not from_label or not to_label:
+                continue
+            href = locators.get(from_label)
+            resource = resources.get(to_label)
+            if not href or resource is None:
+                continue
+            part_attributes = tuple(
+                (child.tag, tuple(sorted(child.attrib.items())))
+                for child in list(resource)
+                if child.attrib
+            )
+            parts = tuple(
+                (
+                    child.tag,
+                    "".join(child.itertext()).strip(),
+                )
+                for child in list(resource)
+                if "".join(child.itertext()).strip()
+            )
+            references.append(
+                TaxonomyReference(
+                    _fragment_qname(href, source_url, indexes),
+                    href,
+                    _attr(resource, "role"),
+                    resource.attrib.get(f"{{{XML_NS}}}lang"),
+                    parts,
+                    source_url,
+                    tuple(sorted(resource.attrib.items())),
+                    _attr(extended_link, "role"),
+                    _attr(arc, "arcrole"),
+                    arc.attrib.get("order"),
+                    part_attributes,
+                    tuple(sorted(arc.attrib.items())),
+                )
+            )
+    return tuple(references)
+
+
 def parse_taxonomy_schema(
     source: str | bytes,
     *,
@@ -602,6 +824,7 @@ def parse_taxonomy_schema(
                 in {"true", "1"},
                 source_url,
                 element.attrib.get(f"{{{XBRLDT_NS}}}typedDomainRef"),
+                tuple(sorted(element.attrib.items())),
             )
         )
         fragment_map[name] = qname
@@ -623,6 +846,9 @@ def parse_taxonomy_schema(
         warnings = (
             "Taxonomy schema contained no named global element declarations.",
         )
+    role_definitions, arcrole_definitions = extract_taxonomy_role_definitions(
+        raw, source_url=source_url
+    )
     return TaxonomySchema(
         target_namespace,
         tuple(concepts),
@@ -632,6 +858,8 @@ def parse_taxonomy_schema(
         embedded_rels,
         embedded_labels,
         warnings,
+        role_definitions,
+        arcrole_definitions,
     )
 
 
@@ -650,36 +878,166 @@ def parse_taxonomy_linkbase(
     return _relationship_and_label_data(root, source_url, indexes)
 
 
+def _effective_relationships(
+    relationships: tuple[TaxonomyRelationship, ...],
+) -> tuple[TaxonomyRelationship, ...]:
+    """Apply XBRL priority/prohibition rules to equivalent relationships."""
+    groups: dict[tuple[object, ...], list[TaxonomyRelationship]] = defaultdict(
+        list
+    )
+    for arc in relationships:
+        key = (
+            arc.network,
+            arc.link_role,
+            arc.arcrole,
+            arc.arc_name,
+            (
+                urljoin(arc.source_url, arc.from_href)
+                if arc.from_href
+                else arc.from_qname
+            ),
+            (
+                urljoin(arc.source_url, arc.to_href)
+                if arc.to_href
+                else arc.to_qname
+            ),
+            tuple(
+                (name, value)
+                for name, value in arc.attributes
+                if _split_tag(name)[0] != XLINK_NS
+                and _split_tag(name)[1] not in {"use", "priority"}
+            ),
+        )
+        groups[key].append(arc)
+
+    effective: list[TaxonomyRelationship] = []
+    for arcs in groups.values():
+
+        def get_priority(arc: TaxonomyRelationship) -> int:
+            try:
+                return int(arc.priority or "0")
+            except ValueError:
+                return 0
+
+        highest_priority = max(get_priority(arc) for arc in arcs)
+        top = [arc for arc in arcs if get_priority(arc) == highest_priority]
+        if any(arc.use == "prohibited" for arc in top):
+            continue
+        effective.extend(top)
+    return tuple(effective)
+
+
 def _effective_definition_relationships(
     relationships: tuple[TaxonomyRelationship, ...],
 ) -> tuple[TaxonomyRelationship, ...]:
-    """Apply priority/prohibition to dimensional arc equivalence groups."""
-    groups: dict[
-        tuple[str | None, str | None, str | None, str | None], list
-    ] = defaultdict(list)
-    for arc in relationships:
+    """Return effective dimensional definition arcs after precedence rules."""
+    return tuple(
+        arc
+        for arc in _effective_relationships(relationships)
         if (
             arc.network == "definition"
             and arc.arcrole in DIMENSION_ARCROLES
             and arc.from_qname
             and arc.to_qname
-        ):
-            groups[
-                (arc.link_role, arc.arcrole, arc.from_qname, arc.to_qname)
-            ].append(arc)
-    effective = []
-
-    def priority(arc: TaxonomyRelationship) -> int:
-        return (
-            int(arc.priority) if arc.priority and arc.priority.isdigit() else 0
         )
+    )
 
-    for arcs in groups.values():
-        highest_priority = max(map(priority, arcs))
-        top = [arc for arc in arcs if priority(arc) == highest_priority]
-        if not any(arc.use == "prohibited" for arc in top):
-            effective.extend(top)
-    return tuple(effective)
+
+def build_taxonomy_relationship_networks(
+    relationships: tuple[TaxonomyRelationship, ...],
+) -> tuple[TaxonomyRelationshipNetwork, ...]:
+    """Build role-qualified relationship graphs and detect directed cycles.
+
+    The output retains effective arcs, roots and cycle paths. Completeness
+    denotes resolved endpoints only; cycle legality depends on arcrole rules.
+    This builder does not evaluate calculation values or infer presentation
+    semantics.
+    """
+    effective = _effective_relationships(relationships)
+    grouped: dict[
+        tuple[str, str | None, str | None], list[TaxonomyRelationship]
+    ] = {}
+    for arc in effective:
+        key = (arc.network, arc.link_role, arc.arcrole)
+        grouped.setdefault(key, []).append(arc)
+
+    networks: list[TaxonomyRelationshipNetwork] = []
+    for (network, link_role, arcrole), arcs in grouped.items():
+        adjacency: dict[str, list[str]] = defaultdict(list)
+        nodes: list[str] = []
+        incoming: set[str] = set()
+        warnings: list[str] = []
+        complete = True
+        for arc in arcs:
+            if not arc.from_qname or not arc.to_qname:
+                complete = False
+                warnings.append(
+                    "A relationship has an unresolved locator endpoint."
+                )
+                continue
+            if arc.from_qname not in nodes:
+                nodes.append(arc.from_qname)
+            if arc.to_qname not in nodes:
+                nodes.append(arc.to_qname)
+            adjacency[arc.from_qname].append(arc.to_qname)
+            incoming.add(arc.to_qname)
+
+        roots = tuple(node for node in nodes if node not in incoming)
+        states: dict[str, int] = {}
+        cycles: list[tuple[str, ...]] = []
+        cycle_keys: set[frozenset[str]] = set()
+        for start in nodes:
+            if states.get(start, 0) != 0:
+                continue
+            stack: list[tuple[str, int]] = [(start, 0)]
+            active: list[str] = [start]
+            active_index: dict[str, int] = {start: 0}
+            states[start] = 1
+            while stack:
+                node, edge_index = stack[-1]
+                children = adjacency.get(node, ())
+                if edge_index < len(children):
+                    child = children[edge_index]
+                    stack[-1] = (node, edge_index + 1)
+                    child_state = states.get(child, 0)
+                    if child_state == 0:
+                        states[child] = 1
+                        active_index[child] = len(active)
+                        active.append(child)
+                        stack.append((child, 0))
+                    elif child_state == 1:
+                        cycle_start = active_index[child]
+                        cycle = (*active[cycle_start:], child)
+                        key = frozenset(cycle[:-1])
+                        if key not in cycle_keys:
+                            cycle_keys.add(key)
+                            cycles.append(cycle)
+                else:
+                    stack.pop()
+                    states[node] = 2
+                    active.pop()
+                    active_index.pop(node, None)
+        if cycles:
+            warnings.append(
+                f"{len(cycles)} directed relationship cycle(s) detected."
+            )
+        if not roots and nodes:
+            warnings.append(
+                "The network has no root concepts; it may be cyclic."
+            )
+        networks.append(
+            TaxonomyRelationshipNetwork(
+                network=network,
+                link_role=link_role,
+                arcrole=arcrole,
+                relationships=tuple(arcs),
+                roots=roots,
+                cycles=tuple(cycles),
+                complete=complete,
+                warnings=tuple(dict.fromkeys(warnings)),
+            )
+        )
+    return tuple(networks)
 
 
 def build_dimensional_relationship_sets(
@@ -897,21 +1255,28 @@ def build_dimensional_relationship_sets(
 
 
 __all__ = [
+    "TaxonomyArcroleDefinition",
     "TaxonomyConcept",
     "TaxonomyData",
     "TaxonomyDtsReference",
     "TaxonomyLabel",
+    "TaxonomyReference",
     "TaxonomyRelationship",
+    "TaxonomyRelationshipNetwork",
+    "TaxonomyRoleDefinition",
     "TaxonomySchema",
     "TaxonomyDimension",
     "TaxonomyDimensionMember",
     "TaxonomyDimensionalRelationshipSet",
     "build_dimensional_relationship_sets",
+    "build_taxonomy_relationship_networks",
     "extract_schema_refs",
     "extract_linkbase_refs",
     "extract_taxonomy_linkbase_references",
     "extract_taxonomy_schema_references",
     "parse_taxonomy_linkbase",
+    "parse_taxonomy_reference_linkbase",
+    "extract_taxonomy_role_definitions",
     "parse_taxonomy_schema",
     "validate_sec_taxonomy_url",
     "validate_taxonomy_url",

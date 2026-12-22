@@ -37,13 +37,16 @@ from quantmind.preprocess.sec_taxonomy import (
     TaxonomyData,
     TaxonomyDtsReference,
     TaxonomyLabel,
+    TaxonomyReference,
     TaxonomyRelationship,
     TaxonomySchema,
     build_dimensional_relationship_sets,
+    build_taxonomy_relationship_networks,
     extract_linkbase_refs,
     extract_schema_refs,
     extract_taxonomy_linkbase_references,
     parse_taxonomy_linkbase,
+    parse_taxonomy_reference_linkbase,
     parse_taxonomy_schema,
     validate_taxonomy_url,
 )
@@ -1410,6 +1413,47 @@ class SecEdgarClient:
         concepts = tuple(
             concept for schema in parsed_schemas for concept in schema.concepts
         )
+        role_definitions = tuple(
+            item
+            for schema in parsed_schemas
+            for item in schema.role_definitions
+        )
+        arcrole_definitions = tuple(
+            item
+            for schema in parsed_schemas
+            for item in schema.arcrole_definitions
+        )
+        references: list[TaxonomyReference] = []
+        for source_url, schema_raw in schema_raws.items():
+            try:
+                references.extend(
+                    parse_taxonomy_reference_linkbase(
+                        schema_raw,
+                        source_url=source_url,
+                        schemas=schema_indexes,
+                    )
+                )
+            except ValueError as exc:
+                warnings.append(
+                    f"Could not parse embedded reference resources from "
+                    f"{source_url}: {exc}"
+                )
+        for source_url, linkbase_raw in linkbase_raws.items():
+            try:
+                references.extend(
+                    parse_taxonomy_reference_linkbase(
+                        linkbase_raw,
+                        source_url=source_url,
+                        schemas=schema_indexes,
+                    )
+                )
+            except ValueError as exc:
+                warnings.append(
+                    f"Could not parse reference linkbase {source_url}: {exc}"
+                )
+        relationship_networks = build_taxonomy_relationship_networks(
+            tuple(relationships)
+        )
         dimensional_sets = build_dimensional_relationship_sets(
             tuple(relationships), concepts
         )
@@ -1432,6 +1476,10 @@ class SecEdgarClient:
             linkbase_urls=tuple(linkbase_raws),
             unresolved_references=tuple(unresolved),
             dimensional_relationship_sets=dimensional_sets,
+            role_definitions=role_definitions,
+            arcrole_definitions=arcrole_definitions,
+            references=tuple(references),
+            relationship_networks=relationship_networks,
         )
         return SecFilingTaxonomy(
             filing=filing,
