@@ -82,16 +82,6 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskLead,
     index_sec_capital_structure_risk,
 )
-from quantmind.preprocess.sec_evidence_coverage import (
-    CoverageSourceKind,
-    SecEvidenceArtifactChange,
-    SecEvidenceArtifactFingerprint,
-    SecEvidenceCoverageReport,
-    SecEvidenceRefreshDiff,
-    SecEvidenceSourceCoverage,
-    compare_sec_evidence_coverage,
-    index_sec_evidence_coverage,
-)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -115,6 +105,16 @@ from quantmind.preprocess.sec_edgar import (
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+)
+from quantmind.preprocess.sec_evidence_coverage import (
+    CoverageSourceKind,
+    SecEvidenceArtifactChange,
+    SecEvidenceArtifactFingerprint,
+    SecEvidenceCoverageReport,
+    SecEvidenceRefreshDiff,
+    SecEvidenceSourceCoverage,
+    compare_sec_evidence_coverage,
+    index_sec_evidence_coverage,
 )
 from quantmind.preprocess.sec_filing_archive import (
     SecFilingArchiveEntry,
