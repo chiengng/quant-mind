@@ -149,6 +149,16 @@ def _iso(value: date | str | None) -> str | None:
     return value.isoformat() if isinstance(value, date) else value
 
 
+def _sec_date(value: str) -> str:
+    """Normalize SEC XBRL Financial Statement and Notes YYYYMMDD dates."""
+    normalized = value.strip()
+    if len(normalized) == 8 and normalized.isdigit():
+        return (
+            f"{normalized[:4]}-{normalized[4:6]}-{normalized[6:8]}"
+        )
+    return normalized
+
+
 def _cik_key(value: str) -> str:
     digits = value.strip()
     if not digits.isdigit():
@@ -480,8 +490,8 @@ def index_sec_evidence_coverage(
                 for row in sub.rows:
                     accession = row.get("adsh") or ""
                     form = row.get("form") or ""
-                    filed = row.get("filed") or ""
-                    period = row.get("period") or ""
+                    filed = _sec_date(row.get("filed") or "")
+                    period = _sec_date(row.get("period") or "")
                     if accession:
                         notes_observations.append(
                             _FilingObservation(
