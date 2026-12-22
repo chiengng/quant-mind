@@ -12,6 +12,7 @@ from quantmind.preprocess.sec_edgar import (
     SecFilingArchive,
     SecFilingDocument,
     SecIssuer,
+    SecSource,
 )
 from quantmind.preprocess.sec_ownership_search import (
     SEC_EFTS_SEARCH_URL,
