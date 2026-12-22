@@ -292,7 +292,13 @@ class SecEvidenceCoverageTests(unittest.TestCase):
             diff.newly_observed_accessions,
             ("0000000123-24-000004",),
         )
-        self.assertFalse(diff.no_longer_observed_accessions)
+        self.assertEqual(
+            diff.no_longer_observed_accessions,
+            (
+                "0000000123-24-000002",
+                "0000000123-24-000003",
+            ),
+        )
         self.assertTrue(
             any(
                 item.source_key.startswith("company_facts:")
