@@ -1225,9 +1225,8 @@ def _topic_coverage(
         elif candidate_count:
             status = "candidate_only"
             interpretation = (
-                f"Only {candidate_count} candidate record(s) are indexed; their "
-                f"issuer/security relationship is not verified. "
-                f"{_TOPIC_LIMITATIONS[topic]}"
+                f"{candidate_count} candidate(s); "
+                f"issuer/security link unverified. {_TOPIC_LIMITATIONS[topic]}"
             )
         else:
             status = "no_indexed_evidence"
