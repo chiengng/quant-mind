@@ -153,9 +153,7 @@ def _sec_date(value: str) -> str:
     """Normalize SEC XBRL Financial Statement and Notes YYYYMMDD dates."""
     normalized = value.strip()
     if len(normalized) == 8 and normalized.isdigit():
-        return (
-            f"{normalized[:4]}-{normalized[4:6]}-{normalized[6:8]}"
-        )
+        return f"{normalized[:4]}-{normalized[4:6]}-{normalized[6:8]}"
     return normalized
 
 
