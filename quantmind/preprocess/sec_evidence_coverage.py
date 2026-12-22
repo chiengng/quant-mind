@@ -1124,10 +1124,14 @@ def index_sec_evidence_coverage(
             artifact_count += 1
             for archive_artifact in archive.artifacts:
                 source = archive_artifact.source
-                if source is not None and (
-                    source.url,
-                    source.sha256,
-                ) in indexed_sources:
+                if (
+                    source is not None
+                    and (
+                        source.url,
+                        source.sha256,
+                    )
+                    in indexed_sources
+                ):
                     continue
                 if (
                     archive_artifact.error

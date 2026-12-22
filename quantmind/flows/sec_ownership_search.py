@@ -307,7 +307,8 @@ async def collect_sec_beneficial_ownership_documents(
                             primary_doc_description=hit.document_description,
                         ),
                         content=matched_artifact.content,
-                        content_type=matched_artifact.content_type or "text/html",
+                        content_type=matched_artifact.content_type
+                        or "text/html",
                         source=matched_artifact.source,
                     )
             if primary_document_resolved and primary_document is None:
@@ -345,7 +346,11 @@ async def collect_sec_beneficial_ownership_documents(
                         "SEC document download failed "
                         f"({type(exc).__name__}: {exc})."
                     )
-            if archive is None and primary_document is None and matched_document is None:
+            if (
+                archive is None
+                and primary_document is None
+                and matched_document is None
+            ):
                 continue
             documents.append(
                 SecOwnershipCandidateDocument(

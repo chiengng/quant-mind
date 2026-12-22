@@ -948,12 +948,17 @@ def _ownership_document_records(
                 )
             )
         if matched_document is not None:
-            identity = (matched_document.source.url, matched_document.source.sha256)
+            identity = (
+                matched_document.source.url,
+                matched_document.source.sha256,
+            )
             if identity not in indexed_sources:
                 ordinal += 1
                 indexed_sources.add(identity)
                 matched_topics: tuple[GreenwaldResearchTopic, ...] = (
-                    _infer_text_topics(f"{hit.filename} {matched_document.content}")
+                    _infer_text_topics(
+                        f"{hit.filename} {matched_document.content}"
+                    )
                 )
                 if "ownership" not in matched_topics:
                     matched_topics = (*matched_topics, "ownership")
@@ -987,7 +992,10 @@ def _ownership_document_records(
             continue
         for artifact in archive.artifacts:
             source = artifact.source
-            if source is not None and (source.url, source.sha256) in indexed_sources:
+            if (
+                source is not None
+                and (source.url, source.sha256) in indexed_sources
+            ):
                 continue
             ordinal += 1
             artifact_topics: tuple[GreenwaldResearchTopic, ...] = (

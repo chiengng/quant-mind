@@ -173,7 +173,9 @@ async def test_resolves_primary_and_keeps_exhibit_match_separate(monkeypatch):
             return archive
 
         async def get_filing_document(self, *_args, **_kwargs):
-            raise AssertionError("archive should supply primary and matched files")
+            raise AssertionError(
+                "archive should supply primary and matched files"
+            )
 
     monkeypatch.setattr(flow, "SecEdgarClient", lambda **_kwargs: FakeClient())
     cfg, archive_cfg = _config()
@@ -213,7 +215,11 @@ async def test_document_download_limit_is_explicit(monkeypatch):
             return None
 
         async def get_filings(self, *_args, **_kwargs):
-            return SecIssuer(hits[0].filer_cik, "Reporting Person"), (filing,), ()
+            return (
+                SecIssuer(hits[0].filer_cik, "Reporting Person"),
+                (filing,),
+                (),
+            )
 
         async def get_filing_archive(self, *_args, **_kwargs):
             return archive
@@ -254,8 +260,10 @@ async def test_unresolved_primary_is_not_inferred_from_exhibit_hit(monkeypatch):
             return None
 
         async def get_filings(self, *_args, **_kwargs):
-            return SecIssuer(hit.filer_cik, "Reporting Person"), (), (
-                submission_source,
+            return (
+                SecIssuer(hit.filer_cik, "Reporting Person"),
+                (),
+                (submission_source,),
             )
 
         async def get_filing_archive(self, filing, **kwargs):
@@ -279,4 +287,6 @@ async def test_unresolved_primary_is_not_inferred_from_exhibit_hit(monkeypatch):
     assert candidate.archive is None
     assert candidate.submission_sources == (submission_source,)
     assert result.sources == (submission_source, matched_document.source)
-    assert any("not assumed to be primary" in warning for warning in result.warnings)
+    assert any(
+        "not assumed to be primary" in warning for warning in result.warnings
+    )
