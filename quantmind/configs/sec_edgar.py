@@ -37,21 +37,43 @@ class SecFinancialsCfg(BaseFlowCfg):
     @field_validator("forms")
     @classmethod
     def validate_forms(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        """Restrict collection to supported annual and quarterly forms."""
+        """Restrict collection to recognized SEC forms used by research flows."""
         allowed = {
             "10-K",
-            "10-Q",
             "10-K/A",
+            "10-Q",
             "10-Q/A",
             "20-F",
             "20-F/A",
             "40-F",
             "40-F/A",
+            "8-K",
+            "8-K/A",
+            "6-K",
+            "6-K/A",
+            "DEF 14A",
+            "DEFA14A",
+            "DEFR14A",
+            "PRE 14A",
+            "PREC14A",
+            "PRER14A",
+            "3",
+            "3/A",
+            "4",
+            "4/A",
+            "5",
+            "5/A",
+            "SC 13D",
+            "SC 13D/A",
+            "SC 13G",
+            "SC 13G/A",
+            "13F-HR",
+            "13F-HR/A",
+            "13F-NT",
+            "13F-NT/A",
         }
         if not value or any(form not in allowed for form in value):
-            raise ValueError(
-                "forms must contain supported annual or quarterly SEC forms"
-            )
+            raise ValueError("forms must contain recognized SEC form types")
         return value
 
     @field_validator("end_date")
