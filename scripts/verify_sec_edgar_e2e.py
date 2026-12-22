@@ -108,9 +108,9 @@ async def main() -> int:
         start_date=date(2023, 1, 1),
         end_date=date.today(),
         max_documents=1,
-        max_taxonomy_documents=20,
-        max_taxonomy_document_bytes=5_000_000,
-        max_taxonomy_total_bytes=40_000_000,
+        max_taxonomy_documents=50,
+        max_taxonomy_document_bytes=15_000_000,
+        max_taxonomy_total_bytes=100_000_000,
         min_request_interval_seconds=0.12,
     )
     taxonomy_result = await collect_sec_taxonomy("AAPL", cfg=taxonomy_cfg)
@@ -118,9 +118,13 @@ async def main() -> int:
         raise AssertionError("AAPL returned no taxonomy collection result")
     taxonomy_document = taxonomy_result.documents[0]
     taxonomy_data = taxonomy_document.data
-    if not taxonomy_data.schema_urls or not taxonomy_data.concepts:
+    if (
+        not taxonomy_data.entry_schema_urls
+        or not taxonomy_data.schema_urls
+        or not taxonomy_data.concepts
+    ):
         raise AssertionError(
-            "SEC taxonomy extraction returned no entry schema or concepts"
+            "SEC DTS extraction returned no entry schema or concepts"
         )
     if not taxonomy_data.relationships or not taxonomy_data.labels:
         raise AssertionError(
@@ -130,12 +134,22 @@ async def main() -> int:
         not source.sha256 for source in taxonomy_document.taxonomy_sources
     ):
         raise AssertionError("SEC taxonomy source hashes are missing")
+    if len(taxonomy_document.taxonomy_sources) != (
+        len(taxonomy_data.schema_urls) + len(taxonomy_data.linkbase_urls)
+    ):
+        raise AssertionError(
+            "DTS source metadata does not match retrieved files"
+        )
     print(
-        f"PASS: {taxonomy_document.filing.form} taxonomy: "
+        f"PASS: {taxonomy_document.filing.form} DTS: "
+        f"{len(taxonomy_data.entry_schema_urls)} entry schemas, "
+        f"{len(taxonomy_data.schema_urls)} total schemas, "
+        f"{len(taxonomy_data.linkbase_urls)} linkbases, "
         f"{len(taxonomy_data.concepts)} concepts, "
         f"{len(taxonomy_data.relationships)} relationships, "
         f"{len(taxonomy_data.labels)} labels, "
-        f"{len(taxonomy_document.taxonomy_sources)} schema/linkbase documents"
+        f"{len(taxonomy_data.dimensional_relationship_sets)} dimensional sets, "
+        f"{len(taxonomy_data.unresolved_references)} unresolved references"
     )
 
     return 0

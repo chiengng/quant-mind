@@ -12,6 +12,7 @@ import hashlib
 import re
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -28,15 +29,18 @@ from quantmind.preprocess.sec_inline_xbrl import (
     parse_inline_xbrl,
 )
 from quantmind.preprocess.sec_taxonomy import (
-    TaxonomyConcept,
     TaxonomyData,
+    TaxonomyDtsReference,
     TaxonomyLabel,
     TaxonomyRelationship,
     TaxonomySchema,
+    build_dimensional_relationship_sets,
+    extract_linkbase_refs,
     extract_schema_refs,
+    extract_taxonomy_linkbase_references,
     parse_taxonomy_linkbase,
     parse_taxonomy_schema,
-    validate_sec_taxonomy_url,
+    validate_taxonomy_url,
 )
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
@@ -594,17 +598,36 @@ class SecEdgarClient:
         self,
         url: str,
         *,
+        base_url: str,
         filing_url: str,
         max_bytes: int,
     ) -> tuple[bytes, str, str, str]:
-        """Fetch a taxonomy file from the SEC filing's own accession folder."""
+        """Fetch one allowlisted DTS document with bounded streaming."""
         if self._client is None:
             raise RuntimeError(
                 "SecEdgarClient must be used as an async context manager"
             )
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
-        url = validate_sec_taxonomy_url(url, filing_url)
+        url = validate_taxonomy_url(url, base_url, filing_url)
+        initial_host = (urlsplit(url).hostname or "").lower()
+
+        def validate_redirect(candidate: str, current_url: str) -> str:
+            validated = validate_taxonomy_url(
+                candidate, current_url, filing_url
+            )
+            host = (urlsplit(validated).hostname or "").lower()
+            sec_scope = {"www.sec.gov", "sec.gov"}
+            xbrl_scope = {"www.xbrl.org", "xbrl.org"}
+            same_scope = (
+                host == initial_host
+                or (host in sec_scope and initial_host in sec_scope)
+                or (host in xbrl_scope and initial_host in xbrl_scope)
+            )
+            if not same_scope:
+                raise ValueError("Taxonomy redirect changed trusted host scope")
+            return validated
+
         chunks: list[bytes] = []
         received = 0
         for redirect_count in range(6):
@@ -619,17 +642,15 @@ class SecEdgarClient:
                     location = response.headers.get("location")
                     if not location:
                         raise ValueError(
-                            "SEC taxonomy redirect omitted its Location"
+                            "Taxonomy redirect omitted its Location"
                         )
                     redirect_url = urljoin(str(response.url), location)
                     if redirect_count == 5:
                         raise ValueError("Too many SEC taxonomy redirects")
-                    url = validate_sec_taxonomy_url(redirect_url, filing_url)
+                    url = validate_redirect(redirect_url, str(response.url))
                     continue
                 response.raise_for_status()
-                resolved_url = validate_sec_taxonomy_url(
-                    str(response.url), filing_url
-                )
+                resolved_url = validate_redirect(str(response.url), url)
                 async for chunk in response.aiter_bytes():
                     received += len(chunk)
                     if received > max_bytes:
@@ -645,12 +666,7 @@ class SecEdgarClient:
                     .lower()
                 )
                 encoding = response.encoding or "utf-8"
-                return (
-                    b"".join(chunks),
-                    content_type,
-                    encoding,
-                    resolved_url,
-                )
+                return b"".join(chunks), content_type, encoding, resolved_url
         raise ValueError("Too many SEC taxonomy redirects")
 
     async def get_filing_document(
@@ -739,12 +755,12 @@ class SecEdgarClient:
         max_taxonomy_document_bytes: int,
         max_taxonomy_total_bytes: int,
     ) -> SecFilingTaxonomy:
-        """Resolve local taxonomy schemas and referenced XBRL linkbases.
+        """Resolve a bounded DTS using XBRL schema/linkbase discovery rules.
 
-        Schema and linkbase references are restricted to HTTPS documents in
-        the primary filing's SEC accession directory. XML DTD/entity
-        declarations are rejected by the parser; imports and external DTS
-        dependencies are deliberately not followed.
+        Dependencies are followed breadth-first from the filing's entry schema.
+        Only the accession folder and explicit standard-taxonomy host/path
+        allowlist are fetched. All network transfers use SEC pacing and byte
+        limits; unsupported references remain visible as unresolved warnings.
         """
         (
             raw,
@@ -754,8 +770,8 @@ class SecEdgarClient:
         ) = await self._get_filing_payload(filing, max_bytes=max_document_bytes)
         if content_type not in {"text/html", "application/xhtml+xml"}:
             raise ValueError(
-                "SEC taxonomy discovery requires an HTML/XHTML filing, "
-                f"received {content_type or 'unknown'}"
+                "SEC taxonomy discovery requires HTML/XHTML, received "
+                f"{content_type or 'unknown'}"
             )
         primary_source = SecSource(
             url=resolved_url,
@@ -763,164 +779,304 @@ class SecEdgarClient:
             retrieved_at=datetime.now(timezone.utc).isoformat(),
         )
         warnings: list[str] = []
+        unresolved: list[TaxonomyDtsReference] = []
         taxonomy_sources: list[SecSource] = []
-        schema_urls: list[str] = []
-        concepts: list[TaxonomyConcept] = []
-        relationships: list[TaxonomyRelationship] = []
-        labels: list[TaxonomyLabel] = []
-        parsed_schemas: list[tuple[str, TaxonomySchema]] = []
-        linkbase_refs: list[tuple[str, str]] = []
-        attempted_urls: set[str] = set()
-        total_taxonomy_bytes = 0
+        entry_urls: list[str] = []
+        schema_raws: dict[str, bytes] = {}
+        linkbase_raws: dict[str, bytes] = {}
+        schema_queue: deque[TaxonomyDtsReference] = deque()
+        linkbase_queue: deque[TaxonomyDtsReference] = deque()
+        attempted: set[str] = set()
+        total_bytes = 0
         byte_limit_exceeded = False
+        limit_exceeded = False
+        reference_limit = max_taxonomy_documents * 20
+        references_queued = 0
+        unresolved_limit_reached = False
 
-        schema_refs = extract_schema_refs(
-            raw.decode(encoding, errors="replace")
-        )
-        if not schema_refs:
+        def warn_unresolved(
+            reference: TaxonomyDtsReference, reason: str
+        ) -> None:
+            nonlocal unresolved_limit_reached
+            if len(unresolved) >= reference_limit:
+                if not unresolved_limit_reached:
+                    warnings.append(
+                        "The unresolved DTS reference output limit was "
+                        "reached; additional references were omitted."
+                    )
+                    unresolved_limit_reached = True
+                return
+            unresolved.append(reference)
             warnings.append(
-                "The primary filing contains no discoverable link:schemaRef."
+                f"Unresolved {reference.kind} {reference.href!r} "
+                f"from {reference.source_url}: {reason}"
             )
 
-        for reference in schema_refs:
-            if len(attempted_urls) >= max_taxonomy_documents:
-                warnings.append(
-                    "The taxonomy document limit was reached while loading "
-                    "entry-point schemas."
+        def enqueue(
+            queue: deque[TaxonomyDtsReference],
+            reference: TaxonomyDtsReference,
+        ) -> None:
+            nonlocal references_queued
+            if references_queued >= reference_limit:
+                warn_unresolved(
+                    reference,
+                    "the DTS reference discovery limit was reached",
+                )
+                return
+            queue.append(reference)
+            references_queued += 1
+
+        filing_text = raw.decode(encoding, errors="replace")
+        for href in extract_schema_refs(filing_text):
+            enqueue(
+                schema_queue,
+                TaxonomyDtsReference("entry_schema", href, resolved_url),
+            )
+        for href in extract_linkbase_refs(filing_text):
+            enqueue(
+                linkbase_queue,
+                TaxonomyDtsReference(
+                    "instance_linkbase_ref", href, resolved_url
+                ),
+            )
+
+        while schema_queue or linkbase_queue:
+            is_schema = bool(schema_queue)
+            reference = (
+                schema_queue.popleft()
+                if is_schema
+                else linkbase_queue.popleft()
+            )
+            if not reference.href:
+                warn_unresolved(reference, "schemaLocation was omitted")
+                continue
+            try:
+                document_url = validate_taxonomy_url(
+                    reference.href, reference.source_url, resolved_url
+                )
+            except ValueError as exc:
+                warn_unresolved(reference, str(exc))
+                continue
+            if document_url in attempted:
+                continue
+            if len(attempted) >= max_taxonomy_documents:
+                limit_exceeded = True
+                warn_unresolved(
+                    reference, "the taxonomy document limit was reached"
                 )
                 break
-            try:
-                schema_url = validate_sec_taxonomy_url(reference, resolved_url)
-            except ValueError as exc:
-                warnings.append(f"Skipped schemaRef {reference!r}: {exc}")
-                continue
-            if schema_url in attempted_urls:
-                continue
-            attempted_urls.add(schema_url)
-            remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
-            if remaining_bytes <= 0:
-                warnings.append(
-                    "The aggregate taxonomy byte limit was reached; "
-                    "remaining files were not retrieved."
+            attempted.add(document_url)
+            remaining = max_taxonomy_total_bytes - total_bytes
+            if remaining <= 0:
+                byte_limit_exceeded = True
+                warn_unresolved(
+                    reference, "the aggregate taxonomy byte limit was reached"
                 )
                 break
             try:
                 (
-                    schema_raw,
+                    document_raw,
                     _,
                     _,
-                    schema_source_url,
+                    source_url,
                 ) = await self._get_taxonomy_payload(
-                    schema_url,
+                    document_url,
+                    base_url=reference.source_url,
                     filing_url=resolved_url,
-                    max_bytes=min(max_taxonomy_document_bytes, remaining_bytes),
+                    max_bytes=min(max_taxonomy_document_bytes, remaining),
                 )
-                total_taxonomy_bytes += len(schema_raw)
-                source = SecSource(
-                    url=schema_source_url,
-                    sha256=hashlib.sha256(schema_raw).hexdigest(),
-                    retrieved_at=datetime.now(timezone.utc).isoformat(),
+                total_bytes += len(document_raw)
+            except (httpx.HTTPError, ValueError) as exc:
+                warn_unresolved(
+                    reference, f"could not retrieve {document_url}: {exc}"
                 )
-                taxonomy_sources.append(source)
+                if "exceeds max_bytes" in str(exc):
+                    byte_limit_exceeded = True
+                    break
+                continue
+
+            source = SecSource(
+                url=source_url,
+                sha256=hashlib.sha256(document_raw).hexdigest(),
+                retrieved_at=datetime.now(timezone.utc).isoformat(),
+            )
+            taxonomy_sources.append(source)
+            if is_schema:
+                schema_raws[source_url] = document_raw
+                try:
+                    parsed_schema = parse_taxonomy_schema(
+                        document_raw, source_url=source_url
+                    )
+                except ValueError as exc:
+                    warn_unresolved(
+                        reference,
+                        f"could not parse taxonomy schema {source_url}: {exc}",
+                    )
+                    continue
+                warnings.extend(parsed_schema.warnings)
+                if reference.kind == "entry_schema":
+                    entry_urls.append(source_url)
+                for dependency in parsed_schema.schema_references:
+                    if dependency.kind == "linkbase_ref":
+                        enqueue(linkbase_queue, dependency)
+                    else:
+                        enqueue(schema_queue, dependency)
+                # Embedded linkbases may point to other schema fragments or
+                # linkbase documents; include their loc/role references too.
+                for dependency in extract_taxonomy_linkbase_references(
+                    document_raw, source_url=source_url
+                ):
+                    try:
+                        suffix = urlsplit(
+                            urljoin(source_url, dependency.href)
+                        ).path.lower()
+                    except ValueError:
+                        warn_unresolved(
+                            dependency,
+                            "DTS reference contains invalid URL syntax",
+                        )
+                        continue
+                    if suffix.endswith(".xsd"):
+                        enqueue(schema_queue, dependency)
+                    elif suffix.endswith(".xml"):
+                        enqueue(linkbase_queue, dependency)
+                    else:
+                        warn_unresolved(
+                            dependency,
+                            "DTS reference does not identify an XSD/XML document",
+                        )
+            else:
+                linkbase_raws[source_url] = document_raw
+                try:
+                    dependencies = extract_taxonomy_linkbase_references(
+                        document_raw, source_url=source_url
+                    )
+                except ValueError as exc:
+                    warn_unresolved(
+                        reference,
+                        f"could not inspect linkbase dependencies in "
+                        f"{source_url}: {exc}",
+                    )
+                    continue
+                for dependency in dependencies:
+                    try:
+                        suffix = urlsplit(
+                            urljoin(source_url, dependency.href)
+                        ).path.lower()
+                    except ValueError:
+                        warn_unresolved(
+                            dependency,
+                            "DTS reference contains invalid URL syntax",
+                        )
+                        continue
+                    if suffix.endswith(".xsd"):
+                        enqueue(schema_queue, dependency)
+                    elif suffix.endswith(".xml"):
+                        enqueue(linkbase_queue, dependency)
+                    else:
+                        warn_unresolved(
+                            dependency,
+                            "DTS reference does not identify an XSD/XML document",
+                        )
+
+        if limit_exceeded or byte_limit_exceeded:
+            reason = (
+                "the taxonomy document limit was reached"
+                if limit_exceeded
+                else "the aggregate or per-document byte limit was reached"
+            )
+            for pending in (*schema_queue, *linkbase_queue):
+                warn_unresolved(pending, reason)
+            schema_queue.clear()
+            linkbase_queue.clear()
+        if limit_exceeded:
+            warnings.append(
+                "The taxonomy document limit was reached; DTS dependencies "
+                "remain unresolved."
+            )
+        if byte_limit_exceeded:
+            warnings.append(
+                "The aggregate or per-document taxonomy byte limit was "
+                "reached; remaining DTS dependencies were not retrieved."
+            )
+
+        schema_indexes: dict[str, dict[str, str]] = {}
+        parsed_schemas: list[TaxonomySchema] = []
+        for source_url, schema_raw in schema_raws.items():
+            try:
                 schema = parse_taxonomy_schema(
-                    schema_raw, source_url=schema_source_url
+                    schema_raw,
+                    source_url=source_url,
+                    schemas=schema_indexes,
                 )
-            except (httpx.HTTPError, ValueError) as exc:
-                warnings.append(
-                    f"Could not resolve taxonomy schema {schema_url}: {exc}"
-                )
-                if "exceeds max_bytes" in str(exc):
-                    byte_limit_exceeded = True
-                    break
-                continue
-            schema_urls.append(schema_source_url)
-            parsed_schemas.append((schema_source_url, schema))
-            concepts.extend(schema.concepts)
-            relationships.extend(schema.embedded_relationships)
-            labels.extend(schema.embedded_labels)
-            warnings.extend(schema.warnings)
-            linkbase_refs.extend(
-                (reference, schema_source_url)
-                for reference in schema.linkbase_refs
-            )
-
-        fragment_indexes = {
-            schema_url: dict(schema.fragment_map)
-            for schema_url, schema in parsed_schemas
-        }
-        for reference, schema_url in linkbase_refs:
-            if byte_limit_exceeded:
-                break
-            if len(attempted_urls) >= max_taxonomy_documents:
-                warnings.append(
-                    "The taxonomy document limit was reached; some linkbases "
-                    "were not retrieved."
-                )
-                break
-            try:
-                linkbase_url = validate_sec_taxonomy_url(reference, schema_url)
             except ValueError as exc:
-                warnings.append(f"Skipped linkbaseRef {reference!r}: {exc}")
-                continue
-            if linkbase_url in attempted_urls:
-                continue
-            attempted_urls.add(linkbase_url)
-            remaining_bytes = max_taxonomy_total_bytes - total_taxonomy_bytes
-            if remaining_bytes <= 0:
                 warnings.append(
-                    "The aggregate taxonomy byte limit was reached; "
-                    "remaining linkbases were not retrieved."
+                    f"Could not parse taxonomy schema {source_url}: {exc}"
                 )
-                break
+                continue
+            schema_indexes[source_url] = dict(schema.fragment_map)
+            parsed_schemas.append(schema)
+
+        # Reparse embedded linkbases with the complete DTS concept index.
+        embedded_relationships: list[TaxonomyRelationship] = []
+        embedded_labels: list[TaxonomyLabel] = []
+        for source_url, schema_raw in schema_raws.items():
             try:
-                (
-                    link_raw,
-                    _,
-                    _,
-                    link_source_url,
-                ) = await self._get_taxonomy_payload(
-                    linkbase_url,
-                    filing_url=resolved_url,
-                    max_bytes=min(max_taxonomy_document_bytes, remaining_bytes),
+                schema = parse_taxonomy_schema(
+                    schema_raw,
+                    source_url=source_url,
+                    schemas=schema_indexes,
                 )
-                total_taxonomy_bytes += len(link_raw)
-                source = SecSource(
-                    url=link_source_url,
-                    sha256=hashlib.sha256(link_raw).hexdigest(),
-                    retrieved_at=datetime.now(timezone.utc).isoformat(),
-                )
-                taxonomy_sources.append(source)
+            except ValueError:
+                continue
+            embedded_relationships.extend(schema.embedded_relationships)
+            embedded_labels.extend(schema.embedded_labels)
+
+        relationships = list(embedded_relationships)
+        labels = list(embedded_labels)
+        for source_url, linkbase_raw in linkbase_raws.items():
+            try:
                 link_relationships, link_labels = parse_taxonomy_linkbase(
-                    link_raw,
-                    source_url=link_source_url,
-                    schemas=fragment_indexes,
+                    linkbase_raw,
+                    source_url=source_url,
+                    schemas=schema_indexes,
                 )
-            except (httpx.HTTPError, ValueError) as exc:
-                warnings.append(
-                    f"Could not resolve taxonomy linkbase {linkbase_url}: {exc}"
+            except ValueError as exc:
+                warn_unresolved(
+                    TaxonomyDtsReference(
+                        "linkbase_parse_error", source_url, source_url
+                    ),
+                    str(exc),
                 )
-                if "exceeds max_bytes" in str(exc):
-                    byte_limit_exceeded = True
-                    break
                 continue
             relationships.extend(link_relationships)
             labels.extend(link_labels)
 
-        if not schema_urls:
+        concepts = tuple(
+            concept for schema in parsed_schemas for concept in schema.concepts
+        )
+        dimensional_sets = build_dimensional_relationship_sets(
+            tuple(relationships), concepts
+        )
+        if not entry_urls:
             warnings.append(
-                "No SEC-hosted taxonomy entry-point schema was resolved."
+                "No entry-point taxonomy schema was successfully resolved."
             )
         if not relationships and not labels:
             warnings.append(
                 "No presentation, calculation, definition or label "
-                "relationships were extracted from local linkbases."
+                "relationships were extracted from the resolved DTS."
             )
         data = TaxonomyData(
-            schema_urls=tuple(schema_urls),
-            concepts=tuple(concepts),
+            schema_urls=tuple(schema_raws),
+            concepts=concepts,
             relationships=tuple(relationships),
             labels=tuple(labels),
             warnings=tuple(warnings),
+            entry_schema_urls=tuple(entry_urls),
+            linkbase_urls=tuple(linkbase_raws),
+            unresolved_references=tuple(unresolved),
+            dimensional_relationship_sets=dimensional_sets,
         )
         return SecFilingTaxonomy(
             filing=filing,
