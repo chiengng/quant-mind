@@ -3,6 +3,7 @@
 import re
 from datetime import date
 from email.utils import parseaddr
+from urllib.parse import urlsplit
 
 from pydantic import Field, ValidationInfo, field_validator
 
@@ -85,6 +86,55 @@ class SecFinancialsCfg(BaseFlowCfg):
         start = info.data.get("start_date")
         if value is not None and start is not None and value < start:
             raise ValueError("end_date must be on or after start_date")
+        return value
+
+
+class SecFinancialStatementNotesCfg(SecFinancialsCfg):
+    """Bounds ingestion of SEC Financial Statement and Notes ZIP datasets."""
+
+    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    max_dataset_bytes: int = Field(default=800_000_000, gt=0, le=1_000_000_000)
+    max_dataset_entries: int = Field(default=32, ge=1, le=128)
+    max_dataset_uncompressed_bytes: int = Field(
+        default=5_000_000_000, gt=0, le=10_000_000_000
+    )
+    max_rows_per_table: int = Field(default=250_000, ge=1, le=1_000_000)
+
+    @field_validator("dataset_urls")
+    @classmethod
+    def validate_dataset_urls(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Accept only explicit SEC-hosted Financial Statement and Notes ZIPs."""
+        prefix = "/files/dera/data/financial-statement-notes-data-sets/"
+        if not value or len(set(value)) != len(value):
+            raise ValueError(
+                "dataset_urls must be non-empty and contain no duplicates"
+            )
+        for url in value:
+            try:
+                parsed = urlsplit(url)
+                port = parsed.port
+            except ValueError as exc:
+                raise ValueError(
+                    "dataset_urls contains an invalid URL"
+                ) from exc
+            if (
+                parsed.scheme != "https"
+                or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+                or port not in (None, 443)
+                or parsed.username is not None
+                or parsed.password is not None
+                or not re.fullmatch(
+                    re.escape(prefix) + r"[A-Za-z0-9_-]+\.zip",
+                    parsed.path,
+                    flags=re.IGNORECASE,
+                )
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError(
+                    "dataset_urls must point to SEC-hosted Financial Statement "
+                    "and Notes ZIP archives"
+                )
         return value
 
 

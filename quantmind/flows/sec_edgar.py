@@ -6,6 +6,7 @@ from quantmind.configs.sec_edgar import (
     SecFilingArchiveCfg,
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
+    SecFinancialStatementNotesCfg,
     SecInlineXbrlCfg,
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
@@ -17,15 +18,109 @@ from quantmind.preprocess.sec_edgar import (
     SecFilingDocuments,
     SecFinancials,
     SecInlineXbrlCollection,
+    SecIssuer,
     SecSource,
     SecTaxonomyCollection,
     SecXbrlInstanceCollection,
     SecXbrlInstanceDocument,
 )
+from quantmind.preprocess.sec_financial_statement_notes import (
+    SecFinancialStatementNotesCollection,
+    SecFinancialStatementNotesDataset,
+    parse_sec_financial_statement_notes_archive,
+)
 from quantmind.preprocess.sec_xbrl_instance import (
     extract_xbrl_instance_members,
     parse_xbrl_instance,
 )
+
+
+async def collect_sec_financial_statement_notes(
+    ticker_or_cik: str, *, cfg: SecFinancialStatementNotesCfg
+) -> SecFinancialStatementNotesCollection:
+    """Collect SEC Financial Statement and Notes tables for one issuer.
+
+    Each configured URL must identify an official SEC ZIP period archive.
+    Downloading is streamed to a bounded spool file, and TSV rows are filtered
+    to the target CIK's selected accessions before being returned.
+    """
+    token = ticker_or_cik.strip()
+    if not token:
+        raise ValueError("ticker_or_cik must not be empty")
+    async with SecEdgarClient(
+        user_agent=cfg.user_agent,
+        timeout=cfg.timeout_seconds,
+        max_bytes=cfg.max_response_bytes,
+        min_interval=cfg.min_request_interval_seconds,
+    ) as client:
+        if token.isdigit() and len(token) <= 10:
+            cik = token.zfill(10)
+            issuer = SecIssuer(cik=cik, name=f"CIK {cik}")
+        else:
+            issuer = await client.resolve_ticker(token)
+
+        datasets: list[SecFinancialStatementNotesDataset] = []
+        warnings: list[str] = []
+        accession_sources: dict[str, str] = {}
+        for url in cfg.dataset_urls:
+            (
+                archive_file,
+                source,
+            ) = await client.get_sec_financial_statement_notes_archive(
+                url, max_bytes=cfg.max_dataset_bytes
+            )
+            try:
+                tables, accession_count, parse_warnings = (
+                    parse_sec_financial_statement_notes_archive(
+                        archive_file,
+                        issuer,
+                        forms=cfg.forms,
+                        start_date=cfg.start_date,
+                        end_date=cfg.end_date,
+                        max_rows_per_table=cfg.max_rows_per_table,
+                        max_archive_entries=cfg.max_dataset_entries,
+                        max_uncompressed_bytes=(
+                            cfg.max_dataset_uncompressed_bytes
+                        ),
+                    )
+                )
+            finally:
+                archive_file.close()
+            dataset = SecFinancialStatementNotesDataset(
+                source=source,
+                accession_count=accession_count,
+                tables=tables,
+                warnings=parse_warnings,
+            )
+            datasets.append(dataset)
+            label = source.url.rsplit("/", 1)[-1]
+            warnings.extend(f"{label}: {warning}" for warning in parse_warnings)
+            sub_table = dataset.table("sub")
+            if sub_table is not None:
+                for row in sub_table.rows:
+                    accession = row.get("adsh")
+                    if not accession:
+                        continue
+                    previous = accession_sources.get(accession)
+                    if previous is not None:
+                        warnings.append(
+                            f"Accession {accession} appears in multiple selected "
+                            f"SEC data sets ({previous}, {label}); both as-filed "
+                            "records have been retained."
+                        )
+                    else:
+                        accession_sources[accession] = label
+
+        if not any(dataset.accession_count for dataset in datasets):
+            warnings.append(
+                "No selected SEC Financial Statement and Notes archive "
+                "contained matching issuer submissions."
+            )
+        return SecFinancialStatementNotesCollection(
+            issuer=issuer,
+            datasets=tuple(datasets),
+            warnings=tuple(dict.fromkeys(warnings)),
+        )
 
 
 async def collect_sec_financials(

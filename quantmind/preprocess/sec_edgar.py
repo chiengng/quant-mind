@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import re
+import tempfile
 import threading
 import time
 from collections import deque
@@ -18,7 +19,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parseaddr
 from types import TracebackType
-from typing import Any
+from typing import Any, BinaryIO
 from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import httpx
@@ -56,6 +57,7 @@ SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 SEC_SUBMISSIONS_FILE_URL = "https://data.sec.gov/submissions/{name}"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+SEC_FSN_DATASET_PATH = "/files/dera/data/financial-statement-notes-data-sets/"
 SEC_ARCHIVES_URL = (
     "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
 )
@@ -587,6 +589,105 @@ class SecEdgarClient:
             retrieved_at=datetime.now(timezone.utc).isoformat(),
         )
         return payload, source
+
+    @staticmethod
+    def _validate_fsn_dataset_url(url: str) -> None:
+        """Allow only ZIP downloads from the SEC's official notes-data path."""
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+            or parsed.port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or not re.fullmatch(
+                re.escape(SEC_FSN_DATASET_PATH) + r"[A-Za-z0-9_-]+\.zip",
+                parsed.path,
+                flags=re.IGNORECASE,
+            )
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                "Financial Statement and Notes URL must be an HTTPS SEC ZIP "
+                "under the official data-set path"
+            )
+
+    async def get_sec_financial_statement_notes_archive(
+        self, url: str, *, max_bytes: int
+    ) -> tuple[BinaryIO, SecSource]:
+        """Stream a bounded SEC notes ZIP to a seekable spool and hash its bytes.
+
+        The spool rolls over to a temporary disk file after 32 MB, avoiding a
+        second in-memory copy of the large SEC data-set archives.
+        """
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        if max_bytes <= 0:
+            raise ValueError("max_bytes must be positive")
+        self._validate_fsn_dataset_url(url)
+        spool = tempfile.TemporaryFile(mode="w+b")
+        digest = hashlib.sha256()
+        received = 0
+        try:
+            for redirect_count in range(6):
+                await self._pace()
+                async with self._client.stream(
+                    "GET",
+                    url,
+                    headers={"User-Agent": self.user_agent},
+                    follow_redirects=False,
+                ) as response:
+                    if response.is_redirect:
+                        location = response.headers.get("location")
+                        if not location:
+                            raise ValueError(
+                                "SEC data-set redirect omitted its Location"
+                            )
+                        redirect_url = urljoin(str(response.url), location)
+                        self._validate_fsn_dataset_url(redirect_url)
+                        if redirect_count == 5:
+                            raise ValueError(
+                                "Too many SEC data-set download redirects"
+                            )
+                        url = redirect_url
+                        continue
+                    response.raise_for_status()
+                    self._validate_fsn_dataset_url(str(response.url))
+                    content_length = response.headers.get("content-length")
+                    if content_length:
+                        try:
+                            declared_size = int(content_length)
+                        except ValueError:
+                            declared_size = 0
+                        if declared_size > max_bytes:
+                            raise ValueError(
+                                "SEC data-set archive declares "
+                                f"{declared_size} bytes; limit is {max_bytes}"
+                            )
+                    async for chunk in response.aiter_bytes():
+                        received += len(chunk)
+                        if received > max_bytes:
+                            raise ValueError(
+                                "SEC data-set archive exceeds "
+                                f"max_bytes={max_bytes}"
+                            )
+                        digest.update(chunk)
+                        spool.write(chunk)
+                    spool.flush()
+                    spool.seek(0)
+                    source = SecSource(
+                        url=str(response.url),
+                        sha256=digest.hexdigest(),
+                        retrieved_at=datetime.now(timezone.utc).isoformat(),
+                    )
+                    return spool, source
+            raise ValueError("Too many SEC data-set download redirects")
+        except BaseException:
+            spool.close()
+            raise
 
     async def _get_filing_payload(
         self,
