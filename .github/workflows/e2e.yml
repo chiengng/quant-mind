@@ -326,7 +326,7 @@ jobs:
           scripts/verify_news_e2e.py
           tests/scripts/test_verify_news_e2e.py
 
-format-diff-phase8:
+  format-diff-phase8:
     if: github.event_name == 'push' && github.ref_name == 'feat/sec-taxonomy-networks-phase8'
     runs-on: ubuntu-latest
     timeout-minutes: 10
