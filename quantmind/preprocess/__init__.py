@@ -105,6 +105,12 @@ from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlUnit,
     parse_inline_xbrl,
 )
+from quantmind.preprocess.sec_inline_xbrl_transform import (
+    SUPPORTED_TRANSFORMATION_NAMESPACES,
+    InlineXbrlTransformResult,
+    normalize_transformation_name,
+    transform_inline_xbrl_value,
+)
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyArcroleDefinition,
     TaxonomyConcept,
@@ -226,6 +232,10 @@ __all__ = [
     "InlineXbrlFootnote",
     "InlineXbrlRelationship",
     "InlineXbrlTuple",
+    "InlineXbrlTransformResult",
+    "SUPPORTED_TRANSFORMATION_NAMESPACES",
+    "normalize_transformation_name",
+    "transform_inline_xbrl_value",
     "InlineXbrlData",
     "InlineXbrlDimension",
     "InlineXbrlFact",
