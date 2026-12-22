@@ -10,7 +10,9 @@ from quantmind.configs.sec_edgar import (
     SecFilingDocumentsCfg,
     SecFinancialsCfg,
     SecFinancialStatementNotesCfg,
+    SecForm13FCfg,
     SecInlineXbrlCfg,
+    SecInsiderTransactionsCfg,
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
@@ -113,6 +115,75 @@ class SecFinancialStatementNotesCfgTests(unittest.TestCase):
                 user_agent="QuantMind config test@example.org",
                 dataset_urls=(self.URL,),
                 max_dataset_bytes=1_000_000_001,
+            )
+
+
+class SecOwnershipDatasetCfgTests(unittest.TestCase):
+    INSIDER_URL = (
+        "https://www.sec.gov/files/datastandardsinnovation/data/"
+        "insider-transactions-data-sets/2026q3_form345.zip"
+    )
+    FORM13F_URL = (
+        "https://www.sec.gov/files/datastandardsinnovation/data/"
+        "form-13f-data-sets/01sep2026-30nov2026_form13f.zip"
+    )
+
+    def test_insider_config_accepts_official_archive_and_forms(self):
+        cfg = SecInsiderTransactionsCfg(
+            user_agent="QuantMind config test@example.org",
+            dataset_urls=(self.INSIDER_URL,),
+        )
+        self.assertEqual(cfg.dataset_urls, (self.INSIDER_URL,))
+        self.assertEqual(cfg.forms, ("3", "3/A", "4", "4/A", "5", "5/A"))
+        self.assertEqual(cfg.max_dataset_bytes, 50_000_000)
+
+    def test_13f_config_accepts_official_archive_and_forms(self):
+        cfg = SecForm13FCfg(
+            user_agent="QuantMind config test@example.org",
+            dataset_urls=(self.FORM13F_URL,),
+        )
+        self.assertEqual(cfg.dataset_urls, (self.FORM13F_URL,))
+        self.assertEqual(cfg.forms, ("13F-HR", "13F-HR/A"))
+        self.assertEqual(cfg.max_dataset_bytes, 250_000_000)
+
+    def test_ownership_configs_reject_wrong_host_protocol_and_path(self):
+        bad_urls = (
+            "https://example.com/files/datastandardsinnovation/data/"
+            "insider-transactions-data-sets/2026q3_form345.zip",
+            "http://www.sec.gov/files/datastandardsinnovation/data/"
+            "insider-transactions-data-sets/2026q3_form345.zip",
+            "https://www.sec.gov/Archives/edgar/data/1/2026q3_form345.zip",
+            "https://www.sec.gov/files/datastandardsinnovation/data/"
+            "form-13f-data-sets/../2026q3_form345.zip",
+            "https://www.sec.gov/files/datastandardsinnovation/data/"
+            "form-13f-data-sets/2026q3_form345.csv",
+            "https://www.sec.gov/files/datastandardsinnovation/data/"
+            "form-13f-data-sets/2026q3_form345.zip?download=1",
+        )
+        for url in bad_urls:
+            with self.subTest(url=url):
+                cfg_type = (
+                    SecInsiderTransactionsCfg
+                    if "insider-transactions" in url
+                    else SecForm13FCfg
+                )
+                with self.assertRaises(ValidationError):
+                    cfg_type(
+                        user_agent="QuantMind config test@example.org",
+                        dataset_urls=(url,),
+                    )
+
+    def test_ownership_configs_reject_duplicates_and_oversized_limits(self):
+        with self.assertRaises(ValidationError):
+            SecInsiderTransactionsCfg(
+                user_agent="QuantMind config test@example.org",
+                dataset_urls=(self.INSIDER_URL, self.INSIDER_URL),
+            )
+        with self.assertRaises(ValidationError):
+            SecForm13FCfg(
+                user_agent="QuantMind config test@example.org",
+                dataset_urls=(self.FORM13F_URL,),
+                max_dataset_bytes=500_000_001,
             )
 
 

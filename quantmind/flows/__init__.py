@@ -31,7 +31,9 @@ from quantmind.flows.sec_edgar import (
     collect_sec_filing_documents,
     collect_sec_financial_statement_notes,
     collect_sec_financials,
+    collect_sec_form13f_holdings,
     collect_sec_inline_xbrl,
+    collect_sec_insider_transactions,
     collect_sec_taxonomy,
     collect_sec_xbrl_instances,
 )
@@ -47,6 +49,8 @@ __all__ = [
     "collect_news",
     "collect_sec_filing_archive",
     "collect_sec_filing_documents",
+    "collect_sec_form13f_holdings",
+    "collect_sec_insider_transactions",
     "collect_sec_financials",
     "collect_sec_financial_statement_notes",
     "collect_sec_inline_xbrl",

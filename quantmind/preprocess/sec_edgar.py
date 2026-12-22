@@ -58,6 +58,12 @@ SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 SEC_SUBMISSIONS_FILE_URL = "https://data.sec.gov/submissions/{name}"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 SEC_FSN_DATASET_PATH = "/files/dera/data/financial-statement-notes-data-sets/"
+SEC_INSIDER_TRANSACTIONS_PATH = (
+    "/files/datastandardsinnovation/data/insider-transactions-data-sets/"
+)
+SEC_FORM13F_DATASET_PATH = (
+    "/files/datastandardsinnovation/data/form-13f-data-sets/"
+)
 SEC_ARCHIVES_URL = (
     "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
 )
@@ -591,17 +597,25 @@ class SecEdgarClient:
         return payload, source
 
     @staticmethod
-    def _validate_fsn_dataset_url(url: str) -> None:
-        """Allow only ZIP downloads from the SEC's official notes-data path."""
-        parsed = urlsplit(url)
+    def _validate_sec_dataset_url(
+        url: str, *, path_prefix: str, dataset_name: str
+    ) -> None:
+        """Allow only ZIP downloads from one official SEC data-set path."""
+        try:
+            parsed = urlsplit(url)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError(
+                f"{dataset_name} URL has an invalid port or authority"
+            ) from exc
         if (
             parsed.scheme != "https"
             or parsed.hostname not in {"www.sec.gov", "sec.gov"}
-            or parsed.port not in (None, 443)
+            or port not in (None, 443)
             or parsed.username is not None
             or parsed.password is not None
             or not re.fullmatch(
-                re.escape(SEC_FSN_DATASET_PATH) + r"[A-Za-z0-9_-]+\.zip",
+                re.escape(path_prefix) + r"[A-Za-z0-9_-]+\.zip",
                 parsed.path,
                 flags=re.IGNORECASE,
             )
@@ -609,26 +623,38 @@ class SecEdgarClient:
             or parsed.fragment
         ):
             raise ValueError(
-                "Financial Statement and Notes URL must be an HTTPS SEC ZIP "
-                "under the official data-set path"
+                f"{dataset_name} URL must be an HTTPS SEC ZIP "
+                "under its official data-set path"
             )
 
-    async def get_sec_financial_statement_notes_archive(
-        self, url: str, *, max_bytes: int
-    ) -> tuple[BinaryIO, SecSource]:
-        """Stream a bounded SEC notes ZIP to a seekable spool and hash its bytes.
+    @staticmethod
+    def _validate_fsn_dataset_url(url: str) -> None:
+        """Compatibility wrapper for the Financial Statement and Notes URL."""
+        SecEdgarClient._validate_sec_dataset_url(
+            url,
+            path_prefix=SEC_FSN_DATASET_PATH,
+            dataset_name="Financial Statement and Notes",
+        )
 
-        The spool rolls over to a temporary disk file after 32 MB, avoiding a
-        second in-memory copy of the large SEC data-set archives.
-        """
+    async def _download_sec_dataset_archive(
+        self,
+        url: str,
+        *,
+        max_bytes: int,
+        path_prefix: str,
+        dataset_name: str,
+    ) -> tuple[BinaryIO, SecSource]:
+        """Stream a bounded SEC ZIP to a seekable disk file and hash its bytes."""
         if self._client is None:
             raise RuntimeError(
                 "SecEdgarClient must be used as an async context manager"
             )
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
-        self._validate_fsn_dataset_url(url)
-        spool = tempfile.TemporaryFile(mode="w+b")
+        self._validate_sec_dataset_url(
+            url, path_prefix=path_prefix, dataset_name=dataset_name
+        )
+        output = tempfile.TemporaryFile(mode="w+b")
         digest = hashlib.sha256()
         received = 0
         try:
@@ -644,18 +670,26 @@ class SecEdgarClient:
                         location = response.headers.get("location")
                         if not location:
                             raise ValueError(
-                                "SEC data-set redirect omitted its Location"
+                                f"{dataset_name} redirect omitted its Location"
                             )
                         redirect_url = urljoin(str(response.url), location)
-                        self._validate_fsn_dataset_url(redirect_url)
+                        self._validate_sec_dataset_url(
+                            redirect_url,
+                            path_prefix=path_prefix,
+                            dataset_name=dataset_name,
+                        )
                         if redirect_count == 5:
                             raise ValueError(
-                                "Too many SEC data-set download redirects"
+                                f"Too many {dataset_name} download redirects"
                             )
                         url = redirect_url
                         continue
                     response.raise_for_status()
-                    self._validate_fsn_dataset_url(str(response.url))
+                    self._validate_sec_dataset_url(
+                        str(response.url),
+                        path_prefix=path_prefix,
+                        dataset_name=dataset_name,
+                    )
                     content_length = response.headers.get("content-length")
                     if content_length:
                         try:
@@ -664,30 +698,63 @@ class SecEdgarClient:
                             declared_size = 0
                         if declared_size > max_bytes:
                             raise ValueError(
-                                "SEC data-set archive declares "
+                                f"{dataset_name} archive declares "
                                 f"{declared_size} bytes; limit is {max_bytes}"
                             )
                     async for chunk in response.aiter_bytes():
                         received += len(chunk)
                         if received > max_bytes:
                             raise ValueError(
-                                "SEC data-set archive exceeds "
+                                f"{dataset_name} archive exceeds "
                                 f"max_bytes={max_bytes}"
                             )
                         digest.update(chunk)
-                        spool.write(chunk)
-                    spool.flush()
-                    spool.seek(0)
+                        output.write(chunk)
+                    output.flush()
+                    output.seek(0)
                     source = SecSource(
                         url=str(response.url),
                         sha256=digest.hexdigest(),
                         retrieved_at=datetime.now(timezone.utc).isoformat(),
                     )
-                    return spool, source
-            raise ValueError("Too many SEC data-set download redirects")
+                    return output, source
+            raise ValueError(f"Too many {dataset_name} download redirects")
         except BaseException:
-            spool.close()
+            output.close()
             raise
+
+    async def get_sec_financial_statement_notes_archive(
+        self, url: str, *, max_bytes: int
+    ) -> tuple[BinaryIO, SecSource]:
+        """Download the bounded SEC Financial Statement and Notes ZIP."""
+        return await self._download_sec_dataset_archive(
+            url,
+            max_bytes=max_bytes,
+            path_prefix=SEC_FSN_DATASET_PATH,
+            dataset_name="Financial Statement and Notes",
+        )
+
+    async def get_sec_insider_transactions_archive(
+        self, url: str, *, max_bytes: int
+    ) -> tuple[BinaryIO, SecSource]:
+        """Download one bounded quarterly SEC Forms 3/4/5 ZIP."""
+        return await self._download_sec_dataset_archive(
+            url,
+            max_bytes=max_bytes,
+            path_prefix=SEC_INSIDER_TRANSACTIONS_PATH,
+            dataset_name="Insider Transactions",
+        )
+
+    async def get_sec_form13f_archive(
+        self, url: str, *, max_bytes: int
+    ) -> tuple[BinaryIO, SecSource]:
+        """Download one bounded quarterly SEC Form 13F ZIP."""
+        return await self._download_sec_dataset_archive(
+            url,
+            max_bytes=max_bytes,
+            path_prefix=SEC_FORM13F_DATASET_PATH,
+            dataset_name="Form 13F",
+        )
 
     async def _get_filing_payload(
         self,
