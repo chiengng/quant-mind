@@ -657,6 +657,7 @@ def index_sec_evidence_coverage(
         ) = 0
         for archive in filing_archive.documents:
             archive_warnings.extend(archive.warnings)
+            warnings.extend(archive.warnings)
             listed += archive.listed_file_count
             selected += len(archive.artifacts)
             primary_seen = False
