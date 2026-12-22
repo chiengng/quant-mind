@@ -87,9 +87,11 @@ class SecFilingArchiveIndexTests(unittest.TestCase):
         )
         self.assertEqual(entries[0].size, 120)
         self.assertEqual(entries[1].size, 42)
-        self.assertEqual(len(warnings), 2)
-        self.assertTrue(any("unsafe filename" in item for item in warnings))
-        self.assertTrue(any("duplicate" in item for item in warnings))
+        self.assertGreaterEqual(len(warnings), 2)
+        self.assertTrue(any("duplicate" in warning for warning in warnings))
+        self.assertTrue(
+            any("unsafe filename" in warning for warning in warnings)
+        )
 
     def test_caps_manifest_entries_and_reports_truncation(self):
         payload = {

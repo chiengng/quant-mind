@@ -266,7 +266,7 @@ class SecCollectionFlowTests(unittest.IsolatedAsyncioTestCase):
         html = (
             '<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" '
             'xmlns:xbrli="http://www.xbrl.org/2003/instance" '
-            'xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2022-02-16" '
+            'xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12" '
             'xmlns:us-gaap="http://fasb.org/us-gaap/2024" '
             'xmlns:iso4217="http://www.xbrl.org/2003/iso4217">'
             "<ix:header><ix:resources>"

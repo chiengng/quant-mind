@@ -97,6 +97,26 @@ INSTANCE = """\
 
 
 class XbrlInstanceParserTests(unittest.TestCase):
+    def test_qname_values_use_the_namespace_scope_of_their_element(self):
+        scoped_instance = INSTANCE.replace(
+            '<xbrli:context id="FY2024">',
+            '<xbrli:context id="FY2024" xmlns:ex="urn:shadow:issuer">',
+        ).replace(
+            '<xbrli:unit id="USD">',
+            '<xbrli:unit id="USD" xmlns:iso4217="urn:shadow:currency">',
+        )
+        result = parse_xbrl_instance(scoped_instance)
+
+        dimension = result.contexts[0].dimensions[0]
+        self.assertEqual(
+            dimension.axis_expanded, "{urn:shadow:issuer}ProductAxis"
+        )
+        self.assertEqual(
+            dimension.member_expanded, "{urn:shadow:issuer}Widgets"
+        )
+        unit = next(item for item in result.units if item.id == "USD")
+        self.assertEqual(unit.measures_expanded, ("{urn:shadow:currency}USD",))
+
     def test_extracts_contexts_dimensions_units_and_dts_references(self):
         result = parse_xbrl_instance(INSTANCE)
         self.assertEqual(len(result.contexts), 2)

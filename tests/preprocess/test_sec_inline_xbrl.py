@@ -15,8 +15,8 @@ IXBRL_FIXTURE = """
  xmlns:example="urn:example"
  xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
  xmlns:dei="http://xbrl.sec.gov/dei/2024"
- xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2022-02-16"
- xmlns:other="urn:unsupported-transformation">
+ xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12"
+ xmlns:ixu="urn:unsupported-transformation">
  <ix:header>
   <ix:resources>
    <xbrli:context id="C-DURATION">
@@ -36,6 +36,12 @@ IXBRL_FIXTURE = """
     <xbrli:entity><xbrli:identifier scheme="https://www.sec.gov/CIK">0000123456</xbrli:identifier></xbrli:entity>
     <xbrli:period><xbrli:instant>2024-12-31</xbrli:instant></xbrli:period>
    </xbrli:context>
+   <xbrli:context id="C-FOREVER">
+    <xbrli:entity>
+     <xbrli:identifier scheme="https://www.sec.gov/CIK">0000123456</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period><xbrli:forever/></xbrli:period>
+   </xbrli:context>
    <xbrli:unit id="U-USD"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>
    <xbrli:unit id="U-PER-SHARE">
     <xbrli:divide>
@@ -54,7 +60,7 @@ IXBRL_FIXTURE = """
    <ix:nonFraction id="fact-hidden" name="us-gaap:HiddenFact" contextRef="C-INSTANT" unitRef="U-USD">42</ix:nonFraction>
   </ix:hidden>
   <ix:nonFraction id="fact-nil" name="us-gaap:NilFact" contextRef="C-INSTANT" unitRef="U-USD" xsi:nil="true"></ix:nonFraction>
-  <ix:nonFraction id="fact-custom-format" name="example:Unparsed" contextRef="C-INSTANT" unitRef="U-USD" format="other:fixedFalse">false</ix:nonFraction>
+  <ix:nonFraction id="fact-custom-format" name="example:Unparsed" contextRef="C-INSTANT" unitRef="U-USD" format="ixu:fixedFalse">false</ix:nonFraction>
  </body>
 </html>
 """
@@ -72,6 +78,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(duration.period_end, "2024-12-31")
         self.assertIsNone(duration.period_instant)
         self.assertEqual(instant.period_instant, "2024-12-31")
+        self.assertTrue(contexts["C-FOREVER"].period_forever)
         self.assertEqual(len(duration.dimensions), 2)
         self.assertEqual(duration.dimensions[0].kind, "explicit")
         self.assertEqual(
@@ -81,6 +88,14 @@ class InlineXbrlParsingTests(unittest.TestCase):
             duration.dimensions[0].member, "us-gaap:DomesticMember"
         )
         self.assertEqual(duration.dimensions[0].location, "segment")
+        self.assertEqual(
+            duration.dimensions[0].axis_expanded,
+            "{http://fasb.org/us-gaap/2024}StatementBusinessSegmentsAxis",
+        )
+        self.assertEqual(
+            duration.dimensions[0].member_expanded,
+            "{http://fasb.org/us-gaap/2024}DomesticMember",
+        )
         self.assertEqual(duration.dimensions[1].kind, "typed")
         self.assertEqual(duration.dimensions[1].member, "Widgets")
 
@@ -89,6 +104,10 @@ class InlineXbrlParsingTests(unittest.TestCase):
         units = {unit.id: unit for unit in result.units}
 
         self.assertEqual(units["U-USD"].measures, ("iso4217:USD",))
+        self.assertEqual(
+            units["U-USD"].measures_expanded,
+            ("{http://www.xbrl.org/2003/iso4217}USD",),
+        )
         self.assertEqual(units["U-PER-SHARE"].numerator, ("iso4217:USD",))
         self.assertEqual(units["U-PER-SHARE"].denominator, ("xbrli:shares",))
 
@@ -100,6 +119,10 @@ class InlineXbrlParsingTests(unittest.TestCase):
         self.assertEqual(
             revenue.name,
             "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        )
+        self.assertEqual(
+            revenue.concept_qname,
+            "{http://fasb.org/us-gaap/2024}RevenueFromContractWithCustomerExcludingAssessedTax",
         )
         self.assertEqual(revenue.raw_value, "1,234.50")
         self.assertEqual(revenue.decimal_value, Decimal("1234500000.00"))
@@ -129,7 +152,7 @@ class InlineXbrlParsingTests(unittest.TestCase):
         fact = next(
             item for item in result.facts if item.id == "fact-custom-format"
         )
-        self.assertEqual(fact.format, "other:fixedFalse")
+        self.assertEqual(fact.format, "ixu:fixedFalse")
         self.assertEqual(fact.raw_value, "false")
         self.assertIsNone(fact.decimal_value)
         self.assertTrue(

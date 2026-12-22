@@ -292,6 +292,59 @@ was downloaded. The SEC directory manifest lists the accession's files, while
 the [SEC EDGAR access guide](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
 describes the archive directory structure and complete-submission text files.
 
+## Calculation relationship diagnostics
+
+The taxonomy parser builds effective, role-qualified calculation networks and
+retains each summation-item weight. The optional
+`check_inline_calculations(taxonomy, inline_document.data)` and
+`check_instance_calculations(taxonomy, instance_document.data)` helpers
+compare a reported parent fact with the weighted sum of its child facts.
+
+Facts are matched only when their entity, period and dimensional context
+signatures agree and their unit signatures agree. Unit measure lists are
+canonicalized independent of source ordering. Inline XBRL concept names,
+dimension axes/members and unit measures are namespace-expanded before
+matching, so equivalent prefixes do not produce false mismatches. The
+calculation collector accepts both the XBRL 2.1 summation-item arcrole URI
+and the current XBRL 2023 URI. The check applies positive and negative
+calculation weights. It computes a rounding interval from
+`decimals`, or from `precision` when decimals are absent and the fact value
+is non-zero. The total tolerance combines the parent interval with each
+absolute-weighted child interval. A result is `consistent`,
+`inconsistent`, or explicitly diagnostic when facts are nil, missing,
+duplicated, use incompatible units, have unresolved relationships/aspects or
+lack usable accuracy metadata. Duplicate matching facts are reported as
+`ambiguous_child_facts`; unresolved calculation arcs are
+`indeterminate_relationships` rather than being treated as zero-valued
+children.
+
+Example:
+
+```python
+from quantmind.preprocess import check_inline_calculations
+
+taxonomy = taxonomy_result.documents[0].data
+inline_data = inline_document.data
+analysis = check_inline_calculations(taxonomy, inline_data)
+for network in analysis.networks:
+    for check in network.checks:
+        print(
+            check.status,
+            check.parent_fact_key,
+            check.reported_value,
+            check.expected_value,
+            check.tolerance,
+        )
+```
+
+These are diagnostic calculations over the facts and arcs successfully
+extracted from the filing. They are not a complete XBRL 2.1 / Calculation 1.1
+validator: they do not establish all relationship-set equivalence/prohibition
+rules beyond the effective taxonomy arcs already built, evaluate every XBRL
+duplicate-fact rule, process all targetRole/role graph constraints, or replace
+DTS/schema validation. Missing facts are not inferred, and no arithmetic
+result is treated as an accounting interpretation.
+
 ## Inline XBRL transformation handling
 
 Inline XBRL fact records preserve the source `format` QName and its resolved
