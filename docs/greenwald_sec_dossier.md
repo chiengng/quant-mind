@@ -68,14 +68,15 @@ for comparison in dossier.comparison_candidates:
 | Full-text Schedule 13D/G search | **cross_filer_search_candidate** | A search result may mention the issuer. Verify subject issuer, security class, CUSIP, reporting persons and ownership disclosures in the original filing. |
 | Form 13F dataset | **cusip_filtered_candidate** | The row matched a caller-supplied CUSIP. The dossier cannot prove that the CUSIP maps to the issuer or that the manager is a beneficial owner. |
 
-For a 13D/G hit, the source URL and SHA-256 identify the SEC full-text
-search response that produced the candidate. The filing-document URL identifies
-the matching SEC Archives document. The search-response hash is not represented
-as a hash of the filing itself. The original filing document is now downloaded (within
-`max_candidate_documents` and `max_candidate_document_bytes`) and indexed as
-searchable candidate text. Its own hash is distinct from the EFTS search
-response hash. Its subject issuer, security class and reporting-person
-disclosures still require review before it is treated as verified evidence.
+For a 13D/G hit, the search-result source hash identifies the EFTS response,
+not the filing. The acquisition flow resolves the filer accession against SEC
+submissions metadata and records the true primary document separately from the
+exact EFTS-matched file, which may be an exhibit. It also retains the accession
+manifest and bounded supporting artifacts. Every downloaded document or
+attachment has its own SEC Archives URL and SHA-256. If the primary filename
+cannot be resolved, the matched file is not labelled primary. All downloaded
+files remain cross-filer candidates until their subject issuer, security class,
+CUSIP and reporting-person disclosures are reviewed.
 
 The dossier preserves accession, form, filing date and report date. Amendment
 filings remain separate filing-history entries; records are not collapsed by

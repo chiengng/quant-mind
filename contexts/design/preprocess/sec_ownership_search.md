@@ -34,7 +34,18 @@ Each hit represents a document, not a unique filing. The accession, filename, fi
 
 The parser keeps multiple documents in one accession and deduplicates only the same accession/filename pair across repeated query terms. Amendments remain separate documents and filings.
 
-A match is a candidate only. Verify the issuer name, class of securities, CUSIP, reporting persons, beneficial ownership, voting/dispositive power and stated purpose from the original cover page and Item 2. A company name or ticker can appear incidentally in an exhibit.
+The acquisition flow resolves the accession against that reporting filer's SEC
+submissions JSON and any overlapping historical shards. It retains the true
+primary filing document separately from the exact EFTS-matched document; an
+EFTS hit may be an exhibit. If submissions metadata cannot resolve the primary
+filename, the matched file is not relabelled as primary. The accession manifest
+and bounded supporting artifacts are retained with their own SEC Archives
+URLs and SHA-256 hashes. The dossier receives separate candidate records for
+the primary document, matched file and additional attachments.
+
+A match is a candidate only. Verify the issuer name, class of securities,
+CUSIP, reporting persons, beneficial ownership, voting/dispositive power and
+stated purpose from the original cover page and Item 2. A company name or ticker can appear incidentally in an exhibit.
 
 ## Coverage and limitations
 

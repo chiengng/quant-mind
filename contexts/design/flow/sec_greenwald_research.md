@@ -34,7 +34,8 @@ The collection sequence is deliberately serial to respect SEC request pacing:
 2. Financial Statement and Notes dataset archives discovered for the date window.
 3. Issuer filing accession archives and their artifacts.
 4. Inline XBRL, native XBRL and taxonomy evidence.
-5. Cross-filer Schedule 13D/G search candidates and their primary documents.
+5. Cross-filer Schedule 13D/G search candidates, filer submissions metadata,
+   actual primary documents and exact EFTS-matched files (which may be exhibits).
 6. Bounded supporting exhibits and files in each candidate accession folder.
 7. Issuer-CIK-filtered Forms 3/4/5 datasets.
 8. Optional CUSIP-filtered Form 13F holdings datasets.
@@ -48,9 +49,10 @@ must not imply that every SEC collection used one identical scope.
 ## Association rules
 
 - Issuer filing and XBRL observations remain linked to the issuer's filings.
-- Schedule 13D/G search hits and their original documents/exhibits remain
-  cross-filer candidates until the filing's subject issuer, security class,
-  CUSIP and reporting-person disclosures are reviewed.
+- Schedule 13D/G search hits, resolved primary filings, matched files and
+  supporting exhibits remain cross-filer candidates until the filing's subject
+  issuer, security class, CUSIP and reporting-person disclosures are reviewed.
+  A matched EFTS exhibit is never promoted to primary merely because it matched.
 - Insider transactions remain tied to the issuer-CIK-filtered dataset.
 - Form 13F requires a caller-supplied CUSIP crosswalk and remains a
   CUSIP-filtered candidate; it is not proof of beneficial ownership.

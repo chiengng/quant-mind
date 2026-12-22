@@ -46,9 +46,13 @@ Each record retains:
 - Source URL, original response/artifact SHA-256 and retrieval timestamp.
 - The original typed source record, including its underlying source record.
 
-For third-party ownership search hits, the search-result source hash is kept
-separate from the original SEC Archives filing URL. The filing bytes are not
-claimed to have been downloaded merely because EFTS returned a URL.
+For third-party ownership search hits, the EFTS response hash is kept separate
+from every downloaded SEC Archives artifact. The acquisition flow resolves the
+filer's accession through submissions metadata, returns the actual primary
+filing document separately from the exact matched file (which may be an
+exhibit), and retains the accession manifest and bounded attachments. If the
+primary cannot be resolved, no search-hit filename is assumed to be primary.
+Each downloaded body retains its own URL and SHA-256.
 
 ## Navigation, coverage and comparisons
 
@@ -81,6 +85,8 @@ judgment remain separately sourced.
 
 ## Validation
 
-Tests cover source locators, cross-filer candidate status, issuer-CIK
-validation, zero-result interpretation, source-family comparison groups and
-the distinct association limits of insider and 13F dataset rows.
+Tests cover source locators, cross-filer candidate status, primary-document
+resolution, an exhibit hit kept separate from the primary, unresolved-primary
+fallback behavior, accession-folder artifact indexing, issuer-CIK validation,
+zero-result interpretation, source-family comparisons and the distinct
+association limits of insider and 13F dataset rows.
