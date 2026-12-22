@@ -24,6 +24,100 @@ async def main():
 asyncio.run(main())
 ```
 
+## Financial Statement and Notes data sets
+
+The SEC publishes period ZIP archives containing eight tab-delimited tables:
+SUB (submission metadata), NUM (numeric facts), TXT (non-numeric tagged text),
+TAG (standard and custom tag definitions), DIM (dimensional qualifiers), REN
+(rendering order), PRE (presentation and line-item order), and CAL (calculation
+relationships). The parser retains the source columns and values as strings,
+joins the related tables by accession, tag/version and dimension hash, and
+filters the SUB table to the requested issuer, forms and filing-date range.
+See the SEC's [Financial Statement and Notes data-set specification](https://www.sec.gov/files/aqfsn_1.pdf)
+and [download page](https://www.sec.gov/data-research/sec-markets-data/financial-statement-notes-data-sets).
+
+The archive is much larger than the JSON APIs. Configure the exact archive
+URLs to ingest; the flow does not silently download every historical period or
+assume that a particular archive is the latest. For example, the following
+uses the November 2026 period archive:
+
+```python
+import asyncio
+from datetime import date
+
+from quantmind.configs import SecFinancialStatementNotesCfg
+from quantmind.flows import collect_sec_financial_statement_notes
+
+async def main():
+    cfg = SecFinancialStatementNotesCfg(
+        user_agent="QuantMind research contact@example.org",
+        dataset_urls=(
+            "https://www.sec.gov/files/dera/data/"
+            "financial-statement-notes-data-sets/2026_11_notes.zip",
+        ),
+        forms=("10-K", "10-K/A", "10-Q", "10-Q/A"),
+        start_date=date(2020, 1, 1),
+        max_dataset_bytes=800_000_000,
+        max_rows_per_table=250_000,
+    )
+    result = await collect_sec_financial_statement_notes("AAPL", cfg=cfg)
+    for dataset in result.datasets:
+        print(dataset.source.url, dataset.accession_count)
+        numeric = dataset.table("num")
+        if numeric is not None:
+            for row in numeric.rows:
+                print(
+                    row.get("adsh"),
+                    row.get("tag"),
+                    row.get("ddate"),
+                    row.get("uom"),
+                    row.get("dimh"),
+                    row.get("value"),
+                )
+    for warning in result.warnings:
+        print("WARNING:", warning)
+
+asyncio.run(main())
+```
+
+Downloads are streamed to a temporary binary file on disk, hashed as received,
+and bounded by `max_dataset_bytes`. ZIP entry count
+and total uncompressed bytes are independently bounded. Selected rows are
+bounded per table by `max_rows_per_table`; every table reports whether its
+selected rows were truncated. Add multiple period URLs to the same config to
+build a longer history. Repeated accessions across periods are retained and
+reported as warnings rather than silently deduplicated.
+
+The SEC describes these data as "as filed" extracts, but they are
+not lossless copies of the underlying XBRL. In particular:
+
+- NUM `value` is rounded to four digits after the decimal point; `ddate`
+  is rounded to month-end and `qtrs` to a whole quarter. `iprx` identifies
+  alternative facts sharing the same primary key; the SEC generally prioritizes
+  `iprx=1`, but retains other values.
+- TXT `value` has whitespace normalized, markup removed from escaped text
+  blocks, and is truncated to 2,048 bytes. TXT footnotes are truncated to
+  512 characters.
+- DIM `segments` is truncated to 1,024 characters when necessary; `segt`
+  indicates that truncation occurred.
+- The data sets may contain redundant or inconsistent as-filed submissions,
+  including amendments, and the SEC does not guarantee their accuracy or
+  completeness.
+
+This importer preserves the data-set fields and lexical values it receives;
+it does not apply additional unit conversion, rounding, restatement, repair,
+or interpretation. The source ZIP therefore improves the breadth of data
+available compared with Company Facts, but is not a full-fidelity replacement
+for the original filing or Inline XBRL. For calculations where the lost
+precision or original contexts matter, use the existing filing/Inline XBRL
+and native XBRL collectors as well. Missing table files and row-limit
+truncation are surfaced as warnings. Review the source filing and exhibits
+before treating an extracted observation as an accounting conclusion.
+
+See the SEC's
+[Financial Statement and Notes data-set specification](https://www.sec.gov/files/aqfsn_1.pdf)
+for the field-level processing rules.
+
 ## Primary filing-document extraction
 
 Use `collect_sec_filing_documents` to fetch and extract the original primary filing documents linked from SEC submissions. It does not retrieve the Company Facts JSON, so it is a separate, smaller operation.
