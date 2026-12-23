@@ -106,25 +106,41 @@ _CRITERION_SCOPE: dict[
 ] = {
     "asset_value": (
         ("asset_value",),
-        ("company_facts", "financial_statement_notes_archives", "filing_archive"),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_archive",
+        ),
         ("filing_tables", "filing_narratives"),
         "Book values are evidence inputs, not liquidation or replacement values.",
     ),
     "liabilities_and_claims": (
         ("liabilities_and_claims", "financial_risk"),
-        ("company_facts", "financial_statement_notes_archives", "filing_archive"),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_archive",
+        ),
         ("capital_structure_risk", "filing_tables", "filing_narratives"),
         "Legal completeness, priority and settlement values require review.",
     ),
     "earnings_power": (
         ("earnings_power",),
-        ("company_facts", "financial_statement_notes_archives", "filing_archive"),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_archive",
+        ),
         ("inline_xbrl", "native_xbrl", "filing_tables", "filing_narratives"),
         "Historical reported earnings do not establish sustainable earnings.",
     ),
     "maintenance_and_reinvestment": (
         ("maintenance_and_reinvestment",),
-        ("company_facts", "financial_statement_notes_archives", "filing_narratives"),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_narratives",
+        ),
         ("filing_archive", "filing_tables"),
         "SEC capex disclosure may not distinguish maintenance from growth.",
     ),
@@ -146,7 +162,11 @@ _CRITERION_SCOPE: dict[
     ),
     "growth": (
         ("growth",),
-        ("company_facts", "financial_statement_notes_archives", "filing_narratives"),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_narratives",
+        ),
         ("filing_archive", "filing_tables"),
         "Historical growth and management plans do not prove future returns.",
     ),
@@ -296,14 +316,16 @@ def assess_sec_greenwald_readiness(
         for source in (*required, *supporting)
     }
     source_states = {
-        kind: _source_readiness(kind, coverage)
-        for kind in sorted(source_kinds)
+        kind: _source_readiness(kind, coverage) for kind in sorted(source_kinds)
     }
 
     criteria: list[SecGreenwaldCriterionReadiness] = []
-    for criterion, (topics, required_kinds, supporting_kinds, limitation) in (
-        _CRITERION_SCOPE.items()
-    ):
+    for criterion, (
+        topics,
+        required_kinds,
+        supporting_kinds,
+        limitation,
+    ) in _CRITERION_SCOPE.items():
         records = _criterion_records(dossier, topics)
         candidate_records = tuple(
             item
