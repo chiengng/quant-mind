@@ -147,6 +147,12 @@ from quantmind.preprocess.sec_ownership_datasets import (
     parse_sec_form13f_archive,
     parse_sec_insider_transactions_archive,
 )
+from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipSearchCollection,
+    SecOwnershipSearchHit,
+    SecOwnershipSearchPage,
+    parse_sec_ownership_search_page,
+)
 from quantmind.preprocess.sec_research_inputs import (
     ResearchTopic,
     SecResearchInput,
@@ -253,6 +259,10 @@ __all__ = [
     "SecInsiderTransactionsCollection",
     "SecInsiderTransactionsDataset",
     "SecOwnershipTable",
+    "SecOwnershipSearchCollection",
+    "SecOwnershipSearchHit",
+    "SecOwnershipSearchPage",
+    "parse_sec_ownership_search_page",
     "ResearchTopic",
     "SecResearchInput",
     "SecResearchInputIndex",
