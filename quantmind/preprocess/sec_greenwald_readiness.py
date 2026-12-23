@@ -1,0 +1,408 @@
+"""Assess SEC evidence readiness for criterion-level Greenwald research.
+
+This module is a pure diagnostic layer over an assembled dossier and its
+coverage report. It does not acquire SEC data, infer that missing evidence is
+absent, normalize accounting values, or decide whether a business passes a
+Greenwald criterion.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from quantmind.preprocess.sec_evidence_coverage import (
+    CoverageSourceKind,
+    SecEvidenceCoverageReport,
+    SecEvidenceSourceCoverage,
+)
+from quantmind.preprocess.sec_greenwald_dossier import (
+    SecGreenwaldDossier,
+    SecGreenwaldEvidenceRecord,
+    SecSecGreenwaldResearchTopic,
+)
+
+GreenwaldCriterion = Literal[
+    "asset_value",
+    "liabilities_and_claims",
+    "earnings_power",
+    "maintenance_and_reinvestment",
+    "franchise_quality",
+    "management_and_governance",
+    "growth",
+]
+SourceReadinessStatus = Literal[
+    "available",
+    "not_supplied",
+    "no_records",
+    "limited",
+    "warning",
+    "coverage_unavailable",
+]
+CriterionReadinessStatus = Literal[
+    "evidence_available",
+    "partial",
+    "limited",
+    "candidate_only",
+    "no_indexed_evidence",
+    "not_supplied",
+    "coverage_unavailable",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldSourceReadiness:
+    """Coverage state for one source family required by a criterion."""
+
+    source_kind: CoverageSourceKind
+    status: SourceReadinessStatus
+    record_count: int
+    filing_count: int
+    warnings: tuple[str, ...]
+    interpretation: str
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldCriterionReadiness:
+    """Evidence readiness for one Greenwald research criterion."""
+
+    criterion: GreenwaldCriterion
+    topics: tuple[SecGreenwaldResearchTopic, ...]
+    status: CriterionReadinessStatus
+    evidence_count: int
+    candidate_count: int
+    required_sources: tuple[SecGreenwaldSourceReadiness, ...]
+    supporting_sources: tuple[SecGreenwaldSourceReadiness, ...]
+    limitations: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldReadinessReport:
+    """Auditable readiness diagnostics; never a Greenwald investment rating."""
+
+    issuer_cik: str
+    issuer_name: str
+    criteria: tuple[SecGreenwaldCriterionReadiness, ...]
+    coverage_snapshot_sha256: str | None
+    warnings: tuple[str, ...]
+
+    def by_criterion(
+        self, criterion: GreenwaldCriterion
+    ) -> SecGreenwaldCriterionReadiness:
+        """Return one criterion by its exact Greenwald assessment name."""
+        return next(
+            item for item in self.criteria if item.criterion == criterion
+        )
+
+
+_CRITERION_SCOPE: dict[
+    GreenwaldCriterion,
+    tuple[
+        tuple[SecGreenwaldResearchTopic, ...],
+        tuple[CoverageSourceKind, ...],
+        tuple[CoverageSourceKind, ...],
+        str,
+    ],
+] = {
+    "asset_value": (
+        ("asset_value",),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_archive",
+        ),
+        ("filing_tables", "filing_narratives"),
+        "Book values are evidence inputs, not liquidation or replacement values.",
+    ),
+    "liabilities_and_claims": (
+        ("liabilities_and_claims", "financial_risk"),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_archive",
+        ),
+        ("capital_structure_risk", "filing_tables", "filing_narratives"),
+        "Legal completeness, priority and settlement values require review.",
+    ),
+    "earnings_power": (
+        ("earnings_power",),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_archive",
+        ),
+        ("inline_xbrl", "native_xbrl", "filing_tables", "filing_narratives"),
+        "Historical reported earnings do not establish sustainable earnings.",
+    ),
+    "maintenance_and_reinvestment": (
+        ("maintenance_and_reinvestment",),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_narratives",
+        ),
+        ("filing_archive", "filing_tables"),
+        "SEC capex disclosure may not distinguish maintenance from growth.",
+    ),
+    "franchise_quality": (
+        ("franchise_quality", "industry_structure", "business_understanding"),
+        ("filing_narratives", "filing_tables", "company_facts"),
+        ("filing_archive",),
+        "Market share, retention, pricing power and durability need corroboration.",
+    ),
+    "management_and_governance": (
+        ("management_and_governance", "ownership"),
+        ("filing_narratives", "filing_tables", "insider_transactions"),
+        (
+            "filing_archive",
+            "beneficial_ownership_search",
+            "beneficial_ownership_filing_documents",
+        ),
+        "Ownership search hits remain candidates until the filing is verified.",
+    ),
+    "growth": (
+        ("growth",),
+        (
+            "company_facts",
+            "financial_statement_notes_archives",
+            "filing_narratives",
+        ),
+        ("filing_archive", "filing_tables"),
+        "Historical growth and management plans do not prove future returns.",
+    ),
+}
+
+_LIMIT_MARKERS = (
+    "truncat",
+    "limit reached",
+    "skipped",
+    "download_failed",
+    "extraction_failed",
+    "missing primary",
+    "missing content",
+    "artifact byte limit",
+    "row limit",
+    "file limit",
+    "total byte limit",
+)
+_WARNING_MARKERS = (
+    "warning",
+    "failed",
+    "error",
+    "missing",
+    "unable",
+    "could not",
+    "not extracted",
+)
+
+
+def _source_readiness(
+    source_kind: CoverageSourceKind,
+    report: SecEvidenceCoverageReport | None,
+) -> SecGreenwaldSourceReadiness:
+    if report is None:
+        return SecGreenwaldSourceReadiness(
+            source_kind=source_kind,
+            status="coverage_unavailable",
+            record_count=0,
+            filing_count=0,
+            warnings=(),
+            interpretation=(
+                "No coverage report was supplied; source scope and collection "
+                "completeness cannot be assessed."
+            ),
+        )
+
+    source: SecEvidenceSourceCoverage | None = report.by_source_kind(
+        source_kind
+    )
+    if source is None or not source.available:
+        return SecGreenwaldSourceReadiness(
+            source_kind=source_kind,
+            status="not_supplied",
+            record_count=0 if source is None else source.record_count,
+            filing_count=0 if source is None else source.filing_count,
+            warnings=() if source is None else source.warnings,
+            interpretation=(
+                "This source family was not supplied to the coverage report. "
+                "That does not establish that the SEC contains no such evidence."
+            ),
+        )
+
+    warning_text = " ".join(source.warnings).casefold()
+    if any(marker in warning_text for marker in _LIMIT_MARKERS):
+        status: SourceReadinessStatus = "limited"
+        interpretation = (
+            "The source was supplied, but a configured limit or extraction "
+            "problem may have constrained the indexed evidence."
+        )
+    elif source.record_count == 0:
+        status = "no_records"
+        interpretation = (
+            "The source was supplied but returned no indexed records; this is "
+            "not evidence that the underlying disclosure does not exist."
+        )
+    elif any(marker in warning_text for marker in _WARNING_MARKERS):
+        status = "warning"
+        interpretation = (
+            "The source was supplied with warnings that require review."
+        )
+    else:
+        status = "available"
+        interpretation = (
+            "The source was supplied and has indexed records; this does not "
+            "prove complete EDGAR coverage."
+        )
+
+    return SecGreenwaldSourceReadiness(
+        source_kind=source_kind,
+        status=status,
+        record_count=source.record_count,
+        filing_count=source.filing_count,
+        warnings=source.warnings,
+        interpretation=interpretation,
+    )
+
+
+def _criterion_records(
+    dossier: SecGreenwaldDossier,
+    topics: tuple[SecGreenwaldResearchTopic, ...],
+) -> tuple[SecGreenwaldEvidenceRecord, ...]:
+    selected = set(topics)
+    return tuple(
+        item for item in dossier.records if selected.intersection(item.topics)
+    )
+
+
+def _criterion_status(
+    *,
+    evidence_count: int,
+    candidate_count: int,
+    required: tuple[SecGreenwaldSourceReadiness, ...],
+) -> CriterionReadinessStatus:
+    if evidence_count == 0 and candidate_count:
+        return "candidate_only"
+    if evidence_count:
+        if any(item.status == "limited" for item in required):
+            return "limited"
+        if any(
+            item.status
+            in {"not_supplied", "no_records", "warning", "coverage_unavailable"}
+            for item in required
+        ):
+            return "partial"
+        return "evidence_available"
+    if all(item.status == "coverage_unavailable" for item in required):
+        return "coverage_unavailable"
+    if all(item.status == "not_supplied" for item in required):
+        return "not_supplied"
+    return "no_indexed_evidence"
+
+
+def assess_sec_greenwald_readiness(
+    dossier: SecGreenwaldDossier,
+) -> SecGreenwaldReadinessReport:
+    """Assess criterion coverage from an existing SEC dossier.
+
+    The report distinguishes issuer-linked evidence from cross-filer/CUSIP
+    candidates, missing source families, empty result sets and known extraction
+    limits. It is intentionally conservative: evidence availability is a
+    research starting point, never an assertion that the criterion is met.
+    """
+    coverage = dossier.coverage_report
+    source_kinds = {
+        source
+        for _, required, supporting, _ in _CRITERION_SCOPE.values()
+        for source in (*required, *supporting)
+    }
+    source_states = {
+        kind: _source_readiness(kind, coverage) for kind in sorted(source_kinds)
+    }
+
+    criteria: list[SecGreenwaldCriterionReadiness] = []
+    for criterion, (
+        topics,
+        required_kinds,
+        supporting_kinds,
+        limitation,
+    ) in _CRITERION_SCOPE.items():
+        records = _criterion_records(dossier, topics)
+        candidate_records = tuple(
+            item
+            for item in records
+            if item.association_status
+            in {"cross_filer_search_candidate", "cusip_filtered_candidate"}
+        )
+        evidence_records = tuple(
+            item for item in records if item not in candidate_records
+        )
+        required = tuple(source_states[kind] for kind in required_kinds)
+        supporting = tuple(source_states[kind] for kind in supporting_kinds)
+        status = _criterion_status(
+            evidence_count=len(evidence_records),
+            candidate_count=len(candidate_records),
+            required=required,
+        )
+        limitations = [limitation]
+        if candidate_records:
+            limitations.append(
+                "Candidate associations are not counted as issuer-linked "
+                "evidence and require original-filing verification."
+            )
+        if any(item.status == "limited" for item in (*required, *supporting)):
+            limitations.append(
+                "One or more relevant SEC source families report configured "
+                "limits or extraction failures."
+            )
+        if any(item.status == "not_supplied" for item in required):
+            limitations.append(
+                "One or more required source families were not supplied; "
+                "the criterion's SEC evidence coverage is incomplete."
+            )
+        if status in {"not_supplied", "no_indexed_evidence"}:
+            limitations.append(
+                "No issuer-linked evidence was indexed for this criterion; "
+                "do not interpret this as evidence of absence."
+            )
+        criteria.append(
+            SecGreenwaldCriterionReadiness(
+                criterion=criterion,
+                topics=topics,
+                status=status,
+                evidence_count=len(evidence_records),
+                candidate_count=len(candidate_records),
+                required_sources=required,
+                supporting_sources=supporting,
+                limitations=tuple(dict.fromkeys(limitations)),
+            )
+        )
+
+    warnings = list(dossier.warnings)
+    if coverage is None:
+        warnings.append(
+            "No SecEvidenceCoverageReport is attached to the dossier; "
+            "criterion readiness is based on dossier records only."
+        )
+    else:
+        warnings.extend(coverage.warnings)
+
+    return SecGreenwaldReadinessReport(
+        issuer_cik=dossier.issuer_cik,
+        issuer_name=dossier.issuer_name,
+        criteria=tuple(criteria),
+        coverage_snapshot_sha256=(
+            None if coverage is None else coverage.snapshot_sha256
+        ),
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
+__all__ = [
+    "CriterionReadinessStatus",
+    "GreenwaldCriterion",
+    "SecGreenwaldCriterionReadiness",
+    "SecGreenwaldReadinessReport",
+    "SecGreenwaldSourceReadiness",
+    "SourceReadinessStatus",
+    "assess_sec_greenwald_readiness",
+]
