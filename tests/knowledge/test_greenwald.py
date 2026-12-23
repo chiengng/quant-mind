@@ -146,9 +146,6 @@ class GreenwaldValuationTests(unittest.TestCase):
                     )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class GreenwaldAssessmentTests(unittest.TestCase):
     def _provenance(self) -> dict:
         return _provenance()
@@ -192,7 +189,9 @@ class GreenwaldAssessmentTests(unittest.TestCase):
             external_requirements=[
                 GreenwaldExternalRequirement(
                     description="Validate maintenance capital expenditure.",
-                    reason="SEC capex disclosure does not separate maintenance and growth.",
+                    reason=(
+                        "SEC capex disclosure does not separate maintenance and growth."
+                    ),
                 )
             ],
         )
@@ -239,3 +238,7 @@ class GreenwaldAssessmentTests(unittest.TestCase):
                 reason="Filing disclosures cannot establish condition.",
                 status="provided",
             )
+
+
+if __name__ == "__main__":
+    unittest.main()
