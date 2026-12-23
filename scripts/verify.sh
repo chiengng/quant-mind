@@ -23,7 +23,6 @@ if [ -d "$REPO_ROOT/.venv/bin" ]; then
 fi
 
 echo "==> [1/5] ruff format --check"
-ruff format --diff quantmind/preprocess/sec_greenwald_readiness.py tests/preprocess/test_sec_greenwald_readiness.py || true
 ruff format --check .
 
 echo "==> [2/5] ruff check"
