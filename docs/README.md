@@ -1,5 +1,7 @@
 # QuantMind Component Catalog
 
+- [Unified SEC financial evidence index](greenwald_unified_financial_evidence.md)
+
 This is the discovery index for QuantMind's public operations, supported
 sources, examples, design documents, and verification commands. Source-specific
 acquisition mechanics remain internal unless they are intentionally documented

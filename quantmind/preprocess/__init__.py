@@ -186,6 +186,12 @@ from quantmind.preprocess.sec_taxonomy import (
     validate_sec_taxonomy_url,
     validate_taxonomy_url,
 )
+from quantmind.preprocess.sec_unified_financial_evidence import (
+    EvidenceSourceKind,
+    SecFinancialEvidence,
+    SecUnifiedFinancialEvidenceIndex,
+    index_sec_financial_evidence,
+)
 from quantmind.preprocess.sec_xbrl_instance import (
     XbrlInstanceContext,
     XbrlInstanceContextContent,
@@ -271,6 +277,10 @@ __all__ = [
     "SecInlineXbrlDocument",
     "SecFilingTaxonomy",
     "SecTaxonomyCollection",
+    "EvidenceSourceKind",
+    "SecFinancialEvidence",
+    "SecUnifiedFinancialEvidenceIndex",
+    "index_sec_financial_evidence",
     "SecXbrlInstanceCollection",
     "SecXbrlInstanceDocument",
     "SecFilingArchiveEntry",
