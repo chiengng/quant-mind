@@ -2,6 +2,7 @@
 
 - [Unified SEC financial evidence index](greenwald_unified_financial_evidence.md)
 - [SEC capital-structure and risk evidence](greenwald_capital_structure_risk.md)
+- [SEC filing tables and footnotes](greenwald_filing_tables_footnotes.md)
 
 This is the discovery index for QuantMind's public operations, supported
 sources, examples, design documents, and verification commands. Source-specific
