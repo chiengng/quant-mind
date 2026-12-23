@@ -68,6 +68,10 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldDossier,
     index_sec_greenwald_dossier,
 )
+from quantmind.preprocess.sec_greenwald_readiness import (
+    SecGreenwaldReadinessReport,
+    assess_sec_greenwald_readiness,
+)
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
     SecInsiderTransactionsCollection,
@@ -123,6 +127,7 @@ class SecGreenwaldResearchBundle:
     source_scopes: tuple[SecGreenwaldSourceScope, ...]
     coverage_report: SecEvidenceCoverageReport
     dossier: SecGreenwaldDossier
+    readiness: SecGreenwaldReadinessReport
     warnings: tuple[str, ...]
 
 
@@ -314,6 +319,8 @@ async def collect_sec_greenwald_research(
         coverage_report=coverage_report,
     )
 
+    readiness = assess_sec_greenwald_readiness(dossier)
+
     scopes = [
         SecGreenwaldSourceScope(
             source_family="company_facts_and_submissions",
@@ -463,6 +470,7 @@ async def collect_sec_greenwald_research(
         source_scopes=tuple(scopes),
         coverage_report=coverage_report,
         dossier=dossier,
+        readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
