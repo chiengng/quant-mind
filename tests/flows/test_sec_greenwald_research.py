@@ -69,6 +69,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     risk_index = object()
     coverage = SimpleNamespace(warnings=("coverage warning",))
     dossier = SimpleNamespace(warnings=("dossier warning",))
+    readiness = object()
 
     async_mocks = {
         "collect_sec_financials": AsyncMock(return_value=financials),
@@ -92,6 +93,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_capital_structure_risk": Mock(return_value=risk_index),
         "index_sec_evidence_coverage": Mock(return_value=coverage),
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
+        "assess_sec_greenwald_readiness": Mock(return_value=readiness),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
         monkeypatch.setattr(flow, name, mock)
@@ -135,6 +137,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.capital_structure_risk is risk_index
     assert bundle.coverage_report is coverage
     assert bundle.dossier is dossier
+    assert bundle.readiness is readiness
     assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
     assert bundle.source_scopes[0].record_limit is None

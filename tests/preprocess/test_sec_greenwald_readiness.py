@@ -1,0 +1,261 @@
+"""Offline tests for criterion-level Greenwald SEC evidence readiness."""
+
+from datetime import date
+from decimal import Decimal
+
+from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
+from quantmind.preprocess.sec_evidence_coverage import (
+    CoverageSourceKind,
+    SecEvidenceCoverageReport,
+    SecEvidenceSourceCoverage,
+)
+from quantmind.preprocess.sec_greenwald_dossier import (
+    index_sec_greenwald_dossier,
+)
+from quantmind.preprocess.sec_greenwald_readiness import (
+    assess_sec_greenwald_readiness,
+)
+from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipSearchCollection,
+    SecOwnershipSearchHit,
+)
+from quantmind.preprocess.sec_unified_financial_evidence import (
+    SecFinancialEvidence,
+    SecUnifiedFinancialEvidenceIndex,
+)
+
+ISSUER = SecIssuer("0000001234", "Example Corporation")
+SOURCE = SecSource(
+    "https://data.sec.gov/companyfacts",
+    "a" * 64,
+    "2026-12-20T10:00:00+00:00",
+)
+
+
+def _financial_index(
+    with_fact: bool = True,
+) -> SecUnifiedFinancialEvidenceIndex:
+    evidence = ()
+    if with_fact:
+        fact = SecFact(
+            cik=ISSUER.cik,
+            taxonomy="us-gaap",
+            tag="Assets",
+            label="Assets",
+            value=Decimal("1000"),
+            unit="USD",
+            start=None,
+            end=date(2025, 12, 31),
+            accession_number="0000001234-26-000001",
+            form="10-K",
+            filed=date(2026, 2, 15),
+            fiscal_year=2025,
+            fiscal_period="FY",
+            frame="CY2025",
+        )
+        evidence = (
+            SecFinancialEvidence(
+                evidence_id="company_facts:assets",
+                source_kind="company_facts",
+                issuer_cik=ISSUER.cik,
+                issuer_name=ISSUER.name,
+                accession_number="0000001234-26-000001",
+                form="10-K",
+                filing_date="2026-02-15",
+                report_date="2025-12-31",
+                fiscal_year=2025,
+                fiscal_period="FY",
+                source_filename="companyfacts.json",
+                taxonomy="us-gaap",
+                concept="us-gaap:Assets",
+                concept_label="Assets",
+                raw_value="1000",
+                unit="USD",
+                period_start=None,
+                period_end="2025-12-31",
+                period_instant=None,
+                context_ref="ctx1",
+                unit_ref="USD",
+                decimals="-3",
+                precision=None,
+                dimension_segments=None,
+                dimensions=(),
+                source=SOURCE,
+                source_record=fact,
+            ),
+        )
+    return SecUnifiedFinancialEvidenceIndex(
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        evidence=evidence,
+        warnings=(),
+    )
+
+
+def _source_coverage(
+    kind: CoverageSourceKind,
+    *,
+    available: bool = True,
+    record_count: int = 1,
+    warnings: tuple[str, ...] = (),
+) -> SecEvidenceSourceCoverage:
+    return SecEvidenceSourceCoverage(
+        source_kind=kind,
+        available=available,
+        record_count=record_count,
+        filing_count=1 if record_count else 0,
+        unique_accession_count=1 if record_count else 0,
+        accession_numbers=("0000001234-26-000001",) if record_count else (),
+        forms=("10-K",) if record_count else (),
+        amendment_filing_count=0,
+        first_filing_date="2026-02-15" if record_count else None,
+        last_filing_date="2026-02-15" if record_count else None,
+        first_report_period="2025-12-31" if record_count else None,
+        last_report_period="2025-12-31" if record_count else None,
+        source_artifact_count=1 if record_count else 0,
+        missing_source_provenance_count=0,
+        warnings=warnings,
+    )
+
+
+def _coverage(
+    sources: tuple[SecEvidenceSourceCoverage, ...],
+) -> SecEvidenceCoverageReport:
+    return SecEvidenceCoverageReport(
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        requested_forms=("10-K",),
+        requested_start_date=None,
+        requested_end_date=None,
+        observed_forms=("10-K",),
+        requested_forms_not_observed=(),
+        filing_accessions=("0000001234-26-000001",),
+        amendment_accessions=(),
+        out_of_scope_accessions=(),
+        sources=sources,
+        artifacts=(),
+        warnings=(),
+        snapshot_sha256="b" * 64,
+    )
+
+
+def _asset_sources(
+    *,
+    record_count: int = 1,
+    notes_warnings: tuple[str, ...] = (),
+) -> tuple[SecEvidenceSourceCoverage, ...]:
+    return (
+        _source_coverage("company_facts", record_count=record_count),
+        _source_coverage(
+            "financial_statement_notes_archives",
+            record_count=record_count,
+            warnings=notes_warnings,
+        ),
+        _source_coverage("filing_archive", record_count=record_count),
+    )
+
+
+def test_asset_value_readiness_requires_evidence_and_core_sources():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(),
+        coverage_report=_coverage(_asset_sources()),
+    )
+
+    result = assess_sec_greenwald_readiness(dossier).by_criterion("asset_value")
+
+    assert result.status == "evidence_available"
+    assert result.evidence_count == 1
+    assert result.candidate_count == 0
+    assert all(item.status == "available" for item in result.required_sources)
+
+
+def test_readiness_surfaces_truncated_source_as_limited():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(),
+        coverage_report=_coverage(
+            _asset_sources(notes_warnings=("NUM table row limit reached.",))
+        ),
+    )
+
+    result = assess_sec_greenwald_readiness(dossier).by_criterion("asset_value")
+
+    assert result.status == "limited"
+    notes = next(
+        item
+        for item in result.required_sources
+        if item.source_kind == "financial_statement_notes_archives"
+    )
+    assert notes.status == "limited"
+    assert "row limit" in notes.warnings[0]
+
+
+def test_empty_supplied_sources_are_not_treated_as_evidence_of_absence():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(with_fact=False),
+        coverage_report=_coverage(_asset_sources(record_count=0)),
+    )
+
+    result = assess_sec_greenwald_readiness(dossier).by_criterion("asset_value")
+
+    assert result.status == "no_indexed_evidence"
+    assert result.evidence_count == 0
+    assert any(
+        "not interpret this as evidence of absence" in item
+        for item in result.limitations
+    )
+
+
+def test_missing_coverage_report_is_explicitly_unavailable():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(with_fact=False),
+    )
+
+    report = assess_sec_greenwald_readiness(dossier)
+
+    assert report.coverage_snapshot_sha256 is None
+    assert report.by_criterion("asset_value").status == "coverage_unavailable"
+    assert any(
+        "No SecEvidenceCoverageReport" in item for item in report.warnings
+    )
+
+
+def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
+    hit = SecOwnershipSearchHit(
+        accession_number="0000005678-25-000099",
+        filer_cik="0000005678",
+        filer_ciks=("0000005678",),
+        form="SC 13D",
+        root_form="SC 13D",
+        filing_date=date(2025, 5, 1),
+        report_date=date(2025, 4, 28),
+        filename="sc13d.htm",
+        document_type="SC 13D",
+        document_description="Schedule 13D",
+        display_names=("Reporting Person LLC",),
+        document_url="https://www.sec.gov/Archives/edgar/data/5678/example.htm",
+        query="Example Corporation",
+        source=SOURCE,
+    )
+    search = SecOwnershipSearchCollection(
+        queries=("Example Corporation",),
+        pages=(),
+        hits=(hit,),
+        sources=(SOURCE,),
+        warnings=(),
+    )
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        ownership_search=search,
+    )
+
+    result = assess_sec_greenwald_readiness(dossier).by_criterion(
+        "management_and_governance"
+    )
+
+    assert result.status == "candidate_only"
+    assert result.evidence_count == 0
+    assert result.candidate_count == 1
