@@ -32,6 +32,12 @@ assuming a tax shield. The capitalization rate is a user-supplied no-growth
 capitalization assumption. These models do not infer sustainable earnings,
 maintenance capex, tax rates, or cost of capital from SEC data.
 
+## Accounting normalization inputs
+
+Use `GreenwaldAccountingNormalization` to preserve selected reported metrics separately from analyst adjustments. Each `GreenwaldNormalizedMetric` records its reported value, unit, period, evidence IDs and selection rationale; its normalized value is the reported value plus signed, explicitly sourced adjustments. Adjustments must cite attached SEC/dossier evidence, an attached analyst assumption, or both. Unresolved comparison IDs remain visible rather than being silently adjudicated. See the [accounting normalization design](../contexts/design/knowledge/greenwald_accounting.md).
+
+This model does not choose authoritative facts, interpret taxonomy semantics, or decide whether an item is genuinely non-recurring. Those remain explicit research judgments.
+
 ## Criterion-level assessments
 
 Use GreenwaldAssessment to record one criterion-level conclusion without collapsing the research into an aggregate score. The model keeps dossier evidence references, reproducible derived values, analyst assumptions, outstanding external research requirements, and limitations in separate typed fields. Every derived value must reference evidence IDs attached to the same assessment. An assessment marked supported or contradicted must cite evidence or a derived value. An external requirement marked provided must identify its supporting evidence IDs.
