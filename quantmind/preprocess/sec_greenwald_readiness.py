@@ -19,7 +19,7 @@ from quantmind.preprocess.sec_evidence_coverage import (
 from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldDossier,
     SecGreenwaldEvidenceRecord,
-    SecGreenwaldResearchTopic,
+    SecSecGreenwaldResearchTopic,
 )
 
 GreenwaldCriterion = Literal[
@@ -67,7 +67,7 @@ class SecGreenwaldCriterionReadiness:
     """Evidence readiness for one Greenwald research criterion."""
 
     criterion: GreenwaldCriterion
-    topics: tuple[GreenwaldResearchTopic, ...]
+    topics: tuple[SecGreenwaldResearchTopic, ...]
     status: CriterionReadinessStatus
     evidence_count: int
     candidate_count: int
@@ -98,7 +98,7 @@ class SecGreenwaldReadinessReport:
 _CRITERION_SCOPE: dict[
     GreenwaldCriterion,
     tuple[
-        tuple[GreenwaldResearchTopic, ...],
+        tuple[SecGreenwaldResearchTopic, ...],
         tuple[CoverageSourceKind, ...],
         tuple[CoverageSourceKind, ...],
         str,
@@ -266,7 +266,7 @@ def _source_readiness(
 
 def _criterion_records(
     dossier: SecGreenwaldDossier,
-    topics: tuple[GreenwaldResearchTopic, ...],
+    topics: tuple[SecGreenwaldResearchTopic, ...],
 ) -> tuple[SecGreenwaldEvidenceRecord, ...]:
     selected = set(topics)
     return tuple(
