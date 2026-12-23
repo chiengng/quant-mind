@@ -141,6 +141,12 @@ from quantmind.preprocess.sec_ownership_datasets import (
     parse_sec_form13f_archive,
     parse_sec_insider_transactions_archive,
 )
+from quantmind.preprocess.sec_research_inputs import (
+    ResearchTopic,
+    SecResearchInput,
+    SecResearchInputIndex,
+    index_sec_financial_statement_notes,
+)
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyArcroleDefinition,
     TaxonomyConcept,
@@ -228,6 +234,10 @@ __all__ = [
     "SecFinancialStatementNotesCollection",
     "SecFinancialStatementNotesDataset",
     "SecFinancialStatementNotesTable",
+    "ResearchTopic",
+    "SecResearchInput",
+    "SecResearchInputIndex",
+    "index_sec_financial_statement_notes",
     "SecForm13FCollection",
     "SecForm13FDataset",
     "SecInsiderTransactionsCollection",
