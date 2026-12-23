@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
 from quantmind.preprocess.sec_evidence_coverage import (
+    CoverageSourceKind,
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
@@ -92,7 +93,7 @@ def _financial_index(
 
 
 def _source_coverage(
-    kind: str,
+    kind: CoverageSourceKind,
     *,
     available: bool = True,
     record_count: int = 1,
