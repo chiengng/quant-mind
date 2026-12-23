@@ -46,6 +46,26 @@ async def main():
 asyncio.run(main())
 ```
 
+## Acquiring primary documents and exhibits
+
+The cross-filer collector resolves each hit's accession against the reporting
+filer's SEC submissions history, including applicable historical shards, before
+assigning a primary-document role. It downloads the accession manifest and
+bounded folder artifacts. The true filing primary is returned as
+`primary_document`; the exact EFTS-matched file is returned separately as
+`matched_document` when its source differs. This matters because EFTS searches
+individual documents and can match an exhibit rather than the Schedule 13D/G
+cover document.
+
+If the primary filename cannot be resolved from submissions metadata, the
+collector does not promote the search-hit filename to primary. It retains the
+matched document as a candidate, preserves available submission/manifest
+provenance, and emits a warning. Each downloaded body has its own SEC Archives
+URL and SHA-256; those hashes are separate from the hash of the EFTS response.
+Other accession-folder exhibits remain separate artifact candidates, with
+extraction failures and byte/entry-limit skips represented in warnings and
+coverage metrics.
+
 ## Interpretation and limitations
 
 This flow returns **candidate documents**, not confirmed issuer-ownership

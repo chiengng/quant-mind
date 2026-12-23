@@ -1,0 +1,240 @@
+# Unified Greenwald SEC evidence dossier
+
+The dossier combines already-collected SEC evidence into one issuer-scoped
+research index. It is the integration layer after acquisition and extraction;
+it does not issue SEC requests or replace the source-specific collectors.
+
+## What it joins
+
+The index can combine:
+
+- Unified Company Facts, Financial Statement and Notes, Inline XBRL and native
+  XBRL observations.
+- Filing narrative sections, addressable tables and footnotes.
+- Capital-structure and risk discovery leads.
+- Cross-filer Schedule 13D/G search candidates.
+- Form 3/4/5 insider dataset rows and CUSIP-filtered 13F dataset rows.
+- The Phase 24 source-coverage report and its acquisition warnings.
+
+The caller supplies the issuer identity explicitly. Issuer-scoped inputs are
+checked against that CIK before they are combined. The original source object
+is retained on every dossier record; the dossier does not flatten away the
+underlying typed record.
+
+## Example
+
+The objects below are results from the existing SEC collectors and indexers.
+Build them using their own documented configurations and pass the results
+together only after selecting the desired issuer and time window.
+
+~~~python
+from quantmind.preprocess import index_sec_greenwald_dossier
+
+dossier = index_sec_greenwald_dossier(
+    issuer=company_financials.issuer,
+    financial_evidence=financial_evidence,
+    filing_narratives=narrative_index,
+    filing_tables=table_index,
+    capital_structure_risk=risk_index,
+    ownership_search=ownership_candidates,
+    insider_transactions=insider_collection,
+    form13f=form13f_collection,
+    coverage_report=coverage_report,
+)
+
+for item in dossier.by_topic("asset_value"):
+    print(
+        item.concept,
+        item.raw_value,
+        item.unit,
+        item.accession_number,
+        item.source_url,
+    )
+
+for item in dossier.search("debt maturity"):
+    print(item.evidence_kind, item.filing_document_url or item.source_url)
+
+for comparison in dossier.comparison_candidates:
+    print(comparison.concept, comparison.evidence_ids)
+~~~
+
+## Association and provenance semantics
+
+| Input | Dossier association | Interpretation |
+|---|---|---|
+| Company Facts, Financial Statement and Notes, Inline/native XBRL | **issuer_filing_source** | Observation is attached to the issuer's filing/source record; alternative observations remain separate. |
+| Narrative sections, tables, footnotes and risk leads | **issuer_filing_source** | Evidence is located in an issuer filing artifact or a derived source-linked index. |
+| Insider Transactions dataset | **issuer_cik_filtered_dataset** | SEC dataset submission rows were selected by issuer CIK; reporting-owner records remain distinct. |
+| Full-text Schedule 13D/G search | **cross_filer_search_candidate** | A search result may mention the issuer. Verify subject issuer, security class, CUSIP, reporting persons and ownership disclosures in the original filing. |
+| Form 13F dataset | **cusip_filtered_candidate** | The row matched a caller-supplied CUSIP. The dossier cannot prove that the CUSIP maps to the issuer or that the manager is a beneficial owner. |
+
+For a 13D/G hit, the search-result source hash identifies the EFTS response,
+not the filing. The acquisition flow resolves the filer accession against SEC
+submissions metadata and records the true primary document separately from the
+exact EFTS-matched file, which may be an exhibit. It also retains the accession
+manifest and bounded supporting artifacts. Every downloaded document or
+attachment has its own SEC Archives URL and SHA-256. If the primary filename
+cannot be resolved, the matched file is not labelled primary. All downloaded
+files remain cross-filer candidates until their subject issuer, security class,
+CUSIP and reporting-person disclosures are reviewed.
+
+The dossier preserves accession, form, filing date and report date. Amendment
+filings remain separate filing-history entries; records are not collapsed by
+issuer, filer or date. The exact source record is available through the
+source_record field, including the upstream typed evidence object and its own
+underlying record.
+
+## Navigation and comparison
+
+- by_topic(topic) returns every indexed record tagged to a Greenwald research
+  topic.
+- by_type(kind) returns one evidence family.
+- by_accession(accession) returns all records tied to that exact accession.
+- search(text) searches retained narrative/table text, source labels,
+  concepts, filenames and matched discovery terms.
+- filing_history groups locators by accession, form and filer. It does not
+  combine amendments or different reporting persons.
+- comparison_candidates groups financial observations only when their
+  concept, period, unit and dimensions match exactly across more than one
+  source family. These are comparison sets, not findings of conflict and not
+  a selection of the correct value.
+
+Topic coverage has three states: evidence_available, candidate_only and
+no_indexed_evidence. The last state means that no matching record was present
+in the supplied collections. It does not mean that no relevant SEC filing
+exists. The upstream Phase 24 coverage report remains attached and its warnings
+are copied into the dossier warnings.
+
+Topic labels are conservative discovery hints. A record may map to multiple
+topics or to other_sec_evidence; a label is not an accounting conclusion.
+
+## Boundaries
+
+The dossier does not:
+
+- Fetch SEC records, backfill archives or resolve an ownership candidate.
+- Decide which amendment or duplicate observation is authoritative.
+- Normalize accounting facts, infer missing values or calculate valuation.
+- Establish replacement cost, liquidation value, sustainable maintenance
+  expenditure, market share, retention, pricing power or franchise durability.
+- Infer beneficial ownership from a Form 13F manager position.
+- Treat a missing topic, empty result or source-coverage gap as proof of absence.
+
+Greenwald research judgments and evidence outside the SEC remain separate
+workstreams. Market data, competitor and industry evidence, asset-condition
+research and other external inputs must be attached through their own
+source-aware research processes.
+
+## End-to-end collection
+
+For a repeatable research run, use `quantmind.flows.collect_sec_greenwald_research`
+instead of manually wiring each collector and indexer. It collects Company
+Facts/submissions, Financial Statement and Notes archives, filing accession
+archives, Inline XBRL, native XBRL, taxonomy, cross-filer Schedule 13D/G search
+results, downloads bounded original 13D/G candidate filing documents, and
+collects Form 3/4/5 datasets. It then builds the unified financial evidence,
+narrative, table/footnote and capital-structure indexes, coverage report and
+final dossier.
+
+```python
+from datetime import date
+
+from quantmind.configs.sec_edgar import (
+    SecFilingArchiveCfg,
+    SecFinancialsCfg,
+    SecFinancialStatementNotesCfg,
+    SecInlineXbrlCfg,
+    SecInsiderTransactionsCfg,
+    SecTaxonomyCfg,
+    SecXbrlInstanceCfg,
+)
+from quantmind.configs.sec_ownership_search import SecBeneficialOwnershipSearchCfg
+from quantmind.flows import collect_sec_greenwald_research
+
+user_agent = "MyResearchApp analyst@example.com"
+start = date(2016, 1, 1)
+end = date(2026, 12, 21)
+
+bundle = await collect_sec_greenwald_research(
+    "AAPL",
+    financials_cfg=SecFinancialsCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        forms=("10-K", "10-Q", "8-K", "DEF 14A", "DEFA14A"),
+    ),
+    financial_statement_notes_cfg=SecFinancialStatementNotesCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_period_archives=96,
+    ),
+    filing_archive_cfg=SecFilingArchiveCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        forms=("10-K", "10-Q", "8-K", "DEF 14A", "DEFA14A", "SC 13D", "SC 13G"),
+        max_documents=250,
+        retain_raw_content=True,
+    ),
+    inline_xbrl_cfg=SecInlineXbrlCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_documents=250,
+    ),
+    xbrl_instance_cfg=SecXbrlInstanceCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_documents=250,
+    ),
+    taxonomy_cfg=SecTaxonomyCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_documents=10,
+    ),
+    ownership_search_cfg=SecBeneficialOwnershipSearchCfg(
+        user_agent=user_agent,
+        query_terms=("AAPL", "Apple Inc."),
+        start_date=start,
+        end_date=end,
+    ),
+    insider_transactions_cfg=SecInsiderTransactionsCfg(
+        user_agent=user_agent,
+        start_date=start,
+        end_date=end,
+        max_period_archives=96,
+    ),
+    # Only include a verified external CUSIP crosswalk; do not infer CUSIPs
+    # from a ticker.
+)
+
+for item in bundle.dossier.by_topic("asset_value"):
+    print(item.concept, item.raw_value, item.source_url)
+```
+
+The DERA dataset configs discover official SEC ZIP links automatically from
+their index pages when `dataset_urls=()` (the default). Supply explicit
+`dataset_urls` only when you need to pin a known archive list. Automatic
+discovery requires both date bounds. The index-page response and each ZIP are
+retained as separate provenance records. Each source config retains its own
+date/form/result limits; `bundle.source_scopes` records configured limits,
+collected counts, source URLs and whether the period archives were discovered
+automatically.
+
+The collection is deliberately sequential to respect SEC pacing. Its dataset
+auto-discovery fails early when a DERA source has empty `dataset_urls` but
+missing date bounds; pass explicit official ZIP URLs to bypass discovery. Every raw
+collection remains on the bundle, with its source URLs, SHA-256 fingerprints,
+retrieval timestamps, parse warnings and configured limits. An empty source,
+bounded result, unavailable data period or parser truncation is surfaced as a
+gap or warning—not as proof that no SEC disclosure exists.
+
+Form 13F is optional because it requires a caller-supplied CUSIP crosswalk.
+Its rows are manager-reported positions filtered by those CUSIPs; they do not
+prove that the CUSIPs map to the issuer or that the manager is a beneficial
+owner. Schedule 13D/G hits are also cross-filer candidates until each original
+filing's subject issuer, security class and reporting-person disclosures are
+reviewed.

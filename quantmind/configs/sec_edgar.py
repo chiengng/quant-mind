@@ -149,10 +149,10 @@ def _validate_sec_dataset_zip_urls(
     value: tuple[str, ...], *, path_prefix: str, dataset_name: str
 ) -> tuple[str, ...]:
     """Accept only explicit HTTPS ZIPs from one official SEC data-set path."""
-    if not value or len(set(value)) != len(value):
-        raise ValueError(
-            "dataset_urls must be non-empty and contain no duplicates"
-        )
+    if not value:
+        return value
+    if len(set(value)) != len(value):
+        raise ValueError("dataset_urls must not contain duplicates")
     for url in value:
         try:
             parsed = urlsplit(url)
@@ -182,7 +182,8 @@ def _validate_sec_dataset_zip_urls(
 class SecFinancialStatementNotesCfg(SecFinancialsCfg):
     """Bounds ingestion of SEC Financial Statement and Notes ZIP datasets."""
 
-    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    dataset_urls: tuple[str, ...] = ()
+    max_period_archives: int = Field(default=96, ge=1, le=240)
     max_dataset_bytes: int = Field(default=800_000_000, gt=0, le=1_000_000_000)
     max_dataset_entries: int = Field(default=32, ge=1, le=128)
     max_dataset_uncompressed_bytes: int = Field(
@@ -205,7 +206,8 @@ class SecInsiderTransactionsCfg(SecFinancialsCfg):
     """Bounds ingestion of quarterly SEC Forms 3/4/5 transaction ZIPs."""
 
     forms: tuple[str, ...] = ("3", "3/A", "4", "4/A", "5", "5/A")
-    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    dataset_urls: tuple[str, ...] = ()
+    max_period_archives: int = Field(default=96, ge=1, le=240)
     max_dataset_bytes: int = Field(default=50_000_000, gt=0, le=100_000_000)
     max_dataset_entries: int = Field(default=32, ge=1, le=128)
     max_dataset_uncompressed_bytes: int = Field(
@@ -231,7 +233,8 @@ class SecForm13FCfg(SecFinancialsCfg):
     """Bounds ingestion of quarterly SEC institutional Form 13F ZIPs."""
 
     forms: tuple[str, ...] = ("13F-HR", "13F-HR/A")
-    dataset_urls: tuple[str, ...] = Field(min_length=1)
+    dataset_urls: tuple[str, ...] = ()
+    max_period_archives: int = Field(default=96, ge=1, le=240)
     max_dataset_bytes: int = Field(default=250_000_000, gt=0, le=500_000_000)
     max_dataset_entries: int = Field(default=32, ge=1, le=128)
     max_dataset_uncompressed_bytes: int = Field(
@@ -255,14 +258,14 @@ class SecForm13FCfg(SecFinancialsCfg):
 class SecFilingDocumentsCfg(SecFinancialsCfg):
     """Bounds primary filing-document retrieval for one issuer."""
 
-    max_documents: int = Field(default=3, ge=1, le=25)
+    max_documents: int = Field(default=3, ge=1, le=1_000)
     max_document_bytes: int = Field(default=30_000_000, gt=0, le=100_000_000)
 
 
 class SecInlineXbrlCfg(SecFilingDocumentsCfg):
     """Bounds Inline XBRL extraction from primary SEC filing documents."""
 
-    max_documents: int = Field(default=1, ge=1, le=10)
+    max_documents: int = Field(default=1, ge=1, le=1_000)
 
 
 class SecTaxonomyCfg(SecInlineXbrlCfg):
@@ -280,7 +283,7 @@ class SecTaxonomyCfg(SecInlineXbrlCfg):
 class SecFilingArchiveCfg(SecFinancialsCfg):
     """Bounds full accession-folder inventory and artifact extraction."""
 
-    max_documents: int = Field(default=1, ge=1, le=10)
+    max_documents: int = Field(default=1, ge=1, le=1_000)
     max_artifacts: int = Field(default=250, ge=1, le=500)
     max_manifest_entries: int = Field(default=5_000, ge=1, le=10_000)
     max_artifact_bytes: int = Field(default=30_000_000, gt=0, le=100_000_000)

@@ -26,7 +26,16 @@ from quantmind.preprocess.sec_edgar import (
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeIndex
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_financial_statement_notes import (
+    SecDatasetRow,
     SecFinancialStatementNotesCollection,
+)
+from quantmind.preprocess.sec_ownership_datasets import (
+    SecForm13FCollection,
+    SecInsiderTransactionsCollection,
+)
+from quantmind.preprocess.sec_ownership_search import (
+    SecOwnershipCandidateDocumentsCollection,
+    SecOwnershipSearchCollection,
 )
 from quantmind.preprocess.sec_research_inputs import SecResearchInputIndex
 from quantmind.preprocess.sec_unified_financial_evidence import (
@@ -44,6 +53,10 @@ CoverageSourceKind = Literal[
     "filing_narratives",
     "filing_tables",
     "capital_structure_risk",
+    "beneficial_ownership_search",
+    "beneficial_ownership_filing_documents",
+    "insider_transactions",
+    "form13f",
 ]
 
 
@@ -149,14 +162,6 @@ def _iso(value: date | str | None) -> str | None:
     return value.isoformat() if isinstance(value, date) else value
 
 
-def _sec_date(value: str) -> str:
-    """Normalize SEC XBRL Financial Statement and Notes YYYYMMDD dates."""
-    normalized = value.strip()
-    if len(normalized) == 8 and normalized.isdigit():
-        return f"{normalized[:4]}-{normalized[4:6]}-{normalized[6:8]}"
-    return normalized
-
-
 def _cik_key(value: str) -> str:
     digits = value.strip()
     if not digits.isdigit():
@@ -203,6 +208,26 @@ def _unique_artifacts(
         if existing is None or value.sha256 > existing.sha256:
             unique[value.source_key] = value
     return tuple(unique[key] for key in sorted(unique))
+
+
+def _dataset_date_iso(value: str) -> str:
+    """Normalize SEC DERA date strings (YYYYMMDD) to ISO for comparisons."""
+    raw = value.strip()
+    if len(raw) == 8 and raw.isdigit():
+        try:
+            return date(int(raw[:4]), int(raw[4:6]), int(raw[6:8])).isoformat()
+        except ValueError:
+            return raw
+    return raw[:10] if len(raw) >= 10 else raw
+
+
+def _dataset_row_value(row: SecDatasetRow, *names: str) -> str:
+    """Return the first non-empty SEC dataset column from a preserved row."""
+    for name in names:
+        value = row.get(name)
+        if value:
+            return value
+    return ""
 
 
 def _source_coverage(
@@ -316,6 +341,10 @@ def index_sec_evidence_coverage(
     filing_narratives: SecFilingNarrativeIndex | None = None,
     filing_tables: SecFilingTableIndex | None = None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
+    ownership_search: SecOwnershipSearchCollection | None = None,
+    ownership_documents: SecOwnershipCandidateDocumentsCollection | None = None,
+    insider_transactions: SecInsiderTransactionsCollection | None = None,
+    form13f: SecForm13FCollection | None = None,
     requested_forms: tuple[str, ...] = (),
     start_date: date | None = None,
     end_date: date | None = None,
@@ -377,6 +406,14 @@ def index_sec_evidence_coverage(
                 capital_structure_risk.issuer_name,
             )
         )
+    if ownership_documents is not None:
+        issuer_candidates.append(
+            (ownership_documents.issuer.cik, ownership_documents.issuer.name)
+        )
+    if insider_transactions is not None:
+        issuer_candidates.append(
+            (insider_transactions.issuer.cik, insider_transactions.issuer.name)
+        )
     if not issuer_candidates:
         raise ValueError(
             "at least one SEC evidence collection must be provided"
@@ -398,8 +435,8 @@ def index_sec_evidence_coverage(
     warnings: list[str] = []
 
     if financials is not None:
-        observations = _observations_from_filings(financials.filings)
-        all_observations.extend(observations)
+        financial_observations = _observations_from_filings(financials.filings)
+        all_observations.extend(financial_observations)
         warnings.extend(financials.warnings)
         submission_sources = tuple(
             source
@@ -444,7 +481,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="submissions",
                 available=True,
-                observations=observations,
+                observations=financial_observations,
                 record_count=len(financials.filings),
                 artifact_count=len(submission_sources),
                 warnings=financials.warnings,
@@ -488,8 +525,8 @@ def index_sec_evidence_coverage(
                 for row in sub.rows:
                     accession = row.get("adsh") or ""
                     form = row.get("form") or ""
-                    filed = _sec_date(row.get("filed") or "")
-                    period = _sec_date(row.get("period") or "")
+                    filed = _dataset_date_iso(row.get("filed") or "")
+                    period = _dataset_date_iso(row.get("period") or "")
                     if accession:
                         notes_observations.append(
                             _FilingObservation(
@@ -509,6 +546,17 @@ def index_sec_evidence_coverage(
                     kind="financial_statement_notes",
                     key=f"financial_statement_notes:{dataset.source.url}",
                     source=dataset.source,
+                )
+            )
+        for index, source in enumerate(
+            financial_statement_notes.discovery_sources
+        ):
+            artifacts.append(
+                _artifact(
+                    kind="sec_api_response",
+                    key=f"financial_statement_notes_index:{source.url}:{index}",
+                    source=source,
+                    filename="financial-statement-notes-data-sets",
                 )
             )
         all_observations.extend(notes_observations)
@@ -536,7 +584,7 @@ def index_sec_evidence_coverage(
         )
 
     if financial_statement_notes_index is not None:
-        observations = tuple(
+        notes_index_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number or "",
                 form=item.form or "",
@@ -545,7 +593,7 @@ def index_sec_evidence_coverage(
             )
             for item in financial_statement_notes_index.facts
         )
-        all_observations.extend(observations)
+        all_observations.extend(notes_index_observations)
         warnings.extend(financial_statement_notes_index.warnings)
         source_fingerprints: list[SecEvidenceArtifactFingerprint] = []
         missing = 0
@@ -569,7 +617,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="financial_statement_notes",
                 available=True,
-                observations=observations,
+                observations=notes_index_observations,
                 record_count=len(financial_statement_notes_index.facts),
                 artifact_count=len(source_fingerprints),
                 missing_provenance_count=missing,
@@ -593,7 +641,7 @@ def index_sec_evidence_coverage(
             ):
                 continue
             records = financial_evidence.by_source_kind(kind)
-            observations = tuple(
+            financial_source_observations = tuple(
                 _FilingObservation(
                     accession=item.accession_number or "",
                     form=item.form or "",
@@ -604,7 +652,7 @@ def index_sec_evidence_coverage(
                 )
                 for item in records
             )
-            all_observations.extend(observations)
+            all_observations.extend(financial_source_observations)
             for item in records:
                 if item.source is None:
                     continue
@@ -624,7 +672,7 @@ def index_sec_evidence_coverage(
                 _source_coverage(
                     kind=kind,
                     available=True,
-                    observations=observations,
+                    observations=financial_source_observations,
                     record_count=len(records),
                     artifact_count=len(
                         {
@@ -640,7 +688,7 @@ def index_sec_evidence_coverage(
             )
 
     if filing_archive is not None:
-        observations = tuple(
+        archive_observations = tuple(
             _FilingObservation(
                 accession=archive.filing.accession_number,
                 form=archive.filing.form,
@@ -649,7 +697,7 @@ def index_sec_evidence_coverage(
             )
             for archive in filing_archive.documents
         )
-        all_observations.extend(observations)
+        all_observations.extend(archive_observations)
         warnings.extend(filing_archive.warnings)
         archive_warnings: list[str] = list(filing_archive.warnings)
         listed = selected = failed = missing_source = missing_content = (
@@ -657,7 +705,6 @@ def index_sec_evidence_coverage(
         ) = 0
         for archive in filing_archive.documents:
             archive_warnings.extend(archive.warnings)
-            warnings.extend(archive.warnings)
             listed += archive.listed_file_count
             selected += len(archive.artifacts)
             primary_seen = False
@@ -698,11 +745,12 @@ def index_sec_evidence_coverage(
                     filename="index.json",
                 )
             )
+        warnings.extend(archive_warnings)
         source_reports.append(
             _source_coverage(
                 kind="filing_archive",
                 available=True,
-                observations=observations,
+                observations=archive_observations,
                 record_count=selected,
                 artifact_count=sum(
                     archive.listed_file_count >= 0
@@ -727,7 +775,7 @@ def index_sec_evidence_coverage(
         )
 
     if filing_narratives is not None:
-        observations = tuple(
+        narrative_observations = tuple(
             _FilingObservation(
                 accession=section.accession_number,
                 form=section.form,
@@ -736,13 +784,13 @@ def index_sec_evidence_coverage(
             )
             for section in filing_narratives.sections
         )
-        all_observations.extend(observations)
+        all_observations.extend(narrative_observations)
         warnings.extend(filing_narratives.warnings)
         source_reports.append(
             _source_coverage(
                 kind="filing_narratives",
                 available=True,
-                observations=observations,
+                observations=narrative_observations,
                 record_count=len(filing_narratives.sections),
                 artifact_count=len(
                     {
@@ -783,7 +831,7 @@ def index_sec_evidence_coverage(
             )
 
     if filing_tables is not None:
-        observations = tuple(
+        table_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number,
                 form=item.form,
@@ -792,7 +840,7 @@ def index_sec_evidence_coverage(
             )
             for item in filing_tables.tables
         )
-        all_observations.extend(observations)
+        all_observations.extend(table_observations)
         warnings.extend(filing_tables.warnings)
         warnings.extend(
             f"Filing table {item.table_id} is truncated."
@@ -803,7 +851,7 @@ def index_sec_evidence_coverage(
             _source_coverage(
                 kind="filing_tables",
                 available=True,
-                observations=observations,
+                observations=table_observations,
                 record_count=len(filing_tables.tables)
                 + len(filing_tables.footnotes),
                 artifact_count=sum(
@@ -851,7 +899,7 @@ def index_sec_evidence_coverage(
                 )
 
     if capital_structure_risk is not None:
-        observations = tuple(
+        risk_observations = tuple(
             _FilingObservation(
                 accession=item.accession_number,
                 form=item.form,
@@ -861,13 +909,13 @@ def index_sec_evidence_coverage(
             for item in capital_structure_risk.leads
             if item.accession_number and item.form and item.filing_date
         )
-        all_observations.extend(observations)
+        all_observations.extend(risk_observations)
         warnings.extend(capital_structure_risk.warnings)
         source_reports.append(
             _source_coverage(
                 kind="capital_structure_risk",
                 available=True,
-                observations=observations,
+                observations=risk_observations,
                 record_count=len(capital_structure_risk.leads),
                 artifact_count=sum(
                     item.source_url is not None
@@ -909,6 +957,493 @@ def index_sec_evidence_coverage(
                         filename=item.source_filename,
                     )
                 )
+
+    if ownership_search is not None:
+        ownership_search_observations = tuple(
+            _FilingObservation(
+                accession=item.accession_number,
+                form=item.form,
+                filed=item.filing_date.isoformat(),
+                report_period=_iso(item.report_date),
+            )
+            for item in ownership_search.hits
+        )
+        all_observations.extend(ownership_search_observations)
+        warnings.extend(ownership_search.warnings)
+        pages = ownership_search.pages
+        for index, page in enumerate(pages):
+            artifacts.append(
+                _artifact(
+                    kind="beneficial_ownership_search",
+                    key=(
+                        f"beneficial_ownership_search:{page.query}:"
+                        f"{page.offset}:{page.source.url}:{index}"
+                    ),
+                    source=page.source,
+                )
+            )
+        source_reports.append(
+            _source_coverage(
+                kind="beneficial_ownership_search",
+                available=True,
+                observations=ownership_search_observations,
+                record_count=len(ownership_search.hits),
+                artifact_count=len(pages),
+                warnings=ownership_search.warnings,
+                metrics=(
+                    ("query_count", len(ownership_search.queries)),
+                    ("page_count", len(pages)),
+                    ("document_hit_count", len(ownership_search.hits)),
+                    (
+                        "reported_first_page_total_sum",
+                        sum(page.total for page in pages if page.offset == 0),
+                    ),
+                ),
+            )
+        )
+    else:
+        source_reports.append(
+            _source_coverage(
+                kind="beneficial_ownership_search",
+                available=False,
+                warnings=(
+                    "No cross-filer Schedule 13D/G search collection was supplied.",
+                ),
+            )
+        )
+
+    if ownership_documents is not None:
+        document_observations = tuple(
+            _FilingObservation(
+                accession=item.filing.accession_number,
+                form=item.filing.form,
+                filed=item.filing.filing_date.isoformat(),
+                report_period=(
+                    item.filing.report_date.isoformat()
+                    if item.filing.report_date is not None
+                    else None
+                ),
+            )
+            for item in ownership_documents.documents
+        )
+        warnings.extend(ownership_documents.warnings)
+        ownership_archive_warnings = list(ownership_documents.warnings)
+        artifact_count = 0
+        submission_metadata_source_count = 0
+        primary_document_count = 0
+        matched_document_count = 0
+        archive_count = 0
+        listed_file_count = 0
+        selected_artifact_count = 0
+        artifact_error_count = 0
+        artifact_missing_source_count = 0
+        artifact_missing_content_count = 0
+        archive_downloaded_bytes = 0
+        indexed_source_identities: set[tuple[str, str]] = set()
+        seen_accession_archives: set[tuple[str, str]] = set()
+        for item in ownership_documents.documents:
+            hit = item.search_hit
+            for index, source in enumerate(item.submission_sources):
+                identity = (source.url, source.sha256)
+                if identity in indexed_source_identities:
+                    continue
+                indexed_source_identities.add(identity)
+                artifacts.append(
+                    _artifact(
+                        kind="beneficial_ownership_submission_metadata",
+                        key=(
+                            f"beneficial_ownership_submission_metadata:"
+                            f"{hit.filer_cik}:{source.url}:{index}"
+                        ),
+                        source=source,
+                        accession=hit.accession_number,
+                        filename="submissions.json",
+                    )
+                )
+                submission_metadata_source_count += 1
+                artifact_count += 1
+
+        for item in ownership_documents.documents:
+            hit = item.search_hit
+            primary_document = item.primary_document
+            if primary_document is not None:
+                source = primary_document.source
+                identity = (source.url, source.sha256)
+                if identity not in indexed_source_identities:
+                    indexed_source_identities.add(identity)
+                    artifacts.append(
+                        _artifact(
+                            kind="beneficial_ownership_primary_filing_document",
+                            key=(
+                                f"beneficial_ownership_primary_filing_document:"
+                                f"{hit.accession_number}:"
+                                f"{item.filing.primary_document}:{source.url}"
+                            ),
+                            source=source,
+                            accession=hit.accession_number,
+                            filename=item.filing.primary_document,
+                        )
+                    )
+                    primary_document_count += 1
+                    artifact_count += 1
+
+        for item in ownership_documents.documents:
+            hit = item.search_hit
+            matched_document = item.matched_document
+            if matched_document is not None:
+                source = matched_document.source
+                identity = (source.url, source.sha256)
+                if identity not in indexed_source_identities:
+                    indexed_source_identities.add(identity)
+                    artifacts.append(
+                        _artifact(
+                            kind="beneficial_ownership_search_hit_document",
+                            key=(
+                                f"beneficial_ownership_search_hit_document:"
+                                f"{hit.accession_number}:{hit.filename}:{source.url}"
+                            ),
+                            source=source,
+                            accession=hit.accession_number,
+                            filename=hit.filename,
+                        )
+                    )
+                    matched_document_count += 1
+                    artifact_count += 1
+
+        for item in ownership_documents.documents:
+            hit = item.search_hit
+            archive = item.archive
+            if archive is None:
+                continue
+            accession_key = (hit.filer_cik, hit.accession_number)
+            if accession_key in seen_accession_archives:
+                continue
+            seen_accession_archives.add(accession_key)
+            archive_count += 1
+            listed_file_count += archive.listed_file_count
+            selected_artifact_count += len(archive.artifacts)
+            archive_downloaded_bytes += archive.downloaded_bytes
+            ownership_archive_warnings.extend(archive.warnings)
+            warnings.extend(
+                f"{hit.accession_number}: {warning}"
+                for warning in archive.warnings
+            )
+            manifest_identity = (
+                archive.manifest_source.url,
+                archive.manifest_source.sha256,
+            )
+            if manifest_identity not in indexed_source_identities:
+                indexed_source_identities.add(manifest_identity)
+                artifacts.append(
+                    _artifact(
+                        kind="beneficial_ownership_filing_archive_manifest",
+                        key=(
+                            f"beneficial_ownership_filing_archive_manifest:"
+                            f"{hit.accession_number}:{archive.manifest_source.url}"
+                        ),
+                        source=archive.manifest_source,
+                        accession=hit.accession_number,
+                        filename="index.json",
+                    )
+                )
+                artifact_count += 1
+            for archive_artifact in archive.artifacts:
+                source = archive_artifact.source
+                if source is not None:
+                    identity = (source.url, source.sha256)
+                    if identity in indexed_source_identities:
+                        continue
+                if (
+                    archive_artifact.error
+                    or archive_artifact.extraction_status
+                    in {
+                        "download_failed",
+                        "extraction_failed",
+                        "skipped_per_file_limit",
+                        "skipped_total_byte_limit",
+                    }
+                ):
+                    artifact_error_count += 1
+                if source is None:
+                    artifact_missing_source_count += 1
+                    continue
+                if (
+                    not archive_artifact.content.strip()
+                    and archive_artifact.raw_content is None
+                ):
+                    artifact_missing_content_count += 1
+                indexed_source_identities.add((source.url, source.sha256))
+                artifacts.append(
+                    _artifact(
+                        kind="beneficial_ownership_filing_archive_artifact",
+                        key=(
+                            f"beneficial_ownership_filing_archive_artifact:"
+                            f"{hit.accession_number}:{archive_artifact.filename}:"
+                            f"{source.url}"
+                        ),
+                        source=source,
+                        accession=hit.accession_number,
+                        filename=archive_artifact.filename,
+                    )
+                )
+                artifact_count += 1
+        all_observations.extend(document_observations)
+        resolved_accessions = {
+            (item.search_hit.filer_cik, item.filing.accession_number)
+            for item in ownership_documents.documents
+            if item.primary_document_resolved
+        }
+        source_reports.append(
+            _source_coverage(
+                kind="beneficial_ownership_filing_documents",
+                available=True,
+                observations=document_observations,
+                record_count=len(ownership_documents.documents),
+                artifact_count=artifact_count,
+                warnings=tuple(dict.fromkeys(ownership_archive_warnings)),
+                metrics=(
+                    (
+                        "candidate_filing_count",
+                        len(ownership_documents.documents),
+                    ),
+                    (
+                        "primary_document_metadata_resolved_count",
+                        len(resolved_accessions),
+                    ),
+                    (
+                        "downloaded_primary_document_count",
+                        primary_document_count,
+                    ),
+                    (
+                        "downloaded_search_hit_document_count",
+                        matched_document_count,
+                    ),
+                    (
+                        "submission_metadata_source_count",
+                        submission_metadata_source_count,
+                    ),
+                    ("archive_count", archive_count),
+                    ("manifest_listed_file_count", listed_file_count),
+                    (
+                        "selected_archive_artifact_count",
+                        selected_artifact_count,
+                    ),
+                    ("artifact_error_count", artifact_error_count),
+                    (
+                        "artifact_missing_source_count",
+                        artifact_missing_source_count,
+                    ),
+                    (
+                        "artifact_missing_content_count",
+                        artifact_missing_content_count,
+                    ),
+                    ("archive_downloaded_bytes", archive_downloaded_bytes),
+                ),
+            )
+        )
+    else:
+        source_reports.append(
+            _source_coverage(
+                kind="beneficial_ownership_filing_documents",
+                available=False,
+                warnings=(
+                    "No original Schedule 13D/G search-hit filing documents were acquired.",
+                ),
+            )
+        )
+
+    if insider_transactions is not None:
+        insider_observations_list: list[_FilingObservation] = []
+        table_row_count = 0
+        truncated_table_count = 0
+        missing_submission_table_count = 0
+        insider_warnings = list(insider_transactions.warnings)
+        for dataset in insider_transactions.datasets:
+            insider_warnings.extend(dataset.warnings)
+            table_row_count += sum(len(table.rows) for table in dataset.tables)
+            truncated_table_count += sum(
+                table.truncated for table in dataset.tables
+            )
+            submission = dataset.table("submission")
+            if submission is None:
+                missing_submission_table_count += 1
+            else:
+                for row in submission.rows:
+                    accession = _dataset_row_value(
+                        row, "accession_number", "adsh"
+                    )
+                    if accession:
+                        insider_observations_list.append(
+                            _FilingObservation(
+                                accession=accession,
+                                form=_dataset_row_value(
+                                    row, "document_type", "form"
+                                ),
+                                filed=_dataset_date_iso(
+                                    _dataset_row_value(
+                                        row, "filing_date", "filed"
+                                    )
+                                ),
+                                report_period=(
+                                    _dataset_date_iso(
+                                        _dataset_row_value(
+                                            row, "period_of_report", "period"
+                                        )
+                                    )
+                                    or None
+                                ),
+                            )
+                        )
+            artifacts.append(
+                _artifact(
+                    kind="insider_transactions",
+                    key=f"insider_transactions:{dataset.source.url}",
+                    source=dataset.source,
+                )
+            )
+        for index, source in enumerate(insider_transactions.discovery_sources):
+            artifacts.append(
+                _artifact(
+                    kind="sec_api_response",
+                    key=f"insider_transactions_index:{source.url}:{index}",
+                    source=source,
+                    filename="insider-transactions-data-sets",
+                )
+            )
+        insider_observations = tuple(insider_observations_list)
+        all_observations.extend(insider_observations)
+        warnings.extend(insider_warnings)
+        source_reports.append(
+            _source_coverage(
+                kind="insider_transactions",
+                available=True,
+                observations=insider_observations,
+                record_count=table_row_count,
+                artifact_count=len(insider_transactions.datasets),
+                warnings=tuple(insider_warnings),
+                metrics=(
+                    ("dataset_count", len(insider_transactions.datasets)),
+                    ("submission_count", len(insider_observations)),
+                    ("table_row_count", table_row_count),
+                    ("truncated_table_count", truncated_table_count),
+                    (
+                        "missing_submission_table_count",
+                        missing_submission_table_count,
+                    ),
+                ),
+            )
+        )
+    else:
+        source_reports.append(
+            _source_coverage(
+                kind="insider_transactions",
+                available=False,
+                warnings=(
+                    "No issuer-CIK-filtered Form 3/4/5 dataset collection was supplied.",
+                ),
+            )
+        )
+
+    if form13f is not None:
+        form13f_observations_list: list[_FilingObservation] = []
+        table_row_count = 0
+        holding_row_count = 0
+        truncated_table_count = 0
+        missing_submission_table_count = 0
+        form13f_warnings = list(form13f.warnings)
+        for dataset in form13f.datasets:
+            form13f_warnings.extend(dataset.warnings)
+            table_row_count += sum(len(table.rows) for table in dataset.tables)
+            truncated_table_count += sum(
+                table.truncated for table in dataset.tables
+            )
+            submission = dataset.table("submission")
+            if submission is None:
+                missing_submission_table_count += 1
+            else:
+                for row in submission.rows:
+                    accession = _dataset_row_value(
+                        row, "accession_number", "adsh"
+                    )
+                    if accession:
+                        form13f_observations_list.append(
+                            _FilingObservation(
+                                accession=accession,
+                                form=_dataset_row_value(
+                                    row, "submissiontype", "form"
+                                ),
+                                filed=_dataset_date_iso(
+                                    _dataset_row_value(
+                                        row, "filing_date", "filed"
+                                    )
+                                ),
+                                report_period=(
+                                    _dataset_date_iso(
+                                        _dataset_row_value(
+                                            row,
+                                            "period_of_report",
+                                            "periodofreport",
+                                        )
+                                    )
+                                    or None
+                                ),
+                            )
+                        )
+            infotable = dataset.table("infotable")
+            holding_row_count += (
+                len(infotable.rows) if infotable is not None else 0
+            )
+            artifacts.append(
+                _artifact(
+                    kind="form13f",
+                    key=f"form13f:{dataset.source.url}",
+                    source=dataset.source,
+                )
+            )
+        for index, source in enumerate(form13f.discovery_sources):
+            artifacts.append(
+                _artifact(
+                    kind="sec_api_response",
+                    key=f"form13f_index:{source.url}:{index}",
+                    source=source,
+                    filename="form-13f-data-sets",
+                )
+            )
+        form13f_observations = tuple(form13f_observations_list)
+        all_observations.extend(form13f_observations)
+        warnings.extend(form13f_warnings)
+        source_reports.append(
+            _source_coverage(
+                kind="form13f",
+                available=True,
+                observations=form13f_observations,
+                record_count=table_row_count,
+                artifact_count=len(form13f.datasets),
+                warnings=tuple(form13f_warnings),
+                metrics=(
+                    ("dataset_count", len(form13f.datasets)),
+                    ("submission_count", len(form13f_observations)),
+                    ("table_row_count", table_row_count),
+                    ("holding_row_count", holding_row_count),
+                    ("requested_cusip_count", len(form13f.cusips)),
+                    ("truncated_table_count", truncated_table_count),
+                    (
+                        "missing_submission_table_count",
+                        missing_submission_table_count,
+                    ),
+                ),
+            )
+        )
+    else:
+        source_reports.append(
+            _source_coverage(
+                kind="form13f",
+                available=False,
+                warnings=(
+                    "No CUSIP-filtered Form 13F dataset collection was supplied.",
+                ),
+            )
+        )
 
     all_observations = [item for item in all_observations if item.accession]
     filing_accessions = tuple(

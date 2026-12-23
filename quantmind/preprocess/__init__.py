@@ -142,6 +142,17 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
 )
+from quantmind.preprocess.sec_greenwald_dossier import (
+    GreenwaldAssociationStatus,
+    GreenwaldEvidenceKind,
+    GreenwaldResearchTopic,
+    SecGreenwaldComparisonCandidate,
+    SecGreenwaldDossier,
+    SecGreenwaldEvidenceRecord,
+    SecGreenwaldFilingRef,
+    SecGreenwaldTopicCoverage,
+    index_sec_greenwald_dossier,
+)
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
@@ -278,6 +289,15 @@ __all__ = [
     "RawNewsDocument",
     "RawPaper",
     "SecEdgarClient",
+    "GreenwaldAssociationStatus",
+    "GreenwaldEvidenceKind",
+    "GreenwaldResearchTopic",
+    "SecGreenwaldComparisonCandidate",
+    "SecGreenwaldDossier",
+    "SecGreenwaldEvidenceRecord",
+    "SecGreenwaldFilingRef",
+    "SecGreenwaldTopicCoverage",
+    "index_sec_greenwald_dossier",
     "SecFact",
     "SecFiling",
     "SecFilingArchive",

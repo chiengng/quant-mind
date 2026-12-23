@@ -41,6 +41,7 @@ contexts/
 │   ├── preprocess/sec_capital_structure_risk.md ← Source-linked debt, claims and risk discovery leads
 │   ├── preprocess/sec_filing_tables.md ← Addressable filing tables, rows, cells and footnotes
 │   ├── preprocess/sec_evidence_coverage.md ← Observed filing coverage, archive completeness and refresh diff
+│   ├── preprocess/sec_greenwald_dossier.md ← Unified issuer-scoped Greenwald evidence dossier
 │   ├── rag/document.md         ← deterministic chunking + BM25
 │   └── utils/
 │       ├── structured_output.md ← structured-output contract

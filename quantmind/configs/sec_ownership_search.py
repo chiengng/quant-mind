@@ -21,6 +21,10 @@ class SecBeneficialOwnershipSearchCfg(SecFinancialsCfg):
     end_date: date | None = None
     max_pages_per_query: int = Field(default=10, ge=1, le=100)
     max_hits: int = Field(default=1_000, ge=1, le=10_000)
+    max_candidate_documents: int = Field(default=100, ge=1, le=1_000)
+    max_candidate_document_bytes: int = Field(
+        default=30_000_000, gt=0, le=100_000_000
+    )
 
     @field_validator("query_terms")
     @classmethod

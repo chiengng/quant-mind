@@ -20,6 +20,7 @@ This directory records QuantMind engineering decisions. Use it to understand whi
 |---|---|
 | Positioning | [What QuantMind is: workbench, V1/V2 bets, evaluation, production](positioning.md) |
 | Flow | [Source-first paper flow](flow/paper.md) |
+| Flow | [Collect SEC evidence for Greenwald research](flow/sec_greenwald_research.md) |
 | Knowledge | [Paper sources, artifacts, citations, and locators](knowledge/paper.md) |
 | Knowledge | [Greenwald asset value and earnings power](knowledge/greenwald.md) |
 | Preprocess | [Join SEC filing facts and notes for Greenwald research](preprocess/sec_research_inputs.md) |
@@ -30,6 +31,7 @@ This directory records QuantMind engineering decisions. Use it to understand whi
 | Preprocess | [Index SEC capital-structure and risk evidence](preprocess/sec_capital_structure_risk.md) |
 | Preprocess | [Index SEC filing tables and footnotes](preprocess/sec_filing_tables.md) |
 | Preprocess | [Review SEC evidence coverage and refresh snapshots](preprocess/sec_evidence_coverage.md) |
+| Preprocess | [Assemble a unified Greenwald SEC research dossier](preprocess/sec_greenwald_dossier.md) |
 | Flow | [News collection](flow/news.md) |
 | Preprocess | [Page-aware multimodal PDF parsing](preprocess/pdf.md) |
 | RAG | [Page-aware document chunking and retrieval](rag/document.md) |
