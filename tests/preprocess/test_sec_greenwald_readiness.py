@@ -31,7 +31,9 @@ SOURCE = SecSource(
 )
 
 
-def _financial_index(with_fact: bool = True) -> SecUnifiedFinancialEvidenceIndex:
+def _financial_index(
+    with_fact: bool = True,
+) -> SecUnifiedFinancialEvidenceIndex:
     evidence = ()
     if with_fact:
         fact = SecFact(
@@ -164,9 +166,7 @@ def test_asset_value_readiness_requires_evidence_and_core_sources():
     assert result.status == "evidence_available"
     assert result.evidence_count == 1
     assert result.candidate_count == 0
-    assert all(
-        item.status == "available" for item in result.required_sources
-    )
+    assert all(item.status == "available" for item in result.required_sources)
 
 
 def test_readiness_surfaces_truncated_source_as_limited():
@@ -201,8 +201,10 @@ def test_empty_supplied_sources_are_not_treated_as_evidence_of_absence():
 
     assert result.status == "no_indexed_evidence"
     assert result.evidence_count == 0
-    assert any("not interpret this as evidence of absence" in item
-               for item in result.limitations)
+    assert any(
+        "not interpret this as evidence of absence" in item
+        for item in result.limitations
+    )
 
 
 def test_missing_coverage_report_is_explicitly_unavailable():
@@ -215,7 +217,9 @@ def test_missing_coverage_report_is_explicitly_unavailable():
 
     assert report.coverage_snapshot_sha256 is None
     assert report.by_criterion("asset_value").status == "coverage_unavailable"
-    assert any("No SecEvidenceCoverageReport" in item for item in report.warnings)
+    assert any(
+        "No SecEvidenceCoverageReport" in item for item in report.warnings
+    )
 
 
 def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
