@@ -78,6 +78,8 @@ class EarningsAdjustment(BaseModel):
 
     description: str = Field(min_length=1)
     amount: Decimal
+    unit: str = Field(min_length=1)
+    period: str = Field(min_length=1)
     rationale: str = Field(min_length=1)
 
 
@@ -357,7 +359,13 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
                     "metric references evidence not attached to the "
                     f"normalization: {sorted(missing)}"
                 )
+            if len(metric.evidence_ids) != len(set(metric.evidence_ids)):
+                raise ValueError("metric evidence_ids must be unique")
             for adjustment in metric.adjustments:
+                if adjustment.unit != metric.unit or adjustment.period != metric.period:
+                    raise ValueError(
+                        "adjustment unit and period must match the normalized metric"
+                    )
                 missing_evidence = set(adjustment.evidence_ids) - evidence_ids
                 missing_assumptions = (
                     set(adjustment.assumption_names) - assumption_names
