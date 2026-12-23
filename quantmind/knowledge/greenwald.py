@@ -4,11 +4,13 @@ These are transparent calculation inputs, not automated appraisals. Every
 adjusted asset value and every earnings adjustment must be supplied explicitly.
 """
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge._flatten import FlattenKnowledge
 
 
