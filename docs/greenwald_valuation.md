@@ -32,6 +32,12 @@ assuming a tax shield. The capitalization rate is a user-supplied no-growth
 capitalization assumption. These models do not infer sustainable earnings,
 maintenance capex, tax rates, or cost of capital from SEC data.
 
+## Criterion-level assessments
+
+Use GreenwaldAssessment to record one criterion-level conclusion without collapsing the research into an aggregate score. The model keeps dossier evidence references, reproducible derived values, analyst assumptions, outstanding external research requirements, and limitations in separate typed fields. Every derived value must reference evidence IDs attached to the same assessment. An assessment marked supported or contradicted must cite evidence or a derived value. An external requirement marked provided must identify its supporting evidence IDs.
+
+The assessment status is supported, contradicted, incomplete, or not_assessed. These are research states, not investment ratings. The model does not determine the status automatically or infer evidence quality from the number of references. See the [criterion-level assessment example](../examples/knowledge/greenwald_assessment.py) and the [validation architecture](../contexts/design/knowledge/greenwald_validation.md).
+
 ## Important boundaries
 
 Asset value and EPV are separate valuation lenses and should not be added

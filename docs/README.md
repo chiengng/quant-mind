@@ -5,6 +5,7 @@
 - [SEC filing tables and footnotes](greenwald_filing_tables_footnotes.md)
 - [SEC evidence coverage and refresh diagnostics](greenwald_sec_evidence_coverage.md)
 - [Unified Greenwald SEC evidence dossier](greenwald_sec_dossier.md)
+- [Greenwald valuation and criterion-level assessments](greenwald_valuation.md)
 
 This is the discovery index for QuantMind's public operations, supported
 sources, examples, design documents, and verification commands. Source-specific

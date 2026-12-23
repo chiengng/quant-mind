@@ -34,6 +34,11 @@ from quantmind.knowledge.greenwald import (
     AssetValueLine,
     EarningsAdjustment,
     EarningsPowerValuation,
+    GreenwaldAnalystAssumption,
+    GreenwaldAssessment,
+    GreenwaldDerivedValue,
+    GreenwaldEvidenceReference,
+    GreenwaldExternalRequirement,
 )
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
@@ -90,6 +95,11 @@ __all__ = [
     "AssetValueLine",
     "EarningsAdjustment",
     "EarningsPowerValuation",
+    "GreenwaldAnalystAssumption",
+    "GreenwaldAssessment",
+    "GreenwaldDerivedValue",
+    "GreenwaldEvidenceReference",
+    "GreenwaldExternalRequirement",
     "News",
     "ArtifactLocator",
     "LegacyPaper",

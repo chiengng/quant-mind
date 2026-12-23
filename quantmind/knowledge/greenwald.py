@@ -4,11 +4,13 @@ These are transparent calculation inputs, not automated appraisals. Every
 adjusted asset value and every earnings adjustment must be supplied explicitly.
 """
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge._flatten import FlattenKnowledge
 
 
@@ -133,3 +135,137 @@ class EarningsPowerValuation(FlattenKnowledge):
     def value_per_share(self) -> Decimal:
         """Equity value divided by diluted shares."""
         return self.equity_value / self.diluted_shares
+
+
+class GreenwaldEvidenceReference(BaseModel):
+    """Reference one dossier observation used by an assessment."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    evidence_id: str = Field(min_length=1)
+    relationship: Literal["supports", "contradicts", "context"]
+    interpretation: str = Field(min_length=1)
+
+
+class GreenwaldDerivedValue(BaseModel):
+    """A reproducible calculation linked to its underlying dossier evidence."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str = Field(min_length=1)
+    value: Decimal
+    unit: str = Field(min_length=1)
+    formula: str = Field(min_length=1)
+    input_evidence_ids: list[str] = Field(min_length=1)
+    period: str | None = None
+
+    @model_validator(mode="after")
+    def require_unique_inputs(self) -> "GreenwaldDerivedValue":
+        """Reject duplicate source references in a derived calculation."""
+        if len(self.input_evidence_ids) != len(set(self.input_evidence_ids)):
+            raise ValueError("input_evidence_ids must be unique")
+        return self
+
+
+class GreenwaldAnalystAssumption(BaseModel):
+    """An explicit analyst input that must not be presented as an SEC fact."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str = Field(min_length=1)
+    value: str = Field(min_length=1)
+    unit: str | None = None
+    rationale: str = Field(min_length=1)
+    as_of: datetime
+    source: SourceRef
+
+
+class GreenwaldExternalRequirement(BaseModel):
+    """An external research requirement and its resolution state."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    description: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+    status: Literal["outstanding", "provided"] = "outstanding"
+    evidence_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_evidence_when_provided(self) -> "GreenwaldExternalRequirement":
+        """Require traceable evidence before marking a requirement provided."""
+        if self.status == "provided" and not self.evidence_ids:
+            raise ValueError(
+                "evidence_ids are required when status is 'provided'"
+            )
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("evidence_ids must be unique")
+        return self
+
+
+class GreenwaldAssessment(FlattenKnowledge):
+    """Criterion-level assessment with explicit evidence and uncertainty.
+
+    This is an auditable research conclusion, not an aggregate Greenwald score.
+    SEC evidence, derived calculations, analyst assumptions and external
+    research requirements remain separate typed collections.
+    """
+
+    item_type: Literal["greenwald_assessment"] = "greenwald_assessment"
+
+    company: str = Field(min_length=1)
+    criterion: Literal[
+        "asset_value",
+        "liabilities_and_claims",
+        "earnings_power",
+        "maintenance_and_reinvestment",
+        "franchise_quality",
+        "management_and_governance",
+        "growth",
+    ]
+    status: Literal["supported", "contradicted", "incomplete", "not_assessed"]
+    summary: str = Field(min_length=1)
+    evidence: list[GreenwaldEvidenceReference] = Field(default_factory=list)
+    derived_values: list[GreenwaldDerivedValue] = Field(default_factory=list)
+    assumptions: list[GreenwaldAnalystAssumption] = Field(default_factory=list)
+    external_requirements: list[GreenwaldExternalRequirement] = Field(
+        default_factory=list
+    )
+    limitations: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_evidence_traceability(self) -> "GreenwaldAssessment":
+        """Ensure calculations only cite evidence attached to this assessment."""
+        evidence_ids = {item.evidence_id for item in self.evidence}
+        if len(evidence_ids) != len(self.evidence):
+            raise ValueError("evidence references must have unique evidence_id")
+        for value in self.derived_values:
+            missing = set(value.input_evidence_ids) - evidence_ids
+            if missing:
+                raise ValueError(
+                    "derived value references evidence not attached to "
+                    f"the assessment: {sorted(missing)}"
+                )
+        for requirement in self.external_requirements:
+            missing = set(requirement.evidence_ids) - evidence_ids
+            if missing:
+                raise ValueError(
+                    "external requirement references evidence not attached "
+                    f"to the assessment: {sorted(missing)}"
+                )
+        if self.status == "supported" and not (
+            any(item.relationship == "supports" for item in self.evidence)
+            or self.derived_values
+        ):
+            raise ValueError(
+                "supported assessments require supporting evidence "
+                "or derived values"
+            )
+        if self.status == "contradicted" and not (
+            any(item.relationship == "contradicts" for item in self.evidence)
+            or self.derived_values
+        ):
+            raise ValueError(
+                "contradicted assessments require contradicting evidence "
+                "or derived values"
+            )
+        return self
