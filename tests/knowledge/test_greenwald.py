@@ -149,7 +149,6 @@ class GreenwaldValuationTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-
 class GreenwaldAssessmentTests(unittest.TestCase):
     def _provenance(self) -> dict:
         return _provenance()
