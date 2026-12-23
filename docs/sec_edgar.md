@@ -822,3 +822,14 @@ uv run python scripts/verify_sec_edgar_e2e.py
 ```
 
 For GitHub Actions, configure `SEC_USER_AGENT` as a repository Actions secret (not a variable); the E2E workflow reads it at runtime and fails explicitly if it is missing. The live smoke test checks structured Company Facts, downloads a primary filing document, extracts Inline XBRL facts/contexts/units, resolves a bounded set of local taxonomy schemas and linkbases, and inventories a bounded accession-folder archive, including native XBRL instance XML from standalone files or XBRL ZIP packages. The network-free deterministic test suite does not require this contact identity.
+
+
+## Cross-filer beneficial-ownership discovery
+
+Schedule 13D/G filings are often submitted by reporting persons other than the
+issuer. Use `search_sec_beneficial_ownership` and the
+[`Greenwald ownership search` guide](greenwald_ownership_search.md) to discover
+candidate filings across filers. The search uses the issuer name plus supplied
+identifiers and deliberately does not filter on filer CIK. Results are
+candidates that must be checked against the original filing's cover page and
+Item 2; they are not automatically verified issuer relationships.
