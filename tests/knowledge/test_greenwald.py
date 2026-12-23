@@ -150,7 +150,9 @@ class GreenwaldAssessmentTests(unittest.TestCase):
     def _provenance(self) -> dict:
         return _provenance()
 
-    def test_assessment_keeps_evidence_assumptions_and_calculations_separate(self):
+    def test_assessment_keeps_evidence_assumptions_and_calculations_separate(
+        self,
+    ):
         assessment = GreenwaldAssessment(
             **self._provenance(),
             company="Example Co",
