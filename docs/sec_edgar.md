@@ -310,6 +310,23 @@ calculate a Greenwald valuation. Unclassified facts are retained. See the
 [Greenwald research-input guide](greenwald_research_inputs.md) and runnable
 [research-input example](../examples/flows/sec_financial_statement_research_inputs.py).
 
+## Narrative section evidence for Greenwald research
+
+Use `index_sec_filing_narratives` on either `SecFilingDocuments` or
+`SecFilingArchiveCollection` to create source-linked sections from the SEC
+primary documents and readable filing exhibits. It recognizes Markdown
+headings, SEC Item/Part headings and common proxy headings. Each section
+retains the accession, form, dates, filename, heading path, complete extracted
+text, 1-based line range in the extracted text, source URL and SHA-256.
+
+Discovery topics help locate business/competition, assets/operations,
+segments/customers, growth, operating performance, reinvestment, debt/liquidity,
+risk, legal, governance, compensation, ownership, environment and current-report
+events. Topics are keyword-based retrieval hints; the full text and unmatched
+sections are preserved. No AI summary or valuation calculation is performed.
+See the [narrative evidence guide](greenwald_narrative_evidence.md) and
+[runnable example](../examples/flows/sec_filing_narrative_index.py).
+
 ## Primary filing-document extraction
 
 Use `collect_sec_filing_documents` to fetch and extract the original primary filing documents linked from SEC submissions. It does not retrieve the Company Facts JSON, so it is a separate, smaller operation.
