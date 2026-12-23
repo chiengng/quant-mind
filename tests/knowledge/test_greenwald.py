@@ -286,12 +286,16 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
                         GreenwaldAccountingAdjustment(
                             description="Remove non-recurring restructuring charge",
                             amount=Decimal("8"),
+                            unit="USD millions",
+                            period="FY2025",
                             rationale="Disclosed as a separate restructuring charge.",
                             evidence_ids=["sec:restructuring-charge"],
                         ),
                         GreenwaldAccountingAdjustment(
                             description="Normalize cyclical margin",
                             amount=Decimal("-5"),
+                            unit="USD millions",
+                            period="FY2025",
                             rationale="Analyst through-cycle adjustment.",
                             assumption_names=["Cyclical margin adjustment"],
                         ),
@@ -340,6 +344,8 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
                             GreenwaldAccountingAdjustment(
                                 description="Unsupported adjustment",
                                 amount=Decimal("10"),
+                                unit="USD millions",
+                                period="FY2025",
                                 rationale="Missing supporting evidence.",
                                 evidence_ids=["missing:evidence"],
                             )
