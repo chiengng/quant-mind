@@ -172,6 +172,7 @@ class SecResearchInput:
     matched_terms: tuple[str, ...]
     source_url: str
     source_sha256: str
+    source_retrieved_at: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -337,6 +338,7 @@ def _index_dataset(
                     matched_terms=matched_terms,
                     source_url=dataset.source.url,
                     source_sha256=dataset.source.sha256,
+                    source_retrieved_at=dataset.source.retrieved_at,
                 )
             )
     return tuple(facts), tuple(dict.fromkeys(warnings))
