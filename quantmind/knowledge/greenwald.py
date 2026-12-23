@@ -218,8 +218,8 @@ class GreenwaldAssessment(FlattenKnowledge):
         "liabilities_and_claims",
         "earnings_power",
         "maintenance_and_reinvestment",
-        "competitive_advantage",
-        "management_and_capital_allocation",
+        "franchise_quality",
+        "management_and_governance",
         "growth",
     ]
     status: Literal["supported", "contradicted", "incomplete", "not_assessed"]
@@ -252,11 +252,20 @@ class GreenwaldAssessment(FlattenKnowledge):
                     "external requirement references evidence not attached "
                     f"to the assessment: {sorted(missing)}"
                 )
-        if self.status in {"supported", "contradicted"} and not (
-            self.evidence or self.derived_values
+        if self.status == "supported" and not (
+            any(item.relationship == "supports" for item in self.evidence)
+            or self.derived_values
         ):
             raise ValueError(
-                "supported or contradicted assessments require evidence "
+                "supported assessments require supporting evidence "
+                "or derived values"
+            )
+        if self.status == "contradicted" and not (
+            any(item.relationship == "contradicts" for item in self.evidence)
+            or self.derived_values
+        ):
+            raise ValueError(
+                "contradicted assessments require contradicting evidence "
                 "or derived values"
             )
         return self
