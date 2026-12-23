@@ -596,6 +596,74 @@ class SecEdgarClient:
         )
         return payload, source
 
+    async def get_text(self, url: str) -> tuple[str, SecSource]:
+        """Fetch bounded text from an official SEC HTML or text endpoint."""
+        if self._client is None:
+            raise RuntimeError(
+                "SecEdgarClient must be used as an async context manager"
+            )
+        try:
+            parsed = urlsplit(url)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("SEC text URL has an invalid authority") from exc
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname not in {"www.sec.gov", "sec.gov"}
+            or port not in (None, 443)
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.fragment
+        ):
+            raise ValueError("SEC text URL must be an HTTPS sec.gov URL")
+        for redirect_count in range(6):
+            await self._pace()
+            response = await self._client.get(
+                url,
+                headers={"User-Agent": self.user_agent},
+                follow_redirects=False,
+            )
+            if response.is_redirect:
+                location = response.headers.get("location")
+                if not location:
+                    raise ValueError("SEC text redirect omitted its Location")
+                redirect_url = urljoin(str(response.url), location)
+                final = urlsplit(redirect_url)
+                if (
+                    final.scheme != "https"
+                    or final.hostname not in {"www.sec.gov", "sec.gov"}
+                    or final.port not in (None, 443)
+                    or final.username is not None
+                    or final.password is not None
+                ):
+                    raise ValueError("SEC text URL redirected outside sec.gov")
+                if redirect_count == 5:
+                    raise ValueError("Too many SEC text URL redirects")
+                url = redirect_url
+                continue
+            response.raise_for_status()
+            final = urlsplit(str(response.url))
+            if (
+                final.scheme != "https"
+                or final.hostname not in {"www.sec.gov", "sec.gov"}
+                or final.port not in (None, 443)
+            ):
+                raise ValueError("SEC text URL redirected outside sec.gov")
+            break
+        else:
+            raise ValueError("Too many SEC text URL redirects")
+        raw = response.content
+        if len(raw) > self.max_bytes:
+            raise ValueError(f"SEC response exceeds max_bytes={self.max_bytes}")
+        source = SecSource(
+            url=str(response.url),
+            sha256=hashlib.sha256(raw).hexdigest(),
+            retrieved_at=datetime.now(timezone.utc).isoformat(),
+        )
+        return raw.decode(
+            response.encoding or "utf-8", errors="replace"
+        ), source
+
     @staticmethod
     def _validate_sec_dataset_url(
         url: str, *, path_prefix: str, dataset_name: str
@@ -1079,8 +1147,14 @@ class SecEdgarClient:
         max_archive_entries: int,
         max_archive_uncompressed_bytes: int,
         retain_raw_content: bool = True,
+        primary_document_is_known: bool = True,
     ) -> SecFilingArchive:
-        """Inventory and extract bounded documents from one SEC accession folder."""
+        """Inventory and extract bounded documents from one SEC accession folder.
+
+        Set primary_document_is_known=False when the filing's primary document
+        cannot be resolved from SEC submission metadata. In that case no
+        matched search filename is promoted to the primary-document role.
+        """
         if (
             min(
                 max_artifacts,
@@ -1118,7 +1192,7 @@ class SecEdgarClient:
         def priority(entry: SecFilingArchiveEntry) -> tuple[int, str]:
             name = entry.name
             lowered = name.lower()
-            if name == primary_name:
+            if primary_document_is_known and name == primary_name:
                 rank = 0
             elif name == accession_text_name:
                 rank = 1
@@ -1133,9 +1207,16 @@ class SecEdgarClient:
         ordered = tuple(sorted(entries, key=priority))
         selected = ordered[:max_artifacts]
         warnings = list(manifest_warnings)
-        if not any(entry.name == primary_name for entry in entries):
+        if primary_document_is_known and not any(
+            entry.name == primary_name for entry in entries
+        ):
             warnings.append(
                 "The primary filing document is not listed in the accession manifest."
+            )
+        elif not primary_document_is_known:
+            warnings.append(
+                "SEC submission metadata did not resolve the primary document; "
+                "no search-hit filename was assumed to be primary."
             )
         if len(ordered) > len(selected):
             warnings.append(
@@ -1145,7 +1226,9 @@ class SecEdgarClient:
         artifacts: list[SecFilingArchiveArtifact] = []
         downloaded_bytes = 0
         for entry in selected:
-            is_primary = entry.name == primary_name
+            is_primary = (
+                primary_document_is_known and entry.name == primary_name
+            )
             if entry.size is not None and entry.size > max_artifact_bytes:
                 artifacts.append(
                     SecFilingArchiveArtifact(

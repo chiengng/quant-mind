@@ -11,7 +11,13 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from .sec_edgar import SecFiling, SecSource
+from .sec_edgar import (
+    SecFiling,
+    SecFilingArchive,
+    SecFilingDocument,
+    SecIssuer,
+    SecSource,
+)
 
 OWNERSHIP_FORMS = ("SC 13D", "SC 13D/A", "SC 13G", "SC 13G/A")
 SEC_EFTS_SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
@@ -58,6 +64,50 @@ class SecOwnershipSearchCollection:
     hits: tuple[SecOwnershipSearchHit, ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecOwnershipCandidateDocument:
+    """One search-hit filing and separately identified original SEC documents."""
+
+    search_hit: SecOwnershipSearchHit
+    filing: SecFiling
+    primary_document: SecFilingDocument | None
+    matched_document: SecFilingDocument | None
+    archive: SecFilingArchive | None = None
+    submission_sources: tuple[SecSource, ...] = ()
+    primary_document_resolved: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SecOwnershipCandidateDocumentsCollection:
+    """Downloaded candidate documents from cross-filer Schedule 13D/G hits."""
+
+    issuer: SecIssuer
+    documents: tuple[SecOwnershipCandidateDocument, ...]
+    warnings: tuple[str, ...]
+
+    @property
+    def sources(self) -> tuple[SecSource, ...]:
+        """Return filing, manifest and attachment provenance in collection order."""
+        sources: list[SecSource] = []
+        for item in self.documents:
+            sources.extend(item.submission_sources)
+            if item.primary_document is not None:
+                sources.append(item.primary_document.source)
+            if item.matched_document is not None:
+                sources.append(item.matched_document.source)
+            if item.archive is not None:
+                sources.append(item.archive.manifest_source)
+                sources.extend(
+                    artifact.source
+                    for artifact in item.archive.artifacts
+                    if artifact.source is not None
+                )
+        unique: dict[tuple[str, str], SecSource] = {}
+        for source in sources:
+            unique.setdefault((source.url, source.sha256), source)
+        return tuple(unique.values())
 
 
 def _date(value: Any) -> date | None:

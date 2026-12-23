@@ -13,6 +13,7 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
+from quantmind.flows.sec_dataset_discovery import discover_sec_dataset_archives
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
     collect_sec_filing_documents,
@@ -25,6 +26,7 @@ from quantmind.preprocess.sec_calculations import (
     check_inline_calculations,
     check_instance_calculations,
 )
+from quantmind.preprocess.sec_edgar import SecEdgarClient
 
 
 async def main() -> int:
@@ -43,6 +45,43 @@ async def main() -> int:
         end_date=date.today(),
         min_request_interval_seconds=0.12,
     )
+    # Verify live discovery for each official DERA index before pulling
+    # large source archives. These three HTML responses are independently
+    # bounded, hashed and retained as provenance.
+    async with SecEdgarClient(
+        user_agent=user_agent,
+        timeout=30.0,
+        max_bytes=100_000_000,
+        min_interval=0.12,
+    ) as client:
+        for dataset_kind in (
+            "financial_statement_notes",
+            "insider_transactions",
+            "form13f",
+        ):
+            discovery = await discover_sec_dataset_archives(
+                client,
+                dataset_kind=dataset_kind,
+                start_date=date(2025, 1, 1),
+                end_date=date.today(),
+                max_archives=48,
+            )
+            if not discovery.index_source.sha256:
+                raise AssertionError(
+                    f"{dataset_kind} index response is missing SHA-256"
+                )
+            if not discovery.selected_urls:
+                raise AssertionError(
+                    f"{dataset_kind} index returned no archives for the "
+                    "bounded smoke-test period"
+                )
+            print(
+                f"PASS: {dataset_kind} index: "
+                f"{len(discovery.available_urls)} matching archives, "
+                f"{len(discovery.selected_urls)} selected, "
+                f"SHA-256 {discovery.index_source.sha256}"
+            )
+
     result = await collect_sec_financials("AAPL", cfg=cfg)
     if not result.filings:
         raise AssertionError("AAPL returned no matching SEC filings")

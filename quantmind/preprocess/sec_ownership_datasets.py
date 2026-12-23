@@ -75,11 +75,14 @@ class SecInsiderTransactionsCollection:
     issuer: SecIssuer
     datasets: tuple[SecInsiderTransactionsDataset, ...]
     warnings: tuple[str, ...]
+    discovery_sources: tuple[SecSource, ...] = ()
 
     @property
     def sources(self) -> tuple[SecSource, ...]:
-        """Return the SEC ZIP provenance records in dataset order."""
-        return tuple(dataset.source for dataset in self.datasets)
+        """Return SEC index-page and ZIP provenance records in collection order."""
+        return self.discovery_sources + tuple(
+            dataset.source for dataset in self.datasets
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,11 +108,14 @@ class SecForm13FCollection:
     cusips: tuple[str, ...]
     datasets: tuple[SecForm13FDataset, ...]
     warnings: tuple[str, ...]
+    discovery_sources: tuple[SecSource, ...] = ()
 
     @property
     def sources(self) -> tuple[SecSource, ...]:
-        """Return the SEC ZIP provenance records in dataset order."""
-        return tuple(dataset.source for dataset in self.datasets)
+        """Return SEC index-page and ZIP provenance records in collection order."""
+        return self.discovery_sources + tuple(
+            dataset.source for dataset in self.datasets
+        )
 
 
 def normalize_cusips(cusips: tuple[str, ...]) -> tuple[str, ...]:

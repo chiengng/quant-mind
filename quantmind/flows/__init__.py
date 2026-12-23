@@ -37,6 +37,11 @@ from quantmind.flows.sec_edgar import (
     collect_sec_taxonomy,
     collect_sec_xbrl_instances,
 )
+from quantmind.flows.sec_greenwald_research import (
+    SecGreenwaldResearchBundle,
+    SecGreenwaldSourceScope,
+    collect_sec_greenwald_research,
+)
 from quantmind.flows.sec_ownership_search import search_sec_beneficial_ownership
 from quantmind.knowledge import PaperCitationValidationError
 
@@ -49,6 +54,9 @@ __all__ = [
     "batch_run",
     "collect_news",
     "search_sec_beneficial_ownership",
+    "SecGreenwaldResearchBundle",
+    "SecGreenwaldSourceScope",
+    "collect_sec_greenwald_research",
     "collect_sec_filing_archive",
     "collect_sec_filing_documents",
     "collect_sec_form13f_holdings",

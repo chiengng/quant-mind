@@ -13,6 +13,7 @@ from quantmind.configs.sec_edgar import (
     SecTaxonomyCfg,
     SecXbrlInstanceCfg,
 )
+from quantmind.flows.sec_dataset_discovery import discover_sec_dataset_archives
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFilingArchiveCollection,
@@ -72,8 +73,21 @@ async def collect_sec_financial_statement_notes(
 
         datasets: list[SecFinancialStatementNotesDataset] = []
         warnings: list[str] = []
+        discovery_sources: tuple[SecSource, ...] = ()
+        dataset_urls = cfg.dataset_urls
+        if not dataset_urls:
+            discovery = await discover_sec_dataset_archives(
+                client,
+                dataset_kind="financial_statement_notes",
+                start_date=cfg.start_date,
+                end_date=cfg.end_date,
+                max_archives=cfg.max_period_archives,
+            )
+            dataset_urls = discovery.selected_urls
+            discovery_sources = (discovery.index_source,)
+            warnings.extend(discovery.warnings)
         accession_sources: dict[str, str] = {}
-        for url in cfg.dataset_urls:
+        for url in dataset_urls:
             (
                 archive_file,
                 source,
@@ -131,6 +145,7 @@ async def collect_sec_financial_statement_notes(
             issuer=issuer,
             datasets=tuple(datasets),
             warnings=tuple(dict.fromkeys(warnings)),
+            discovery_sources=discovery_sources,
         )
 
 
@@ -160,8 +175,21 @@ async def collect_sec_insider_transactions(
 
         datasets: list[SecInsiderTransactionsDataset] = []
         warnings: list[str] = []
+        discovery_sources: tuple[SecSource, ...] = ()
+        dataset_urls = cfg.dataset_urls
+        if not dataset_urls:
+            discovery = await discover_sec_dataset_archives(
+                client,
+                dataset_kind="insider_transactions",
+                start_date=cfg.start_date,
+                end_date=cfg.end_date,
+                max_archives=cfg.max_period_archives,
+            )
+            dataset_urls = discovery.selected_urls
+            discovery_sources = (discovery.index_source,)
+            warnings.extend(discovery.warnings)
         accession_sources: dict[str, str] = {}
-        for url in cfg.dataset_urls:
+        for url in dataset_urls:
             (
                 archive_file,
                 source,
@@ -219,6 +247,7 @@ async def collect_sec_insider_transactions(
             issuer=issuer,
             datasets=tuple(datasets),
             warnings=tuple(dict.fromkeys(warnings)),
+            discovery_sources=discovery_sources,
         )
 
 
@@ -241,8 +270,21 @@ async def collect_sec_form13f_holdings(
     ) as client:
         datasets: list[SecForm13FDataset] = []
         warnings: list[str] = []
+        discovery_sources: tuple[SecSource, ...] = ()
+        dataset_urls = cfg.dataset_urls
+        if not dataset_urls:
+            discovery = await discover_sec_dataset_archives(
+                client,
+                dataset_kind="form13f",
+                start_date=cfg.start_date,
+                end_date=cfg.end_date,
+                max_archives=cfg.max_period_archives,
+            )
+            dataset_urls = discovery.selected_urls
+            discovery_sources = (discovery.index_source,)
+            warnings.extend(discovery.warnings)
         accession_sources: dict[str, str] = {}
-        for url in cfg.dataset_urls:
+        for url in dataset_urls:
             archive_file, source = await client.get_sec_form13f_archive(
                 url, max_bytes=cfg.max_dataset_bytes
             )
@@ -295,6 +337,7 @@ async def collect_sec_form13f_holdings(
             cusips=normalized_cusips,
             datasets=tuple(datasets),
             warnings=tuple(dict.fromkeys(warnings)),
+            discovery_sources=discovery_sources,
         )
 
 

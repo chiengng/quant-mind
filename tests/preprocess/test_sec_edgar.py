@@ -229,6 +229,61 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
             route.calls[0].request.headers["User-Agent"], user_agent
         )
 
+    @respx.mock
+    async def test_get_text_hashes_official_sec_index_response(self):
+        url = (
+            "https://www.sec.gov/data-research/sec-markets-data/"
+            "insider-transactions-data-sets"
+        )
+        html = "<html><body><a href='period.zip'>download</a></body></html>"
+        route = respx.get(url).mock(
+            return_value=httpx.Response(
+                200,
+                text=html,
+                headers={"content-type": "text/html; charset=utf-8"},
+            )
+        )
+        user_agent = "QuantMind SEC index test@example.org"
+        async with SecEdgarClient(
+            user_agent=user_agent, max_bytes=10_000
+        ) as client:
+            content, source = await client.get_text(url)
+        self.assertTrue(route.called)
+        self.assertEqual(content, html)
+        self.assertEqual(source.url, url)
+        self.assertEqual(
+            source.sha256, hashlib.sha256(html.encode()).hexdigest()
+        )
+        self.assertEqual(
+            route.calls[0].request.headers["User-Agent"], user_agent
+        )
+
+    @respx.mock
+    async def test_get_text_rejects_redirect_outside_sec(self):
+        url = "https://www.sec.gov/data-research/sec-markets-data/index"
+        route = respx.get(url).mock(
+            return_value=httpx.Response(
+                302,
+                headers={"location": "https://example.com/redirected"},
+            )
+        )
+        async with SecEdgarClient(
+            user_agent="QuantMind SEC index test@example.org"
+        ) as client:
+            with self.assertRaisesRegex(
+                ValueError, "redirected outside sec.gov"
+            ):
+                await client.get_text(url)
+        self.assertTrue(route.called)
+        self.assertEqual(len(respx.calls), 1)
+
+    async def test_get_text_rejects_non_sec_url_before_request(self):
+        async with SecEdgarClient(
+            user_agent="QuantMind SEC index test@example.org"
+        ) as client:
+            with self.assertRaisesRegex(ValueError, "HTTPS sec.gov URL"):
+                await client.get_text("https://example.com/index.html")
+
     async def test_primary_document_path_rejects_traversal(self):
         filing = SecFiling(
             cik="1",
