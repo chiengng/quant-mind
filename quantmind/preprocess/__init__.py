@@ -104,6 +104,12 @@ from quantmind.preprocess.sec_filing_archive import (
     extract_filing_artifact,
     parse_filing_archive_index,
 )
+from quantmind.preprocess.sec_filing_narratives import (
+    NarrativeTopic,
+    SecFilingNarrativeIndex,
+    SecFilingNarrativeSection,
+    index_sec_filing_narratives,
+)
 from quantmind.preprocess.sec_financial_statement_notes import (
     SecDatasetRow,
     SecFinancialStatementNotesCollection,
@@ -229,6 +235,10 @@ __all__ = [
     "SecFilingArchiveCollection",
     "SecFilingDocument",
     "SecFilingDocuments",
+    "NarrativeTopic",
+    "SecFilingNarrativeIndex",
+    "SecFilingNarrativeSection",
+    "index_sec_filing_narratives",
     "SecFinancials",
     "SecDatasetRow",
     "SecFinancialStatementNotesCollection",
@@ -243,6 +253,10 @@ __all__ = [
     "SecInsiderTransactionsCollection",
     "SecInsiderTransactionsDataset",
     "SecOwnershipTable",
+    "ResearchTopic",
+    "SecResearchInput",
+    "SecResearchInputIndex",
+    "index_sec_financial_statement_notes",
     "SecInlineXbrlCollection",
     "SecInlineXbrlDocument",
     "SecFilingTaxonomy",
