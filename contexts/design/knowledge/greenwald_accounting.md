@@ -16,7 +16,7 @@
 
 ## Model contract
 
-`GreenwaldAccountingNormalization` groups selected `GreenwaldNormalizedMetric` values for one company. Each metric retains its reported value, unit, period, selected dossier evidence IDs, selection rationale and signed adjustments. `normalized_value` is the reported value plus the explicit adjustment amounts, calculated with `Decimal`.
+`GreenwaldAccountingNormalization` groups selected `GreenwaldNormalizedMetric` values for one company. Each metric retains its reported value, unit, period, selected dossier evidence IDs, selection rationale and signed adjustments. Each adjustment must use the same unit and period as its metric. `normalized_value` is the reported value plus the explicit adjustment amounts, calculated with `Decimal`.
 
 Each `GreenwaldAccountingAdjustment` must cite dossier evidence, an attached analyst assumption, or both. Unresolved comparison candidate IDs remain attached to the normalization; they are not silently resolved by selecting a value.
 
