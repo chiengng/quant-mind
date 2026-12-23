@@ -66,9 +66,11 @@ from quantmind.preprocess.sec_financial_statement_notes import (
 )
 from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldDossier,
+    index_sec_greenwald_dossier,
+)
+from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
     assess_sec_greenwald_readiness,
-    index_sec_greenwald_dossier,
 )
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
