@@ -19,7 +19,7 @@ from quantmind.preprocess.sec_evidence_coverage import (
 from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldDossier,
     SecGreenwaldEvidenceRecord,
-    SecSecGreenwaldResearchTopic,
+    SecGreenwaldResearchTopic,
 )
 
 GreenwaldCriterion = Literal[
