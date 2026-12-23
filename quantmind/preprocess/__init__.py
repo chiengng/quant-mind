@@ -75,6 +75,13 @@ from quantmind.preprocess.sec_calculations import (
     check_inline_calculations,
     check_instance_calculations,
 )
+from quantmind.preprocess.sec_capital_structure_risk import (
+    CapitalStructureRiskCategory,
+    CapitalStructureRiskSourceKind,
+    SecCapitalStructureRiskIndex,
+    SecCapitalStructureRiskLead,
+    index_sec_capital_structure_risk,
+)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -216,6 +223,11 @@ from quantmind.preprocess.time import (
 
 __all__ = [
     "ArxivIdParseError",
+    "CapitalStructureRiskCategory",
+    "CapitalStructureRiskSourceKind",
+    "SecCapitalStructureRiskIndex",
+    "SecCapitalStructureRiskLead",
+    "index_sec_capital_structure_risk",
     "BoundingBox",
     "BodySource",
     "CrossrefMetadata",
