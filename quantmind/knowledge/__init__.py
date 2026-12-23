@@ -34,14 +34,14 @@ from quantmind.knowledge.greenwald import (
     AssetValueLine,
     EarningsAdjustment,
     EarningsPowerValuation,
-    GreenwaldAnalystAssumption,
-    GreenwaldAssessment,
     GreenwaldAccountingAdjustment,
     GreenwaldAccountingNormalization,
-    GreenwaldNormalizedMetric,
+    GreenwaldAnalystAssumption,
+    GreenwaldAssessment,
     GreenwaldDerivedValue,
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
+    GreenwaldNormalizedMetric,
 )
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
