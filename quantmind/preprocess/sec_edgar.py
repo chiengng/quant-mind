@@ -179,8 +179,9 @@ class SecFact:
 
 @dataclass(frozen=True, slots=True)
 class SecFactCandidateSet:
-    """Canonical metric candidates sharing one unit, period and accession."""
+    """Canonical metric candidates sharing one issuer, unit, period and accession."""
 
+    cik: str
     metric: str
     unit: str
     start: date | None
@@ -564,12 +565,19 @@ def compare_sec_fact_candidates(
         if fact.taxonomy != "us-gaap" or fact.tag not in _TAG_TO_METRIC:
             continue
         metric = _TAG_TO_METRIC[fact.tag]
-        key = (metric, fact.unit, fact.start, fact.end, fact.accession_number)
+        key = (
+            fact.cik,
+            metric,
+            fact.unit,
+            fact.start,
+            fact.end,
+            fact.accession_number,
+        )
         grouped.setdefault(key, []).append(fact)
 
     output: list[SecFactCandidateSet] = []
     for key, candidates in grouped.items():
-        metric, unit, start, end, accession = key
+        cik, metric, unit, start, end, accession = key
         ordered = tuple(sorted(candidates, key=lambda item: rank[item.tag]))
         values = {item.value for item in ordered}
         if len(values) == 1:
@@ -588,6 +596,7 @@ def compare_sec_fact_candidates(
             )
         output.append(
             SecFactCandidateSet(
+                cik=cik,
                 metric=metric,
                 unit=unit,
                 start=start,
@@ -603,6 +612,7 @@ def compare_sec_fact_candidates(
         sorted(
             output,
             key=lambda item: (
+                item.cik,
                 item.metric,
                 item.end,
                 item.start or item.end,
