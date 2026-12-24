@@ -192,7 +192,10 @@ def build_greenwald_valuation_scenarios(
         raise ValueError("asset value and EPV company names must match")
     if asset.as_of != epv.as_of:
         raise ValueError("asset value and EPV information cutoffs must match")
-    if asset_value.period.strip().casefold() != earnings_power.period.strip().casefold():
+    if (
+        asset_value.period.strip().casefold()
+        != earnings_power.period.strip().casefold()
+    ):
         raise ValueError("asset value and EPV reporting periods must match")
     if asset_value.unit != earnings_power.unit:
         raise ValueError("asset value and EPV units must match")
