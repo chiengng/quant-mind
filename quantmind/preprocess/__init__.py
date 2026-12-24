@@ -75,7 +75,7 @@ from quantmind.preprocess.sec_calculations import (
     check_inline_calculations,
     check_instance_calculations,
 )
-from quantmind.preprocess.sec_capital_structure_risk import (
+from quantmind.preprocess.sec_capex_reinvestment import (\n    SecCapexReinvestmentCandidate,\n    SecCapexReinvestmentReview,\n    assess_sec_capex_reinvestment,\n)\nfrom quantmind.preprocess.sec_capital_structure_risk import (
     CapitalStructureRiskCategory,
     CapitalStructureRiskSourceKind,
     SecCapitalStructureRiskIndex,
@@ -297,7 +297,7 @@ __all__ = [
     "SecEvidenceSourceCoverage",
     "compare_sec_evidence_coverage",
     "index_sec_evidence_coverage",
-    "CapitalStructureRiskCategory",
+    "SecCapexReinvestmentCandidate",\n    "SecCapexReinvestmentReview",\n    "assess_sec_capex_reinvestment",\n    "CapitalStructureRiskCategory",
     "CapitalStructureRiskSourceKind",
     "SecCapitalStructureRiskIndex",
     "SecCapitalStructureRiskLead",
