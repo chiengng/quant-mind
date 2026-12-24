@@ -346,3 +346,20 @@ annualization, unit conversion, amendment selection, maintenance/growth split
 or valuation adjustment is performed. Missing counterpart facts are not zero.
 Use the diagnostic to direct filing and operating research, not as an input to
 owner earnings without analyst assessment.
+
+### Custom taxonomy Greenwald metric discovery
+
+`map_sec_greenwald_metric_candidates` continues to require exact
+taxonomy/tag entries for an explicit metric mapping. For otherwise-unmapped
+facts, the review may additionally emit discovery-only leads when an
+accession-matched taxonomy contains one unique concept QName and an English
+label matches a narrow metric phrase. The lead retains the original fact,
+QName, label, label-source URL and instant/duration context. Ambiguous concepts
+and labels that match multiple metric families are not proposed.
+
+These leads do not change the fact's `unmapped` status, create a
+canonical mapping, rank competing facts, or authorize a valuation input.
+Analysts must inspect the concept definition, period type, dimensions, unit,
+context and filing presentation before adding an explicit mapping. A missing
+lead is not evidence that the metric is absent.
+
