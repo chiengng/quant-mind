@@ -211,8 +211,12 @@ class SecEdgarParsingTests(unittest.TestCase):
         )
         comparisons = compare_sec_fact_candidates((first, second))
         self.assertEqual(len(comparisons), 2)
-        self.assertEqual({item.cik for item in comparisons}, {first.cik, second.cik})
-        self.assertTrue(all(item.status == "consistent" for item in comparisons))
+        self.assertEqual(
+            {item.cik for item in comparisons}, {first.cik, second.cik}
+        )
+        self.assertTrue(
+            all(item.status == "consistent" for item in comparisons)
+        )
 
     def test_consistent_alternative_tags_use_preferred_tag(self):
         preferred = SecFact(
