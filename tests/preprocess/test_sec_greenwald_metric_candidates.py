@@ -69,7 +69,7 @@ def test_exact_standard_mapping_validates_accession_taxonomy():
 def test_unmapped_custom_tag_is_preserved_without_label_inference():
     source = fact(taxonomy="example", tag="AdjustedSales")
     review = map_sec_greenwald_metric_candidates(
-        (source,), taxonomies_by_accession={"0001": taxonomy(tag="AdjustedSales")}
+        (source,),\n        taxonomies_by_accession={"0001": taxonomy(tag="AdjustedSales")}
     )
     assert review.unmapped_facts == (source,)
     assert review.candidates[0].status == "unmapped"
@@ -139,7 +139,7 @@ def test_ambiguous_taxonomy_local_name_is_not_resolved_by_prefix_guessing():
 def test_fact_period_type_must_match_definition_and_taxonomy():
     source = fact(start=None)
     review = map_sec_greenwald_metric_candidates(
-        (source,), taxonomies_by_accession={"0001": taxonomy(period_type="duration")}
+        (source,),\n        taxonomies_by_accession={"0001": taxonomy(period_type="duration")}
     )
     assert review.candidates[0].status == "period_type_mismatch"
 
