@@ -82,6 +82,13 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskLead,
     index_sec_capital_structure_risk,
 )
+from quantmind.preprocess.sec_dimensional_taxonomy import (
+    DimensionAssessmentStatus,
+    SecDimensionalTaxonomyAssessment,
+    SecDimensionalTaxonomyMatch,
+    SecDimensionalTaxonomyReview,
+    assess_dimensional_facts_against_taxonomy,
+)
 from quantmind.preprocess.sec_dimensional_facts import (
     SecDimensionalFactInventory,
     SecDimensionalFactObservation,
@@ -317,6 +324,11 @@ __all__ = [
     "SecDimensionalFactObservation",
     "SecDimensionalMember",
     "inventory_inline_dimensional_facts",
+    "DimensionAssessmentStatus",
+    "SecDimensionalTaxonomyAssessment",
+    "SecDimensionalTaxonomyMatch",
+    "SecDimensionalTaxonomyReview",
+    "assess_dimensional_facts_against_taxonomy",
     "SecEdgarClient",
     "GreenwaldAssociationStatus",
     "GreenwaldEvidenceKind",
