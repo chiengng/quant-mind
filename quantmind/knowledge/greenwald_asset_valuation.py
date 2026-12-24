@@ -50,7 +50,7 @@ class GreenwaldAssetValueInput(BaseModel):
 
 
 class GreenwaldAssetValueBridge(BaseModel):
-    """Asset valuation plus all source and assumption lineage."""
+    """Asset valuation, reporting period and all source/assumption lineage."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -58,6 +58,7 @@ class GreenwaldAssetValueBridge(BaseModel):
         "greenwald_asset_value_bridge"
     )
     unit: str = Field(min_length=1)
+    period: str = Field(min_length=1)
     diluted_shares_unit: str = Field(min_length=1)
     valuation: AssetValuation
     evidence_ids: list[str] = Field(min_length=1)
@@ -67,6 +68,15 @@ class GreenwaldAssetValueBridge(BaseModel):
     @model_validator(mode="after")
     def require_unique_lineage(self) -> "GreenwaldAssetValueBridge":
         """Reject duplicated lineage and invalid monetary/share units."""
+        if not self.period.strip():
+            raise ValueError("asset valuation period must not be blank")
+        if (
+            self.period.strip().casefold()
+            != self.valuation.period.strip().casefold()
+        ):
+            raise ValueError(
+                "bridge period must match nested asset valuation period"
+            )
         if not self.unit.strip():
             raise ValueError("asset valuation unit must not be blank")
         if (
@@ -108,6 +118,7 @@ def build_greenwald_asset_value_bridge(
     valuation_basis: Literal["liquidation", "reproduction"],
     business_viability: Literal["viable", "non_viable", "uncertain"],
     unit: str,
+    period: str,
     assets: list[GreenwaldAssetValueInput],
     total_liabilities: Decimal,
     total_liabilities_evidence_ids: list[str],
@@ -125,7 +136,9 @@ def build_greenwald_asset_value_bridge(
     Each asset must cite source evidence. A changed asset mark must additionally
     bind to an attached numeric analyst assumption equal to the signed
     adjustment. Liabilities, preferred claims and diluted shares must cite
-    attached evidence. The function does not infer liquidation haircuts,
+    attached evidence. The reporting period is the financial period of the
+    balance-sheet observations and must be comparable with the EPV period.
+    The function does not infer liquidation haircuts,
     reproduction costs, business viability or missing source values.
     """
     if not assets:
@@ -153,6 +166,22 @@ def build_greenwald_asset_value_bridge(
             )
         if len(ids) != len(set(ids)):
             raise ValueError(f"{field_name} evidence IDs must be unique")
+        contradicting = sorted(
+            evidence_id
+            for evidence_id in ids
+            if evidence_by_id[evidence_id].relationship == "contradicts"
+        )
+        if contradicting:
+            raise ValueError(
+                f"{field_name} references contradicting evidence: {contradicting}"
+            )
+        if not any(
+            evidence_by_id[evidence_id].relationship == "supports"
+            for evidence_id in ids
+        ):
+            raise ValueError(
+                f"{field_name} requires at least one supporting evidence reference"
+            )
         evidence_ids.extend(ids)
 
     asset_lines: list[AssetValueLine] = []
@@ -209,6 +238,7 @@ def build_greenwald_asset_value_bridge(
         company=company,
         valuation_basis=valuation_basis,
         business_viability=business_viability,
+        period=period,
         unit=unit,
         diluted_shares_unit=diluted_shares_unit,
         assets=asset_lines,
@@ -218,6 +248,7 @@ def build_greenwald_asset_value_bridge(
     )
     return GreenwaldAssetValueBridge(
         unit=unit,
+        period=period,
         diluted_shares_unit=diluted_shares_unit,
         valuation=valuation,
         evidence_ids=list(dict.fromkeys(evidence_ids)),

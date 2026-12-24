@@ -78,6 +78,7 @@ def _inputs():
         "valuation_basis": "reproduction",
         "business_viability": "viable",
         "unit": "USD millions",
+        "period": "FY2025",
         "assets": assets,
         "total_liabilities": Decimal("60"),
         "total_liabilities_evidence_ids": ["sec:liabilities"],
@@ -100,6 +101,7 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(bridge.valuation.net_asset_value, Decimal("110"))
         self.assertEqual(bridge.valuation.value_per_share, Decimal("11"))
         self.assertEqual(bridge.diluted_shares_unit, "million shares")
+        self.assertEqual(bridge.period, "FY2025")
         self.assertEqual(
             bridge.evidence_ids,
             [
@@ -128,6 +130,39 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         payload["diluted_shares_unit"] = "shares"
         with self.assertRaisesRegex(ValueError, "must match the nested"):
             type(bridge).model_validate(payload)
+
+    def test_bridge_period_must_match_nested_valuation(self):
+        bridge = build_greenwald_asset_value_bridge(**_inputs())
+        payload = bridge.model_dump()
+        payload["period"] = "FY2024"
+        with self.assertRaisesRegex(ValueError, "bridge period must match"):
+            type(bridge).model_validate(payload)
+        payload = bridge.model_dump()
+        payload["valuation"]["period"] = "FY2024"
+        with self.assertRaisesRegex(ValueError, "bridge period must match"):
+            type(bridge).model_validate(payload)
+
+    def test_rejects_contradictory_asset_evidence(self):
+        inputs = _inputs()
+        inputs["evidence"] = [
+            item.model_copy(update={"relationship": "contradicts"})
+            if item.evidence_id == "sec:ppe"
+            else item
+            for item in inputs["evidence"]
+        ]
+        with self.assertRaisesRegex(ValueError, "contradicting evidence"):
+            build_greenwald_asset_value_bridge(**inputs)
+
+    def test_requires_supporting_asset_evidence(self):
+        inputs = _inputs()
+        inputs["evidence"] = [
+            item.model_copy(update={"relationship": "context"})
+            if item.evidence_id == "sec:ppe"
+            else item
+            for item in inputs["evidence"]
+        ]
+        with self.assertRaisesRegex(ValueError, "supporting evidence"):
+            build_greenwald_asset_value_bridge(**inputs)
 
     def test_rejects_duplicate_asset_names(self):
         inputs = _inputs()

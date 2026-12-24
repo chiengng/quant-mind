@@ -3,8 +3,8 @@
 `build_greenwald_asset_value_bridge` converts explicit asset marks into the
 existing liquidation or reproduction NAV model while preserving source
 lineage. Both the bridge and the underlying `AssetValuation` model retain an
-explicit monetary unit and diluted-share unit, and validate their scale pairing
-at construction and deserialization.
+explicit reporting period, monetary unit and diluted-share unit, and validate
+the period and scale pairing at construction and deserialization.
 
 Asset names must be unique within a valuation so duplicate line items cannot
 silently inflate net asset value. Every asset input cites attached evidence.
@@ -19,7 +19,9 @@ unscaled USD pairs with individual shares). Total liabilities, preferred
 claims (including an explicit zero), and diluted shares must each cite
 attached evidence.
 
-The bridge carries all referenced evidence IDs, adjustment assumption names,
+The reporting period must identify the balance-sheet date/basis being valued
+and must match the EPV period before the two are compared. The bridge carries
+all referenced evidence IDs, adjustment assumption names,
 and unresolved comparison IDs. It does not estimate asset haircuts, replacement
 costs, business viability, liabilities, or share counts. Those remain explicit
 inputs requiring analyst judgment and evidence. The bridge does not infer a

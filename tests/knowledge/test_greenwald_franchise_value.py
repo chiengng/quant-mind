@@ -25,6 +25,7 @@ def _asset_value() -> GreenwaldAssetValueBridge:
     as_of = datetime(2026, 12, 20, tzinfo=timezone.utc)
     return GreenwaldAssetValueBridge(
         unit="USD millions",
+        period="FY2025",
         diluted_shares_unit="million shares",
         valuation=AssetValuation(
             as_of=as_of,
@@ -35,6 +36,7 @@ def _asset_value() -> GreenwaldAssetValueBridge:
             valuation_basis="reproduction",
             business_viability="viable",
             unit="USD millions",
+            period="FY2025",
             diluted_shares_unit="million shares",
             assets=[
                 AssetValueLine(
@@ -185,6 +187,12 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "share unit must match"):
             build_greenwald_franchise_value_analysis(invalid, _earnings_power())
+
+    def test_rejects_mismatched_asset_reporting_period(self):
+        asset = _asset_value()
+        epv = _earnings_power().model_copy(update={"period": "FY2024"})
+        with self.assertRaisesRegex(ValueError, "reporting periods must match"):
+            build_greenwald_franchise_value_analysis(asset, epv)
 
     def test_rejects_unit_or_share_basis_mismatch(self):
         asset = _asset_value()

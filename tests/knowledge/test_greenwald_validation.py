@@ -4,10 +4,16 @@ import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
+    AssetValuation,
+    AssetValueLine,
     GreenwaldAccountingNormalization,
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
+)
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
 )
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
@@ -59,6 +65,35 @@ def _readiness(
 
 
 class GreenwaldValidationTests(unittest.TestCase):
+    def _asset_bridge(self, cutoff):
+        valuation = AssetValuation(
+            as_of=cutoff,
+            source=SourceRef(kind="manual", uri="research://validation-assets"),
+            company="Example Co",
+            period="FY2025",
+            valuation_basis="reproduction",
+            business_viability="viable",
+            unit="USD millions",
+            diluted_shares_unit="million shares",
+            assets=[
+                AssetValueLine(
+                    name="Cash and equivalents",
+                    reported_value=Decimal("100"),
+                    adjusted_value=Decimal("100"),
+                )
+            ],
+            total_liabilities=Decimal("0"),
+            preferred_claims=Decimal("0"),
+            diluted_shares=Decimal("10"),
+        )
+        return GreenwaldAssetValueBridge(
+            unit="USD millions",
+            period="FY2025",
+            diluted_shares_unit="million shares",
+            valuation=valuation,
+            evidence_ids=["sec:assets"],
+        )
+
     def _normalization(self):
         return GreenwaldAccountingNormalization(
             as_of=datetime(2026, 12, 24, tzinfo=timezone.utc),
@@ -178,6 +213,16 @@ class GreenwaldValidationTests(unittest.TestCase):
             key: GreenwaldAnalystAssumption(
                 name=name,
                 value=value,
+                unit=(
+                    "dimensionless"
+                    if key
+                    in {
+                        "normalized_earnings_multiplier",
+                        "normalized_tax_rate",
+                        "capitalization_rate",
+                    }
+                    else "USD millions"
+                ),
                 rationale="Explicit scenario input.",
                 as_of=cutoff,
                 source=source,
@@ -190,8 +235,10 @@ class GreenwaldValidationTests(unittest.TestCase):
             as_of=cutoff,
             period="FY2025",
             unit="USD millions",
+            diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
             preferred_claims=Decimal("0"),
+            base_normalized_operating_earnings=Decimal("100"),
             normalized_operating_earnings=Decimal("100"),
             sustainable_earnings=Decimal("70"),
             earnings_power_enterprise_value=Decimal("700"),
@@ -207,6 +254,7 @@ class GreenwaldValidationTests(unittest.TestCase):
         )
         report = build_greenwald_validation_report(
             _readiness(criterion="franchise_quality"),
+            asset_value=self._asset_bridge(cutoff),
             franchise_value=franchise,
             scenarios=[scenario],
         )
@@ -218,6 +266,41 @@ class GreenwaldValidationTests(unittest.TestCase):
         )
         self.assertIn("sec:assets", criterion.evidence_ids)
         self.assertIn("earnings-multiplier", criterion.assumption_names)
+        mismatched_period = scenario.model_copy(update={"period": "FY2024"})
+        with self.assertRaisesRegex(ValueError, "reporting period"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                franchise_value=franchise,
+                scenarios=[mismatched_period],
+            )
+        mismatched_shares = scenario.model_copy(
+            update={"diluted_shares": Decimal("11")}
+        )
+        with self.assertRaisesRegex(ValueError, "diluted share counts"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                franchise_value=franchise,
+                scenarios=[mismatched_shares],
+            )
+        mismatched_nav = scenario.model_copy(
+            update={"reproduction_net_asset_value": Decimal("101")}
+        )
+        with self.assertRaisesRegex(ValueError, "scenario NAV"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                asset_value=self._asset_bridge(cutoff),
+                franchise_value=franchise,
+                scenarios=[mismatched_nav],
+            )
+        mismatched_claims = scenario.model_copy(
+            update={"preferred_claims": Decimal("1")}
+        )
+        with self.assertRaisesRegex(ValueError, "preferred claims"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                franchise_value=franchise,
+                scenarios=[mismatched_claims],
+            )
 
     def test_franchise_cutoff_must_match_other_valuation_inputs(self):
         franchise = GreenwaldFranchiseValueAnalysis(

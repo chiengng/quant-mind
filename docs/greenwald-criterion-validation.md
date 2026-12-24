@@ -23,7 +23,11 @@ in one of the supplied artifacts.
 
 Each criterion carries the evidence IDs, analyst assumption names, unresolved
 comparison IDs and quantitative artifact types supplied by the underlying
-bridges. Company names must match. No value is inferred for an omitted input.
+bridges. Company, information cutoff, reporting period, monetary unit, diluted
+share count and share scale must align wherever the supplied artifacts expose
+those dimensions. Franchise NAV must match the asset bridge NAV, and scenario
+NAV must equal the baseline NAV plus its explicit adjustment. Company names
+must match. No value is inferred for an omitted input.
 The report does not select an authoritative SEC fact, resolve a conflict,
 estimate liquidation or reproduction haircuts, or establish maintenance
 capex, moat durability, market share, management quality or growth prospects.

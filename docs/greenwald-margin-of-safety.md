@@ -19,3 +19,8 @@ This is not a buy/sell recommendation. The comparison does not account for
 portfolio constraints, liquidity, taxes, execution, future changes, scenario
 probabilities or qualitative business risks. Unresolved filing conflicts and
 the assumptions behind the valuation must be reviewed separately.
+
+
+The required margin-of-safety assumption is a dimensionless ratio. Its unit
+must be `ratio`, `dimensionless` or `1`; a monetary unit is rejected both when
+building the analysis and when validating a deserialized result.

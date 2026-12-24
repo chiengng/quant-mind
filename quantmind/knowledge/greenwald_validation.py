@@ -8,9 +8,13 @@ competitive advantage, sustainable earnings, or a criterion being satisfied.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Literal, Protocol
 
-from quantmind.knowledge.greenwald import GreenwaldAccountingNormalization
+from quantmind.knowledge.greenwald import (
+    GreenwaldAccountingNormalization,
+    _share_count_unit,
+)
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
 )
@@ -103,7 +107,9 @@ def build_greenwald_validation_report(
 ) -> GreenwaldValidationReport:
     """Join readiness and valuation artifacts while preserving uncertainty.
 
-    All supplied artifacts must identify the same company. Only evidence IDs
+    All supplied artifacts must identify the same company, information
+    cutoff, reporting period, monetary unit, diluted-share count and share
+    scale where those dimensions are present. Only evidence IDs
     actually present in attached artifacts are included. A same-period source
     conflict or non-comparable observation makes the affected criterion
     conflicted; period changes and consistent comparisons do not. This
@@ -167,6 +173,83 @@ def build_greenwald_validation_report(
                 "margin-of-safety company does not match readiness"
             )
 
+    valuation_periods = [
+        asset_value.period if asset_value else None,
+        earnings_power.period if earnings_power else None,
+        franchise_value.period if franchise_value else None,
+        *(scenario.period for scenario in scenario_items),
+    ]
+    valuation_periods = [
+        value for value in valuation_periods if value is not None
+    ]
+    if valuation_periods and any(
+        value.strip().casefold() != valuation_periods[0].strip().casefold()
+        for value in valuation_periods[1:]
+    ):
+        raise ValueError("valuation artifacts must share one reporting period")
+
+    share_counts = [
+        asset_value.valuation.diluted_shares if asset_value else None,
+        earnings_power.valuation.diluted_shares if earnings_power else None,
+        franchise_value.diluted_shares if franchise_value else None,
+        *(scenario.diluted_shares for scenario in scenario_items),
+    ]
+    share_counts = [value for value in share_counts if value is not None]
+    if share_counts and any(
+        value != share_counts[0] for value in share_counts[1:]
+    ):
+        raise ValueError("valuation artifacts must share diluted share counts")
+
+    preferred_claims = [
+        asset_value.valuation.preferred_claims if asset_value else None,
+        franchise_value.preferred_claims if franchise_value else None,
+        *(scenario.preferred_claims for scenario in scenario_items),
+    ]
+    preferred_claims = [
+        value for value in preferred_claims if value is not None
+    ]
+    if preferred_claims and any(
+        value != preferred_claims[0] for value in preferred_claims[1:]
+    ):
+        raise ValueError("valuation artifacts must share preferred claims")
+
+    if asset_value is not None and franchise_value is not None:
+        if (
+            asset_value.valuation.net_asset_value
+            != franchise_value.reproduction_net_asset_value
+        ):
+            raise ValueError(
+                "franchise analysis NAV must match the asset valuation NAV"
+            )
+    if asset_value is not None:
+        for scenario in scenario_items:
+            nav_adjustment = Decimal(
+                scenario.assumption_bindings[
+                    "reproduction_nav_adjustment"
+                ].value
+            )
+            if (
+                scenario.reproduction_net_asset_value
+                != asset_value.valuation.net_asset_value + nav_adjustment
+            ):
+                raise ValueError(
+                    "scenario NAV must match asset valuation NAV plus "
+                    "the explicit NAV adjustment"
+                )
+
+    share_units = [
+        asset_value.diluted_shares_unit if asset_value else None,
+        franchise_value.diluted_shares_unit if franchise_value else None,
+        _share_count_unit(earnings_power.unit) if earnings_power else None,
+        *(_share_count_unit(scenario.unit) for scenario in scenario_items),
+    ]
+    share_units = [value for value in share_units if value is not None]
+    if share_units and any(
+        value.strip().casefold() != share_units[0].strip().casefold()
+        for value in share_units[1:]
+    ):
+        raise ValueError("valuation artifacts must share diluted share units")
+
     valuation_units = [
         asset_value.unit if asset_value else None,
         earnings_power.unit if earnings_power else None,
@@ -175,7 +258,8 @@ def build_greenwald_validation_report(
     ]
     valuation_units = [value for value in valuation_units if value is not None]
     if valuation_units and any(
-        value != valuation_units[0] for value in valuation_units[1:]
+        value.strip().casefold() != valuation_units[0].strip().casefold()
+        for value in valuation_units[1:]
     ):
         raise ValueError("valuation artifacts must share one unit")
     if margin_of_safety is not None and valuation_units:

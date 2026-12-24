@@ -53,11 +53,12 @@ class AssetValueLine(BaseModel):
 
 
 class AssetValuation(FlattenKnowledge):
-    """Asset-based valuation using explicit liquidation or reproduction values."""
+    """Asset-based valuation for one explicit reporting period and basis."""
 
     item_type: Literal["asset_valuation"] = "asset_valuation"
 
     company: str = Field(min_length=1)
+    period: str = Field(min_length=1)
     valuation_basis: Literal["liquidation", "reproduction"]
     business_viability: Literal["viable", "non_viable", "uncertain"]
     unit: str = Field(min_length=1)
@@ -70,6 +71,8 @@ class AssetValuation(FlattenKnowledge):
     @model_validator(mode="after")
     def validate_valuation_units(self) -> "AssetValuation":
         """Keep asset amounts and diluted shares on compatible scales."""
+        if not self.period.strip():
+            raise ValueError("asset valuation period must not be blank")
         if not self.unit.strip():
             raise ValueError("asset valuation unit must not be blank")
         expected_shares_unit = _share_count_unit(self.unit)
