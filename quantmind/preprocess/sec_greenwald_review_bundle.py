@@ -27,13 +27,13 @@ from quantmind.preprocess.sec_fact_version_history import (
     index_sec_fact_version_history,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
-from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
-    SecGreenwaldAssetClaimTableReview,
-    discover_sec_greenwald_asset_claim_tables,
-)
 from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
     SecGreenwaldAssetClaimTableValueReview,
     extract_sec_greenwald_asset_claim_table_values,
+)
+from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
+    SecGreenwaldAssetClaimTableReview,
+    discover_sec_greenwald_asset_claim_tables,
 )
 from quantmind.preprocess.sec_greenwald_ltm import (
     SecGreenwaldLtmReview,
