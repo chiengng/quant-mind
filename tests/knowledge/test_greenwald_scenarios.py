@@ -208,13 +208,10 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "information cutoff"):
             build_greenwald_valuation_scenarios(asset, epv, [invalid])
 
-
     def test_rejects_mismatched_asset_reporting_period(self):
         asset, epv = _inputs()
         invalid = epv.model_copy(update={"period": "FY2024"})
-        with self.assertRaisesRegex(
-            ValueError, "reporting periods must match"
-        ):
+        with self.assertRaisesRegex(ValueError, "reporting periods must match"):
             build_greenwald_valuation_scenarios(asset, invalid, [_scenario()])
 
     def test_rejects_mismatched_company(self):
