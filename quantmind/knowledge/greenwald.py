@@ -309,7 +309,9 @@ class GreenwaldNormalizedMetric(BaseModel):
     period: str = Field(min_length=1)
     evidence_ids: list[str] = Field(min_length=1)
     selection_rationale: str = Field(min_length=1)
-    adjustments: list[GreenwaldAccountingAdjustment] = Field(default_factory=list)
+    adjustments: list[GreenwaldAccountingAdjustment] = Field(
+        default_factory=list
+    )
 
     @property
     def normalized_value(self) -> Decimal:
@@ -351,7 +353,9 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
             (item.name, item.period, item.unit) for item in self.metrics
         ]
         if len(metric_keys) != len(set(metric_keys)):
-            raise ValueError("normalized metric name/period/unit keys must be unique")
+            raise ValueError(
+                "normalized metric name/period/unit keys must be unique"
+            )
         for metric in self.metrics:
             missing = set(metric.evidence_ids) - evidence_ids
             if missing:
