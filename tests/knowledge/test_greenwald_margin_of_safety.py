@@ -87,8 +87,7 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
             _valuation(),
             _price(),
             reference_basis="earnings_power",
-            required_margin_of_safety=Decimal("0.25"),
-            margin_of_safety_assumption_name="required_discount",
+            margin_of_safety_assumption=_margin_assumption(),
         )
         values = result.model_dump()
         values["maximum_entry_price_per_share"] = Decimal("99")
@@ -128,8 +127,7 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
             _valuation(earnings_power_value_per_share=Decimal("-1")),
             _price(),
             reference_basis="earnings_power",
-            required_margin_of_safety=Decimal("0.2"),
-            margin_of_safety_assumption_name="required_discount",
+            margin_of_safety_assumption=_margin_assumption(),
         )
         self.assertEqual(result.status, "not_assessed")
         self.assertIsNone(result.maximum_entry_price_per_share)
@@ -140,16 +138,14 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
                 _valuation(),
                 _price(company="Other"),
                 reference_basis="earnings_power",
-                required_margin_of_safety=Decimal("0.2"),
-                margin_of_safety_assumption_name="required_discount",
+                margin_of_safety_assumption=_margin_assumption(),
             )
         with self.assertRaisesRegex(ValueError, "cutoffs must match"):
             build_greenwald_margin_of_safety_analysis(
                 _valuation(),
                 _price(as_of=datetime(2026, 12, 23, tzinfo=timezone.utc)),
                 reference_basis="earnings_power",
-                required_margin_of_safety=Decimal("0.2"),
-                margin_of_safety_assumption_name="required_discount",
+                margin_of_safety_assumption=_margin_assumption(),
             )
 
 
