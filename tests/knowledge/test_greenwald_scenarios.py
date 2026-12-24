@@ -51,7 +51,6 @@ def _inputs():
             ],
             total_liabilities=Decimal("50"),
             preferred_claims=Decimal("5"),
-            unit="USD millions",
             diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
         ),
@@ -83,6 +82,7 @@ def _scenario(**overrides):
     values = {
         "name": "base",
         "rationale": "Explicit baseline sensitivity case.",
+        "unit": "USD millions",
         "normalized_earnings_multiplier": Decimal("1"),
         "normalized_tax_rate": Decimal("0.25"),
         "maintenance_capex_after_tax": Decimal("10"),
@@ -105,7 +105,16 @@ def _scenario(**overrides):
         field: GreenwaldAnalystAssumption(
             name=name,
             value=str(values[field]),
-            unit=None,
+            unit=(
+                "dimensionless"
+                if field
+                in {
+                    "normalized_earnings_multiplier",
+                    "normalized_tax_rate",
+                    "capitalization_rate",
+                }
+                else "USD millions"
+            ),
             rationale=f"Explicit scenario input for {field}.",
             as_of=as_of,
             source=source,
@@ -121,6 +130,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
             0
         ]
+        self.assertEqual(
+            result.base_normalized_operating_earnings, Decimal("100")
+        )
         self.assertEqual(result.normalized_operating_earnings, Decimal("100"))
         self.assertEqual(result.sustainable_earnings, Decimal("65.00"))
         self.assertEqual(result.earnings_power_enterprise_value, Decimal("650"))
@@ -131,6 +143,18 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         self.assertEqual(
             result.evidence_ids, ["sec:assets", "sec:claims", "sec:earnings"]
         )
+
+    def test_result_rejects_normalized_earnings_multiplier_mismatch(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        payload = result.model_dump()
+        payload["normalized_operating_earnings"] = Decimal("101")
+        with self.assertRaisesRegex(
+            ValidationError, "normalized_operating_earnings is inconsistent"
+        ):
+            type(result).model_validate(payload)
 
     def test_result_rejects_inconsistent_sustainable_earnings(self):
         asset, epv = _inputs()
@@ -205,6 +229,55 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         invalid = scenario.model_copy(update={"assumption_bindings": bindings})
         with self.assertRaisesRegex(ValueError, "information cutoff"):
             build_greenwald_valuation_scenarios(asset, epv, [invalid])
+
+    def test_requires_dimensionless_rate_and_multiplier_units(self):
+        values = _scenario().model_dump()
+        values["assumption_bindings"]["normalized_tax_rate"]["unit"] = (
+            "USD millions"
+        )
+        with self.assertRaisesRegex(ValidationError, "must use unit"):
+            GreenwaldValuationScenario(**values)
+
+    def test_requires_monetary_scenario_units_to_match(self):
+        values = _scenario().model_dump()
+        values["assumption_bindings"]["maintenance_capex_after_tax"]["unit"] = (
+            "USD thousands"
+        )
+        with self.assertRaisesRegex(ValidationError, "must use unit"):
+            GreenwaldValuationScenario(**values)
+
+    def test_scenario_unit_must_match_asset_and_epv_baseline(self):
+        asset, epv = _inputs()
+        values = _scenario().model_dump()
+        values["unit"] = "USD thousands"
+        for field in (
+            "maintenance_capex_after_tax",
+            "net_debt",
+            "reproduction_nav_adjustment",
+        ):
+            values["assumption_bindings"][field]["unit"] = "USD thousands"
+        scenario = GreenwaldValuationScenario(**values)
+        with self.assertRaisesRegex(ValueError, "scenario unit must match"):
+            build_greenwald_valuation_scenarios(asset, epv, [scenario])
+
+    def test_result_rejects_assumption_unit_tampering(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        payload = result.model_dump()
+        payload["assumption_bindings"]["capitalization_rate"]["unit"] = (
+            "USD millions"
+        )
+        with self.assertRaisesRegex(ValidationError, "must use unit"):
+            type(result).model_validate(payload)
+
+    def test_result_records_share_count_unit(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        self.assertEqual(result.diluted_shares_unit, "million shares")
 
     def test_rejects_mismatched_company(self):
         asset, epv = _inputs()
