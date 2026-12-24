@@ -18,10 +18,13 @@ from quantmind.preprocess.sec_taxonomy import (
 )
 
 
-def inventory(kind="explicit", axis="issuer:RegionAxis",
-              axis_expanded="{https://example.com/issuer}RegionAxis",
-              member="issuer:EuropeMember",
-              member_expanded="{https://example.com/issuer}EuropeMember"):
+def inventory(
+    kind="explicit",
+    axis="issuer:RegionAxis",
+    axis_expanded="{https://example.com/issuer}RegionAxis",
+    member="issuer:EuropeMember",
+    member_expanded="{https://example.com/issuer}EuropeMember",
+):
     return SecDimensionalFactInventory(
         observations=(
             SecDimensionalFactObservation(
@@ -58,9 +61,13 @@ def taxonomy(*, complete=True, member_usable=True, typed=False):
     dimension = TaxonomyDimension(
         qname="{https://example.com/issuer}RegionAxis",
         dimension_type="typed" if typed else "explicit",
-        domain_qname=None if typed else "{https://example.com/issuer}RegionDomain",
+        domain_qname=None
+        if typed
+        else "{https://example.com/issuer}RegionDomain",
         default_member_qname=None,
-        members=() if typed else (
+        members=()
+        if typed
+        else (
             TaxonomyDimensionMember(
                 "{https://example.com/issuer}EuropeMember",
                 member_usable,
@@ -109,8 +116,10 @@ class SecDimensionalTaxonomyAssessmentTests(unittest.TestCase):
 
     def test_missing_member_in_complete_tree_is_reported_as_not_found(self):
         result = assess_dimensional_facts_against_taxonomy(
-            inventory(member="issuer:AsiaMember",
-                      member_expanded="{https://example.com/issuer}AsiaMember"),
+            inventory(
+                member="issuer:AsiaMember",
+                member_expanded="{https://example.com/issuer}AsiaMember",
+            ),
             taxonomy(),
         )
         self.assertEqual(result.assessments[0].status, "member_not_found")
@@ -125,7 +134,10 @@ class SecDimensionalTaxonomyAssessmentTests(unittest.TestCase):
             result.assessments[0].status, "member_not_found_unresolved"
         )
         self.assertTrue(
-            any("incomplete" in warning for warning in result.assessments[0].warnings)
+            any(
+                "incomplete" in warning
+                for warning in result.assessments[0].warnings
+            )
         )
 
     def test_unusable_member_is_not_treated_as_reportable(self):
@@ -147,8 +159,10 @@ class SecDimensionalTaxonomyAssessmentTests(unittest.TestCase):
 
     def test_unmatched_axis_is_not_inferred_from_its_label(self):
         result = assess_dimensional_facts_against_taxonomy(
-            inventory(axis="issuer:ProductAxis",
-                      axis_expanded="{https://example.com/issuer}ProductAxis"),
+            inventory(
+                axis="issuer:ProductAxis",
+                axis_expanded="{https://example.com/issuer}ProductAxis",
+            ),
             taxonomy(),
         )
         self.assertEqual(result.assessments[0].status, "axis_not_found")
