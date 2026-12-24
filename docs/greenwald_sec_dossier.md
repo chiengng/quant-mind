@@ -365,4 +365,3 @@ costs, a risk, a future possibility or historical context rather than a
 current-period unusual expense. The scanner does not decide recurrence,
 materiality, cash/noncash treatment, tax effects or whether earnings should be
 adjusted. No matching phrase is not evidence that no unusual item exists.
-
