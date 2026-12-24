@@ -1,39 +1,84 @@
 # Coca-Cola Greenwald case study (2026-12-24)
 
-This case is deliberately a **reproducible research model**, not a claim that every
-Greenwald input is known. Run with:
+This case exercises the repository's existing Greenwald contracts. It is not a
+parallel valuation implementation and it is not a complete investment appraisal.
+
+Run it with:
 
 ```bash
 python -m quantmind.knowledge.ko_greenwald_case
 ```
 
-The implementation uses Decimal arithmetic and exposes the input assumptions,
-calculation bridges, maintenance-capex deduction, reproduction-cost proxy,
-franchise residual, and sensitivities. The corresponding unit test is
-`tests/knowledge/test_ko_greenwald_case.py`.
+The builder returns:
+- a `GreenwaldAccountingNormalization` with an explicit LTM roll-forward;
+- a `GreenwaldEarningsPowerBridge` using the shared EPV calculation contract;
+- a partial `GreenwaldAssetValueBridge` with asset-level evidence and
+  assumption lineage; and
+- a filing-level source register keyed by evidence ID.
 
-## Important limitations
+## Filing evidence
 
-- Normalized FY EBIT ($15.0B), tax rate (19.7%), 9% capitalization rate,
-  maintenance capex = 1.0x annualized depreciation, 15% PP&E uplift, and
-  four-year advertising life are analyst assumptions, not reported facts.
-- Annualized depreciation is a proxy for maintenance capex. Actual maintenance
-  versus growth capex is not separately disclosed; sensitivity varies this
-  proxy from 0.8x to 1.2x.
-- Advertising capitalization is a crude replacement-cost proxy, not brand
-  appraisal. Brand persistence and effectiveness are not directly measured.
-- Negative working capital uses broad current balance-sheet categories; accrued
-  expenses are not all trade payables.
-- Bottler contracts, retailer relationships, territorial rights and distribution
-  network replacement costs remain unpriced. Therefore the reproduction bridge
-  is partial, not a complete appraisal of the franchise.
-- Equity-method investments are added as non-operating assets; equity-method
-  earnings must therefore remain excluded from normalized operating earnings.
-- The $15.4B tax dispute exposure is an adverse scenario only, not a booked
-  base-case liability.
-- Quote is the last verified close on 2026-12-23 ($93.59), not a 2026-12-24 close.
+| Input | Filing / source |
+|---|---|
+| FY2025 operating income ($13.762B) | [FY2025 Form 10-K, accession 0001628280-26-010047](https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/ko-20251231.htm) |
+| Nine-month 2026 operating income ($13.496B) | [Q3 2026 Form 10-Q, accession 0001628280-26-067844](https://www.sec.gov/Archives/edgar/data/21344/000162828026067844/ko-20261002.htm) |
+| Nine-month 2025 comparative operating income ($11.921B) | [Q3 2026 Form 10-Q](https://www.sec.gov/Archives/edgar/data/21344/000162828026067844/ko-20261002.htm) |
+| Balance-sheet and advertising inputs | [Q3 2026 Form 10-Q](https://www.sec.gov/Archives/edgar/data/21344/000162828026067844/ko-20261002.htm) |
 
-All figures are USD billions unless indicated. **A source-level input register
-has not yet been integrated into this case module.** The filing facts should not
-be treated as fully auditable from this standalone module alone. Do not silently
-substitute missing inputs with zero.
+The case constructs LTM operating income as:
+
+```text
+FY2025 operating income
++ 9M2026 operating income
+- 9M2025 operating income
+= 13.762 + 13.496 - 11.921
+= USD 15.337B
+```
+
+This is a derived LTM value, not a reported FY2026 result. The normalized metric
+retains the three source evidence IDs and the signed roll-forward adjustment.
+
+## Explicit analyst assumptions
+
+- Normalized tax rate: 19.7%.
+- Maintenance capex: annualized nine-month D&A of $1.044B, used as a proxy;
+  after-tax maintenance capex is $0.838332B.
+- Capitalization rate: 9%.
+- Net debt: $4.314B, after adding cash/short-term investments, marketable
+  securities and equity-method investments to the balance-sheet bridge.
+- Diluted shares: 4.313B, based on the nine-month diluted weighted-average
+  share count.
+- PP&E replacement uplift: 15%, or $2.7756B.
+- Advertising investment proxy: $12.584B, based on annualized nine-month
+  advertising expense and a four-year half-life convention.
+
+These are explicit analyst assumptions or derived values, not all reported facts.
+Equity-method earnings must be excluded from normalized operating earnings if
+the equity-method investment carrying value is included in the non-operating
+asset bridge.
+
+## Asset-valuation limitation
+
+The reproduction bridge is deliberately partial. It includes selected
+financial/current assets, a PP&E replacement uplift and an advertising-spend
+proxy, while deducting total liabilities. It omits unappraised trademarks,
+goodwill and other asset categories. The resulting NAV is therefore not a
+complete reproduction appraisal and is not suitable for calculating a
+definitive Greenwald franchise residual. The code intentionally does not build
+a franchise-value analysis from this incomplete asset basket.
+
+The $15.4B potential IRS dispute exposure is not deducted as a base-case
+liability. It requires a separate adverse scenario with its own evidence and
+assumption bindings.
+
+## What this case demonstrates—and does not
+
+It demonstrates that the existing normalization, EPV and asset-value contracts
+can be composed into a reproducible issuer-specific calculation while retaining
+source and assumption lineage.
+
+It does not automate the economic judgement needed to estimate sustainable
+earnings, maintenance capex, brand replacement cost, bottler-network value,
+legal exposure or moat durability. Missing evidence is not silently converted
+to zero, and this partial asset bridge must not be presented as a completed
+Greenwald valuation.
