@@ -12,6 +12,9 @@ unaggregated review queue.
   Decimal value, precision/decimals, axis/member QName, taxonomy status and
   source URLs already carried by the assessment.
 - Resolves a unit reference only to the original Inline XBRL unit definition.
+- Classifies a small set of exact US-GAAP concept names as revenue, operating
+  income, assets, depreciation/amortization or capital expenditures; other
+  standard concepts and issuer extensions remain distinct/unclassified.
 - Classifies a small set of exact US-GAAP axis names as business segment,
   product/service, geography or major customer.
 - Leaves issuer extension axes and all other axes unclassified.
@@ -23,8 +26,9 @@ unaggregated review queue.
 It does not infer reportable segment status from labels, names or narrative
 text; aggregate members; calculate segment revenue or margins; annualize or
 convert units; reconcile segment totals to consolidated statements; rank
-segments; or infer business economics. A taxonomy axis classification is a
-review hint, not proof that the issuer has a reportable operating segment.
+segments; or infer business economics. Measure classification is an exact-tag
+review hint only; it does not validate the accounting meaning of an issuer
+extension or imply that a reported amount is segment revenue.
 
 The module is an independent review component. Integration into the unified
 SEC Greenwald collection bundle is a follow-on step, so the existing flow
