@@ -166,6 +166,24 @@ def test_multiple_standard_tags_for_one_metric_remain_separate_candidates():
     assert review.groups[0].candidate_indices == (0, 1)
 
 
+def test_same_tag_same_accession_different_values_are_flagged_not_resolved():
+    first = fact(tag="Revenues")
+    second = replace(first, value=Decimal("125"))
+    review = map_sec_greenwald_metric_candidates(
+        (first, second),
+        taxonomies_by_accession={"0001": taxonomy()},
+    )
+    assert len(review.groups) == 1
+    group = review.groups[0]
+    assert group.status == "repeated_same_tag_same_accession"
+    assert group.distinct_values == ("100", "125")
+    assert group.same_tag_accession_value_conflict is True
+    assert group.candidate_indices == (0, 1)
+    assert any(
+        "same exact tag and accession" in warning for warning in review.warnings
+    )
+
+
 def test_different_units_remain_separate_and_are_not_converted():
     first = fact(tag="Revenues")
     second = replace(first, unit="EUR")
