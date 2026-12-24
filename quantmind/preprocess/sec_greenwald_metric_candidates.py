@@ -276,6 +276,14 @@ DEFAULT_METRIC_DEFINITIONS: tuple[SecGreenwaldMetricDefinition, ...] = (
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
+        "accrued_liabilities_current",
+        "us-gaap",
+        "AccruedLiabilitiesCurrent",
+        "instant",
+        "Current accrued liabilities.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
         "current_liabilities",
         "us-gaap",
         "LiabilitiesCurrent",
