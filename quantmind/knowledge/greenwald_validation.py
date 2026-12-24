@@ -198,8 +198,8 @@ def build_greenwald_validation_report(
             "maintenance_and_reinvestment",
         }:
             artifact_comparison_ids = (
-                normalization.unresolved_comparison_ids if normalization else []
-            ) + (
+                (normalization.unresolved_comparison_ids if normalization else [])
+                + (
                     earnings_power.unresolved_comparison_ids
                     if earnings_power
                     else []
