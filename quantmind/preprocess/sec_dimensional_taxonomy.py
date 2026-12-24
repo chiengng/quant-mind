@@ -13,7 +13,11 @@ from quantmind.preprocess.sec_dimensional_facts import (
     SecDimensionalFactInventory,
     SecDimensionalMember,
 )
-from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyDimension
+from quantmind.preprocess.sec_taxonomy import (
+    TaxonomyData,
+    TaxonomyDimension,
+    TaxonomyDimensionalRelationshipSet,
+)
 
 DimensionAssessmentStatus = Literal[
     "axis_not_found",
@@ -138,7 +142,9 @@ def assess_dimensional_facts_against_taxonomy(
     for observation_index, observation in enumerate(inventory.observations):
         for dimension in observation.dimensions:
             axis_tokens = _tokens(dimension)
-            axis_matches: list[tuple[object, TaxonomyDimension]] = []
+            axis_matches: list[
+                tuple[TaxonomyDimensionalRelationshipSet, TaxonomyDimension]
+            ] = []
             for relationship_set in taxonomy.dimensional_relationship_sets:
                 for taxonomy_dimension in relationship_set.dimensions:
                     if taxonomy_dimension.qname in axis_tokens:
