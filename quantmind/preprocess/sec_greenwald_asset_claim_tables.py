@@ -147,7 +147,7 @@ def discover_sec_greenwald_asset_claim_tables(
 
     for table in table_index.tables:
         text = _table_text(table)
-        dimensions = tuple(
+        dimensions: tuple[SecGreenwaldAssetClaimDimension, ...] = tuple(
             dimension
             for dimension, pattern in _PATTERNS
             if pattern.search(text)
