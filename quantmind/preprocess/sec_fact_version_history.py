@@ -48,11 +48,27 @@ class SecFactRevisionCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class SecFactSameAccessionConflict:
+    """Differing values repeated for one exact fact context in one accession."""
+
+    cik: str
+    taxonomy: str
+    tag: str
+    unit: str
+    start: date | None
+    end: date
+    accession_number: str
+    versions: tuple[SecFactVersion, ...]
+    distinct_values: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class SecFactVersionHistory:
     """All eligible fact versions and detected cross-accession changes."""
 
     versions: tuple[SecFactVersion, ...]
     revision_candidates: tuple[SecFactRevisionCandidate, ...]
+    same_accession_conflicts: tuple[SecFactSameAccessionConflict, ...]
     warnings: tuple[str, ...]
 
 
@@ -70,6 +86,9 @@ def index_sec_fact_version_history(
     versions: list[SecFactVersion] = []
     warnings: list[str] = []
     grouped: dict[tuple[object, ...], list[SecFactVersion]] = {}
+    grouped_by_accession: dict[
+        tuple[object, ...], list[SecFactVersion]
+    ] = {}
 
     for fact in facts:
         accession = fact.accession_number
@@ -112,6 +131,43 @@ def index_sec_fact_version_history(
             fact.end,
         )
         grouped.setdefault(key, []).append(version)
+        accession_key = (*key, accession)
+        grouped_by_accession.setdefault(accession_key, []).append(version)
+
+    same_accession_conflicts: list[SecFactSameAccessionConflict] = []
+    for key, items in grouped_by_accession.items():
+        distinct_values = tuple(sorted({item.value for item in items}))
+        numeric_values = {Decimal(item.value) for item in items}
+        if len(numeric_values) < 2:
+            continue
+        cik, taxonomy, tag, unit, start, end, accession = key
+        ordered = tuple(
+            sorted(items, key=lambda item: (item.filed, item.value))
+        )
+        same_accession_conflicts.append(
+            SecFactSameAccessionConflict(
+                cik=str(cik),
+                taxonomy=str(taxonomy),
+                tag=str(tag),
+                unit=str(unit),
+                start=start,  # type: ignore[arg-type]
+                end=end,  # type: ignore[arg-type]
+                accession_number=str(accession),
+                versions=ordered,
+                distinct_values=distinct_values,
+            )
+        )
+    same_accession_conflicts.sort(
+        key=lambda item: (
+            item.cik,
+            item.taxonomy,
+            item.tag,
+            item.unit,
+            item.start or date.min,
+            item.end,
+            item.accession_number,
+        )
+    )
 
     revision_candidates: list[SecFactRevisionCandidate] = []
     for key, items in grouped.items():
@@ -169,12 +225,14 @@ def index_sec_fact_version_history(
     return SecFactVersionHistory(
         versions=tuple(versions),
         revision_candidates=tuple(revision_candidates),
+        same_accession_conflicts=tuple(same_accession_conflicts),
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
 
 __all__ = [
     "SecFactRevisionCandidate",
+    "SecFactSameAccessionConflict",
     "SecFactVersion",
     "SecFactVersionHistory",
     "index_sec_fact_version_history",
