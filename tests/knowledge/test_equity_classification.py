@@ -15,6 +15,14 @@ class EquityClassificationTests(unittest.TestCase):
         self.assertNotIn("greenwald_epv", result.candidate_valuation_methods)
         self.assertTrue(result.human_review_required)
 
+    def test_insurer_receives_insurance_specific_methods(self):
+        result = classify_equity_from_sic("6311", "Example Insurer")
+        self.assertEqual(result.archetype, "insurer")
+        self.assertIn(
+            "insurance_embedded_value", result.candidate_valuation_methods
+        )
+        self.assertIn("residual_income", result.candidate_valuation_methods)
+
     def test_reit_is_a_candidate_not_an_assumed_status(self):
         result = classify_equity_from_sic(6798, "Example Property Trust")
         self.assertEqual(result.archetype, "reit_candidate")
