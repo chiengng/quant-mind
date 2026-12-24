@@ -13,8 +13,8 @@ from quantmind.preprocess.sec_dimensional_taxonomy import (
 from quantmind.preprocess.sec_taxonomy import (
     TaxonomyData,
     TaxonomyDimension,
-    TaxonomyDimensionMember,
     TaxonomyDimensionalRelationshipSet,
+    TaxonomyDimensionMember,
 )
 
 
