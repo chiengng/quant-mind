@@ -145,7 +145,9 @@ def _merge_review_issuer_cik(
         and review_cik is not None
         and issuer_cik != review_cik
     ):
-        raise ValueError(f"{review_name} CIK does not match the review bundle issuer.")
+        raise ValueError(
+            f"{review_name} CIK does not match the review bundle issuer."
+        )
     return issuer_cik or review_cik
 
 
@@ -248,10 +250,10 @@ def build_sec_greenwald_review_bundle(
             issuer_cik = asset_claim_cik
 
     if metric_candidates is not None:
-        metric_ciks = tuple(
-            item.fact.cik for item in metric_candidates.candidates
-        ) + tuple(item.cik for item in metric_candidates.unmapped_facts) + tuple(
-            item.cik for item in metric_candidates.groups
+        metric_ciks = (
+            tuple(item.fact.cik for item in metric_candidates.candidates)
+            + tuple(item.cik for item in metric_candidates.unmapped_facts)
+            + tuple(item.cik for item in metric_candidates.groups)
         )
         issuer_cik = _merge_review_issuer_cik(
             issuer_cik, metric_ciks, "SEC metric candidate review"
