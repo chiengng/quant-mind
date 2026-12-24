@@ -2,10 +2,10 @@
 
 from datetime import date
 
-from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_capex_intent_narrative import (
     index_sec_capex_intent_narrative_leads,
 )
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 
 
 def section(text: str) -> SecFilingNarrativeSection:
