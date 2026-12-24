@@ -5,9 +5,15 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from quantmind.knowledge._base import SourceRef
-from quantmind.knowledge.greenwald import AssetValuation, AssetValueLine, EarningsPowerValuation
+from quantmind.knowledge.greenwald import (
+    AssetValuation,
+    AssetValueLine,
+    EarningsPowerValuation,
+)
 from quantmind.knowledge.greenwald_asset_valuation import GreenwaldAssetValueBridge
-from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
+)
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenario,
     build_greenwald_valuation_scenarios,
@@ -91,9 +97,7 @@ def _scenario(**overrides):
 class GreenwaldValuationScenarioTests(unittest.TestCase):
     def test_base_scenario_reconciles_with_franchise_value_bridge(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(
-            asset, epv, [_scenario()]
-        )[0]
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
         self.assertEqual(result.normalized_operating_earnings, Decimal("100"))
         self.assertEqual(result.sustainable_earnings, Decimal("65.00"))
         self.assertEqual(result.earnings_power_enterprise_value, Decimal("650"))
@@ -143,7 +147,11 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
     def test_rejects_mismatched_company(self):
         asset, epv = _inputs()
         invalid = epv.model_copy(
-            update={"valuation": epv.valuation.model_copy(update={"company": "Other"})}
+            update={
+                "valuation": epv.valuation.model_copy(
+                    update={"company": "Other"}
+                )
+            },
         )
         with self.assertRaisesRegex(ValueError, "company names must match"):
             build_greenwald_valuation_scenarios(asset, invalid, [_scenario()])
