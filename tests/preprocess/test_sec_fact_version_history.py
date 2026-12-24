@@ -77,7 +77,7 @@ class SecFactVersionHistoryTests(unittest.TestCase):
                 ),
             )
         )
-        self.assertEqual(history.restatements, ())
+        self.assertEqual(history.revision_candidates, ())
 
     def test_missing_accession_or_filed_date_is_warned_and_not_ordered(self):
         history = index_sec_fact_version_history(
@@ -87,7 +87,7 @@ class SecFactVersionHistoryTests(unittest.TestCase):
             )
         )
         self.assertEqual(history.versions, ())
-        self.assertEqual(history.restatements, ())
+        self.assertEqual(history.revision_candidates, ())
         self.assertEqual(len(history.warnings), 2)
 
 
