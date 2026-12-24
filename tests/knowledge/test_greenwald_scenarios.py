@@ -29,6 +29,7 @@ def _inputs():
     as_of = datetime(2026, 12, 24, tzinfo=timezone.utc)
     asset = GreenwaldAssetValueBridge(
         unit="USD millions",
+        diluted_shares_unit="million shares",
         valuation=AssetValuation(
             as_of=as_of,
             source=SourceRef(kind="manual", uri="research://assets"),
@@ -50,6 +51,8 @@ def _inputs():
             ],
             total_liabilities=Decimal("50"),
             preferred_claims=Decimal("5"),
+            unit="USD millions",
+            diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
         ),
         evidence_ids=["sec:assets", "sec:claims"],

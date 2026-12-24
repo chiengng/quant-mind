@@ -37,6 +37,8 @@ class GreenwaldValuationTests(unittest.TestCase):
             company="Example Co",
             valuation_basis="reproduction",
             business_viability="viable",
+            unit="USD millions",
+            diluted_shares_unit="million shares",
             assets=[
                 AssetValueLine(
                     name="Property and equipment",
@@ -77,6 +79,8 @@ class GreenwaldValuationTests(unittest.TestCase):
                 company="Example Co",
                 valuation_basis="liquidation",
                 business_viability="non_viable",
+                unit="USD millions",
+                diluted_shares_unit="million shares",
                 assets=[
                     AssetValueLine(
                         name="Cash",
@@ -86,6 +90,28 @@ class GreenwaldValuationTests(unittest.TestCase):
                 ],
                 total_liabilities=Decimal("0"),
                 diluted_shares=Decimal("0"),
+            )
+
+    def test_asset_valuation_rejects_mismatched_share_scale(self):
+        with self.assertRaisesRegex(
+            ValidationError, "diluted_shares_unit must be"
+        ):
+            AssetValuation(
+                **_provenance(),
+                company="Example Co",
+                valuation_basis="liquidation",
+                business_viability="non_viable",
+                unit="USD millions",
+                diluted_shares_unit="shares",
+                assets=[
+                    AssetValueLine(
+                        name="Cash",
+                        reported_value=Decimal("10"),
+                        adjusted_value=Decimal("10"),
+                    )
+                ],
+                total_liabilities=Decimal("0"),
+                diluted_shares=Decimal("10"),
             )
 
     def test_epv_normalizes_earnings_and_deducts_maintenance_capex(self):

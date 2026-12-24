@@ -25,6 +25,8 @@ def main() -> None:
         company="Illustrative Manufacturing Co",
         valuation_basis="reproduction",
         business_viability="viable",
+        unit="USD millions",
+        diluted_shares_unit="million shares",
         assets=[
             AssetValueLine(
                 name="Working capital",

@@ -12,6 +12,7 @@ from quantmind.knowledge.greenwald import (
     AssetValueLine,
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
+    _share_count_unit,
 )
 
 
@@ -57,6 +58,7 @@ class GreenwaldAssetValueBridge(BaseModel):
         "greenwald_asset_value_bridge"
     )
     unit: str = Field(min_length=1)
+    diluted_shares_unit: str = Field(min_length=1)
     valuation: AssetValuation
     evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(default_factory=list)
@@ -64,7 +66,29 @@ class GreenwaldAssetValueBridge(BaseModel):
 
     @model_validator(mode="after")
     def require_unique_lineage(self) -> "GreenwaldAssetValueBridge":
-        """Reject duplicated lineage references."""
+        """Reject duplicated lineage and invalid monetary/share units."""
+        if not self.unit.strip():
+            raise ValueError("asset valuation unit must not be blank")
+        if (
+            self.valuation.unit.strip().casefold()
+            != self.unit.strip().casefold()
+        ):
+            raise ValueError(
+                "bridge unit must match the nested asset valuation unit"
+            )
+        if (
+            self.valuation.diluted_shares_unit.strip().casefold()
+            != self.diluted_shares_unit.strip().casefold()
+        ):
+            raise ValueError(
+                "bridge diluted_shares_unit must match the nested asset valuation"
+            )
+        expected_shares_unit = _share_count_unit(self.unit)
+        if self.diluted_shares_unit.strip().casefold() != expected_shares_unit:
+            raise ValueError(
+                f"diluted_shares_unit must be {expected_shares_unit!r} "
+                f"for monetary unit {self.unit!r}"
+            )
         for field_name in (
             "evidence_ids",
             "assumption_names",
@@ -90,6 +114,7 @@ def build_greenwald_asset_value_bridge(
     preferred_claims: Decimal,
     preferred_claims_evidence_ids: list[str],
     diluted_shares: Decimal,
+    diluted_shares_unit: str,
     diluted_shares_evidence_ids: list[str],
     evidence: list[GreenwaldEvidenceReference],
     assumptions: list[GreenwaldAnalystAssumption],
@@ -153,7 +178,10 @@ def build_greenwald_asset_value_bridge(
                     f"asset adjustment assumption {name!r} does not match "
                     f"the signed adjustment for {asset.name!r}"
                 )
-            if assumption.unit and assumption.unit != unit:
+            if (
+                assumption.unit is None
+                or assumption.unit.strip().casefold() != unit.strip().casefold()
+            ):
                 raise ValueError(
                     f"asset adjustment assumption {name!r} must use unit {unit!r}"
                 )
@@ -181,6 +209,8 @@ def build_greenwald_asset_value_bridge(
         company=company,
         valuation_basis=valuation_basis,
         business_viability=business_viability,
+        unit=unit,
+        diluted_shares_unit=diluted_shares_unit,
         assets=asset_lines,
         total_liabilities=total_liabilities,
         preferred_claims=preferred_claims,
@@ -188,6 +218,7 @@ def build_greenwald_asset_value_bridge(
     )
     return GreenwaldAssetValueBridge(
         unit=unit,
+        diluted_shares_unit=diluted_shares_unit,
         valuation=valuation,
         evidence_ids=list(dict.fromkeys(evidence_ids)),
         assumption_names=list(dict.fromkeys(assumption_names)),

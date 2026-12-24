@@ -14,6 +14,22 @@ from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge._flatten import FlattenKnowledge
 
 
+def _share_count_unit(monetary_unit: str) -> str:
+    """Return the share-count scale paired with a monetary unit."""
+    normalized = monetary_unit.strip().casefold()
+    for suffix, share_unit in (
+        (" billions", "billion shares"),
+        (" billion", "billion shares"),
+        (" millions", "million shares"),
+        (" million", "million shares"),
+        (" thousands", "thousand shares"),
+        (" thousand", "thousand shares"),
+    ):
+        if normalized.endswith(suffix):
+            return share_unit
+    return "shares"
+
+
 class AssetValueLine(BaseModel):
     """One reported asset and its explicitly assumed value for the chosen basis."""
 
@@ -44,10 +60,25 @@ class AssetValuation(FlattenKnowledge):
     company: str = Field(min_length=1)
     valuation_basis: Literal["liquidation", "reproduction"]
     business_viability: Literal["viable", "non_viable", "uncertain"]
+    unit: str = Field(min_length=1)
+    diluted_shares_unit: str = Field(min_length=1)
     assets: list[AssetValueLine] = Field(min_length=1)
     total_liabilities: Decimal = Field(ge=0)
     preferred_claims: Decimal = Field(default=Decimal("0"), ge=0)
     diluted_shares: Decimal = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_valuation_units(self) -> "AssetValuation":
+        """Keep asset amounts and diluted shares on compatible scales."""
+        if not self.unit.strip():
+            raise ValueError("asset valuation unit must not be blank")
+        expected_shares_unit = _share_count_unit(self.unit)
+        if self.diluted_shares_unit.strip().casefold() != expected_shares_unit:
+            raise ValueError(
+                f"diluted_shares_unit must be {expected_shares_unit!r} "
+                f"for monetary unit {self.unit!r}"
+            )
+        return self
 
     @property
     def adjusted_asset_value(self) -> Decimal:
