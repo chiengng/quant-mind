@@ -287,7 +287,10 @@ def _html_footnotes(
         element_id = str(element.get("id") or "")
         class_name = str(element.get("class") or "")
         marker = f"{element_id} {class_name}"
-        if not _FOOTNOTE_MARKER.search(marker) and element_id not in referenced_ids:
+        if (
+            not _FOOTNOTE_MARKER.search(marker)
+            and element_id not in referenced_ids
+        ):
             continue
         text = _collapse(" ".join(element.itertext()))
         if not text:
@@ -877,7 +880,10 @@ def index_sec_filing_tables(
                                     )
                                 ),
                             )
-                            local_footnotes = (*local_footnotes, *html_footnotes)
+                            local_footnotes = (
+                                *local_footnotes,
+                                *html_footnotes,
+                            )
                         except (etree.ParserError, ValueError) as error:
                             warnings.append(
                                 f"Unable to parse HTML footnotes in "
