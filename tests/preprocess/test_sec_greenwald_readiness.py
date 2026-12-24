@@ -724,7 +724,6 @@ def test_readiness_counts_segment_and_asset_claim_table_dimensions():
     )
 
 
-
 def test_readiness_counts_capital_structure_risk_leads_by_category():
     section = SecFilingNarrativeSection(
         accession_number="0000001234-26-000001",
