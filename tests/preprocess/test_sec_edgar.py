@@ -13,6 +13,7 @@ from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
     SecFiling,
+    enrich_issuer_from_submissions,
     filter_sec_filings,
     normalize_sec_facts,
     parse_company_facts,
@@ -33,6 +34,38 @@ class SecEdgarParsingTests(unittest.TestCase):
             }
         )
         self.assertEqual(result["AAPL"].cik, "0000320193")
+
+    def test_submissions_enrich_issuer_with_sic_profile(self):
+        from quantmind.preprocess.sec_edgar import SecIssuer
+
+        issuer = SecIssuer(
+            cik="0000320193", name="Apple Inc.", ticker="AAPL"
+        )
+        enriched = enrich_issuer_from_submissions(
+            issuer,
+            {
+                "name": "Apple Inc.",
+                "sic": "3571",
+                "sicDescription": "Electronic Computers",
+                "tickers": ["AAPL"],
+                "exchanges": ["Nasdaq"],
+            },
+        )
+        self.assertEqual(enriched.cik, issuer.cik)
+        self.assertEqual(enriched.ticker, "AAPL")
+        self.assertEqual(enriched.exchange, "Nasdaq")
+        self.assertEqual(enriched.sic_code, "3571")
+        self.assertEqual(enriched.sic_description, "Electronic Computers")
+
+    def test_missing_or_malformed_sic_remains_unknown(self):
+        from quantmind.preprocess.sec_edgar import SecIssuer
+
+        issuer = enrich_issuer_from_submissions(
+            SecIssuer(cik="0000000001", name="Example Co"),
+            {"sic": "not-a-code", "sicDescription": "  "},
+        )
+        self.assertIsNone(issuer.sic_code)
+        self.assertIsNone(issuer.sic_description)
 
     def test_recent_submissions_preserve_amendments_and_document_url(self):
         payload = {
