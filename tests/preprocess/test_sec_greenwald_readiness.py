@@ -281,6 +281,7 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
     assert automated.segment_table_value_candidate_count == 0
     assert any("unknown" in item for item in automated.warnings)
 
+
 def test_automated_readiness_counts_working_capital_and_owner_earnings_leads():
     dossier = index_sec_greenwald_dossier(
         issuer=ISSUER,
