@@ -392,3 +392,19 @@ appropriate reproduction-value estimate. The reviewer must inspect the
 original filing, asset scope, valuation date, measurement basis, condition,
 obsolescence, capacity and omitted intangible/network assets. No amount is
 annualized, adjusted or promoted into a valuation input automatically.
+
+
+### Narrative unusual-item discovery
+
+The Greenwald review bundle scans extracted filing narrative sections for
+narrow phrases associated with impairment, restructuring, litigation or
+settlement, asset disposals, debt extinguishment, acquisition costs and
+discontinued operations. Each lead retains the original section, accession,
+section locator, matched phrases, bounded text excerpt, source URL and source
+hash.
+
+These are discovery-only leads. A phrase may describe recurring operating
+costs, a risk, a future possibility or historical context rather than a
+current-period unusual expense. The scanner does not decide recurrence,
+materiality, cash/noncash treatment, tax effects or whether earnings should be
+adjusted. No matching phrase is not evidence that no unusual item exists.
