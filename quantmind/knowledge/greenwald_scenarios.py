@@ -7,8 +7,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge.greenwald import (
-    _share_count_unit,
     GreenwaldAnalystAssumption,
+    _share_count_unit,
 )
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
