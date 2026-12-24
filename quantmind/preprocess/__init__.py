@@ -82,6 +82,11 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskLead,
     index_sec_capital_structure_risk,
 )
+from quantmind.preprocess.sec_discrete_quarters import (
+    SecDiscreteQuarterCandidate,
+    SecDiscreteQuarterReview,
+    derive_sec_discrete_quarter_candidates,
+)
 from quantmind.preprocess.sec_dimensional_facts import (
     SecDimensionalFactInventory,
     SecDimensionalFactObservation,
@@ -320,6 +325,9 @@ __all__ = [
     "RawFeed",
     "RawNewsDocument",
     "RawPaper",
+    "SecDiscreteQuarterCandidate",
+    "SecDiscreteQuarterReview",
+    "derive_sec_discrete_quarter_candidates",
     "SecDimensionalFactInventory",
     "SecDimensionalFactObservation",
     "SecDimensionalMember",
