@@ -14,6 +14,7 @@ from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
     SecFiling,
+    classify_sec_fact_period,
     compare_sec_fact_candidates,
     enrich_issuer_from_submissions,
     filter_sec_filings,
@@ -104,6 +105,89 @@ class SecEdgarParsingTests(unittest.TestCase):
         }
         filings = parse_submissions("1", payload)
         self.assertEqual(filings[0].report_date, date(2019, 9, 30))
+
+    def test_fact_period_classifier_identifies_duration_lengths(self):
+        base = SecFact(
+            cik="0000000001",
+            taxonomy="us-gaap",
+            tag="Revenues",
+            label="Revenue",
+            value=Decimal("100"),
+            unit="USD",
+            start=date(2023, 1, 1),
+            end=date(2023, 3, 31),
+            accession_number="a",
+            form="10-Q",
+            filed=date(2023, 5, 1),
+            fiscal_year=2023,
+            fiscal_period="Q1",
+            frame="CY2023Q1",
+        )
+        result = classify_sec_fact_period(base)
+        self.assertEqual(result.kind, "quarter_length")
+        self.assertEqual(result.duration_days, 90)
+        self.assertEqual(result.classification_basis, "calendar_day_count")
+
+        annual = SecFact(
+            cik=base.cik,
+            taxonomy=base.taxonomy,
+            tag=base.tag,
+            label=base.label,
+            value=Decimal("400"),
+            unit=base.unit,
+            start=date(2023, 1, 1),
+            end=date(2023, 12, 31),
+            accession_number="b",
+            form="10-K",
+            filed=date(2024, 2, 1),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame="CY2023",
+        )
+        self.assertEqual(
+            classify_sec_fact_period(annual).kind, "annual_length"
+        )
+
+    def test_fact_period_classifier_keeps_instants_and_irregular_periods_distinct(self):
+        base = SecFact(
+            cik="0000000001",
+            taxonomy="us-gaap",
+            tag="Assets",
+            label="Assets",
+            value=Decimal("100"),
+            unit="USD",
+            start=None,
+            end=date(2023, 12, 31),
+            accession_number="a",
+            form="10-K",
+            filed=date(2024, 2, 1),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame="CY2023",
+        )
+        instant = classify_sec_fact_period(base)
+        self.assertEqual(instant.kind, "instant")
+        self.assertIsNone(instant.duration_days)
+
+        irregular = SecFact(
+            cik=base.cik,
+            taxonomy=base.taxonomy,
+            tag=base.tag,
+            label=base.label,
+            value=base.value,
+            unit=base.unit,
+            start=date(2023, 1, 1),
+            end=date(2023, 5, 31),
+            accession_number="b",
+            form="10-Q",
+            filed=date(2023, 7, 1),
+            fiscal_year=2023,
+            fiscal_period="Q2",
+            frame=None,
+        )
+        self.assertEqual(
+            classify_sec_fact_period(irregular).kind, "other_duration"
+        )
 
     def test_company_facts_keep_decimal_and_context(self):
         payload = {
