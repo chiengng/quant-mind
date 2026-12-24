@@ -5,7 +5,9 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_edgar import SecFiling, SecSource
 from quantmind.preprocess.sec_greenwald_review_bundle import (
+    SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
 )
 
@@ -39,6 +41,37 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertIs(bundle.unusual_items.leads[0].fact, source)
         self.assertIsNone(bundle.dimensional_taxonomy)
         self.assertTrue(any("not supplied" in item for item in bundle.warnings))
+
+    def test_preserves_metric_and_segment_review_objects_and_warnings(self):
+        metric_review = type("MetricReview", (), {"warnings": ("metric warning",)})()
+        filing = SecFiling(
+            cik="0000000001",
+            accession_number="0000000001-25-000001",
+            form="10-K",
+            filing_date=date(2025, 2, 15),
+            report_date=date(2024, 12, 31),
+            primary_document="annual.htm",
+        )
+        inline_source = SecSource(
+            url="https://sec.example/annual.htm",
+            sha256="a" * 64,
+            retrieved_at="2026-12-24T12:00:00+00:00",
+        )
+        segment_review = SecGreenwaldSegmentReview(
+            filing=filing,
+            inline_source=inline_source,
+            taxonomy_sources=(),
+            review=type("SegmentReview", (), {"warnings": ("segment warning",)})(),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),),
+            metric_candidates=metric_review,
+            segment_disclosures=(segment_review,),
+        )
+        self.assertIs(bundle.metric_candidates, metric_review)
+        self.assertEqual(bundle.segment_disclosures, (segment_review,))
+        self.assertIn("metric warning", bundle.warnings)
+        self.assertIn("segment warning", bundle.warnings)
 
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
