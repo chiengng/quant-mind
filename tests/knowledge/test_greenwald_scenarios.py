@@ -7,6 +7,7 @@ from decimal import Decimal
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
     AssetValuation,
+    GreenwaldAnalystAssumption,
     AssetValueLine,
     EarningsPowerValuation,
 )
@@ -83,16 +84,29 @@ def _scenario(**overrides):
         "capitalization_rate": Decimal("0.10"),
         "net_debt": Decimal("20"),
         "reproduction_nav_adjustment": Decimal("0"),
-        "assumption_names": [
-            "earnings_scale",
-            "tax",
-            "maintenance",
-            "cap_rate",
-            "net_debt",
-            "nav_haircut",
-        ],
     }
     values.update(overrides)
+    as_of = datetime(2026, 12, 24, tzinfo=timezone.utc)
+    source = SourceRef(kind="manual", uri="research://scenario-assumptions")
+    binding_names = {
+        "normalized_earnings_multiplier": "earnings_scale",
+        "normalized_tax_rate": "tax",
+        "maintenance_capex_after_tax": "maintenance",
+        "capitalization_rate": "cap_rate",
+        "net_debt": "net_debt",
+        "reproduction_nav_adjustment": "nav_haircut",
+    }
+    values["assumption_bindings"] = {
+        field: GreenwaldAnalystAssumption(
+            name=name,
+            value=str(values[field]),
+            unit=None,
+            rationale=f"Explicit scenario input for {field}.",
+            as_of=as_of,
+            source=source,
+        )
+        for field, name in binding_names.items()
+    }
     return GreenwaldValuationScenario(**values)
 
 
@@ -123,19 +137,12 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
             capitalization_rate=Decimal("0.12"),
             net_debt=Decimal("30"),
             reproduction_nav_adjustment=Decimal("-10"),
-            assumption_names=[
-                "earnings_downside",
-                "tax_downside",
-                "maintenance_up",
-                "cap_rate_up",
-                "debt_up",
-                "asset_haircut",
-            ],
         )
         result = build_greenwald_valuation_scenarios(asset, epv, [scenario])[0]
         self.assertEqual(result.normalized_operating_earnings, Decimal("80.0"))
         self.assertEqual(result.reproduction_net_asset_value, Decimal("85"))
-        self.assertEqual(result.assumption_names, scenario.assumption_names)
+        self.assertEqual(len(result.assumption_bindings), 6)
+        self.assertIn("normalized_tax_rate", result.assumption_bindings)
 
     def test_requires_unique_scenario_names(self):
         asset, epv = _inputs()
@@ -146,9 +153,29 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
                 asset, epv, [_scenario(), _scenario()]
             )
 
-    def test_requires_six_unique_assumption_names(self):
-        with self.assertRaisesRegex(ValueError, "six unique names"):
-            _scenario(assumption_names=["same"] * 6)
+    def test_assumption_values_must_match_scenario_inputs(self):
+        asset, epv = _inputs()
+        scenario = _scenario()
+        bindings = dict(scenario.assumption_bindings)
+        original = bindings["normalized_tax_rate"]
+        bindings["normalized_tax_rate"] = original.model_copy(
+            update={"value": "0.30"}
+        )
+        with self.assertRaisesRegex(ValueError, "must match scenario input"):
+            invalid = scenario.model_copy(update={"assumption_bindings": bindings})
+            build_greenwald_valuation_scenarios(asset, epv, [invalid])
+
+    def test_assumptions_must_match_information_cutoff(self):
+        asset, epv = _inputs()
+        scenario = _scenario()
+        bindings = dict(scenario.assumption_bindings)
+        original = bindings["normalized_tax_rate"]
+        bindings["normalized_tax_rate"] = original.model_copy(
+            update={"as_of": datetime(2026, 12, 23, tzinfo=timezone.utc)}
+        )
+        invalid = scenario.model_copy(update={"assumption_bindings": bindings})
+        with self.assertRaisesRegex(ValueError, "information cutoff"):
+            build_greenwald_valuation_scenarios(asset, epv, [invalid])
 
     def test_rejects_mismatched_company(self):
         asset, epv = _inputs()
