@@ -1,7 +1,6 @@
 """Tests for conservative criterion-level Greenwald validation aggregation."""
 
 import unittest
-from dataclasses import replace
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -73,7 +72,9 @@ class GreenwaldValidationTests(unittest.TestCase):
         criterion = report.by_criterion("earnings_power")
         self.assertEqual(criterion.status, "partially_supported")
         self.assertIn("sec:income", criterion.evidence_ids)
-        self.assertIn("accounting_normalization", criterion.quantitative_artifacts)
+        self.assertIn(
+            "accounting_normalization", criterion.quantitative_artifacts
+        )
         self.assertTrue(criterion.external_research_required)
 
     def test_missing_evidence_is_not_assessed_not_zero(self):
