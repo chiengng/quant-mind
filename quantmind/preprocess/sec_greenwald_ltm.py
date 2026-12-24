@@ -160,7 +160,9 @@ def _derived_quarter_observations(
                 period_end=candidate.period_end,
                 value=candidate.discrete_value,
                 accessions=tuple(
-                    sorted({candidate.current_accession, candidate.prior_accession})
+                    sorted(
+                        {candidate.current_accession, candidate.prior_accession}
+                    )
                 ),
                 status=(
                     "conflicting_candidates"
@@ -211,9 +213,7 @@ def _ltm_windows(
     for observation in observations:
         grouped.setdefault(_quarter_key(observation), []).append(observation)
 
-    keys_by_metric: dict[
-        tuple[str, str, str, str], list[_QuarterKey]
-    ] = {}
+    keys_by_metric: dict[tuple[str, str, str, str], list[_QuarterKey]] = {}
     for key in grouped:
         metric_key = (key[0], key[1], key[2], key[3])
         keys_by_metric.setdefault(metric_key, []).append(key)
@@ -277,7 +277,9 @@ def build_sec_greenwald_ltm_candidates(
     """
     warnings = list(discrete_quarters.warnings)
     observations = _reported_q1_observations(facts, warnings)
-    observations.extend(_derived_quarter_observations(discrete_quarters, warnings))
+    observations.extend(
+        _derived_quarter_observations(discrete_quarters, warnings)
+    )
     observations.sort(
         key=lambda item: (
             item.cik,
@@ -367,9 +369,7 @@ def build_sec_greenwald_ltm_candidates(
                 period_end=candidate.period_end,
                 value=candidate.value,
                 accessions=candidate.accessions,
-                status=(
-                    "conflicting_candidates" if conflict else "candidate"
-                ),
+                status=("conflicting_candidates" if conflict else "candidate"),
                 quarters=candidate.quarters,
             )
         )
