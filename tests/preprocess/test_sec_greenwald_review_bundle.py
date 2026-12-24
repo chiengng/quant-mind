@@ -179,9 +179,7 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             warnings=("table index warning",),
         )
         bundle = build_sec_greenwald_review_bundle(
-            (
-                fact(),
-            ),
+            (fact(),),
             segment_table_indexes=(table_index,),
             asset_claim_table_indexes=(table_index,),
         )
