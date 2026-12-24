@@ -296,7 +296,12 @@ def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
     assert reviews[0].taxonomy_sources == (taxonomy_source,)
     assert reviews[0].review is assessment
     matcher.assert_called_once_with(inventory, taxonomy_document.data)
-    segment_matcher.assert_called_once_with(inventory, assessment, units=())
+    segment_matcher.assert_called_once_with(
+        inventory,
+        assessment,
+        units=(),
+        taxonomy_data=taxonomy_document.data,
+    )
 
 
 @pytest.mark.asyncio
