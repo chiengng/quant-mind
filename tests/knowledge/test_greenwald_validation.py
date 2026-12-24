@@ -65,7 +65,6 @@ def _readiness(
 
 
 class GreenwaldValidationTests(unittest.TestCase):
-
     def _asset_bridge(self, cutoff):
         valuation = AssetValuation(
             as_of=cutoff,
