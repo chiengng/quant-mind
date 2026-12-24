@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
     build_sec_greenwald_margin_review,
 )
@@ -17,6 +18,9 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    SecGreenwaldSegmentTableReview,
 )
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     build_sec_greenwald_tax_rate_review,
@@ -165,6 +169,67 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 "not evidence" in item for item in bundle.unusual_items.warnings
             )
         )
+
+    def test_builds_segment_table_reviews_from_supplied_indexes(self):
+        table_index = SecFilingTableIndex(
+            issuer_cik="1",
+            issuer_name="Example",
+            tables=(),
+            footnotes=(),
+            warnings=("table index warning",),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),), segment_table_indexes=(table_index,)
+        )
+
+        self.assertEqual(len(bundle.segment_tables), 1)
+        self.assertIsInstance(
+            bundle.segment_tables[0], SecGreenwaldSegmentTableReview
+        )
+        self.assertEqual(bundle.segment_tables[0].table_count, 0)
+        self.assertTrue(
+            any(
+                "unknown" in warning
+                for warning in bundle.segment_tables[0].warnings
+            )
+        )
+        self.assertIn("table index warning", bundle.warnings)
+
+    def test_missing_segment_table_indexes_remain_unknown(self):
+        bundle = build_sec_greenwald_review_bundle((fact(),))
+        self.assertIsNone(bundle.segment_tables)
+        self.assertTrue(
+            any(
+                "table-level business-mix coverage is unknown" in warning
+                for warning in bundle.warnings
+            )
+        )
+
+    def test_segment_table_indexes_establish_issuer_when_facts_are_empty(self):
+        table_index = SecFilingTableIndex(
+            issuer_cik="1234",
+            issuer_name="Example",
+            tables=(),
+            footnotes=(),
+            warnings=(),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (), segment_table_indexes=(table_index,)
+        )
+        self.assertEqual(bundle.issuer_cik, "0000001234")
+
+    def test_segment_table_index_issuer_must_match_company_facts(self):
+        table_index = SecFilingTableIndex(
+            issuer_cik="2",
+            issuer_name="Other Example",
+            tables=(),
+            footnotes=(),
+            warnings=(),
+        )
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), segment_table_indexes=(table_index,)
+            )
 
 
 if __name__ == "__main__":

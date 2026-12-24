@@ -6,8 +6,8 @@ the typed review objects for accession-aware fact versions, discrete-quarter
 arithmetic candidates, rolling LTM candidates, capex/depreciation diagnostics,
 exact-tag unusual-item leads, dimensional taxonomy assessments, exact
 taxonomy-to-metric candidates, reported margin and tax-rate diagnostics,
-filing-level segment/business-mix disclosure candidates, Greenwald valuation
-input families, and optional readiness.
+filing-level segment/business-mix disclosure candidates, table-level segment/business-mix
+table leads, Greenwald valuation input families, and optional readiness.
 
 The readiness report also carries an `automated_inputs` coverage summary:
 mapped, provisional and unmapped metric candidate counts; metric context group
@@ -22,8 +22,11 @@ estimate maintenance capex, or apply a valuation adjustment.
 
 Dimensional taxonomy assessment, metric mapping candidates, segment disclosure
 candidates and readiness are passed in by the collection flow because they
-require accession-scoped taxonomy, Inline XBRL contexts and broader
-dossier/coverage inputs respectively. If any are omitted, the bundle says they
-were not supplied; it does not represent that as an empty assessment or a
-negative finding. Original source facts and specialist review warnings remain
-available in their nested results.
+require accession-scoped taxonomy, Inline XBRL contexts, collected filing table
+artifacts and broader dossier/coverage inputs. If any are omitted, the bundle
+says they were not supplied; it does not represent that as an empty assessment
+or a negative finding. Original source facts, complete source table rows/cells,
+filing accession, source locators, footnote references and specialist review
+warnings remain available in their nested results. No table keyword match is
+treated as proof of a reportable segment, and absent table inputs are reported
+as unknown coverage.
