@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from quantmind.preprocess.sec_discrete_quarters import (
     SecDiscreteQuarterCandidate,
@@ -60,7 +61,7 @@ def derived_quarter(
     value: str,
     current_accession: str,
     unit: str = "USD",
-    status: str = "candidate",
+    status: Literal["candidate", "conflicting_candidates"] = "candidate",
 ) -> SecDiscreteQuarterCandidate:
     prior_end, period_end, current_ytd, prior_ytd, form = {
         "Q2": (
@@ -96,12 +97,13 @@ def derived_quarter(
         filed=date(2026, 2, 15),
         unit=unit,
     )
+    prior_period = {"Q2": "Q1", "Q3": "Q2", "FY": "Q3"}[quarter]
     prior_fact = fact(
         start=date(2025, 1, 1),
         end=prior_end,
         value=prior_ytd,
         accession=prior_accession,
-        fiscal_period="Q1" if quarter == "Q2" else "Q2",
+        fiscal_period=prior_period,
         form="10-Q",
         filed=date(2025, 11, 1),
         unit=unit,
