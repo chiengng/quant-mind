@@ -71,11 +71,11 @@ from quantmind.preprocess.sec_greenwald_valuation_inputs import (
     SecGreenwaldValuationInputReview,
     build_sec_greenwald_valuation_input_review,
 )
-from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_narrative_unusual_items import (
     SecNarrativeUnusualItemReview,
     index_sec_narrative_unusual_item_leads,
 )
+from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
     index_sec_unusual_item_leads,
