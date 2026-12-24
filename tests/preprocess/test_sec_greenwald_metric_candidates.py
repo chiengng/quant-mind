@@ -100,6 +100,7 @@ def test_custom_tag_requires_an_explicit_mapping():
         period_type="duration",
         description="Issuer-defined adjusted sales measure.",
         mapping_source="Analyst-approved explicit mapping",
+        namespace_uri="https://example.com/example",
     )
     review = map_sec_greenwald_metric_candidates(
         (source,),
@@ -110,6 +111,26 @@ def test_custom_tag_requires_an_explicit_mapping():
     )
     assert review.candidates[0].status == "mapped"
     assert review.candidates[0].metric == "revenue"
+
+
+def test_custom_mapping_without_namespace_uri_remains_unverified():
+    source = fact(taxonomy="example", tag="AdjustedSales")
+    definition = SecGreenwaldMetricDefinition(
+        metric="revenue",
+        taxonomy="example",
+        tag="AdjustedSales",
+        period_type="duration",
+        description="Issuer-defined adjusted sales measure.",
+        mapping_source="Analyst-approved explicit mapping",
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (source,),
+        taxonomies_by_accession={
+            "0001": taxonomy(tag="AdjustedSales", namespace="example")
+        },
+        definitions=(definition,),
+    )
+    assert review.candidates[0].status == "taxonomy_namespace_unverified"
 
 
 def test_missing_accession_taxonomy_is_provisional_not_failed_or_selected():
