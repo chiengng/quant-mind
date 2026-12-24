@@ -40,7 +40,7 @@ maintenance capex, tax rates, or cost of capital from SEC data.
 
 ## Accounting normalization inputs
 
-Use `GreenwaldAccountingNormalization` to preserve selected reported metrics separately from analyst adjustments. Each `GreenwaldNormalizedMetric` records its reported value, unit, period, evidence IDs and selection rationale; its normalized value is the reported value plus signed, explicitly sourced adjustments. Adjustments must cite attached SEC/dossier evidence, an attached analyst assumption, or both. Unresolved comparison IDs remain visible rather than being silently adjudicated. See the [accounting normalization design](../contexts/design/knowledge/greenwald_accounting.md).
+Use `GreenwaldAccountingNormalization` to preserve selected reported metrics separately from analyst adjustments. Each `GreenwaldNormalizedMetric` records its reported value, unit, normalized period, optional source `reported_period`, evidence IDs and selection rationale; its normalized value is the reported value plus signed, explicitly sourced adjustments. `reported_period` makes an LTM roll-forward or other cross-period construction explicit rather than implying the base reported value came from the target period. Adjustments must cite attached SEC/dossier evidence, an attached analyst assumption, or both. Unresolved comparison IDs remain visible rather than being silently adjudicated. See the [accounting normalization design](../contexts/design/knowledge/greenwald_accounting.md).
 
 This model does not choose authoritative facts, interpret taxonomy semantics, or decide whether an item is genuinely non-recurring. Those remain explicit research judgments.
 
