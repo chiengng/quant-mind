@@ -142,6 +142,29 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bridge period must match"):
             type(bridge).model_validate(payload)
 
+
+    def test_rejects_contradictory_asset_evidence(self):
+        inputs = _inputs()
+        inputs["evidence"] = [
+            item.model_copy(update={"relationship": "contradicts"})
+            if item.evidence_id == "sec:ppe"
+            else item
+            for item in inputs["evidence"]
+        ]
+        with self.assertRaisesRegex(ValueError, "contradicting evidence"):
+            build_greenwald_asset_value_bridge(**inputs)
+
+    def test_requires_supporting_asset_evidence(self):
+        inputs = _inputs()
+        inputs["evidence"] = [
+            item.model_copy(update={"relationship": "context"})
+            if item.evidence_id == "sec:ppe"
+            else item
+            for item in inputs["evidence"]
+        ]
+        with self.assertRaisesRegex(ValueError, "supporting evidence"):
+            build_greenwald_asset_value_bridge(**inputs)
+
     def test_rejects_duplicate_asset_names(self):
         inputs = _inputs()
         inputs["assets"] = [
