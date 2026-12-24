@@ -143,9 +143,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
 
     def test_result_rejects_assumption_cutoff_mismatch(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(
-            asset, epv, [_scenario()]
-        )[0]
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
         payload = result.model_dump()
         payload["assumption_bindings"]["normalized_tax_rate"]["as_of"] = (
             datetime(2026, 12, 23, tzinfo=timezone.utc)
