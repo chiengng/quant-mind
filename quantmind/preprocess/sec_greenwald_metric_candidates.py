@@ -21,6 +21,7 @@ MetricMappingStatus = Literal[
     "taxonomy_concept_not_found",
     "taxonomy_concept_ambiguous",
     "period_type_mismatch",
+    "period_type_unavailable",
 ]
 
 
@@ -236,29 +237,40 @@ def map_sec_greenwald_metric_candidates(
 
     for fact in facts:
         mapping = definition_index.get((fact.taxonomy.casefold(), fact.tag))
+        taxonomy = (
+            taxonomies.get(fact.accession_number)
+            if fact.accession_number is not None
+            else None
+        )
+        qnames, source_urls = _taxonomy_concepts(fact, taxonomy)
         if mapping is None:
             unmapped.append(fact)
+            local_warnings = [
+                "No explicit taxonomy/tag mapping exists. The fact is retained "
+                "as unmapped; labels are not used to infer a metric."
+            ]
+            if taxonomy is None:
+                local_warnings.append(
+                    "No accession-matched taxonomy DTS was supplied to support "
+                    "manual review of this unmapped concept."
+                )
+            elif not qnames:
+                local_warnings.append(
+                    "The exact tag was not found in the accession-matched "
+                    "taxonomy DTS; concept resolution remains incomplete."
+                )
             candidates.append(
                 SecGreenwaldMetricCandidate(
                     fact=fact,
                     metric=None,
                     status="unmapped",
                     mapping=None,
-                    taxonomy_concept_qnames=(),
-                    taxonomy_source_urls=(),
-                    warnings=(
-                        "No explicit taxonomy/tag mapping exists. The fact is "
-                        "retained as unmapped; labels are not used to infer a metric.",
-                    ),
+                    taxonomy_concept_qnames=qnames,
+                    taxonomy_source_urls=source_urls,
+                    warnings=tuple(local_warnings),
                 )
             )
             continue
-
-        taxonomy = (
-            taxonomies.get(fact.accession_number)
-            if fact.accession_number is not None
-            else None
-        )
         if taxonomy is None:
             status: MetricMappingStatus = "taxonomy_not_supplied"
             qnames: tuple[str, ...] = ()
@@ -268,7 +280,6 @@ def map_sec_greenwald_metric_candidates(
                 "the explicit registry mapping is provisional pending concept validation.",
             )
         else:
-            qnames, source_urls = _taxonomy_concepts(fact, taxonomy)
             if not qnames:
                 status = "taxonomy_concept_not_found"
                 local_warnings = (
@@ -298,16 +309,15 @@ def map_sec_greenwald_metric_candidates(
                         "Fact context duration does not agree with the explicit "
                         "metric definition and taxonomy concept periodType.",
                     )
+                elif concept.period_type not in {"instant", "duration"}:
+                    status = "period_type_unavailable"
+                    local_warnings = (
+                        "Taxonomy concept periodType is unavailable; the "
+                        "explicit mapping remains provisional.",
+                    )
                 else:
                     status = "mapped"
-                    local_warnings = (
-                        ()
-                        if concept.period_type in {"instant", "duration"}
-                        else (
-                            "Taxonomy concept periodType is unavailable; "
-                            "mapping remains provisional.",
-                        )
-                    )
+                    local_warnings = ()
         candidates.append(
             SecGreenwaldMetricCandidate(
                 fact=fact,
