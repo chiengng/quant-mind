@@ -84,6 +84,7 @@ def _inputs():
         "preferred_claims": Decimal("5"),
         "preferred_claims_evidence_ids": ["sec:preferred"],
         "diluted_shares": Decimal("10"),
+        "diluted_shares_unit": "million shares",
         "diluted_shares_evidence_ids": ["sec:shares"],
         "evidence": evidence,
         "assumptions": assumptions,
@@ -164,6 +165,39 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
                 adjustment_rationale="Conservative liquidation haircut.",
                 evidence_ids=["sec:inventory"],
             )
+
+
+    def test_requires_asset_adjustment_assumption_unit(self):
+        inputs = _inputs()
+        inputs["assumptions"] = [
+            inputs["assumptions"][0].model_copy(update={"unit": None})
+        ]
+        with self.assertRaisesRegex(ValueError, "must use unit"):
+            build_greenwald_asset_value_bridge(**inputs)
+
+    def test_rejects_asset_adjustment_assumption_unit_mismatch(self):
+        inputs = _inputs()
+        inputs["assumptions"] = [
+            inputs["assumptions"][0].model_copy(update={"unit": "USD thousands"})
+        ]
+        with self.assertRaisesRegex(ValueError, "must use unit"):
+            build_greenwald_asset_value_bridge(**inputs)
+
+    def test_requires_matching_diluted_share_scale(self):
+        inputs = _inputs()
+        inputs["diluted_shares_unit"] = "shares"
+        with self.assertRaisesRegex(ValueError, "diluted_shares_unit must be"):
+            build_greenwald_asset_value_bridge(**inputs)
+
+    def test_accepts_unscaled_currency_with_individual_shares(self):
+        inputs = _inputs()
+        inputs["unit"] = "USD"
+        inputs["diluted_shares_unit"] = "shares"
+        inputs["assumptions"] = [
+            inputs["assumptions"][0].model_copy(update={"unit": "usd"})
+        ]
+        bridge = build_greenwald_asset_value_bridge(**inputs)
+        self.assertEqual(bridge.valuation.value_per_share, Decimal("11"))
 
     def test_requires_evidence_for_zero_preferred_claims(self):
         inputs = _inputs()
