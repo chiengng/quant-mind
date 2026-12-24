@@ -20,6 +20,16 @@ from quantmind.preprocess.sec_dimensional_taxonomy import (
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
 
+SegmentMeasureClassification = Literal[
+    "revenue",
+    "operating_income",
+    "assets",
+    "depreciation_amortization",
+    "capital_expenditures",
+    "other_us_gaap_measure",
+    "unclassified_measure",
+]
+
 SegmentAxisClassification = Literal[
     "business_segment",
     "product_or_service",
@@ -36,6 +46,7 @@ class SecGreenwaldSegmentDisclosureCandidate:
     observation_index: int
     observation: SecDimensionalFactObservation
     axis_classification: SegmentAxisClassification
+    measure_classification: SegmentMeasureClassification
     axis: str
     axis_expanded: str | None
     member: str
