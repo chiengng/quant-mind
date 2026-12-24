@@ -462,7 +462,9 @@ def _automated_input_readiness(
             discover_sec_greenwald_asset_claim_tables(index)
             for index in asset_claim_table_indexes
         )
-        asset_claim_table_count = sum(item.table_count for item in asset_claim_reviews)
+        asset_claim_table_count = sum(
+            item.table_count for item in asset_claim_reviews
+        )
         asset_claim_table_candidate_count = sum(
             len(item.candidates) for item in asset_claim_reviews
         )
