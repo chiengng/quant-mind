@@ -182,12 +182,13 @@ def _next_period(
 ) -> tuple[int, QuarterLabel]:
     if fiscal_period == "Q4":
         return fiscal_year + 1, "Q1"
-    next_quarter: QuarterLabel = {
+    next_quarter_by_period: dict[QuarterLabel, QuarterLabel] = {
         "Q1": "Q2",
         "Q2": "Q3",
         "Q3": "Q4",
         "Q4": "Q1",
-    }[fiscal_period]
+    }
+    next_quarter = next_quarter_by_period[fiscal_period]
     return fiscal_year, next_quarter
 
 
