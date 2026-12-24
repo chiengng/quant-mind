@@ -218,7 +218,9 @@ def test_different_units_do_not_combine():
         "FY", value="40", current_accession="0000001234-25-fy"
     )
 
-    result = build_sec_greenwald_ltm_candidates((q1_fact(unit="USD"),), review(q2, q3, q4))
+    result = build_sec_greenwald_ltm_candidates(
+        (q1_fact(unit="USD"),), review(q2, q3, q4)
+    )
 
     assert result.candidates == ()
     assert any("No rolling LTM candidate" in item for item in result.warnings)
