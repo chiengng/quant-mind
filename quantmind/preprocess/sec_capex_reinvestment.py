@@ -100,7 +100,11 @@ def assess_sec_capex_reinvestment(
             continue
         capex_values = {item.value for item in capex_facts}
         depreciation_values = {item.value for item in depreciation_facts}
-        conflict = len(capex_values) > 1 or len(depreciation_values) > 1
+        conflict = (
+            len(capex_values) > 1
+            or len(depreciation_values) > 1
+            or len({item.tag for item in depreciation_facts}) > 1
+        )
         for capex in capex_facts:
             for depreciation in depreciation_facts:
                 ratio = (
