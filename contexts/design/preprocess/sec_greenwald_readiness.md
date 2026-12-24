@@ -15,6 +15,7 @@
 - [Boundaries](#boundaries)
 - [Validation](#validation)
 - [Table footnote coverage](#table-footnote-coverage)
+- [Unresolved table footnote references](#unresolved-table-footnote-references)
 
 ## Inputs and outputs
 
