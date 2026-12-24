@@ -48,7 +48,11 @@ def taxonomy(
         concepts=(
             SimpleNamespace(
                 name=tag,
-                qname=f"{namespace}:{tag}",
+                qname=(
+                    f"{{http://fasb.org/us-gaap/2025}}{tag}"
+                    if namespace == "us-gaap"
+                    else f"{{https://example.com/{namespace}}}{tag}"
+                ),
                 source_url="https://sec.example/taxonomy.xsd",
                 period_type=period_type,
             ),
@@ -65,7 +69,7 @@ def test_exact_standard_mapping_validates_accession_taxonomy():
     assert candidate.fact is source
     assert candidate.metric == "revenue"
     assert candidate.status == "mapped"
-    assert candidate.taxonomy_concept_qnames == ("us-gaap:Revenues",)
+    assert candidate.taxonomy_concept_qnames == ("{http://fasb.org/us-gaap/2025}Revenues",)
     assert candidate.taxonomy_source_urls == (
         "https://sec.example/taxonomy.xsd",
     )
@@ -130,13 +134,13 @@ def test_ambiguous_taxonomy_local_name_is_not_resolved_by_prefix_guessing():
         concepts=(
             SimpleNamespace(
                 name="Revenues",
-                qname="us-gaap:Revenues",
+                qname="{http://fasb.org/us-gaap/2025}Revenues",
                 source_url="https://sec.example/a.xsd",
                 period_type="duration",
             ),
             SimpleNamespace(
                 name="Revenues",
-                qname="other:Revenues",
+                qname="{https://other.example/taxonomy}Revenues",
                 source_url="https://sec.example/b.xsd",
                 period_type="duration",
             ),
