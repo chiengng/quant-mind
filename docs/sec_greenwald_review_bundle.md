@@ -17,7 +17,7 @@ estimate maintenance capex, or apply a valuation adjustment.
 Dimensional taxonomy assessment, metric mapping candidates, segment disclosure
 candidates and readiness are passed in by the collection flow because they
 require accession-scoped taxonomy, Inline XBRL contexts and broader
-dossier/coverage inputs respectively. If either is omitted, the bundle says it
+dossier/coverage inputs respectively. If any are omitted, the bundle says they
 was not supplied; it does not represent that as an empty assessment or a
 negative finding. Original source facts and specialist review warnings remain
 available in their nested results.
