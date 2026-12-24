@@ -1,0 +1,32 @@
+# SEC Greenwald valuation input candidates
+
+`build_sec_greenwald_valuation_input_review` organizes exact-tag metric
+candidates and filing-level segment disclosure candidates into the evidence
+families used by a Greenwald-style valuation review.
+
+## Families
+
+- Asset value: cash, inventory, receivables, PPE, goodwill, intangibles,
+  operating lease assets and total assets.
+- Liabilities and claims: total/current liabilities, payables, current debt
+  and long-term debt.
+- Earnings power: revenue, cost of revenue, gross profit, operating income,
+  net income, pretax income, income tax expense and interest expense.
+- Maintenance and reinvestment: operating cash flow, capital expenditures and
+  depreciation/amortization.
+- Share count: weighted-average diluted shares and common shares outstanding.
+- Franchise quality: filing-level segment/business-mix review candidates.
+
+Each metric input points to indices in the original metric candidate review
+and its exact period/unit groups. Segment counts point to the filing-level
+segment reviews. Original facts, sources, taxonomy validation states, units,
+periods and accession metadata remain in those nested reviews.
+
+## Deliberate limits
+
+This is an evidence assembly layer, not a valuation engine. It does not choose
+one fact, normalize earnings, convert currencies, annualize periods, estimate
+maintenance capex, value tangible or intangible assets, infer segment economics,
+or calculate EPV, reproduction value or franchise value. Missing metric
+candidates are reported as unknown coverage, not zero or proof that a metric
+does not exist. Provisional taxonomy mappings remain provisional.
