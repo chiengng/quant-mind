@@ -166,7 +166,6 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
                 evidence_ids=["sec:inventory"],
             )
 
-
     def test_requires_asset_adjustment_assumption_unit(self):
         inputs = _inputs()
         inputs["assumptions"] = [
