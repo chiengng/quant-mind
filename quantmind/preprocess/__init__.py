@@ -102,13 +102,13 @@ from quantmind.preprocess.sec_edgar import (
     SecTaxonomyCollection,
     SecXbrlInstanceCollection,
     SecXbrlInstanceDocument,
+    classify_sec_fact_period,
     compare_sec_fact_candidates,
     filter_sec_filings,
     normalize_sec_facts,
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
-    classify_sec_fact_period,
 )
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
