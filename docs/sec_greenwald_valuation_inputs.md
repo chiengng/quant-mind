@@ -29,4 +29,6 @@ one fact, normalize earnings, convert currencies, annualize periods, estimate
 maintenance capex, value tangible or intangible assets, infer segment economics,
 or calculate EPV, reproduction value or franchise value. Missing metric
 candidates are reported as unknown coverage, not zero or proof that a metric
-does not exist. Provisional taxonomy mappings remain provisional.
+does not exist. Explicitly mapped metrics outside the current family registry
+remain listed as unassigned candidates rather than being discarded. Provisional
+taxonomy mappings remain provisional.
