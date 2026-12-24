@@ -87,7 +87,6 @@ from quantmind.preprocess.sec_edgar import (
     SecFact,
     SecFactCandidateSet,
     SecFactPeriod,
-    classify_sec_fact_period,
     SecFiling,
     SecFilingArchive,
     SecFilingArchiveArtifact,
@@ -109,6 +108,7 @@ from quantmind.preprocess.sec_edgar import (
     parse_company_facts,
     parse_submissions,
     parse_ticker_mapping,
+    classify_sec_fact_period,
 )
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
