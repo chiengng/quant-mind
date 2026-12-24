@@ -186,6 +186,13 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldTopicCoverage,
     index_sec_greenwald_dossier,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    DEFAULT_METRIC_DEFINITIONS,
+    SecGreenwaldMetricCandidate,
+    SecGreenwaldMetricCandidateReview,
+    SecGreenwaldMetricDefinition,
+    map_sec_greenwald_metric_candidates,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     CriterionReadinessStatus,
     GreenwaldCriterion,
@@ -361,6 +368,11 @@ __all__ = [
     "GreenwaldEvidenceKind",
     "GreenwaldResearchTopic",
     "SecGreenwaldComparisonCandidate",
+    "DEFAULT_METRIC_DEFINITIONS",
+    "SecGreenwaldMetricCandidate",
+    "SecGreenwaldMetricCandidateReview",
+    "SecGreenwaldMetricDefinition",
+    "map_sec_greenwald_metric_candidates",
     "SecGreenwaldDimensionalReview",
     "SecGreenwaldSegmentDisclosureCandidate",
     "SecGreenwaldSegmentDisclosureReview",
