@@ -11,7 +11,9 @@ class EquityClassificationTests(unittest.TestCase):
     def test_bank_receives_bank_specific_methods(self):
         result = classify_equity_from_sic("6021", "Example Bank")
         self.assertEqual(result.archetype, "bank")
-        self.assertIn("bank_residual_income", result.candidate_valuation_methods)
+        self.assertIn(
+            "bank_residual_income", result.candidate_valuation_methods
+        )
         self.assertNotIn("greenwald_epv", result.candidate_valuation_methods)
         self.assertTrue(result.human_review_required)
 
@@ -27,7 +29,7 @@ class EquityClassificationTests(unittest.TestCase):
         result = classify_equity_from_sic(6798, "Example Property Trust")
         self.assertEqual(result.archetype, "reit_candidate")
         self.assertIn("reit_nav_ffo", result.candidate_valuation_methods)
-        self.assertTrue(any("confirm REIT status" in item for item in [result.rationale]))
+        self.assertTrue("confirm REIT status" in result.rationale)
 
     def test_beverage_company_gets_greenwald_candidate(self):
         result = classify_equity_from_sic(
