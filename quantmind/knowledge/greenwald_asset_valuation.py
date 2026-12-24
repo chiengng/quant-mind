@@ -7,6 +7,22 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge._base import SourceRef
+def _share_count_unit(monetary_unit: str) -> str:
+    """Return the share-count scale paired with a monetary unit."""
+    normalized = monetary_unit.strip().casefold()
+    for suffix, share_unit in (
+        (" billions", "billion shares"),
+        (" billion", "billion shares"),
+        (" millions", "million shares"),
+        (" million", "million shares"),
+        (" thousands", "thousand shares"),
+        (" thousand", "thousand shares"),
+    ):
+        if normalized.endswith(suffix):
+            return share_unit
+    return "shares"
+
+
 from quantmind.knowledge.greenwald import (
     AssetValuation,
     AssetValueLine,
@@ -90,6 +106,7 @@ def build_greenwald_asset_value_bridge(
     preferred_claims: Decimal,
     preferred_claims_evidence_ids: list[str],
     diluted_shares: Decimal,
+    diluted_shares_unit: str,
     diluted_shares_evidence_ids: list[str],
     evidence: list[GreenwaldEvidenceReference],
     assumptions: list[GreenwaldAnalystAssumption],
@@ -103,6 +120,14 @@ def build_greenwald_asset_value_bridge(
     attached evidence. The function does not infer liquidation haircuts,
     reproduction costs, business viability or missing source values.
     """
+    if not unit.strip():
+        raise ValueError("asset valuation unit must not be blank")
+    expected_shares_unit = _share_count_unit(unit)
+    if diluted_shares_unit.strip().casefold() != expected_shares_unit:
+        raise ValueError(
+            f"diluted_shares_unit must be {expected_shares_unit!r} "
+            f"for monetary unit {unit!r}"
+        )
     if not assets:
         raise ValueError("at least one asset input is required")
     asset_names = [asset.name for asset in assets]
@@ -153,7 +178,10 @@ def build_greenwald_asset_value_bridge(
                     f"asset adjustment assumption {name!r} does not match "
                     f"the signed adjustment for {asset.name!r}"
                 )
-            if assumption.unit and assumption.unit != unit:
+            if (
+                assumption.unit is None
+                or assumption.unit.strip().casefold() != unit.strip().casefold()
+            ):
                 raise ValueError(
                     f"asset adjustment assumption {name!r} must use unit {unit!r}"
                 )
