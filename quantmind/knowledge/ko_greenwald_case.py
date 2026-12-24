@@ -338,7 +338,7 @@ def build_ko_greenwald_case() -> KoGreenwaldCase:
     # Keep this explicit: the case has a partial asset bridge, not a complete
     # reproduction appraisal. No franchise residual is constructed here.
     assert evidence_ids.issuperset(partial_reproduction.evidence_ids)
-    assert assumptions_by_name.keys().issuperset(
+    assert set(assumptions_by_name).issuperset(
         partial_reproduction.assumption_names
     )
     return KoGreenwaldCase(
