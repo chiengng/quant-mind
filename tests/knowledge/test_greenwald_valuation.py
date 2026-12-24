@@ -131,6 +131,22 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
             ["comparison:duplicate-income"],
         )
 
+    def test_bridge_rejects_assumption_cutoff_mismatch(self):
+        normalization = _normalization()
+        assumptions = [
+            item.model_copy(
+                update={"as_of": datetime(2026, 12, 19, tzinfo=timezone.utc)}
+            )
+            if item.name == "tax"
+            else item
+            for item in normalization.assumptions
+        ]
+        invalid = normalization.model_copy(update={"assumptions": assumptions})
+        with self.assertRaisesRegex(
+            ValueError, "must match normalization cutoff"
+        ):
+            self._build(normalization=invalid)
+
     def test_bridge_rejects_assumption_value_mismatch(self):
         with self.assertRaisesRegex(ValueError, "does not match"):
             self._build(normalized_tax_rate=Decimal("0.30"))

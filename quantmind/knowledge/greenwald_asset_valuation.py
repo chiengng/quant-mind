@@ -154,6 +154,10 @@ def build_greenwald_asset_value_bridge(
                 raise ValueError(
                     f"asset adjustment assumption {name!r} must use unit {unit!r}"
                 )
+            if assumption.as_of != as_of:
+                raise ValueError(
+                    f"asset adjustment assumption {name!r} must match valuation cutoff"
+                )
             assumption_names.append(name or "")
         asset_lines.append(
             AssetValueLine(
