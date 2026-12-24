@@ -44,10 +44,58 @@ Use GreenwaldAssessment to record one criterion-level conclusion without collaps
 
 The assessment status is supported, contradicted, incomplete, or not_assessed. These are research states, not investment ratings. The model does not determine the status automatically or infer evidence quality from the number of references. See the [criterion-level assessment example](../examples/knowledge/greenwald_assessment.py) and the [validation architecture](../contexts/design/knowledge/greenwald_validation.md).
 
+## Integrated research sequence
+
+The valuation contracts can be assembled into an auditable research sequence.
+This is a workflow, not an automatic conclusion:
+
+1. **Establish the evidence boundary.** Collect the SEC filing archive,
+   structured facts, XBRL, footnotes, filing narratives and tables. Record each
+   source family's configured and observed date/form scope, coverage warnings,
+   readiness state and unresolved evidence conflicts. An empty or bounded
+   collection is not proof that a disclosure does not exist. See the
+   [SEC Greenwald dossier](greenwald_sec_dossier.md) and
+   [SEC readiness report](greenwald_sec_readiness.md).
+2. **Normalize selected accounting metrics.** Keep as-filed values, selected
+   facts, signed adjustments, units, periods, evidence IDs and analyst
+   assumptions distinct. Do not silently resolve conflicting SEC facts or
+   label an item non-recurring without an explicit rationale. See the
+   [evidence comparison](greenwald_evidence_comparison.md) and
+   [EPV bridge](greenwald_epv_bridge.md).
+3. **Calculate the two independent value lenses.** Build a liquidation or
+   reproduction asset-value bridge and a no-growth EPV bridge from explicit
+   inputs. Do not add NAV and EPV together. Missing liabilities, preferred
+   claims, diluted shares, maintenance capex or other inputs must remain
+   unresolved rather than becoming zero.
+4. **Examine the franchise residual.** The franchise-value analysis compares
+   earnings-power equity value with reproduction net asset value. A positive
+   residual is a calculated difference, not by itself proof of a durable
+   competitive advantage. See the
+   [franchise-value analysis](greenwald_franchise_value.md).
+5. **Stress the assumptions.** Evaluate named bear/base/bull or other explicit
+   scenarios with sourced analyst assumptions and matching information
+   cutoffs. Scenario outputs are deterministic sensitivities; they do not
+   assign probabilities or choose a preferred case. See
+   [valuation scenarios](greenwald-valuation-scenarios.md).
+6. **Compare with a dated market observation.** Select an explicit NAV or EPV
+   reference, calculate the implied discount and maximum entry price for a
+   stated margin of safety, and preserve the price observation's date/source.
+   This is a mechanical comparison, not a buy/sell recommendation. See the
+   [margin-of-safety analysis](greenwald-margin-of-safety.md).
+
 ## Important boundaries
 
-Asset value and EPV are separate valuation lenses and should not be added
-together. Growth, franchise economics, competitive-advantage analysis, portfolio
-construction, market prices, and margin-of-safety decisions are intentionally
-outside this first phase. Facts and analyst assumptions should be separately
-documented in the source and rationale fields.
+The repository now contains deterministic contracts for evidence readiness,
+accounting normalization, asset value, EPV, franchise residuals, scenario
+analysis and margin-of-safety arithmetic. It does not automatically supply
+economically correct asset marks, maintenance-capex estimates, sustainable
+earnings, competitive-advantage conclusions, or external industry research.
+Those remain company-specific analyst work and must be documented as such.
+Portfolio construction and investment decisions are outside these contracts.
+
+A first company valuation is complete only when the evidence dossier and all
+material assumptions are populated for one named issuer and point-in-time
+cutoff, the calculations reconcile, unresolved conflicts and external research
+requirements remain visible, and the final report can be reproduced from its
+inputs. Facts, calculations, analyst assumptions and external evidence must
+not be presented as interchangeable categories.
