@@ -213,6 +213,12 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
 )
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureCandidate,
+    SecGreenwaldSegmentDisclosureReview,
+    SegmentAxisClassification,
+    assess_sec_greenwald_segment_disclosures,
+)
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     SecGreenwaldTaxRateContext,
     SecGreenwaldTaxRateObservation,
@@ -220,12 +226,6 @@ from quantmind.preprocess.sec_greenwald_tax_rate import (
     TaxRateContextStatus,
     TaxRateObservationStatus,
     build_sec_greenwald_tax_rate_review,
-)
-from quantmind.preprocess.sec_greenwald_segment_disclosures import (
-    SecGreenwaldSegmentDisclosureCandidate,
-    SecGreenwaldSegmentDisclosureReview,
-    SegmentAxisClassification,
-    assess_sec_greenwald_segment_disclosures,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
