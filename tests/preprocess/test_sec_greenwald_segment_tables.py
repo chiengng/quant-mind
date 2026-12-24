@@ -132,7 +132,9 @@ def test_truncated_table_is_explicitly_flagged():
 
 
 def test_no_matching_tables_is_unknown_not_evidence_of_absence():
-    source = table(caption="Consolidated balance sheet", cells=("Assets", "Cash"))
+    source = table(
+        caption="Consolidated balance sheet", cells=("Assets", "Cash")
+    )
     review = discover_sec_greenwald_segment_tables(
         SecFilingTableIndex("1234", "Example Issuer", (source,), (), ())
     )
