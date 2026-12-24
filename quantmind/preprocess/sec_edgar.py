@@ -369,7 +369,11 @@ def enrich_issuer_from_submissions(
         else None
     )
     raw_name = payload.get("name")
-    name = raw_name.strip() if isinstance(raw_name, str) and raw_name.strip() else issuer.name
+    name = (
+        raw_name.strip()
+        if isinstance(raw_name, str) and raw_name.strip()
+        else issuer.name
+    )
     tickers = payload.get("tickers")
     exchanges = payload.get("exchanges")
     ticker = issuer.ticker
