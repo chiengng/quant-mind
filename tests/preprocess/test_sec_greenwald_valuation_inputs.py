@@ -154,3 +154,30 @@ def test_missing_reviews_are_unknown_not_zero_or_absent():
     )
     assert franchise.segment_candidate_count == 0
     assert any("unknown" in item for item in franchise.warnings)
+
+
+def test_owner_earnings_family_indexes_reported_components_without_adjusting_them():
+    metrics = (
+        candidate("OperatingIncomeLoss", "operating_income", "mapped"),
+        candidate("IncomeTaxExpenseBenefit", "income_tax_expense", "mapped"),
+        candidate("DepreciationDepletionAndAmortization", "depreciation_amortization", "mapped"),
+    )
+    review = SecGreenwaldMetricCandidateReview(
+        candidates=metrics,
+        unmapped_facts=(),
+        warnings=(),
+    )
+
+    result = build_sec_greenwald_valuation_input_review(review)
+    owner_earnings = next(
+        item for item in result.family_reviews if item.family == "owner_earnings"
+    )
+    components = {item.metric: item for item in owner_earnings.metrics}
+
+    assert components["operating_income"].candidate_indices == (0,)
+    assert components["income_tax_expense"].candidate_indices == (1,)
+    assert components["depreciation_amortization"].candidate_indices == (2,)
+    assert components["capital_expenditures"].status == "not_observed"
+    assert components["operating_cash_flow"].status == "not_observed"
+    assert "capital_expenditures" in owner_earnings.missing_metrics
+    assert any("unknown, not zero" in item for item in owner_earnings.warnings)
