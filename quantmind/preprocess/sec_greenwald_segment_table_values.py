@@ -93,11 +93,14 @@ def _parse_decimal(value: str) -> Decimal | None:
     return number
 
 
-def _header_rows(table: SecGreenwaldSegmentTableCandidate) -> tuple[SecFilingTableRow, ...]:
+def _header_rows(
+    table: SecGreenwaldSegmentTableCandidate,
+) -> tuple[SecFilingTableRow, ...]:
     return tuple(
         row
         for row in table.table.rows
-        if row.is_header or any(cell.cell_type == "header" for cell in row.cells)
+        if row.is_header
+        or any(cell.cell_type == "header" for cell in row.cells)
     )
 
 
