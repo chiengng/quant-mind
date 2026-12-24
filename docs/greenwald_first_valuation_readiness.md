@@ -33,7 +33,7 @@ example values should be mistaken for real issuer inputs.
 | Calculate earnings power value | EPV bridge selects one normalized metric and requires bound, cutoff-matched tax, maintenance capex, capitalization rate, net debt and diluted-share assumptions | `quantmind/knowledge/greenwald_valuation.py`; `tests/knowledge/test_greenwald_valuation.py` | **Calculation implemented; key economics manual.** Sustainable earnings and maintenance capex are not inferred from SEC totals. |
 | Assess franchise value and scenario sensitivity | Franchise analysis, scenario calculations and margin-of-safety artifacts | `quantmind/knowledge/greenwald_franchise_value.py`; `quantmind/knowledge/greenwald_scenarios.py`; `quantmind/knowledge/greenwald_margin_of_safety.py`; corresponding `tests/knowledge/test_greenwald_*` | **Calculation/sensitivity implemented; franchise judgment manual.** A positive residual is not proof of a durable moat. Growth, fade and competitive advantage require external research and explicit assumptions. |
 | Roll up criterion evidence and unresolved issues | Criterion validation report aligns company, cutoff, period, units, shares, claims and linked comparison IDs | `quantmind/knowledge/greenwald_validation.py`; `tests/knowledge/test_greenwald_validation.py` | **Implemented as a conservative research control.** It does not establish that criteria are satisfied or produce an aggregate score. |
-| Compare intrinsic value with market price | Margin-of-safety model requires market-price evidence and an explicit required-discount assumption | `quantmind/knowledge/greenwald_margin_of_safety.py`; `tests/knowledge/test_greenwald_margin_of_safety.py` | **Calculation implemented; market data and decision are separate.** A point-in-time price source and matching cutoff/currency must be supplied. |
+| Compare intrinsic value with market price | Margin-of-safety model requires market-price evidence and an explicit required-discount assumption; subsequent quotes have a separate observation date | `quantmind/knowledge/greenwald_margin_of_safety.py`; `tests/knowledge/test_greenwald_margin_of_safety.py` | **Calculation implemented; market data and decision are separate.** Same-cutoff comparison is the default. A later quote requires explicit opt-in, is recorded with its own date and cannot predate the valuation cutoff. Currency must match. |
 
 ## Minimum evidence packet for the first worked valuation
 
@@ -75,6 +75,22 @@ clients share a request-pacing clock. Do not parallelize SEC requests to reduce
 wall-clock time. Once the source snapshot exists, independent analyst work on
 asset marks, accounting normalization and external industry research can
 proceed in parallel, then converge on one shared cutoff and reporting period.
+
+
+## Execution artifacts
+
+- [First issuer valuation runbook](greenwald_first_valuation_runbook.md) defines
+  the sequential SEC acquisition, parallel analyst workstreams, convergence
+  controls and exit gate.
+- [Issuer input ledger template](greenwald_input_ledger_template.md) provides
+  blank registers for source facts, adjudication, asset marks, normalized
+  earnings, EPV assumptions, franchise research and market-price observations.
+
+The margin-of-safety implementation now supports an explicitly enabled
+subsequent market-price observation. The valuation `as_of` remains the
+information cutoff; `market_price_as_of` records the quote date separately.
+A later price is a comparison observation only and must not feed back into the
+historical valuation's evidence set or assumptions.
 
 ## First-valuation exit criteria
 
