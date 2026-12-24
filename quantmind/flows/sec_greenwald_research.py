@@ -87,11 +87,11 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
 )
-from quantmind.preprocess.sec_greenwald_valuation_inputs import (
-    build_sec_greenwald_valuation_input_review,
-)
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     assess_sec_greenwald_segment_disclosures,
+)
+from quantmind.preprocess.sec_greenwald_valuation_inputs import (
+    build_sec_greenwald_valuation_input_review,
 )
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
