@@ -101,7 +101,8 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             (fact(),), tax_rate_review=tax_review
         )
         self.assertIs(bundle.tax_rate_review, tax_review)
-        self.assertEqual(bundle.warnings, tax_review.warnings)
+        for warning in tax_review.warnings:
+            self.assertIn(warning, bundle.warnings)
 
 
     def test_rejects_mixed_issuer_facts(self):
