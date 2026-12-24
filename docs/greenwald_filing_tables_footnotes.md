@@ -90,5 +90,11 @@ if __name__ == "__main__":
 ```
 
 All inputs are bounded by the SEC archive collector and the index limits.
-Review collection warnings, index warnings, table truncation flags, and the
-original filing artifact before citing a table or footnote.
+At the value-candidate stage, resolved definitions are attached to the original
+cell candidate. Any cell reference that does not resolve within the same
+accession remains visible as an unresolved reference with a warning. The raw
+cell reference is never discarded.
+
+Review collection warnings, index warnings, table truncation flags, unresolved
+cell references, continuation warnings, and the original filing artifact
+before citing a table or footnote.
