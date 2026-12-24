@@ -116,6 +116,8 @@ class SecIssuer:
     name: str
     ticker: str | None = None
     exchange: str | None = None
+    sic_code: str | None = None
+    sic_description: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -339,6 +341,67 @@ def parse_ticker_mapping(payload: Any) -> dict[str, SecIssuer]:
                 cik=cik.zfill(10), name=name, ticker=ticker
             )
     return result
+
+
+def enrich_issuer_from_submissions(
+    issuer: SecIssuer, payload: Any
+) -> SecIssuer:
+    """Attach the issuer-level SIC profile published in SEC submissions.
+
+    Missing or malformed optional profile fields remain None. The SEC
+    submissions response is the source of the classification, not a
+    replacement for the registrant identity already resolved from tickers.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("submissions payload must be a JSON object")
+    raw_sic = payload.get("sic")
+    sic_code = (
+        str(raw_sic).strip().zfill(4)
+        if isinstance(raw_sic, (str, int))
+        and str(raw_sic).strip().isdigit()
+        and len(str(raw_sic).strip()) <= 4
+        else None
+    )
+    raw_description = payload.get("sicDescription")
+    sic_description = (
+        raw_description.strip()
+        if isinstance(raw_description, str) and raw_description.strip()
+        else None
+    )
+    raw_name = payload.get("name")
+    name = (
+        raw_name.strip()
+        if isinstance(raw_name, str) and raw_name.strip()
+        else issuer.name
+    )
+    tickers = payload.get("tickers")
+    exchanges = payload.get("exchanges")
+    ticker = issuer.ticker
+    exchange = issuer.exchange
+    if isinstance(tickers, list) and tickers:
+        normalized_tickers = [
+            item.strip().upper()
+            for item in tickers
+            if isinstance(item, str) and item.strip()
+        ]
+        if ticker is None and normalized_tickers:
+            ticker = normalized_tickers[0]
+    if isinstance(exchanges, list) and exchanges:
+        normalized_exchanges = [
+            item.strip()
+            for item in exchanges
+            if isinstance(item, str) and item.strip()
+        ]
+        if exchange is None and normalized_exchanges:
+            exchange = normalized_exchanges[0]
+    return SecIssuer(
+        cik=issuer.cik,
+        name=name,
+        ticker=ticker,
+        exchange=exchange,
+        sic_code=sic_code,
+        sic_description=sic_description,
+    )
 
 
 def parse_submissions(cik: str, payload: Any) -> tuple[SecFiling, ...]:
@@ -1790,6 +1853,7 @@ class SecEdgarClient:
             SEC_SUBMISSIONS_URL.format(cik=cik)
         )
         submission_sources = [submissions_source]
+        issuer = enrich_issuer_from_submissions(issuer, submissions)
         filing_rows = list(parse_submissions(cik, submissions))
         # Older filing rows live in separate SEC JSON shards. Fetch only
         # shards whose advertised date range overlaps the requested window.
