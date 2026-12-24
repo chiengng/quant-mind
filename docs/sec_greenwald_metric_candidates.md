@@ -34,6 +34,26 @@ amendments.
 - Empty input is reported as unknown coverage, not zero or evidence that a
   metric is absent.
 
+## Current standard metric coverage
+
+The explicit US-GAAP registry includes common candidates for:
+
+- Income and cash flow: revenue, cost of revenue, gross profit, operating
+  income, net income, operating cash flow, capital expenditures, depreciation
+  and amortization, income taxes, pretax income, interest expense, advertising
+  and research/development expense.
+- Asset and liability evidence: cash, receivables, inventory, property/plant
+  and equipment, goodwill, finite- and indefinite-lived intangibles, operating
+  lease right-of-use assets, accounts payable, current liabilities, current
+  debt, long-term debt and stockholders' equity.
+- Shareholder claims and distributions: weighted-average diluted shares,
+  common shares outstanding, common dividends paid and common share
+  repurchases.
+
+Multiple tags mapped to the same metric remain separate candidates. This
+registry is a starting point for review coverage, not a complete taxonomy
+mapping or a claim that the listed concepts are interchangeable.
+
 ## Deliberate limitations
 
 The initial standard registry covers a small set of common income-statement,

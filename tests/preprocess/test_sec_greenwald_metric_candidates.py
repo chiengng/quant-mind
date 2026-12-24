@@ -92,6 +92,75 @@ def test_company_facts_response_provenance_is_retained():
     assert review.candidates[0].company_facts_source is response_source
 
 
+def test_asset_and_owner_earnings_metrics_keep_instant_and_duration_periods():
+    asset = fact(tag="PropertyPlantAndEquipmentNet", start=None)
+    depreciation = fact(
+        tag="DepreciationDepletionAndAmortization",
+        start=date(2024, 1, 1),
+    )
+    dts = SimpleNamespace(
+        concepts=(
+            SimpleNamespace(
+                name="PropertyPlantAndEquipmentNet",
+                qname="{http://fasb.org/us-gaap/2025}PropertyPlantAndEquipmentNet",
+                source_url="https://sec.example/taxonomy.xsd",
+                period_type="instant",
+            ),
+            SimpleNamespace(
+                name="DepreciationDepletionAndAmortization",
+                qname=(
+                    "{http://fasb.org/us-gaap/2025}DepreciationDepletionAndAmortization"
+                ),
+                source_url="https://sec.example/taxonomy.xsd",
+                period_type="duration",
+            ),
+        )
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (asset, depreciation),
+        taxonomies_by_accession={"0001": dts},
+    )
+    assert [item.metric for item in review.candidates] == [
+        "property_plant_equipment_net",
+        "depreciation_amortization",
+    ]
+    assert [item.status for item in review.candidates] == ["mapped", "mapped"]
+    assert review.candidates[0].fact.start is None
+    assert review.candidates[1].fact.start == date(2024, 1, 1)
+
+
+def test_multiple_standard_tags_for_one_metric_remain_separate_candidates():
+    first = fact(tag="LongTermDebt")
+    second = fact(tag="LongTermDebtNoncurrent")
+    dts = SimpleNamespace(
+        concepts=(
+            SimpleNamespace(
+                name="LongTermDebt",
+                qname="{http://fasb.org/us-gaap/2025}LongTermDebt",
+                source_url="https://sec.example/taxonomy.xsd",
+                period_type="instant",
+            ),
+            SimpleNamespace(
+                name="LongTermDebtNoncurrent",
+                qname="{http://fasb.org/us-gaap/2025}LongTermDebtNoncurrent",
+                source_url="https://sec.example/taxonomy.xsd",
+                period_type="instant",
+            ),
+        )
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (first, second),
+        taxonomies_by_accession={"0001": dts},
+    )
+    assert len(review.candidates) == 2
+    assert [item.metric for item in review.candidates] == [
+        "long_term_debt",
+        "long_term_debt",
+    ]
+    assert review.candidates[0].fact is first
+    assert review.candidates[1].fact is second
+
+
 def test_unmapped_custom_tag_is_preserved_without_label_inference():
     source = fact(taxonomy="example", tag="AdjustedSales")
     review = map_sec_greenwald_metric_candidates(
