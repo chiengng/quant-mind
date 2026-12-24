@@ -240,5 +240,32 @@ class SecFilingTablesTests(unittest.TestCase):
         self.assertTrue(any("truncated" in item for item in index.warnings))
 
 
+    def test_html_footnote_definition_is_found_by_cell_reference_id(self):
+        raw = b"<html><body><table><tr><th>Item</th><th>Amount</th></tr><tr><td>Lease liability</td><td>100 <a href='#lease-note'>1</a></td></tr></table><div id='lease-note'>Includes renewal options.</div></body></html>"
+        index = index_sec_filing_tables(filing_archive=_archive(raw))
+        self.assertEqual(index.table_count, 1)
+        self.assertEqual(index.footnote_count, 1)
+        self.assertEqual(index.footnotes[0].footnote_id, "lease-note")
+        self.assertIn("renewal options", index.footnotes[0].text)
+        self.assertEqual(index.tables[0].rows[1].cells[1].references, ("lease-note",))
+
+    def test_html_fragment_narrative_retains_referenced_footnote(self):
+        section = _section(
+            "<table><tr><th>Item</th><th>Amount</th></tr>"
+            "<tr><td>Lease liability</td><td>100 "
+            "<a href='#custom-note'>1</a></td></tr></table>"
+            "<div id='custom-note'>Includes renewal options.</div>"
+        )
+        index = index_sec_filing_tables(
+            filing_narratives=SecFilingNarrativeIndex(
+                "0000000123", "Example Corp", 1, (section,), ()
+            )
+        )
+        self.assertEqual(index.table_count, 1)
+        self.assertEqual(index.footnote_count, 1)
+        self.assertEqual(index.footnotes[0].footnote_id, "custom-note")
+        self.assertEqual(index.footnotes[0].source_format, "html_fragment")
+
+
 if __name__ == "__main__":
     unittest.main()
