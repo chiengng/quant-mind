@@ -303,8 +303,6 @@ def map_sec_greenwald_metric_candidates(
             continue
         if taxonomy is None:
             status: MetricMappingStatus = "taxonomy_not_supplied"
-            qnames: tuple[str, ...] = ()
-            source_urls: tuple[str, ...] = ()
             local_warnings = (
                 "No taxonomy DTS was supplied for this fact's exact accession; "
                 "the explicit registry mapping is provisional pending concept validation.",
