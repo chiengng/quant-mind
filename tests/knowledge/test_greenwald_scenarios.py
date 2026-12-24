@@ -13,12 +13,12 @@ from quantmind.knowledge.greenwald import (
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
 )
-from quantmind.knowledge.greenwald_valuation import (
-    GreenwaldEarningsPowerBridge,
-)
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenario,
     build_greenwald_valuation_scenarios,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
 )
 
 
