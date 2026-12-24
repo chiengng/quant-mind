@@ -122,6 +122,18 @@ class GreenwaldValidationTests(unittest.TestCase):
             ("sec:income::sec:amended",),
         )
 
+    def test_duplicate_readiness_criteria_are_rejected(self):
+        readiness = _readiness()
+        duplicate = readiness.__class__(
+            issuer_cik=readiness.issuer_cik,
+            issuer_name=readiness.issuer_name,
+            criteria=readiness.criteria + readiness.criteria,
+            coverage_snapshot_sha256=readiness.coverage_snapshot_sha256,
+            warnings=readiness.warnings,
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate Greenwald criteria"):
+            build_greenwald_validation_report(duplicate)
+
     def test_company_mismatch_is_rejected(self):
         normalization = self._normalization().model_copy(
             update={"company": "Different Co"}
