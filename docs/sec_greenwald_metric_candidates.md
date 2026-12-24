@@ -9,8 +9,11 @@ amendments.
 
 - A built-in mapping requires an exact `(taxonomy, tag)` registry entry.
 - Custom taxonomy concepts remain unmapped unless the caller supplies an
-  explicit `SecGreenwaldMetricDefinition`; labels and fuzzy text are not
-  interpreted as mappings.
+  explicit `SecGreenwaldMetricDefinition` with its exact `namespace_uri`;
+  labels and fuzzy text are not interpreted as mappings.
+- Taxonomy concepts are checked by expanded QName namespace as well as local
+  tag name. A custom mapping without an explicit namespace URI remains
+  unverified rather than being treated as validated.
 - The accession-matched taxonomy DTS is checked for an exact local concept
   name and QName. Missing DTS, missing concept and ambiguous QName matches
   remain distinct statuses.
