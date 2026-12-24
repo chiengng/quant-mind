@@ -305,12 +305,14 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
     assert automated.segment_table_candidate_count == 0
     assert automated.segment_table_value_candidate_count == 0
     assert automated.segment_table_footnote_count == 0
+    assert automated.segment_table_unresolved_footnote_reference_count == 0
     assert automated.segment_table_linked_footnote_reference_count == 0
     assert automated.asset_claim_table_index_count == 1
     assert automated.asset_claim_table_count == 0
     assert automated.asset_claim_table_candidate_count == 0
     assert automated.asset_claim_table_value_candidate_count == 0
     assert automated.asset_claim_table_footnote_count == 0
+    assert automated.asset_claim_table_unresolved_footnote_reference_count == 0
     assert automated.asset_claim_table_linked_footnote_reference_count == 0
     assert any("unknown" in item for item in automated.warnings)
 
@@ -522,7 +524,9 @@ def test_readiness_counts_accession_scoped_table_footnotes_and_links():
             SecFilingTableCell(
                 1, 0, "data", "Operating lease liabilities", None, 13, (), False
             ),
-            SecFilingTableCell(1, 1, "data", "123", None, 13, ("fn1",), False),
+            SecFilingTableCell(
+                1, 1, "data", "123", None, 13, ("fn1", "fn2"), False
+            ),
         ),
         False,
         13,
@@ -592,5 +596,7 @@ def test_readiness_counts_accession_scoped_table_footnotes_and_links():
     assert automated is not None
     assert automated.segment_table_footnote_count == 1
     assert automated.segment_table_linked_footnote_reference_count == 1
+    assert automated.segment_table_unresolved_footnote_reference_count == 1
     assert automated.asset_claim_table_footnote_count == 1
     assert automated.asset_claim_table_linked_footnote_reference_count == 1
+    assert automated.asset_claim_table_unresolved_footnote_reference_count == 1
