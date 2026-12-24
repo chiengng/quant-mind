@@ -13,6 +13,7 @@
 - [HTML and Markdown table extraction](#html-and-markdown-table-extraction)
 - [Footnote and cross-reference evidence](#footnote-and-cross-reference-evidence)
 - [Bounds and limitations](#bounds-and-limitations)
+- [Referenced HTML footnote definitions](#referenced-html-footnote-definitions)
 
 ## Input collections
 
