@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from quantmind.preprocess.sec_filing_tables import (
+    SecFilingFootnoteEvidence,
     SecFilingTableCell,
     SecFilingTableRow,
 )
@@ -42,6 +43,7 @@ class SecGreenwaldAssetClaimTableValueCandidate:
     column_index: int
     header_context: tuple[str, ...]
     table_context: tuple[str, ...]
+    referenced_footnotes: tuple[SecFilingFootnoteEvidence, ...]
     raw_value: str
     parsed_value: Decimal | None
     period_signals: tuple[str, ...]
@@ -182,6 +184,14 @@ def extract_sec_greenwald_asset_claim_table_values(
                         column_index=column_index,
                         header_context=header_context,
                         table_context=table_context,
+                        referenced_footnotes=tuple(
+                            footnote
+                            for reference in cell.references
+                            for footnote in review.footnotes
+                            if footnote.accession_number
+                            == table.accession_number
+                            and footnote.footnote_id == reference
+                        ),
                         raw_value=cell.text,
                         parsed_value=parsed,
                         period_signals=period_signals,
