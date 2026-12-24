@@ -79,6 +79,10 @@ from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenarioResult,
     build_greenwald_valuation_scenarios,
 )
+from quantmind.knowledge.greenwald_segment_mix import (
+    GreenwaldSegmentMixAnalysis,
+    build_greenwald_segment_mix_analysis,
+)
 from quantmind.knowledge.greenwald_validation import (
     GreenwaldCriterionValidation,
     GreenwaldValidationReport,
@@ -162,6 +166,8 @@ __all__ = [
     "build_greenwald_margin_of_safety_analysis",
     "GreenwaldReverseValuationResult",
     "build_greenwald_reverse_valuation",
+    "GreenwaldSegmentMixAnalysis",
+    "build_greenwald_segment_mix_analysis",
     "GreenwaldValuationScenario",
     "GreenwaldValuationScenarioResult",
     "build_greenwald_valuation_scenarios",

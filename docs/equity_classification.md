@@ -39,3 +39,17 @@ No classification automatically asserts a moat, earnings quality, asset value,
 maintenance capex, or valuation assumptions. The next integration step is to
 populate SIC from SEC issuer submissions and combine it with business
 descriptions and segment revenue before approving a valuation family.
+
+
+## Segment revenue concentration review
+
+`build_greenwald_segment_mix_analysis` calculates a disclosed segment revenue
+concentration index (sum of squared segment revenue shares) and its reciprocal
+(effective segment count) only when the analyst explicitly confirms complete
+revenue coverage and the sourced shares sum to exactly 100%. Segment shares
+must be separate, dimensionless, cutoff-matched assumptions. Incomplete or
+unconfirmed coverage retains the disclosed share total and largest disclosed
+segment but withholds concentration metrics. This avoids treating omitted
+segments, unallocated revenue or incomplete filings as zero. Segment labels
+remain descriptive evidence; the model does not infer a business archetype,
+segment economics, or a sum-of-the-parts valuation.
