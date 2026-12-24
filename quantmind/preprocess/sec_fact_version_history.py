@@ -86,9 +86,7 @@ def index_sec_fact_version_history(
     versions: list[SecFactVersion] = []
     warnings: list[str] = []
     grouped: dict[tuple[object, ...], list[SecFactVersion]] = {}
-    grouped_by_accession: dict[
-        tuple[object, ...], list[SecFactVersion]
-    ] = {}
+    grouped_by_accession: dict[tuple[object, ...], list[SecFactVersion]] = {}
 
     for fact in facts:
         accession = fact.accession_number
