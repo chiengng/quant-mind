@@ -17,11 +17,11 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
 )
-from quantmind.preprocess.sec_greenwald_segment_disclosures import (
-    SecGreenwaldSegmentDisclosureReview,
-)
 from quantmind.preprocess.sec_greenwald_readiness import (
     assess_sec_greenwald_readiness,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureReview,
 )
 from quantmind.preprocess.sec_ownership_search import (
     SecOwnershipSearchCollection,
