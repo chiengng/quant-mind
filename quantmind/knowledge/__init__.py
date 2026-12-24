@@ -66,6 +66,11 @@ from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarketPriceObservation,
     build_greenwald_margin_of_safety_analysis,
 )
+from quantmind.knowledge.greenwald_scenarios import (
+    GreenwaldValuationScenario,
+    GreenwaldValuationScenarioResult,
+    build_greenwald_valuation_scenarios,
+)
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
     build_greenwald_earnings_power_bridge,
@@ -136,6 +141,9 @@ __all__ = [
     "GreenwaldMarginOfSafetyAnalysis",
     "GreenwaldMarketPriceObservation",
     "build_greenwald_margin_of_safety_analysis",
+    "GreenwaldValuationScenario",
+    "GreenwaldValuationScenarioResult",
+    "build_greenwald_valuation_scenarios",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
