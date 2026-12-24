@@ -14,6 +14,7 @@
 - [Criterion source mapping](#criterion-source-mapping)
 - [Boundaries](#boundaries)
 - [Validation](#validation)
+- [Table footnote coverage](#table-footnote-coverage)
 
 ## Inputs and outputs
 
