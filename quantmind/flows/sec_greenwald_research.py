@@ -225,7 +225,10 @@ def _index_dimensional_taxonomy_reviews(
             )
         )
         segment_review = assess_sec_greenwald_segment_disclosures(
-            inventory, review, units=inline_document.data.units
+            inventory,
+            review,
+            units=inline_document.data.units,
+            taxonomy_data=taxonomy_document.data,
         )
         segment_reviews.append(
             SecGreenwaldSegmentReview(
