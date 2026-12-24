@@ -10,11 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from quantmind.preprocess.sec_greenwald_metric_candidates import (
-    SecGreenwaldMetricCandidateReview,
-)
 from quantmind.preprocess.sec_greenwald_ltm import (
     SecGreenwaldLtmReview,
+)
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    SecGreenwaldMetricCandidateReview,
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
