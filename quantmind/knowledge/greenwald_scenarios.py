@@ -1,0 +1,146 @@
+"""Explicit Greenwald valuation scenarios with assumption lineage."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+)
+from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
+
+
+class GreenwaldValuationScenario(BaseModel):
+    """One fully specified stress case; inputs are analyst assumptions."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    normalized_earnings_multiplier: Decimal = Field(gt=0)
+    normalized_tax_rate: Decimal = Field(ge=0, le=1)
+    maintenance_capex_after_tax: Decimal = Field(ge=0)
+    capitalization_rate: Decimal = Field(gt=0, le=1)
+    net_debt: Decimal
+    reproduction_nav_adjustment: Decimal
+    assumption_names: list[str] = Field(min_length=6, max_length=6)
+
+    @model_validator(mode="after")
+    def validate_assumption_names(self) -> "GreenwaldValuationScenario":
+        """Require one distinct named assumption for each scenario input."""
+        if len(set(self.assumption_names)) != 6:
+            raise ValueError("assumption_names must contain six unique names")
+        return self
+
+
+class GreenwaldValuationScenarioResult(BaseModel):
+    """Calculated scenario outputs and the source/assumption lineage."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    item_type: Literal["greenwald_valuation_scenario_result"] = (
+        "greenwald_valuation_scenario_result"
+    )
+    company: str = Field(min_length=1)
+    scenario_name: str = Field(min_length=1)
+    as_of: datetime
+    period: str = Field(min_length=1)
+    unit: str = Field(min_length=1)
+    diluted_shares: Decimal = Field(gt=0)
+    normalized_operating_earnings: Decimal
+    sustainable_earnings: Decimal
+    earnings_power_enterprise_value: Decimal
+    earnings_power_equity_value: Decimal
+    earnings_power_value_per_share: Decimal
+    reproduction_net_asset_value: Decimal
+    reproduction_value_per_share: Decimal
+    franchise_value: Decimal
+    franchise_value_per_share: Decimal
+    evidence_ids: list[str] = Field(min_length=1)
+    assumption_names: list[str] = Field(min_length=6)
+
+    @model_validator(mode="after")
+    def validate_lineage(self) -> "GreenwaldValuationScenarioResult":
+        """Keep all scenario lineage references unique."""
+        for field_name in ("evidence_ids", "assumption_names"):
+            values = getattr(self, field_name)
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field_name} must be unique")
+        return self
+
+
+def build_greenwald_valuation_scenarios(
+    asset_value: GreenwaldAssetValueBridge,
+    earnings_power: GreenwaldEarningsPowerBridge,
+    scenarios: list[GreenwaldValuationScenario],
+) -> list[GreenwaldValuationScenarioResult]:
+    """Evaluate explicit scenarios against one aligned asset/EPV baseline.
+
+    Scenarios replace the baseline EPV tax, maintenance-capex, capitalization
+    rate and net-debt assumptions, scale normalized operating earnings, and
+    apply an explicit adjustment to reproduction NAV. No scenario is assigned
+    a probability and no missing input is inferred.
+    """
+    if not scenarios:
+        raise ValueError("at least one valuation scenario is required")
+    asset = asset_value.valuation
+    epv = earnings_power.valuation
+    if asset.valuation_basis != "reproduction":
+        raise ValueError("scenarios require a reproduction asset basis")
+    if asset.business_viability != "viable":
+        raise ValueError("scenarios require a viable business")
+    if asset.company != epv.company:
+        raise ValueError("asset value and EPV company names must match")
+    if asset.as_of != epv.as_of:
+        raise ValueError("asset value and EPV information cutoffs must match")
+    if asset_value.unit != earnings_power.unit:
+        raise ValueError("asset value and EPV units must match")
+    if asset.diluted_shares != epv.diluted_shares:
+        raise ValueError("asset value and EPV diluted shares must match")
+    names = [item.name for item in scenarios]
+    if len(names) != len(set(names)):
+        raise ValueError("scenario names must be unique")
+
+    evidence_ids = list(
+        dict.fromkeys(asset_value.evidence_ids + earnings_power.evidence_ids)
+    )
+    results: list[GreenwaldValuationScenarioResult] = []
+    for scenario in scenarios:
+        normalized_earnings = (
+            epv.normalized_operating_earnings
+            * scenario.normalized_earnings_multiplier
+        )
+        sustainable_earnings = (
+            normalized_earnings * (Decimal("1") - scenario.normalized_tax_rate)
+            - scenario.maintenance_capex_after_tax
+        )
+        enterprise_value = sustainable_earnings / scenario.capitalization_rate
+        equity_value = enterprise_value - scenario.net_debt - asset.preferred_claims
+        nav = asset.net_asset_value + scenario.reproduction_nav_adjustment
+        epv_per_share = equity_value / asset.diluted_shares
+        nav_per_share = nav / asset.diluted_shares
+        franchise_value = equity_value - nav
+        results.append(
+            GreenwaldValuationScenarioResult(
+                company=asset.company,
+                scenario_name=scenario.name,
+                as_of=asset.as_of,
+                period=earnings_power.period,
+                unit=asset_value.unit,
+                diluted_shares=asset.diluted_shares,
+                normalized_operating_earnings=normalized_earnings,
+                sustainable_earnings=sustainable_earnings,
+                earnings_power_enterprise_value=enterprise_value,
+                earnings_power_equity_value=equity_value,
+                earnings_power_value_per_share=epv_per_share,
+                reproduction_net_asset_value=nav,
+                reproduction_value_per_share=nav_per_share,
+                franchise_value=franchise_value,
+                franchise_value_per_share=franchise_value / asset.diluted_shares,
+                evidence_ids=evidence_ids,
+                assumption_names=scenario.assumption_names,
+            )
+        )
+    return results
