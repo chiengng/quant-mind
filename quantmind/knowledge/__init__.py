@@ -53,13 +53,17 @@ from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceObservation,
     compare_greenwald_evidence,
 )
-from quantmind.knowledge.greenwald_valuation import (
-    GreenwaldEarningsPowerBridge,
-    build_greenwald_earnings_power_bridge,
+from quantmind.knowledge.greenwald_evidence_review import (
+    GreenwaldEvidenceReview,
+    build_greenwald_evidence_review,
 )
 from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
     build_greenwald_franchise_value_analysis,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
+    build_greenwald_earnings_power_bridge,
 )
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
