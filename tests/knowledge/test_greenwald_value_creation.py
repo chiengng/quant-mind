@@ -1,6 +1,6 @@
 """Tests for explicit-assumption Greenwald value-creation factors."""
 
-import datetime
+import datetime  # noqa: I001
 import decimal
 import pydantic
 import pytest
