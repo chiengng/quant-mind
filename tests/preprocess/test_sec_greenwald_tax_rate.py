@@ -86,7 +86,9 @@ def test_pairs_tax_and_pretax_only_on_exact_accession_period_and_unit():
     assert context.status == "single_candidate"
     assert context.observations[0].observed_tax_rate == Decimal("0.2")
     assert result.unmatched_pretax_candidate_indices == (2,)
-    assert any("no exact-context counterpart" in item for item in result.warnings)
+    assert any(
+        "no exact-context counterpart" in item for item in result.warnings
+    )
 
 
 def test_preserves_tax_benefit_and_non_positive_pretax_without_normalizing():
@@ -107,8 +109,7 @@ def test_preserves_tax_benefit_and_non_positive_pretax_without_normalizing():
         )
     )
     assert (
-        non_positive.contexts[0].observations[0].status
-        == "non_positive_pretax"
+        non_positive.contexts[0].observations[0].status == "non_positive_pretax"
     )
     assert non_positive.contexts[0].observations[0].observed_tax_rate is None
 
@@ -123,9 +124,10 @@ def test_reports_conflicting_tax_rate_candidates_without_selecting_one():
     )
     context = result.contexts[0]
     assert context.status == "conflict"
-    assert {
-        item.observed_tax_rate for item in context.observations
-    } == {Decimal("0.2"), Decimal("0.25")}
+    assert {item.observed_tax_rate for item in context.observations} == {
+        Decimal("0.2"),
+        Decimal("0.25"),
+    }
     assert any("none was selected" in item for item in result.warnings)
 
 
