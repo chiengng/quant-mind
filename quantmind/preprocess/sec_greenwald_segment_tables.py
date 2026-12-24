@@ -49,19 +49,28 @@ _DIMENSION_PATTERNS: tuple[
 ] = (
     (
         "business_segment",
-        re.compile(r"\b(?:operating\s+)?segments?\b|\bbusiness\s+units?\b", re.I),
+        re.compile(
+            r"\b(?:operating\s+)?segments?\b|\bbusiness\s+units?\b", re.I
+        ),
     ),
     (
         "geography",
-        re.compile(r"\bgeograph(?:y|ic|ical)\b|\bcountr(?:y|ies)\b|\bregions?\b", re.I),
+        re.compile(
+            r"\bgeograph(?:y|ic|ical)\b|\bcountr(?:y|ies)\b|\bregions?\b", re.I
+        ),
     ),
     (
         "product_or_service",
-        re.compile(r"\bproducts?\b|\bservices?\b|\bbrands?\b|\bproduct\s+lines?\b", re.I),
+        re.compile(
+            r"\bproducts?\b|\bservices?\b|\bbrands?\b|\bproduct\s+lines?\b",
+            re.I,
+        ),
     ),
     (
         "major_customer",
-        re.compile(r"\bmajor\s+customers?\b|\bsignificant\s+customers?\b", re.I),
+        re.compile(
+            r"\bmajor\s+customers?\b|\bsignificant\s+customers?\b", re.I
+        ),
     ),
 )
 
