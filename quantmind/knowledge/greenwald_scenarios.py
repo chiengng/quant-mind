@@ -117,7 +117,9 @@ def build_greenwald_valuation_scenarios(
             - scenario.maintenance_capex_after_tax
         )
         enterprise_value = sustainable_earnings / scenario.capitalization_rate
-        equity_value = enterprise_value - scenario.net_debt - asset.preferred_claims
+        equity_value = (
+            enterprise_value - scenario.net_debt - asset.preferred_claims
+        )
         nav = asset.net_asset_value + scenario.reproduction_nav_adjustment
         epv_per_share = equity_value / asset.diluted_shares
         nav_per_share = nav / asset.diluted_shares
@@ -138,7 +140,8 @@ def build_greenwald_valuation_scenarios(
                 reproduction_net_asset_value=nav,
                 reproduction_value_per_share=nav_per_share,
                 franchise_value=franchise_value,
-                franchise_value_per_share=franchise_value / asset.diluted_shares,
+                franchise_value_per_share=franchise_value
+                / asset.diluted_shares,
                 evidence_ids=evidence_ids,
                 assumption_names=scenario.assumption_names,
             )
