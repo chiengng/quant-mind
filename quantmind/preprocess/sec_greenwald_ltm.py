@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from itertools import product
-from typing import Literal
+from typing import Literal, cast
 
 from quantmind.preprocess.sec_discrete_quarters import (
     SecDiscreteQuarterCandidate,
@@ -133,9 +133,12 @@ def _derived_quarter_observations(
 ) -> list[SecGreenwaldQuarterObservation]:
     observations: list[SecGreenwaldQuarterObservation] = []
     for candidate in review.candidates:
-        quarter = "Q4" if candidate.fiscal_period == "FY" else candidate.fiscal_period
-        if quarter not in {"Q2", "Q3", "Q4"}:
+        quarter_value = (
+            "Q4" if candidate.fiscal_period == "FY" else candidate.fiscal_period
+        )
+        if quarter_value not in {"Q2", "Q3", "Q4"}:
             continue
+        quarter: QuarterLabel = cast(QuarterLabel, quarter_value)
         period_start = candidate.prior_period_end + timedelta(days=1)
         duration_days = (candidate.period_end - period_start).days + 1
         if not 70 <= duration_days <= 110:
@@ -212,7 +215,7 @@ def _ltm_windows(
         tuple[str, str, str, str], list[_QuarterKey]
     ] = {}
     for key in grouped:
-        metric_key = key[:4]
+        metric_key = (key[0], key[1], key[2], key[3])
         keys_by_metric.setdefault(metric_key, []).append(key)
 
     windows: list[tuple[SecGreenwaldQuarterObservation, ...]] = []
