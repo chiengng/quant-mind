@@ -441,9 +441,7 @@ async def collect_sec_greenwald_research(
         taxonomies_by_accession=taxonomies_by_accession,
         company_facts_source=company_facts_source,
     )
-    tax_rate_review = build_sec_greenwald_tax_rate_review(
-        metric_candidates
-    )
+    tax_rate_review = build_sec_greenwald_tax_rate_review(metric_candidates)
     readiness = assess_sec_greenwald_readiness(
         dossier,
         metric_candidates=metric_candidates,
