@@ -261,13 +261,19 @@ def build_sec_greenwald_review_bundle(
             for warning in review.warnings
         )
     )
-    warnings_asset_claim_tables = (
-        ("Asset/claims table indexes were not supplied; coverage is unknown.",)
-        if asset_claim_tables is None
-        else tuple(
+    if asset_claim_tables is None:
+        warnings_asset_claim_tables = (
+            "Asset/claims table indexes were not supplied; coverage is unknown.",
+        )
+    elif not asset_claim_table_indexes:
+        warnings_asset_claim_tables = (
+            "No asset/claims filing table indexes were supplied; coverage is "
+            "unknown, not evidence of absence.",
+        )
+    else:
+        warnings_asset_claim_tables = tuple(
             warning for review in asset_claim_tables for warning in review.warnings
         )
-    )
     if valuation_inputs is None:
         segment_reviews = (
             None
