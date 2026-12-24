@@ -69,11 +69,11 @@ def make_table():
         row_index=1,
         cells=(
             SecFilingTableCell(
-                1, 0, "data", "North America", None, 13, (), False
+                1, 0, "header", "North America", None, 13, (), False
             ),
             SecFilingTableCell(1, 1, "data", "1,234", None, 13, (), False),
         ),
-        is_header=False,
+        is_header=True,
         source_line=13,
     )
     footnote_data = SecFilingTableRow(
