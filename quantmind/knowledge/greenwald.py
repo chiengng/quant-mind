@@ -280,6 +280,8 @@ class GreenwaldAccountingAdjustment(BaseModel):
 
     description: str = Field(min_length=1)
     amount: Decimal
+    unit: str = Field(min_length=1)
+    period: str = Field(min_length=1)
     rationale: str = Field(min_length=1)
     evidence_ids: list[str] = Field(default_factory=list)
     assumption_names: list[str] = Field(default_factory=list)
