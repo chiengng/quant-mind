@@ -58,6 +58,7 @@ class GreenwaldAssetValueBridge(BaseModel):
         "greenwald_asset_value_bridge"
     )
     unit: str = Field(min_length=1)
+    period: str = Field(min_length=1)
     diluted_shares_unit: str = Field(min_length=1)
     valuation: AssetValuation
     evidence_ids: list[str] = Field(min_length=1)
@@ -67,6 +68,10 @@ class GreenwaldAssetValueBridge(BaseModel):
     @model_validator(mode="after")
     def require_unique_lineage(self) -> "GreenwaldAssetValueBridge":
         """Reject duplicated lineage and invalid monetary/share units."""
+        if not self.period.strip():
+            raise ValueError("asset valuation period must not be blank")
+        if self.period.strip().casefold() != self.valuation.period.strip().casefold():
+            raise ValueError("bridge period must match nested asset valuation period")
         if not self.unit.strip():
             raise ValueError("asset valuation unit must not be blank")
         if (
@@ -108,6 +113,7 @@ def build_greenwald_asset_value_bridge(
     valuation_basis: Literal["liquidation", "reproduction"],
     business_viability: Literal["viable", "non_viable", "uncertain"],
     unit: str,
+    period: str,
     assets: list[GreenwaldAssetValueInput],
     total_liabilities: Decimal,
     total_liabilities_evidence_ids: list[str],
@@ -209,7 +215,9 @@ def build_greenwald_asset_value_bridge(
         company=company,
         valuation_basis=valuation_basis,
         business_viability=business_viability,
+        period=period,
         unit=unit,
+        period=period,
         diluted_shares_unit=diluted_shares_unit,
         assets=asset_lines,
         total_liabilities=total_liabilities,
