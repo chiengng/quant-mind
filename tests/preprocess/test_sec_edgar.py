@@ -144,11 +144,11 @@ class SecEdgarParsingTests(unittest.TestCase):
             fiscal_period="FY",
             frame="CY2023",
         )
-        self.assertEqual(
-            classify_sec_fact_period(annual).kind, "annual_length"
-        )
+        self.assertEqual(classify_sec_fact_period(annual).kind, "annual_length")
 
-    def test_fact_period_classifier_keeps_instants_and_irregular_periods_distinct(self):
+    def test_fact_period_classifier_keeps_instants_and_irregular_periods_distinct(
+        self,
+    ):
         base = SecFact(
             cik="0000000001",
             taxonomy="us-gaap",
