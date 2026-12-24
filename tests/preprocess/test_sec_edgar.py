@@ -10,6 +10,7 @@ import respx
 
 from quantmind.preprocess.sec_edgar import (
     SEC_ARCHIVES_URL,
+    SEC_SUBMISSIONS_URL,
     SecEdgarClient,
     SecFact,
     SecFiling,
@@ -217,6 +218,41 @@ class SecEdgarParsingTests(unittest.TestCase):
 
 
 class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
+    @respx.mock
+    async def test_get_filings_attaches_sec_issuer_profile(self):
+        cik = "0000320193"
+        payload = {
+            "name": "Apple Inc.",
+            "sic": "3571",
+            "sicDescription": "Electronic Computers",
+            "tickers": ["AAPL"],
+            "exchanges": ["Nasdaq"],
+            "filings": {
+                "recent": {
+                    "accessionNumber": ["000032019324000001"],
+                    "filingDate": ["2024-02-01"],
+                    "reportDate": ["2023-12-30"],
+                    "form": ["10-K"],
+                    "primaryDocument": ["aapl.htm"],
+                }
+            },
+        }
+        route = respx.get(
+            SEC_SUBMISSIONS_URL.format(cik=cik)
+        ).mock(return_value=httpx.Response(200, json=payload))
+        async with SecEdgarClient(
+            user_agent="QuantMind test test@example.org"
+        ) as client:
+            issuer, filings, sources = await client.get_filings(cik)
+        self.assertTrue(route.called)
+        self.assertEqual(issuer.name, "Apple Inc.")
+        self.assertEqual(issuer.sic_code, "3571")
+        self.assertEqual(issuer.sic_description, "Electronic Computers")
+        self.assertEqual(issuer.ticker, "AAPL")
+        self.assertEqual(issuer.exchange, "Nasdaq")
+        self.assertEqual(len(filings), 1)
+        self.assertEqual(len(sources), 1)
+
     @respx.mock
     async def test_fetch_html_document_extracts_tables_and_hashes_source(self):
         html = (
