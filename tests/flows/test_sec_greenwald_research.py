@@ -210,6 +210,12 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert readiness_kwargs["segment_disclosures"] == ()
     assert readiness_kwargs["segment_table_indexes"] == (table_index,)
     assert readiness_kwargs["asset_claim_table_indexes"] == (table_index,)
+    review_bundle_kwargs = sync_mocks[
+        "build_sec_greenwald_review_bundle"
+    ].call_args.kwargs
+    assert review_bundle_kwargs["expected_cik"] == issuer.cik
+    assert review_bundle_kwargs["capital_structure_risk"] is risk_index
+    assert review_bundle_kwargs["metric_candidates"] is metric_review
 
     metric_kwargs = sync_mocks["map_sec_greenwald_metric_candidates"].call_args
     assert metric_kwargs.args == (financials.facts,)
