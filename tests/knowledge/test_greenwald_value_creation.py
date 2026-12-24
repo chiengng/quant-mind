@@ -48,19 +48,19 @@ def _build(**overrides):
 
 def test_calculates_roic_spread_economic_profit_and_growth():
     result = _build()
-    assert result.return_on_invested_capital == decimal.Decimal("0.12")
-    assert result.value_creation_spread == Decimal("0.04")
-    assert result.economic_profit == Decimal("40.00")
-    assert result.implied_growth_rate == Decimal("0.048")
+    assert result.return_on_invested_capital == decimal.decimal.Decimal("0.12")
+    assert result.value_creation_spread == decimal.Decimal("0.04")
+    assert result.economic_profit == decimal.Decimal("40.00")
+    assert result.implied_growth_rate == decimal.Decimal("0.048")
 
 
 def test_negative_nopat_remains_negative():
     result = _build(
         nopat_assumption=_assumption("nopat", "-20", "USD millions")
     )
-    assert result.return_on_invested_capital == Decimal("-0.02")
-    assert result.economic_profit == Decimal("-100.00")
-    assert result.implied_growth_rate == Decimal("-0.008")
+    assert result.return_on_invested_capital == decimal.Decimal("-0.02")
+    assert result.economic_profit == decimal.Decimal("-100.00")
+    assert result.implied_growth_rate == decimal.Decimal("-0.008")
 
 
 def test_units_and_cutoff_must_match():
@@ -90,15 +90,15 @@ def test_wacc_must_be_positive_but_reinvestment_rate_is_not_capped():
             "reinvestment_rate", "1.2", "ratio"
         )
     )
-    assert result.implied_growth_rate == Decimal("0.144")
+    assert result.implied_growth_rate == decimal.Decimal("0.144")
 
 
 def test_output_rejects_tampered_calculation():
     result = _build()
-    with pytest.raises(ValidationError):
+    with pytest.raises(pydantic.ValidationError):
         GreenwaldValueCreationAnalysis.model_validate(
             {
                 **result.model_dump(),
-                "economic_profit": result.economic_profit + Decimal("1"),
+                "economic_profit": result.economic_profit + decimal.Decimal("1"),
             }
         )
