@@ -26,6 +26,14 @@ D = Decimal
 AS_OF = datetime(2026, 12, 24, tzinfo=timezone.utc)
 PERIOD = "LTM to 2026-10-02"
 SEC_FILINGS_URL = "https://www.sec.gov/edgar/browse/?CIK=21344&owner=exclude"
+FY2025_10K_URL = (
+    "https://www.sec.gov/Archives/edgar/data/21344/"
+    "000162828026010047/ko-20251231.htm"
+)
+Q3_2026_10Q_URL = (
+    "https://www.sec.gov/Archives/edgar/data/21344/"
+    "000162828026067844/ko-20261002.htm"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,19 +43,20 @@ class KoGreenwaldCase:
     normalization: GreenwaldAccountingNormalization
     earnings_power: GreenwaldEarningsPowerBridge
     partial_reproduction: GreenwaldAssetValueBridge
+    source_register: tuple[tuple[str, str], ...]
 
 
 def _evidence() -> list[GreenwaldEvidenceReference]:
     """Return filing-linked evidence labels used by the case inputs."""
     descriptions = {
         "sec:fy2025-operating-income": (
-            "FY2025 Form 10-K operating income: USD 13.762 billion."
+            "FY2025 Form 10-K (accession 0001628280-26-010047) operating income: USD 13.762 billion."
         ),
         "sec:9m2026-operating-income": (
-            "Q3 2026 Form 10-Q nine-month operating income: USD 13.496 billion."
+            "Q3 2026 Form 10-Q (accession 0001628280-26-067844) nine-month operating income: USD 13.496 billion."
         ),
         "sec:9m2025-operating-income": (
-            "Q3 2025 comparative nine-month operating income: USD 11.921 billion."
+            "Q3 2026 Form 10-Q comparative nine-month 2025 operating income: USD 11.921 billion."
         ),
         "sec:cash-and-short-term": (
             "Q3 2026 cash and short-term investments: USD 13.685 billion."
@@ -315,6 +324,17 @@ def build_ko_greenwald_case() -> KoGreenwaldCase:
         assumptions=assumptions,
     )
 
+    source_register = (
+        ("sec:fy2025-operating-income", FY2025_10K_URL),
+        ("sec:9m2026-operating-income", Q3_2026_10Q_URL),
+        ("sec:9m2025-operating-income", Q3_2026_10Q_URL),
+        *(
+            (item.evidence_id, Q3_2026_10Q_URL)
+            for item in evidence
+            if item.evidence_id.startswith("sec:")
+            and item.evidence_id != "sec:fy2025-operating-income"
+        ),
+    )
     # Keep this explicit: the case has a partial asset bridge, not a complete
     # reproduction appraisal. No franchise residual is constructed here.
     assert evidence_ids.issuperset(partial_reproduction.evidence_ids)
@@ -325,6 +345,7 @@ def build_ko_greenwald_case() -> KoGreenwaldCase:
         normalization=normalization,
         earnings_power=earnings_power,
         partial_reproduction=partial_reproduction,
+        source_register=source_register,
     )
 
 
