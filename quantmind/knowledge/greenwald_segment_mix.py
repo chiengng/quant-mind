@@ -3,6 +3,7 @@
 Segment labels and revenue shares are supplied as sourced analyst assumptions.
 The model never infers segment economics or completeness from taxonomy labels.
 """
+
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
@@ -124,9 +125,7 @@ def build_greenwald_segment_mix_analysis(
         raise ValueError("at least one segment revenue share is required")
     total = sum(shares, _ZERO)
     if total > _ONE:
-        raise ValueError(
-            "disclosed segment revenue shares cannot exceed 100%"
-        )
+        raise ValueError("disclosed segment revenue shares cannot exceed 100%")
     complete = revenue_coverage_confirmed and total == _ONE
     index = (
         sum((value * value for value in shares), _ZERO) if complete else None
