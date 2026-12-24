@@ -1,0 +1,190 @@
+"""Tests for Greenwald evidence period and contradiction comparisons."""
+
+import unittest
+from datetime import date
+from decimal import Decimal
+
+from pydantic import ValidationError
+
+from quantmind.knowledge.greenwald_evidence_comparison import (
+    GreenwaldEvidenceObservation,
+    compare_greenwald_evidence,
+)
+
+
+def _observation(
+    evidence_id: str,
+    value: str,
+    start: date,
+    end: date,
+    *,
+    period_kind: str = "duration",
+    metric_name: str = "Operating income",
+    unit: str = "USD millions",
+):
+    return GreenwaldEvidenceObservation(
+        evidence_id=evidence_id,
+        metric_name=metric_name,
+        value=Decimal(value),
+        unit=unit,
+        period_kind=period_kind,
+        period_start=start,
+        period_end=end,
+        source_family="sec_companyfacts",
+    )
+
+
+class GreenwaldEvidenceComparisonTests(unittest.TestCase):
+    def test_same_period_different_values_are_conflicts(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "fact:1",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+                _observation(
+                    "filing:1",
+                    "95",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+            ]
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].status, "conflict")
+        self.assertEqual(results[0].value_delta, Decimal("-5"))
+        self.assertEqual(results[0].percentage_change, Decimal("-5"))
+
+    def test_same_period_equal_values_are_consistent(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "fact:1",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+                _observation(
+                    "filing:1",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+            ]
+        )
+        self.assertEqual(results[0].status, "consistent")
+        self.assertEqual(results[0].value_delta, Decimal("0"))
+
+    def test_different_non_overlapping_periods_are_not_conflicts(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "fy24",
+                    "80",
+                    date(2024, 1, 1),
+                    date(2024, 12, 31),
+                ),
+                _observation(
+                    "fy25",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+            ]
+        )
+        self.assertEqual(results[0].status, "period_change")
+        self.assertEqual(results[0].value_delta, Decimal("20"))
+        self.assertEqual(results[0].percentage_change, Decimal("25"))
+
+    def test_overlapping_duration_periods_are_not_comparable(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "fy25",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+                _observation(
+                    "nine-months",
+                    "75",
+                    date(2025, 1, 1),
+                    date(2025, 9, 30),
+                ),
+            ]
+        )
+        self.assertEqual(results[0].status, "not_comparable")
+        self.assertIsNone(results[0].value_delta)
+
+    def test_instant_and_duration_periods_are_not_comparable(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "balance",
+                    "100",
+                    date(2025, 12, 31),
+                    date(2025, 12, 31),
+                    period_kind="instant",
+                ),
+                _observation(
+                    "flow",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+            ]
+        )
+        self.assertEqual(results[0].status, "not_comparable")
+
+    def test_different_metrics_and_units_are_not_compared(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "usd",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+                _observation(
+                    "shares",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    unit="shares",
+                ),
+                _observation(
+                    "revenue",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    metric_name="Revenue",
+                ),
+            ]
+        )
+        self.assertEqual(results, [])
+
+    def test_observations_require_valid_periods(self):
+        with self.assertRaises(ValidationError):
+            _observation(
+                "invalid",
+                "100",
+                date(2025, 1, 1),
+                date(2025, 12, 31),
+                period_kind="instant",
+            )
+
+    def test_duplicate_evidence_ids_are_rejected(self):
+        observation = _observation(
+            "same",
+            "100",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+        )
+        with self.assertRaisesRegex(ValueError, "must be unique"):
+            compare_greenwald_evidence([observation, observation])
+
+
+if __name__ == "__main__":
+    unittest.main()
