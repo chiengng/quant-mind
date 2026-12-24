@@ -29,8 +29,13 @@ class GreenwaldEvidenceObservation(BaseModel):
         """Ensure reporting period boundaries agree with period kind."""
         if self.period_end < self.period_start:
             raise ValueError("period_end must not precede period_start")
-        if self.period_kind == "instant" and self.period_start != self.period_end:
-            raise ValueError("instant observations require identical period dates")
+        if (
+            self.period_kind == "instant"
+            and self.period_start != self.period_end
+        ):
+            raise ValueError(
+                "instant observations require identical period dates"
+            )
         return self
 
 
@@ -44,9 +49,7 @@ class GreenwaldEvidenceComparison(BaseModel):
     unit: str = Field(min_length=1)
     left_evidence_id: str = Field(min_length=1)
     right_evidence_id: str = Field(min_length=1)
-    status: Literal[
-        "consistent", "conflict", "period_change", "not_comparable"
-    ]
+    status: Literal["consistent", "conflict", "period_change", "not_comparable"]
     value_delta: Decimal | None = None
     percentage_change: Decimal | None = None
     explanation: str = Field(min_length=1)
