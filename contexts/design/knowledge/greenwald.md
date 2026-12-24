@@ -12,6 +12,7 @@
 - [Asset value](#asset-value)
 - [Earnings Power Value](#earnings-power-value)
 - [Evidence and assumptions](#evidence-and-assumptions)
+- [Value-creation factors](#value-creation-factors)
 - [Out of scope](#out-of-scope)
 
 ## Asset value
@@ -34,6 +35,9 @@ SEC extraction can populate reported facts and source citations, but it cannot i
 
 ## Out of scope
 
-Asset value and EPV remain independent lenses, not additive components. Franchise-residual analysis, scenario sensitivity, margin-of-safety comparison, and an explicit-assumption growth/fade valuation are implemented as deterministic contracts; they do not establish moat durability, choose analyst inputs, or make investment recommendations. Value-creation factors, automated competitive-advantage assessment, and portfolio risk remain later work.
+Asset value and EPV remain independent lenses, not additive components. Franchise-residual analysis, scenario sensitivity, and margin-of-safety comparison are implemented as deterministic contracts; they do not establish moat durability, choose analyst inputs, or make investment recommendations. Growth/fade valuation, value-creation factors, automated competitive-advantage assessment, and portfolio risk remain later work.
 
-The growth/fade model starts from one existing EPV bridge, takes each annual growth rate, terminal growth rate, discount rate and preferred claim as a separately named analyst assumption, and preserves their source and cutoff. It discounts year-end sustainable-earnings projections and a Gordon-growth terminal value. It never infers growth from historical SEC facts or selects a terminal rate.
+
+## Value-creation factors
+
+The value-creation factor model computes return on invested capital (NOPAT divided by invested capital), the ROIC less WACC spread, economic profit (spread multiplied by invested capital), and implied growth (ROIC multiplied by the reinvestment rate). NOPAT, invested capital, WACC and reinvestment rate must be separately named, sourced, unit-aligned and cutoff-matched assumptions. Negative NOPAT remains negative; the calculation does not infer economic moat or value-creation durability.
