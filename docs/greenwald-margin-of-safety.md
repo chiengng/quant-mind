@@ -7,7 +7,9 @@ reproduction value or earnings-power value.
 The market price is a separate evidence observation with its own source,
 currency, timestamp and evidence ID. The required margin of safety is a sourced `GreenwaldAnalystAssumption`
 with an explicit numeric value, rationale, source and information cutoff. Its
-value must match the requested margin and its cutoff must match the valuation.
+value must match the requested margin, its cutoff must match the valuation,
+and its unit must be dimensionless (`ratio`, `dimensionless` or `1`). Monetary
+units are rejected for a rate input.
 The complete assumption record is retained in the output.
 
 The output includes the reference value, maximum entry price under the
