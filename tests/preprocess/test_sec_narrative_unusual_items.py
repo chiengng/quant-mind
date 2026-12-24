@@ -55,7 +55,7 @@ def test_narrative_phrase_matches_preserve_source_and_are_not_adjudications():
         lead for lead in review.leads if lead.category == "restructuring"
     )
     assert restructuring.section is source
-    assert restructuring.matched_terms == ("restructuring",)
+    assert restructuring.matched_terms == ("restructuring", "Restructuring")
     assert "restructuring charges" in restructuring.excerpt
     assert restructuring.excerpt_line_start >= source.line_start
     assert "does not prove" in review.warnings[0]
