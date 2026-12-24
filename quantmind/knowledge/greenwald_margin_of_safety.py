@@ -142,8 +142,8 @@ def build_greenwald_margin_of_safety_analysis(
     if valuation.as_of != market_price.as_of:
         if not allow_subsequent_market_price:
             raise ValueError(
-                "valuation and market-price cutoffs differ; set "
-                "allow_subsequent_market_price=True to compare a later quote"
+                "valuation and market-price cutoffs must match unless "
+                "allow_subsequent_market_price=True is set"
             )
         if market_price.as_of < valuation.as_of:
             raise ValueError(
