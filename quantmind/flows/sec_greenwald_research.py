@@ -445,7 +445,6 @@ async def collect_sec_greenwald_research(
     metric_candidates = map_sec_greenwald_metric_candidates(
         financials.facts,
         taxonomies_by_accession=taxonomies_by_accession,
-        narrative_sections=filing_narratives.sections,
         company_facts_source=company_facts_source,
     )
     tax_rate_review = build_sec_greenwald_tax_rate_review(metric_candidates)
@@ -471,6 +470,7 @@ async def collect_sec_greenwald_research(
         tax_rate_review=tax_rate_review,
         readiness=readiness,
         taxonomies_by_accession=taxonomies_by_accession,
+        narrative_sections=filing_narratives.sections,
     )
 
     scopes = [
