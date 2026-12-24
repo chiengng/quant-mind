@@ -16,6 +16,7 @@
 - [Validation](#validation)
 - [Table footnote coverage](#table-footnote-coverage)
 - [Unresolved table footnote references](#unresolved-table-footnote-references)
+- [Table dimension coverage](#table-dimension-coverage)
 
 ## Inputs and outputs
 
@@ -62,3 +63,10 @@ Linked-footnote counts are counted per retained value-candidate cell after exact
 ## Unresolved table footnote references
 
 Readiness separately counts cell reference IDs that failed to resolve to a footnote definition within the same accession, for segment and asset/claims table candidates. This complements the resolved-link count: an unresolved count indicates a source-linkage gap requiring inspection, not a missing or zero accounting disclosure.
+
+
+## Table dimension coverage
+
+Readiness includes sorted counts of discovered table candidates by the exact segment/business-mix and asset/claims dimensions matched by the indexers. A candidate may match multiple dimensions, so dimension counts are not mutually exclusive and must not be summed as unique tables. These are keyword-based review leads, not proof that a disclosure is complete or that a metric is available.
+
+Dimension counts are counted per discovered table candidate. A single table may contribute to more than one dimension, and separate filings may contain repeated tables. Do not interpret these counts as unique disclosures or as proof of full filing coverage.
