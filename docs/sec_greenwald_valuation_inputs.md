@@ -26,7 +26,7 @@ periods and accession metadata remain in those nested reviews.
 
 ## Deliberate limits
 
-This is an evidence assembly layer, not a valuation engine. It does not choose
+Working-capital components are indexed independently. The review does not net assets against liabilities, treat current debt as operating working capital, infer changes between periods, or calculate a working-capital adjustment. Components may overlap with broader balance-sheet aggregates and must not be added together without accounting review.\n\nThis is an evidence assembly layer, not a valuation engine. It does not choose
 one fact, normalize earnings, convert currencies, annualize periods, estimate
 maintenance capex, value tangible or intangible assets, infer segment economics,
 or calculate EPV, reproduction value or franchise value. Missing metric
