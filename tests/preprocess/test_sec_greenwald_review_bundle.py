@@ -127,7 +127,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             any("unknown, not zero" in item for item in bundle.warnings)
         )
 
-
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
             build_sec_greenwald_review_bundle((fact("1"), fact("2")))
