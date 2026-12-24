@@ -26,6 +26,13 @@ class TestKoGreenwaldCase(unittest.TestCase):
             case.earnings_power.normalized_metric,
             case.normalization.metrics[0],
         )
+        source_register = dict(case.source_register)
+        self.assertIn("sec:fy2025-operating-income", source_register)
+        self.assertIn("sec:9m2026-operating-income", source_register)
+        self.assertNotEqual(
+            source_register["sec:fy2025-operating-income"],
+            source_register["sec:9m2026-operating-income"],
+        )
 
     def test_epv_bridge_preserves_evidence_and_assumption_lineage(self):
         case = build_ko_greenwald_case()
