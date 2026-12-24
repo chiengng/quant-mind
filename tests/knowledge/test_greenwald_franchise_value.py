@@ -27,7 +27,9 @@ def _asset_value() -> GreenwaldAssetValueBridge:
         unit="USD millions",
         valuation=AssetValuation(
             as_of=as_of,
-            source=SourceRef(kind="manual", uri="research://reproduction-value"),
+            source=SourceRef(
+                kind="manual", uri="research://reproduction-value"
+            ),
             company="Example Co",
             valuation_basis="reproduction",
             business_viability="viable",
@@ -73,7 +75,13 @@ def _earnings_power() -> GreenwaldEarningsPowerBridge:
         unit="USD millions",
         valuation=valuation,
         evidence_ids=["sec:operating-income"],
-        assumption_names=["tax", "maintenance", "cap-rate", "net-debt", "shares"],
+        assumption_names=[
+            "tax",
+            "maintenance",
+            "cap-rate",
+            "net-debt",
+            "shares",
+        ],
         unresolved_comparison_ids=["comparison:earnings"],
     )
 
@@ -87,14 +95,18 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         self.assertEqual(analysis.reproduction_value_per_share, Decimal("11"))
         self.assertEqual(analysis.preferred_claims, Decimal("5"))
         self.assertEqual(analysis.earnings_power_equity_value, Decimal("567.5"))
-        self.assertEqual(analysis.earnings_power_value_per_share, Decimal("56.75"))
+        self.assertEqual(
+            analysis.earnings_power_value_per_share, Decimal("56.75")
+        )
         self.assertEqual(analysis.franchise_value, Decimal("457.5"))
         self.assertEqual(analysis.franchise_value_per_share, Decimal("45.75"))
         self.assertEqual(
             analysis.unresolved_comparison_ids,
             ["comparison:assets", "comparison:earnings"],
         )
-        restored = type(analysis).model_validate_json(analysis.model_dump_json())
+        restored = type(analysis).model_validate_json(
+            analysis.model_dump_json()
+        )
         self.assertEqual(restored, analysis)
 
     def test_requires_reproduction_basis(self):
@@ -124,7 +136,11 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
     def test_rejects_company_mismatch(self):
         epv = _earnings_power()
         invalid = epv.model_copy(
-            update={"valuation": epv.valuation.model_copy(update={"company": "Other"})}
+            update={
+                "valuation": epv.valuation.model_copy(
+                    update={"company": "Other"}
+                )
+            }
         )
         with self.assertRaisesRegex(ValueError, "company names must match"):
             build_greenwald_franchise_value_analysis(_asset_value(), invalid)
