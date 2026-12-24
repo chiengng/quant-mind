@@ -15,7 +15,13 @@ Each scenario explicitly specifies:
 The calculation preserves the baseline evidence IDs and the scenario's
 assumption names. All baseline inputs must match on company, information
 cutoff, currency unit, diluted shares, reproduction basis and business
-viability. Duplicate scenario names are rejected.
+viability. Each scenario also declares its monetary `unit`, which must match
+the asset and EPV baselines. Maintenance capex, net debt and reproduction-NAV
+adjustments use that monetary unit; the earnings multiplier, tax rate and
+capitalization rate must use a dimensionless unit (`dimensionless`, `ratio` or
+`1`). Scenario results retain the monetary unit and explicit diluted-share
+scale (for example, USD millions with million shares). Duplicate scenario
+names are rejected.
 
 The outputs are sensitivities, not forecasts or confidence intervals. The
 library does not infer a base/bull/bear probability, estimate missing
@@ -29,4 +35,6 @@ Each of the six numeric scenario inputs is bound to a
 information cutoff. The assumption value must numerically equal the scenario
 input, and all assumption cutoffs must match the valuation baseline. Results
 retain these full assumption bindings as well as their names; names alone are
-not treated as proof of the underlying input.
+not treated as proof of the underlying input. The baseline normalized earnings
+and the scaled scenario earnings are both retained, allowing deserialized
+results to verify that the earnings multiplier was actually applied.
