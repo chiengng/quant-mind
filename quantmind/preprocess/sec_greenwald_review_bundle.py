@@ -203,9 +203,7 @@ def build_sec_greenwald_review_bundle(
         )
     else:
         warnings_segment_tables = tuple(
-            warning
-            for review in segment_tables
-            for warning in review.warnings
+            warning for review in segment_tables for warning in review.warnings
         )
     if valuation_inputs is None:
         segment_reviews = (
