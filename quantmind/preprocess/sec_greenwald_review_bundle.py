@@ -30,6 +30,7 @@ from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
 )
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
     SecGreenwaldAssetClaimTableValueReview,
@@ -70,6 +71,10 @@ from quantmind.preprocess.sec_greenwald_valuation_inputs import (
     SecGreenwaldValuationInputReview,
     build_sec_greenwald_valuation_input_review,
 )
+from quantmind.preprocess.sec_narrative_unusual_items import (
+    SecNarrativeUnusualItemReview,
+    index_sec_narrative_unusual_item_leads,
+)
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
@@ -107,6 +112,7 @@ class SecGreenwaldReviewBundle:
     discrete_quarters: SecDiscreteQuarterReview
     capex_reinvestment: SecCapexReinvestmentReview
     unusual_items: SecUnusualItemReview
+    narrative_unusual_items: SecNarrativeUnusualItemReview
     capital_structure_risk: SecCapitalStructureRiskIndex | None
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
@@ -170,6 +176,7 @@ def build_sec_greenwald_review_bundle(
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
     taxonomies_by_accession: Mapping[str, TaxonomyData] | None = None,
+    narrative_sections: tuple[SecFilingNarrativeSection, ...] = (),
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
 
@@ -386,6 +393,14 @@ def build_sec_greenwald_review_bundle(
     unusual_items = index_sec_unusual_item_leads(
         facts, taxonomies_by_accession=taxonomies_by_accession
     )
+    narrative_unusual_items = index_sec_narrative_unusual_item_leads(
+        narrative_sections
+    )
+    issuer_cik = _merge_review_issuer_cik(
+        issuer_cik,
+        tuple(item.issuer_cik for item in narrative_sections),
+        "SEC narrative unusual-item review",
+    )
 
     warnings = [
         *version_history.warnings,
@@ -394,6 +409,7 @@ def build_sec_greenwald_review_bundle(
         *valuation_inputs.warnings,
         *capex_reinvestment.warnings,
         *unusual_items.warnings,
+        *narrative_unusual_items.warnings,
         *warnings_segment_tables,
         *warnings_segment_values,
         *warnings_asset_claim_tables,
@@ -478,6 +494,7 @@ def build_sec_greenwald_review_bundle(
         discrete_quarters=discrete_quarters,
         capex_reinvestment=capex_reinvestment,
         unusual_items=unusual_items,
+        narrative_unusual_items=narrative_unusual_items,
         capital_structure_risk=capital_structure_risk,
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
