@@ -18,6 +18,7 @@ from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyDimension
 DimensionAssessmentStatus = Literal[
     "axis_not_found",
     "member_not_found",
+    "member_not_found_unresolved",
     "member_found_unusable",
     "explicit_member_found",
     "typed_axis_found",
@@ -181,11 +182,20 @@ def assess_dimensional_facts_against_taxonomy(
                         and taxonomy_dimension.complete
                     )
 
-                match_warnings = tuple(
-                    dict.fromkeys(
-                        (*relationship_set.warnings, *taxonomy_dimension.warnings)
+                relationship_warnings = [
+                    *relationship_set.warnings,
+                    *taxonomy_dimension.warnings,
+                ]
+                if (
+                    dimension.location in {"segment", "scenario"}
+                    and relationship_set.context_element in {"segment", "scenario"}
+                    and dimension.location != relationship_set.context_element
+                ):
+                    relationship_warnings.append(
+                        "The context location of the observed dimension does "
+                        "not match the taxonomy hypercube contextElement."
                     )
-                )
+                match_warnings = tuple(dict.fromkeys(relationship_warnings))
                 matches.append(
                     SecDimensionTaxonomyMatch(
                         primary_item_qname=relationship_set.primary_item_qname,
@@ -254,7 +264,7 @@ def assess_dimensional_facts_against_taxonomy(
                     "taxonomy completeness before treating this as an error."
                 )
             else:
-                status = "member_not_found"
+                status = "member_not_found_unresolved"
                 local_warnings.append(
                     "The member was not found, but one or more matching "
                     "taxonomy domain trees are incomplete; membership is "
