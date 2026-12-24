@@ -100,7 +100,9 @@ def test_custom_extension_axis_is_not_inferred_from_its_name():
         inventory, review_for(fact, dimension)
     )
     assert review.candidates[0].axis_classification == "unclassified_dimension"
-    assert any("exact US-GAAP" in item for item in review.candidates[0].warnings)
+    assert any(
+        "exact US-GAAP" in item for item in review.candidates[0].warnings
+    )
 
 
 def test_typed_dimension_is_preserved_but_not_called_a_segment_member():
@@ -125,11 +127,17 @@ def test_unresolved_taxonomy_membership_remains_a_review_lead():
     fact, dimension = observation(value=None)
     inventory = SecDimensionalFactInventory((fact,), (dimension.axis,), ())
     review = assess_sec_greenwald_segment_disclosures(
-        inventory, review_for(fact, dimension, status="member_not_found_unresolved")
+        inventory,
+        review_for(fact, dimension, status="member_not_found_unresolved"),
     )
     assert len(review.candidates) == 1
-    assert any("not fully validated" in item for item in review.candidates[0].warnings)
-    assert any("no safely parsed Decimal" in item for item in review.candidates[0].warnings)
+    assert any(
+        "not fully validated" in item for item in review.candidates[0].warnings
+    )
+    assert any(
+        "no safely parsed Decimal" in item
+        for item in review.candidates[0].warnings
+    )
 
 
 def test_missing_assessment_is_unknown_coverage_not_absence():
@@ -140,7 +148,9 @@ def test_missing_assessment_is_unknown_coverage_not_absence():
     )
     assert review.candidates == ()
     assert review.dimension_count == 1
-    assert any("no matching taxonomy assessment" in item for item in review.warnings)
+    assert any(
+        "no matching taxonomy assessment" in item for item in review.warnings
+    )
 
 
 def test_empty_inventory_is_unknown_segment_coverage():
