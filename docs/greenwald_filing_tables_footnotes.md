@@ -28,7 +28,10 @@ When only extracted Markdown/text is available, GitHub-flavored pipe tables
 are indexed with section IDs and line ranges relative to the extracted filing
 text. Explicit Markdown footnote definitions are indexed and cell references
 such as `[^note1]` are retained. For HTML, elements with explicit footnote
-IDs/classes are indexed, and table-cell links to local anchors are retained.
+IDs/classes and Inline XBRL `ix:footnote` elements are indexed, and table-cell
+links to local anchors are retained. Inline XBRL continuation chains are
+joined in source order while retaining the original footnote ID and source
+record.
 
 The parser is bounded by maximum tables, rows per table, cells per row, cell
 text characters, and footnotes. Truncation is recorded in warnings and on the
