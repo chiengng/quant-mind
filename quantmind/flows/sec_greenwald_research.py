@@ -450,6 +450,7 @@ async def collect_sec_greenwald_research(
         dossier,
         metric_candidates=metric_candidates,
         segment_disclosures=tuple(item.review for item in segment_reviews),
+        segment_table_indexes=(filing_tables,),
     )
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
