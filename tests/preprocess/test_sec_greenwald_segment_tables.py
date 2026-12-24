@@ -1,9 +1,11 @@
 """Tests for source-preserving segment/business-mix table discovery."""
 
+from dataclasses import replace
 from datetime import date
 
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import (
+    SecFilingFootnoteEvidence,
     SecFilingTableCell,
     SecFilingTableEvidence,
     SecFilingTableIndex,
@@ -148,3 +150,44 @@ def test_empty_table_index_is_unknown_segment_table_coverage():
     )
     assert review.candidates == ()
     assert any("unknown" in item for item in review.warnings)
+
+
+def test_segment_table_review_preserves_accession_scoped_footnotes():
+    source = table(
+        caption="Revenue by operating segment",
+        cells=("North America", "Revenue"),
+    )
+    footnote = SecFilingFootnoteEvidence(
+        footnote_id="segment-fn1",
+        issuer_cik="1234",
+        issuer_name="Example Issuer",
+        accession_number=source.accession_number,
+        form="10-K",
+        filing_date="2026-02-15",
+        report_date="2025-12-31",
+        filename="annual-report.htm",
+        source_format="html",
+        text="Segment revenue includes intersegment eliminations.",
+        element_id="segment-fn1",
+        source_line_start=31,
+        source_line_end=31,
+        section_id="business",
+        section_line_start=8,
+        section_line_end=40,
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+        source_record=source.source_record,
+    )
+    unrelated = replace(
+        footnote,
+        footnote_id="other-filing-fn1",
+        accession_number="0000001234-25-000009",
+    )
+    review = discover_sec_greenwald_segment_tables(
+        SecFilingTableIndex(
+            "1234", "Example Issuer", (source,), (footnote, unrelated), ()
+        )
+    )
+
+    assert review.footnotes == (footnote,)

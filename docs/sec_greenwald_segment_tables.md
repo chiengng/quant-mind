@@ -25,3 +25,8 @@ No matching tables means unknown coverage, not evidence that segment
 disclosures are absent. The source table index must already have been built
 from collected filing artifacts or narrative sections; this operation makes
 no network requests.
+
+
+## Footnote retention
+
+The segment-table review carries footnote definitions from the filing table index only for accessions represented by discovered segment-table candidates. Original footnote text and source locators remain intact; downstream cell-reference resolution must use the exact accession and reference ID.
