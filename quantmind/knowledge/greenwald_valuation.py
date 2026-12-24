@@ -38,6 +38,8 @@ class GreenwaldEarningsPowerBridge(BaseModel):
     valuation: EarningsPowerValuation
     # Optional for backwards compatibility with previously serialized bridges.
     normalized_metric: GreenwaldNormalizedMetric | None = None
+    # Maps each EPV calculation input to the analyst assumption that supplied it.
+    assumption_bindings: dict[str, str] | None = None
     evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(min_length=1)
     unresolved_comparison_ids: list[str] = Field(default_factory=list)
@@ -53,6 +55,21 @@ class GreenwaldEarningsPowerBridge(BaseModel):
             values = getattr(self, field_name)
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
+        if self.assumption_bindings is not None:
+            bindings = self.assumption_bindings
+            if (
+                set(bindings) != _REQUIRED_ASSUMPTIONS
+                or len(set(bindings.values())) != len(bindings)
+                or any(not name.strip() for name in bindings.values())
+            ):
+                raise ValueError(
+                    "assumption_bindings must map each required EPV input to "
+                    "each required EPV input exactly once and a distinct assumption"
+                )
+            if not set(bindings.values()).issubset(self.assumption_names):
+                raise ValueError(
+                    "assumption_bindings names must be included in bridge assumption_names"
+                )
         if self.normalized_metric is not None:
             metric = self.normalized_metric
             if (
@@ -221,6 +238,7 @@ def build_greenwald_earnings_power_bridge(
         unit=metric.unit,
         valuation=valuation,
         normalized_metric=metric,
+        assumption_bindings=dict(assumption_bindings),
         evidence_ids=list(dict.fromkeys(evidence_ids)),
         assumption_names=list(dict.fromkeys(assumption_names)),
         unresolved_comparison_ids=normalization.unresolved_comparison_ids,
