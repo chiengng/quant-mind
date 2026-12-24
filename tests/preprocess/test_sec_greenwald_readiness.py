@@ -12,6 +12,14 @@ from quantmind.preprocess.sec_evidence_coverage import (
 from quantmind.preprocess.sec_greenwald_dossier import (
     index_sec_greenwald_dossier,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    SecGreenwaldMetricCandidate,
+    SecGreenwaldMetricCandidateReview,
+    SecGreenwaldMetricDefinition,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureReview,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     assess_sec_greenwald_readiness,
 )
@@ -168,6 +176,95 @@ def test_asset_value_readiness_requires_evidence_and_core_sources():
     assert result.evidence_count == 1
     assert result.candidate_count == 0
     assert all(item.status == "available" for item in result.required_sources)
+
+
+def test_readiness_reports_automated_metric_and_segment_input_coverage():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(),
+        coverage_report=_coverage(_asset_sources()),
+    )
+    source_fact = SecFact(
+        cik=ISSUER.cik,
+        taxonomy="us-gaap",
+        tag="Revenues",
+        label="Revenue",
+        value=Decimal("100"),
+        unit="USD",
+        start=date(2025, 1, 1),
+        end=date(2025, 12, 31),
+        accession_number="0000001234-26-000001",
+        form="10-K",
+        filed=date(2026, 2, 15),
+        fiscal_year=2025,
+        fiscal_period="FY",
+        frame="CY2025",
+    )
+    definition = SecGreenwaldMetricDefinition(
+        metric="revenue",
+        taxonomy="us-gaap",
+        tag="Revenues",
+        period_type="duration",
+        description="Revenue.",
+        mapping_source="test mapping",
+    )
+    mapped = SecGreenwaldMetricCandidate(
+        fact=source_fact,
+        metric="revenue",
+        status="mapped",
+        mapping=definition,
+        taxonomy_concept_qnames=(),
+        taxonomy_source_urls=(),
+        company_facts_source=SOURCE,
+        warnings=(),
+    )
+    provisional = SecGreenwaldMetricCandidate(
+        fact=source_fact,
+        metric="revenue",
+        status="taxonomy_not_supplied",
+        mapping=definition,
+        taxonomy_concept_qnames=(),
+        taxonomy_source_urls=(),
+        company_facts_source=SOURCE,
+        warnings=("provisional mapping",),
+    )
+    unmapped = SecGreenwaldMetricCandidate(
+        fact=source_fact,
+        metric=None,
+        status="unmapped",
+        mapping=None,
+        taxonomy_concept_qnames=(),
+        taxonomy_source_urls=(),
+        company_facts_source=SOURCE,
+        warnings=("unmapped tag",),
+    )
+    metric_review = SecGreenwaldMetricCandidateReview(
+        candidates=(mapped, provisional, unmapped),
+        unmapped_facts=(source_fact,),
+        warnings=(),
+    )
+    segment_review = SecGreenwaldSegmentDisclosureReview(
+        candidates=(),
+        observation_count=2,
+        dimension_count=2,
+        warnings=(),
+    )
+
+    report = assess_sec_greenwald_readiness(
+        dossier,
+        metric_candidates=metric_review,
+        segment_disclosures=(segment_review,),
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.metric_candidate_count == 3
+    assert automated.mapped_metric_candidate_count == 1
+    assert automated.provisional_metric_candidate_count == 1
+    assert automated.unmapped_metric_candidate_count == 1
+    assert automated.metric_group_count == 0
+    assert automated.segment_candidate_count == 0
+    assert automated.segment_filing_count == 1
 
 
 def test_readiness_surfaces_truncated_source_as_limited():
