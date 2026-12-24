@@ -462,7 +462,9 @@ def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
 
 
 def test_readiness_counts_segment_and_asset_claim_table_dimensions():
-    from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
+    from quantmind.preprocess.sec_filing_narratives import (
+        SecFilingNarrativeSection,
+    )
     from quantmind.preprocess.sec_filing_tables import (
         SecFilingTableEvidence,
         SecFilingTableIndex,
@@ -520,8 +522,19 @@ def test_readiness_counts_segment_and_asset_claim_table_dimensions():
             SecFilingTableRow(
                 0,
                 (
-                    SecFilingTableCell(0, 0, "header", "Type", None, 12, (), False),
-                    SecFilingTableCell(0, 1, "header", "Amount USD millions FY 2025", None, 12, (), False),
+                    SecFilingTableCell(
+                        0, 0, "header", "Type", None, 12, (), False
+                    ),
+                    SecFilingTableCell(
+                        0,
+                        1,
+                        "header",
+                        "Amount USD millions FY 2025",
+                        None,
+                        12,
+                        (),
+                        False,
+                    ),
                 ),
                 True,
                 12,
@@ -529,8 +542,19 @@ def test_readiness_counts_segment_and_asset_claim_table_dimensions():
             SecFilingTableRow(
                 1,
                 (
-                    SecFilingTableCell(1, 0, "data", "Operating lease liabilities", None, 13, (), False),
-                    SecFilingTableCell(1, 1, "data", "123", None, 13, (), False),
+                    SecFilingTableCell(
+                        1,
+                        0,
+                        "data",
+                        "Operating lease liabilities",
+                        None,
+                        13,
+                        (),
+                        False,
+                    ),
+                    SecFilingTableCell(
+                        1, 1, "data", "123", None, 13, (), False
+                    ),
                 ),
                 False,
                 13,
@@ -555,5 +579,9 @@ def test_readiness_counts_segment_and_asset_claim_table_dimensions():
 
     automated = report.automated_inputs
     assert automated is not None
-    assert automated.segment_table_dimension_counts == (("business_segment", 1),)
-    assert automated.asset_claim_table_dimension_counts == (("lease_commitments", 1),)
+    assert automated.segment_table_dimension_counts == (
+        ("business_segment", 1),
+    )
+    assert automated.asset_claim_table_dimension_counts == (
+        ("lease_commitments", 1),
+    )
