@@ -5,6 +5,7 @@ from datetime import date
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableCell,
+    SecFilingFootnoteEvidence,
     SecFilingTableEvidence,
     SecFilingTableIndex,
     SecFilingTableRow,
@@ -130,3 +131,35 @@ def test_empty_table_index_is_unknown_asset_claim_coverage():
     )
     assert review.candidates == ()
     assert any("unknown" in item for item in review.warnings)
+
+
+def test_asset_claim_review_preserves_filing_footnotes():
+    table = make_table("Operating lease liabilities")
+    footnote = SecFilingFootnoteEvidence(
+        footnote_id="fn1",
+        issuer_cik="1234",
+        issuer_name="Example Issuer",
+        accession_number="0000001234-26-000001",
+        form="10-K",
+        filing_date="2026-02-15",
+        report_date="2025-12-31",
+        filename="annual-report.htm",
+        source_format="html",
+        text="Amounts include variable lease payments.",
+        element_id="fn1",
+        source_line_start=31,
+        source_line_end=31,
+        section_id="notes",
+        section_line_start=8,
+        section_line_end=40,
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+        source_record=table.source_record,
+    )
+    review = discover_sec_greenwald_asset_claim_tables(
+        SecFilingTableIndex("1234", "Example Issuer", (table,), (footnote,), ())
+    )
+
+    assert review.footnotes == (footnote,)
+    assert review.footnotes[0].accession_number == table.accession_number
