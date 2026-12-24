@@ -9,6 +9,7 @@ from quantmind.knowledge.greenwald import (
     EarningsAdjustment,
     EarningsPowerValuation,
     GreenwaldAccountingNormalization,
+    _share_count_unit,
 )
 
 _REQUIRED_ASSUMPTIONS = {
@@ -20,22 +21,6 @@ _REQUIRED_ASSUMPTIONS = {
 }
 
 _DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
-
-
-def _share_count_unit(metric_unit: str) -> str:
-    """Return the share-count scale paired with a monetary metric unit."""
-    normalized = metric_unit.strip().casefold()
-    for monetary_scale, share_scale in (
-        (" billions", "billion shares"),
-        (" billion", "billion shares"),
-        (" millions", "million shares"),
-        (" million", "million shares"),
-        (" thousands", "thousand shares"),
-        (" thousand", "thousand shares"),
-    ):
-        if normalized.endswith(monetary_scale):
-            return share_scale
-    return "shares"
 
 
 class GreenwaldEarningsPowerBridge(BaseModel):

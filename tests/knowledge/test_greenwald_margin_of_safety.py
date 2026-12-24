@@ -141,7 +141,7 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
     def test_currency_code_must_match_exactly(self):
         with self.assertRaisesRegex(ValueError, "currency must match"):
             build_greenwald_margin_of_safety_analysis(
-                _valuation(unit="USDX millions"),
+                _valuation(unit="EUR millions"),
                 _price(),
                 reference_basis="earnings_power",
                 margin_of_safety_assumption=_margin_assumption(),
