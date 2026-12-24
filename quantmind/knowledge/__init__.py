@@ -66,6 +66,11 @@ from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenarioResult,
     build_greenwald_valuation_scenarios,
 )
+from quantmind.knowledge.greenwald_validation import (
+    GreenwaldCriterionValidation,
+    GreenwaldValidationReport,
+    build_greenwald_validation_report,
+)
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
     build_greenwald_earnings_power_bridge,
@@ -136,6 +141,9 @@ __all__ = [
     "GreenwaldValuationScenario",
     "GreenwaldValuationScenarioResult",
     "build_greenwald_valuation_scenarios",
+    "GreenwaldCriterionValidation",
+    "GreenwaldValidationReport",
+    "build_greenwald_validation_report",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
