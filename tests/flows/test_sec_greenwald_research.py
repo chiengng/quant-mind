@@ -184,7 +184,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.kwargs["metric_candidates"] is metric_review
     assert review_kwargs.kwargs["segment_disclosures"] == ()
     assert review_kwargs.kwargs["readiness"] is readiness
-    readiness_kwargs = sync_mocks["assess_sec_greenwald_readiness"].call_args.kwargs
+    readiness_kwargs = sync_mocks[
+        "assess_sec_greenwald_readiness"
+    ].call_args.kwargs
     assert readiness_kwargs["metric_candidates"] is metric_review
     assert readiness_kwargs["segment_disclosures"] == ()
 
