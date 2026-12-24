@@ -131,3 +131,8 @@ cutoff, the calculations reconcile, unresolved conflicts and external research
 requirements remain visible, and the final report can be reproduced from its
 inputs. Facts, calculations, analyst assumptions and external evidence must
 not be presented as interchangeable categories.
+
+
+## Value-creation factors
+
+`build_greenwald_value_creation_analysis` computes ROIC, the ROIC-WACC spread, economic profit and implied growth from four explicit analyst assumptions: NOPAT, invested capital, WACC and reinvestment rate. NOPAT and invested capital must share the same monetary unit; WACC and reinvestment rate are dimensionless and bounded from zero to one. All assumptions must share the analysis cutoff. Negative NOPAT is retained and can produce negative ROIC, economic profit and implied growth. The calculation does not establish a competitive advantage or infer any input from SEC data.
