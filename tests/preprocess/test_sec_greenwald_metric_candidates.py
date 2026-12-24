@@ -108,7 +108,9 @@ def test_asset_and_owner_earnings_metrics_keep_instant_and_duration_periods():
             ),
             SimpleNamespace(
                 name="DepreciationDepletionAndAmortization",
-                qname="{http://fasb.org/us-gaap/2025}DepreciationDepletionAndAmortization",
+                qname=(
+                    "{http://fasb.org/us-gaap/2025}DepreciationDepletionAndAmortization"
+                ),
                 source_url="https://sec.example/taxonomy.xsd",
                 period_type="duration",
             ),
