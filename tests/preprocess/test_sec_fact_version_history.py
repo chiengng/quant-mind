@@ -46,8 +46,8 @@ class SecFactVersionHistoryTests(unittest.TestCase):
             )
         )
         self.assertEqual(len(history.versions), 2)
-        self.assertEqual(len(history.restatements), 1)
-        change = history.restatements[0]
+        self.assertEqual(len(history.revision_candidates), 1)
+        change = history.revision_candidates[0]
         self.assertEqual(change.distinct_values, ("100", "95"))
         self.assertEqual(
             [item.accession_number for item in change.versions],
@@ -62,7 +62,7 @@ class SecFactVersionHistoryTests(unittest.TestCase):
             )
         )
         self.assertEqual(len(history.versions), 2)
-        self.assertEqual(history.restatements, ())
+        self.assertEqual(history.revision_candidates, ())
 
     def test_different_units_and_periods_are_not_compared(self):
         history = index_sec_fact_version_history(
