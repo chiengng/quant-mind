@@ -149,17 +149,23 @@ def build_greenwald_validation_report(
     if all_cutoffs and any(
         value != all_cutoffs[0] for value in all_cutoffs[1:]
     ):
-        raise ValueError("valuation artifacts must share one information cutoff")
+        raise ValueError(
+            "valuation artifacts must share one information cutoff"
+        )
 
     if franchise_value is not None:
         if franchise_value.company.casefold() != company.casefold():
-            raise ValueError("franchise analysis company does not match readiness")
+            raise ValueError(
+                "franchise analysis company does not match readiness"
+            )
     for scenario in scenario_items:
         if scenario.company.casefold() != company.casefold():
             raise ValueError("scenario company does not match readiness")
     if margin_of_safety is not None:
         if margin_of_safety.company.casefold() != company.casefold():
-            raise ValueError("margin-of-safety company does not match readiness")
+            raise ValueError(
+                "margin-of-safety company does not match readiness"
+            )
 
     valuation_units = [
         asset_value.unit if asset_value else None,
@@ -174,7 +180,10 @@ def build_greenwald_validation_report(
         raise ValueError("valuation artifacts must share one unit")
     if margin_of_safety is not None and valuation_units:
         valuation_currency = valuation_units[0].split(maxsplit=1)[0]
-        if margin_of_safety.currency.casefold() != valuation_currency.casefold():
+        if (
+            margin_of_safety.currency.casefold()
+            != valuation_currency.casefold()
+        ):
             raise ValueError("market-price currency must match valuation unit")
 
     comparison_items = comparisons or []
@@ -242,7 +251,11 @@ def build_greenwald_validation_report(
         ),
         "franchise_quality": tuple(
             dict.fromkeys(
-                (tuple(franchise_value.assumption_names) if franchise_value else ())
+                (
+                    tuple(franchise_value.assumption_names)
+                    if franchise_value
+                    else ()
+                )
                 + tuple(
                     assumption_name
                     for scenario in scenario_items
