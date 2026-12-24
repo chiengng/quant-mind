@@ -22,6 +22,7 @@ from quantmind.preprocess.sec_discrete_quarters import (
     derive_sec_discrete_quarter_candidates,
 )
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
@@ -41,6 +42,10 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    SecGreenwaldSegmentTableReview,
+    discover_sec_greenwald_segment_tables,
 )
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     SecGreenwaldTaxRateReview,
@@ -91,6 +96,7 @@ class SecGreenwaldReviewBundle:
     ltm_candidates: SecGreenwaldLtmReview
     valuation_inputs: SecGreenwaldValuationInputReview
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
+    segment_tables: tuple[SecGreenwaldSegmentTableReview, ...] | None
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
@@ -114,6 +120,7 @@ def build_sec_greenwald_review_bundle(
     ltm_candidates: SecGreenwaldLtmReview | None = None,
     valuation_inputs: SecGreenwaldValuationInputReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
+    segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
@@ -150,11 +157,55 @@ def build_sec_greenwald_review_bundle(
             )
         issuer_cik = readiness_cik
 
+    if segment_table_indexes is not None:
+        table_ciks = {
+            _cik_key(item.issuer_cik) for item in segment_table_indexes
+        }
+        if len(table_ciks) > 1:
+            raise ValueError(
+                "SEC Greenwald segment table indexes must belong to one issuer."
+            )
+        table_cik = next(iter(table_ciks), None)
+        if (
+            issuer_cik is not None
+            and table_cik is not None
+            and issuer_cik != table_cik
+        ):
+            raise ValueError(
+                "SEC segment table index CIK does not match the review bundle issuer."
+            )
+        if issuer_cik is None and table_cik is not None:
+            issuer_cik = table_cik
+
     version_history = index_sec_fact_version_history(facts)
     discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
     if ltm_candidates is None:
         ltm_candidates = build_sec_greenwald_ltm_candidates(
             facts, discrete_quarters
+        )
+    segment_tables = (
+        None
+        if segment_table_indexes is None
+        else tuple(
+            discover_sec_greenwald_segment_tables(index)
+            for index in segment_table_indexes
+        )
+    )
+    if segment_tables is None:
+        warnings_segment_tables = (
+            "Segment table discovery inputs were not supplied; table-level "
+            "business-mix coverage is unknown.",
+        )
+    elif not segment_table_indexes:
+        warnings_segment_tables = (
+            "No filing table indexes were supplied; segment table coverage "
+            "is unknown, not evidence of absence.",
+        )
+    else:
+        warnings_segment_tables = tuple(
+            warning
+            for review in segment_tables
+            for warning in review.warnings
         )
     if valuation_inputs is None:
         segment_reviews = (
@@ -177,6 +228,7 @@ def build_sec_greenwald_review_bundle(
         *valuation_inputs.warnings,
         *capex_reinvestment.warnings,
         *unusual_items.warnings,
+        *warnings_segment_tables,
     ]
     if dimensional_taxonomy is None:
         warnings.append(
@@ -257,6 +309,7 @@ def build_sec_greenwald_review_bundle(
         ltm_candidates=ltm_candidates,
         valuation_inputs=valuation_inputs,
         segment_disclosures=segment_disclosures,
+        segment_tables=segment_tables,
         tax_rate_review=tax_rate_review,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
