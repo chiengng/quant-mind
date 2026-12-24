@@ -14,6 +14,9 @@ from quantmind.preprocess.sec_capex_reinvestment import (
     SecCapexReinvestmentReview,
     assess_sec_capex_reinvestment,
 )
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+)
 from quantmind.preprocess.sec_dimensional_taxonomy import (
     SecDimensionalTaxonomyReview,
 )
@@ -27,9 +30,6 @@ from quantmind.preprocess.sec_fact_version_history import (
     index_sec_fact_version_history,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
-from quantmind.preprocess.sec_capital_structure_risk import (
-    SecCapitalStructureRiskIndex,
-)
 from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
     SecGreenwaldAssetClaimTableValueReview,
     extract_sec_greenwald_asset_claim_table_values,
