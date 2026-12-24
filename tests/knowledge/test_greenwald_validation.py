@@ -215,7 +215,8 @@ class GreenwaldValidationTests(unittest.TestCase):
                 value=value,
                 unit=(
                     "dimensionless"
-                    if key in {
+                    if key
+                    in {
                         "normalized_earnings_multiplier",
                         "normalized_tax_rate",
                         "capitalization_rate",
