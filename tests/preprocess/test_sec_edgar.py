@@ -146,6 +146,27 @@ class SecEdgarParsingTests(unittest.TestCase):
         )
         self.assertEqual(classify_sec_fact_period(annual).kind, "annual_length")
 
+        fifty_three_week_year = SecFact(
+            cik=base.cik,
+            taxonomy=base.taxonomy,
+            tag=base.tag,
+            label=base.label,
+            value=Decimal("410"),
+            unit=base.unit,
+            start=date(2023, 1, 1),
+            end=date(2024, 1, 6),
+            accession_number="c",
+            form="10-K",
+            filed=date(2024, 2, 15),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame=None,
+        )
+        self.assertEqual(
+            classify_sec_fact_period(fifty_three_week_year).kind,
+            "annual_length",
+        )
+
     def test_fact_period_classifier_keeps_instants_and_irregular_periods_distinct(
         self,
     ):
