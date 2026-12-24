@@ -4,11 +4,14 @@ import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from pydantic import ValidationError
+
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
 )
 from quantmind.knowledge.greenwald_margin_of_safety import (
+    GreenwaldMarginOfSafetyAnalysis,
     GreenwaldMarketPriceObservation,
     build_greenwald_margin_of_safety_analysis,
 )
@@ -64,6 +67,19 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         self.assertEqual(result.status, "meets_threshold")
         self.assertIn("market:close", [result.market_price_evidence_id])
         self.assertIn("required_discount", result.assumption_names)
+
+    def test_rejects_internally_inconsistent_result(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            required_margin_of_safety=Decimal("0.25"),
+            margin_of_safety_assumption_name="required_discount",
+        )
+        values = result.model_dump()
+        values["maximum_entry_price_per_share"] = Decimal("99")
+        with self.assertRaisesRegex(ValidationError, "maximum entry price"):
+            GreenwaldMarginOfSafetyAnalysis(**values)
 
     def test_reproduction_reference_can_fail_threshold(self):
         result = build_greenwald_margin_of_safety_analysis(
