@@ -107,7 +107,9 @@ def build_greenwald_validation_report(
 ) -> GreenwaldValidationReport:
     """Join readiness and valuation artifacts while preserving uncertainty.
 
-    All supplied artifacts must identify the same company. Only evidence IDs
+    All supplied artifacts must identify the same company, information
+    cutoff, reporting period, monetary unit, diluted-share count and share
+    scale where those dimensions are present. Only evidence IDs
     actually present in attached artifacts are included. A same-period source
     conflict or non-comparable observation makes the affected criterion
     conflicted; period changes and consistent comparisons do not. This
