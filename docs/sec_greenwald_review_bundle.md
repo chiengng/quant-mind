@@ -34,3 +34,5 @@ table keyword match is treated as proof of a reportable segment, and absent
 table inputs are reported as unknown coverage.
 
 The collection flow passes its source-linked capital-structure risk index into the bundle. This preserves the same lead objects and their original financial-fact or narrative records, and the bundle rejects a risk index whose CIK differs from the review issuer. Category matches remain discovery leads, not liability recognition, materiality, risk rankings or valuation adjustments.
+
+The bundle also checks issuer CIK consistency for supplied metric candidate reviews (including mapped and unmapped facts and candidate groups), margin and tax-rate contexts, dimensional taxonomy filing reviews, and segment disclosure filing reviews. This prevents a caller from accidentally combining evidence from different issuers even when each specialist review is individually valid.
