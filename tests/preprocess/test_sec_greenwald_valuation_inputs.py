@@ -187,3 +187,27 @@ def test_owner_earnings_family_indexes_reported_components_without_adjusting_the
     assert components["operating_cash_flow"].status == "not_observed"
     assert "capital_expenditures" in owner_earnings.missing_metrics
     assert any("unknown, not zero" in item for item in owner_earnings.warnings)
+
+
+def test_asset_and_claim_families_expose_extended_components_as_unknown_when_missing():
+    result = build_sec_greenwald_valuation_input_review(
+        SecGreenwaldMetricCandidateReview(
+            candidates=(), unmapped_facts=(), warnings=()
+        )
+    )
+    asset = next(
+        item for item in result.family_reviews if item.family == "asset_value"
+    )
+    claims = next(
+        item
+        for item in result.family_reviews
+        if item.family == "liabilities_and_claims"
+    )
+    assert "short_term_investments" in asset.missing_metrics
+    assert "other_current_assets" in asset.missing_metrics
+    assert "deferred_tax_assets" in asset.missing_metrics
+    assert "operating_lease_liabilities_current" in claims.missing_metrics
+    assert "operating_lease_liabilities_noncurrent" in claims.missing_metrics
+    assert "pension_obligations" in claims.missing_metrics
+    assert "noncontrolling_interests" in claims.missing_metrics
+    assert "preferred_stock_claims" in claims.missing_metrics
