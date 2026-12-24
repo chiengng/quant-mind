@@ -124,9 +124,7 @@ def build_greenwald_margin_of_safety_analysis(
     than turned into an entry-price threshold. No recommendation is inferred.
     """
     if valuation.company.casefold() != market_price.company.casefold():
-        raise ValueError(
-            "valuation and market-price company names must match"
-        )
+        raise ValueError("valuation and market-price company names must match")
     if valuation.as_of != market_price.as_of:
         raise ValueError(
             "valuation and market-price information cutoffs must match"
