@@ -73,7 +73,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
     notes_index = object()
     financial_evidence = object()
-    narrative_index = object()
+    narrative_index = SimpleNamespace(sections=())
     table_index = object()
     risk_index = object()
     coverage = SimpleNamespace(warnings=("coverage warning",))
