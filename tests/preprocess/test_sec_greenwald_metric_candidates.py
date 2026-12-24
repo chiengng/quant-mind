@@ -179,7 +179,9 @@ def test_same_tag_same_accession_different_values_are_flagged_not_resolved():
     assert group.distinct_values == ("100", "125")
     assert group.same_tag_accession_value_conflict is True
     assert group.candidate_indices == (0, 1)
-    assert any("same exact tag and accession" in warning for warning in review.warnings)
+    assert any(
+        "same exact tag and accession" in warning for warning in review.warnings
+    )
 
 
 def test_different_units_remain_separate_and_are_not_converted():
