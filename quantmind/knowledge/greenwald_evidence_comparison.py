@@ -97,9 +97,11 @@ def compare_greenwald_evidence(
         if same_period:
             status = "consistent" if delta == 0 else "conflict"
             explanation = (
-                "Values agree for the same metric, unit, dimensions and reporting period."
+                "Values agree for the same metric, unit, dimensions and "
+                "reporting period."
                 if delta == 0
-                else "Different values were reported for the same metric, unit, dimensions and "
+                else "Different values were reported for the same metric, "
+                "unit, dimensions and "
                 "reporting period; source selection or restatement "
                 "review is required."
             )
