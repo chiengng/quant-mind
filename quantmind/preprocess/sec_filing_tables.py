@@ -391,11 +391,14 @@ def _html_tables(
             cells = []
             column_cursor = 0
             for cell_index, cell in enumerate(cell_nodes[:max_cells_per_row]):
-                while occupied_columns.get(column_cursor, -1) > row_index:
-                    column_cursor += 1
-                column_start = column_cursor
                 row_span = _positive_span(cell.get("rowspan"))
                 column_span = _positive_span(cell.get("colspan"))
+                while any(
+                    occupied_columns.get(column, -1) > row_index
+                    for column in range(column_cursor, column_cursor + column_span)
+                ):
+                    column_cursor += 1
+                column_start = column_cursor
                 if row_span > 1:
                     for column in range(column_start, column_start + column_span):
                         occupied_columns[column] = max(
