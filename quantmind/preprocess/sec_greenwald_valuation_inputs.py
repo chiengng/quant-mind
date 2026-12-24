@@ -65,6 +65,8 @@ class SecGreenwaldValuationInputReview:
     segment_candidate_count: int
     segment_filing_count: int
     warnings: tuple[str, ...]
+    unassigned_metrics: tuple[str, ...] = ()
+    unassigned_candidate_indices: tuple[int, ...] = ()
 
 
 _EXPECTED_METRICS: dict[
@@ -121,7 +123,11 @@ def build_sec_greenwald_valuation_input_review(
     candidate_indices_by_metric: dict[str, list[int]] = {}
     candidate_statuses_by_metric: dict[str, set[str]] = {}
     group_indices_by_metric: dict[str, list[int]] = {}
+    unassigned_candidate_indices: list[int] = []
     warnings: list[str] = []
+    expected_metrics = {
+        metric for metrics in _EXPECTED_METRICS.values() for metric in metrics
+    }
 
     if metric_candidates is None:
         warnings.append(
@@ -132,6 +138,9 @@ def build_sec_greenwald_valuation_input_review(
         warnings.extend(metric_candidates.warnings)
         for index, candidate in enumerate(metric_candidates.candidates):
             if candidate.metric is None:
+                continue
+            if candidate.metric not in expected_metrics:
+                unassigned_candidate_indices.append(index)
                 continue
             candidate_indices_by_metric.setdefault(
                 candidate.metric, []
@@ -234,12 +243,30 @@ def build_sec_greenwald_valuation_input_review(
         )
         warnings.extend(family_warnings)
 
+    unassigned_metrics = tuple(
+        sorted(
+            {
+                metric_candidates.candidates[index].metric
+                for index in unassigned_candidate_indices
+                if metric_candidates is not None
+                and metric_candidates.candidates[index].metric is not None
+            }
+        )
+    )
+    if unassigned_metrics:
+        warnings.append(
+            "Metric candidates use explicitly mapped names outside the current "
+            f"Greenwald input registry ({', '.join(unassigned_metrics)}); they "
+            "remain unassigned for analyst review."
+        )
     return SecGreenwaldValuationInputReview(
         metric_inputs=tuple(metric_inputs),
         family_reviews=tuple(family_reviews),
         segment_candidate_count=segment_candidate_count,
         segment_filing_count=segment_filing_count,
         warnings=tuple(dict.fromkeys(warnings)),
+        unassigned_metrics=unassigned_metrics,
+        unassigned_candidate_indices=tuple(unassigned_candidate_indices),
     )
 
 
