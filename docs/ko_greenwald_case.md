@@ -36,7 +36,8 @@ FY2025 operating income
 ```
 
 This is a derived LTM value, not a reported FY2026 result. The normalized metric
-retains the three source evidence IDs and the signed roll-forward adjustment.
+retains the three source evidence IDs, identifies FY2025 as the reported base
+period, and retains the signed roll-forward adjustment.
 
 ## Explicit analyst assumptions
 
