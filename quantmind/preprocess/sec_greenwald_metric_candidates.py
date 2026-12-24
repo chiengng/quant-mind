@@ -63,75 +63,114 @@ class SecGreenwaldMetricCandidateReview:
 # preference list. Custom taxonomy tags are never inferred from their labels.
 DEFAULT_METRIC_DEFINITIONS: tuple[SecGreenwaldMetricDefinition, ...] = (
     SecGreenwaldMetricDefinition(
-        "revenue", "us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax",
-        "duration", "Revenue from customer contracts, excluding assessed tax.",
+        "revenue",
+        "us-gaap",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "duration",
+        "Revenue from customer contracts, excluding assessed tax.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "revenue", "us-gaap", "Revenues", "duration",
+        "revenue",
+        "us-gaap",
+        "Revenues",
+        "duration",
         "Revenue as reported under the legacy/general concept.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "revenue", "us-gaap", "SalesRevenueNet", "duration",
+        "revenue",
+        "us-gaap",
+        "SalesRevenueNet",
+        "duration",
         "Net sales revenue.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "cost_of_revenue", "us-gaap", "CostOfRevenue", "duration",
+        "cost_of_revenue",
+        "us-gaap",
+        "CostOfRevenue",
+        "duration",
         "Cost of revenue.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "cost_of_revenue", "us-gaap", "CostOfGoodsAndServicesSold", "duration",
+        "cost_of_revenue",
+        "us-gaap",
+        "CostOfGoodsAndServicesSold",
+        "duration",
         "Cost of goods and services sold.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "gross_profit", "us-gaap", "GrossProfit", "duration",
+        "gross_profit",
+        "us-gaap",
+        "GrossProfit",
+        "duration",
         "Gross profit.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "operating_income", "us-gaap", "OperatingIncomeLoss", "duration",
+        "operating_income",
+        "us-gaap",
+        "OperatingIncomeLoss",
+        "duration",
         "Operating income or loss.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "net_income", "us-gaap", "NetIncomeLoss", "duration",
+        "net_income",
+        "us-gaap",
+        "NetIncomeLoss",
+        "duration",
         "Net income or loss.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "net_income", "us-gaap", "ProfitLoss", "duration",
+        "net_income",
+        "us-gaap",
+        "ProfitLoss",
+        "duration",
         "Profit or loss.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "operating_cash_flow", "us-gaap",
-        "NetCashProvidedByUsedInOperatingActivities", "duration",
+        "operating_cash_flow",
+        "us-gaap",
+        "NetCashProvidedByUsedInOperatingActivities",
+        "duration",
         "Net cash provided by or used in operating activities.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "capital_expenditures", "us-gaap",
-        "PaymentsToAcquirePropertyPlantAndEquipment", "duration",
+        "capital_expenditures",
+        "us-gaap",
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "duration",
         "Payments to acquire property, plant and equipment.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "cash_and_equivalents", "us-gaap",
-        "CashAndCashEquivalentsAtCarryingValue", "instant",
+        "cash_and_equivalents",
+        "us-gaap",
+        "CashAndCashEquivalentsAtCarryingValue",
+        "instant",
         "Cash and cash equivalents at carrying value.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "total_assets", "us-gaap", "Assets", "instant",
+        "total_assets",
+        "us-gaap",
+        "Assets",
+        "instant",
         "Total assets.",
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "total_liabilities", "us-gaap", "Liabilities", "instant",
+        "total_liabilities",
+        "us-gaap",
+        "Liabilities",
+        "instant",
         "Total liabilities.",
         "US-GAAP exact concept mapping",
     ),
@@ -149,7 +188,7 @@ def _definition_index(
                 "Metric definitions must not repeat an exact taxonomy/tag pair: "
                 f"{definition.taxonomy}:{definition.tag}"
             )
-        if not definition.metric.strip() or not definition.mapping_source.strip():
+        if (\n            not definition.metric.strip()\n            or not definition.mapping_source.strip()\n        ):
             raise ValueError("Metric and mapping_source must not be blank")
         index[key] = definition
     return index
@@ -166,7 +205,7 @@ def _taxonomy_concepts(
     )
     return (
         tuple(sorted({item.qname for item in concepts})),
-        tuple(sorted({item.source_url for item in concepts if item.source_url})),
+        tuple(\n            sorted({item.source_url for item in concepts if item.source_url})\n        ),
     )
 
 
@@ -238,7 +277,7 @@ def map_sec_greenwald_metric_candidates(
                 )
             else:
                 concept = next(
-                    item for item in taxonomy.concepts if item.qname == qnames[0]
+                    item\n                    for item in taxonomy.concepts\n                    if item.qname == qnames[0]
                 )
                 actual_period_type = (
                     "instant" if fact.start is None else "duration"
