@@ -13,6 +13,7 @@
 - [Limitations](#limitations)
 - [Validation](#validation)
 - [Footnote resolution](#footnote-resolution)
+- [Unresolved footnote references](#unresolved-footnote-references)
 
 ## Candidate construction
 
