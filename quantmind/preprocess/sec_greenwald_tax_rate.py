@@ -6,6 +6,7 @@ Observed tax ratios are evidence for analyst review, not normalized tax rates.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 
@@ -21,6 +22,8 @@ TaxRateObservationStatus = Literal[
 TaxRateContextStatus = Literal[
     "single_candidate",
     "conflict",
+    "consistent_candidates",
+    "non_positive_pretax",
     "no_comparable_pair",
 ]
 
@@ -31,8 +34,8 @@ class SecGreenwaldTaxRateObservation:
 
     cik: str
     accession_number: str
-    period_start: object
-    period_end: object
+    period_start: date
+    period_end: date
     unit: str
     tax_expense_candidate_index: int
     pretax_income_candidate_index: int
@@ -50,8 +53,8 @@ class SecGreenwaldTaxRateContext:
 
     cik: str
     accession_number: str
-    period_start: object
-    period_end: object
+    period_start: date
+    period_end: date
     unit: str
     observations: tuple[SecGreenwaldTaxRateObservation, ...]
     status: TaxRateContextStatus
@@ -179,11 +182,24 @@ def build_sec_greenwald_tax_rate_review(
             for item in observations
             if item.observed_tax_rate is not None
         }
-        context_status: TaxRateContextStatus = (
-            "conflict"
-            if len(computed_rates) > 1
-            else "single_candidate"
-        )
+        if any(
+            item.tax_mapping_status != "mapped"
+            or item.pretax_mapping_status != "mapped"
+            for item in observations
+        ):
+            warnings.append(
+                f"Accession {accession} period {start} to {end} includes "
+                "provisional taxonomy candidates; reported rates require "
+                "concept review."
+            )
+        if len(computed_rates) > 1:
+            context_status: TaxRateContextStatus = "conflict"
+        elif not computed_rates:
+            context_status = "non_positive_pretax"
+        elif len(observations) > 1:
+            context_status = "consistent_candidates"
+        else:
+            context_status = "single_candidate"
         if context_status == "conflict":
             warnings.append(
                 f"Accession {accession} period {start} to {end} has "
