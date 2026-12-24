@@ -13,6 +13,9 @@ from quantmind.knowledge.greenwald_franchise_value import (
 )
 
 
+_DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
+
+
 class GreenwaldMarketPriceObservation(BaseModel):
     """Explicit market-price observation with source and date provenance."""
 
@@ -58,6 +61,12 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
         """Prevent directly constructed outputs from contradicting their inputs."""
         if len(self.assumption_names) != len(set(self.assumption_names)):
             raise ValueError("assumption_names must be unique")
+        if (
+            self.margin_of_safety_assumption.unit or ""
+        ).strip().casefold() not in _DIMENSIONLESS_UNITS:
+            raise ValueError(
+                "margin-of-safety assumption unit must be dimensionless"
+            )
         if (
             Decimal(self.margin_of_safety_assumption.value)
             != self.required_margin_of_safety
