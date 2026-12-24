@@ -50,7 +50,7 @@ class GreenwaldAssetValueInput(BaseModel):
 
 
 class GreenwaldAssetValueBridge(BaseModel):
-    """Asset valuation plus all source and assumption lineage."""
+    """Asset valuation, reporting period and all source/assumption lineage."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -136,7 +136,9 @@ def build_greenwald_asset_value_bridge(
     Each asset must cite source evidence. A changed asset mark must additionally
     bind to an attached numeric analyst assumption equal to the signed
     adjustment. Liabilities, preferred claims and diluted shares must cite
-    attached evidence. The function does not infer liquidation haircuts,
+    attached evidence. The reporting period is the financial period of the
+    balance-sheet observations and must be comparable with the EPV period.
+    The function does not infer liquidation haircuts,
     reproduction costs, business viability or missing source values.
     """
     if not assets:
