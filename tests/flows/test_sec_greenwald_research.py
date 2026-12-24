@@ -190,7 +190,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
     assert review_kwargs.kwargs["metric_candidates"] is metric_review
     assert review_kwargs.kwargs["segment_disclosures"] == ()
-    assert review_kwargs.kwargs["segment_table_indexes"] == (filing_tables,)
+    assert review_kwargs.kwargs["segment_table_indexes"] == (table_index,)
     assert review_kwargs.kwargs["margin_review"] is margin_review
     tax_review = sync_mocks["build_sec_greenwald_tax_rate_review"].return_value
     assert review_kwargs.kwargs["tax_rate_review"] is tax_review
