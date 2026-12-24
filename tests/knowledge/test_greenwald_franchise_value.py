@@ -1,0 +1,165 @@
+"""Tests for Greenwald franchise value comparison."""
+
+import unittest
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from quantmind.knowledge._base import SourceRef
+from quantmind.knowledge.greenwald import (
+    AssetValuation,
+    AssetValueLine,
+    EarningsPowerValuation,
+)
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
+)
+from quantmind.knowledge.greenwald_franchise_value import (
+    build_greenwald_franchise_value_analysis,
+)
+
+
+def _asset_value() -> GreenwaldAssetValueBridge:
+    as_of = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    return GreenwaldAssetValueBridge(
+        unit="USD millions",
+        valuation=AssetValuation(
+            as_of=as_of,
+            source=SourceRef(kind="manual", uri="research://reproduction-value"),
+            company="Example Co",
+            valuation_basis="reproduction",
+            business_viability="viable",
+            assets=[
+                AssetValueLine(
+                    name="Property and equipment",
+                    reported_value=Decimal("100"),
+                    adjusted_value=Decimal("135"),
+                    adjustment_rationale="Replacement-cost estimate.",
+                ),
+                AssetValueLine(
+                    name="Cash",
+                    reported_value=Decimal("40"),
+                    adjusted_value=Decimal("40"),
+                ),
+            ],
+            total_liabilities=Decimal("60"),
+            preferred_claims=Decimal("5"),
+            diluted_shares=Decimal("10"),
+        ),
+        evidence_ids=["sec:ppe", "sec:cash", "sec:liabilities"],
+        assumption_names=["replacement-cost-uplift"],
+        unresolved_comparison_ids=["comparison:assets"],
+    )
+
+
+def _earnings_power() -> GreenwaldEarningsPowerBridge:
+    as_of = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    valuation = EarningsPowerValuation(
+        as_of=as_of,
+        source=SourceRef(kind="manual", uri="research://normalized-epv"),
+        company="Example Co",
+        reported_operating_earnings=Decimal("103"),
+        normalized_tax_rate=Decimal("0.25"),
+        maintenance_capex_after_tax=Decimal("15"),
+        capitalization_rate=Decimal("0.10"),
+        net_debt=Decimal("50"),
+        diluted_shares=Decimal("10"),
+    )
+    return GreenwaldEarningsPowerBridge(
+        metric_name="Operating earnings",
+        period="FY2025",
+        unit="USD millions",
+        valuation=valuation,
+        evidence_ids=["sec:operating-income"],
+        assumption_names=["tax", "maintenance", "cap-rate", "net-debt", "shares"],
+        unresolved_comparison_ids=["comparison:earnings"],
+    )
+
+
+class GreenwaldFranchiseValueTests(unittest.TestCase):
+    def test_franchise_value_is_epv_less_reproduction_nav(self):
+        analysis = build_greenwald_franchise_value_analysis(
+            _asset_value(), _earnings_power()
+        )
+        self.assertEqual(analysis.reproduction_net_asset_value, Decimal("110"))
+        self.assertEqual(analysis.reproduction_value_per_share, Decimal("11"))
+        self.assertEqual(analysis.earnings_power_equity_value, Decimal("572.5"))
+        self.assertEqual(analysis.earnings_power_value_per_share, Decimal("57.25"))
+        self.assertEqual(analysis.franchise_value, Decimal("462.5"))
+        self.assertEqual(analysis.franchise_value_per_share, Decimal("46.25"))
+        self.assertEqual(
+            analysis.unresolved_comparison_ids,
+            ["comparison:assets", "comparison:earnings"],
+        )
+        restored = type(analysis).model_validate_json(analysis.model_dump_json())
+        self.assertEqual(restored, analysis)
+
+    def test_requires_reproduction_basis(self):
+        asset = _asset_value()
+        invalid = asset.model_copy(
+            update={
+                "valuation": asset.valuation.model_copy(
+                    update={"valuation_basis": "liquidation"}
+                )
+            }
+        )
+        with self.assertRaisesRegex(ValueError, "reproduction asset basis"):
+            build_greenwald_franchise_value_analysis(invalid, _earnings_power())
+
+    def test_requires_viable_business(self):
+        asset = _asset_value()
+        invalid = asset.model_copy(
+            update={
+                "valuation": asset.valuation.model_copy(
+                    update={"business_viability": "uncertain"}
+                )
+            }
+        )
+        with self.assertRaisesRegex(ValueError, "viable business"):
+            build_greenwald_franchise_value_analysis(invalid, _earnings_power())
+
+    def test_rejects_company_mismatch(self):
+        epv = _earnings_power()
+        invalid = epv.model_copy(
+            update={"valuation": epv.valuation.model_copy(update={"company": "Other"})}
+        )
+        with self.assertRaisesRegex(ValueError, "company names must match"):
+            build_greenwald_franchise_value_analysis(_asset_value(), invalid)
+
+    def test_rejects_information_cutoff_mismatch(self):
+        epv = _earnings_power()
+        invalid = epv.model_copy(
+            update={
+                "valuation": epv.valuation.model_copy(
+                    update={
+                        "as_of": datetime(2026, 12, 21, tzinfo=timezone.utc)
+                    }
+                )
+            }
+        )
+        with self.assertRaisesRegex(ValueError, "cutoffs must match"):
+            build_greenwald_franchise_value_analysis(_asset_value(), invalid)
+
+    def test_rejects_unit_or_share_basis_mismatch(self):
+        asset = _asset_value()
+        epv = _earnings_power()
+        with self.assertRaisesRegex(ValueError, "units must match"):
+            build_greenwald_franchise_value_analysis(
+                asset,
+                epv.model_copy(update={"unit": "EUR millions"}),
+            )
+        invalid = epv.model_copy(
+            update={
+                "valuation": epv.valuation.model_copy(
+                    update={"diluted_shares": Decimal("12")}
+                )
+            }
+        )
+        with self.assertRaisesRegex(ValueError, "diluted shares must match"):
+            build_greenwald_franchise_value_analysis(asset, invalid)
+
+
+if __name__ == "__main__":
+    unittest.main()
