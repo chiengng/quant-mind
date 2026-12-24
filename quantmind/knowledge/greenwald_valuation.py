@@ -9,6 +9,7 @@ from quantmind.knowledge.greenwald import (
     EarningsAdjustment,
     EarningsPowerValuation,
     GreenwaldAccountingNormalization,
+    GreenwaldNormalizedMetric,
     _share_count_unit,
 )
 
@@ -35,6 +36,8 @@ class GreenwaldEarningsPowerBridge(BaseModel):
     period: str = Field(min_length=1)
     unit: str = Field(min_length=1)
     valuation: EarningsPowerValuation
+    # Optional for backwards compatibility with previously serialized bridges.
+    normalized_metric: GreenwaldNormalizedMetric | None = None
     evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(min_length=1)
     unresolved_comparison_ids: list[str] = Field(default_factory=list)
@@ -50,6 +53,46 @@ class GreenwaldEarningsPowerBridge(BaseModel):
             values = getattr(self, field_name)
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
+        if self.normalized_metric is not None:
+            metric = self.normalized_metric
+            if (
+                metric.name != self.metric_name
+                or metric.period != self.period
+                or metric.unit != self.unit
+                or metric.reported_value != self.valuation.reported_operating_earnings
+            ):
+                raise ValueError(
+                    "normalized_metric must match the bridge and nested EPV basis"
+                )
+            if len(metric.adjustments) != len(self.valuation.adjustments):
+                raise ValueError(
+                    "normalized_metric adjustments must match nested EPV adjustments"
+                )
+            for source_adjustment, valuation_adjustment in zip(
+                metric.adjustments, self.valuation.adjustments, strict=True
+            ):
+                if (
+                    source_adjustment.description != valuation_adjustment.description
+                    or source_adjustment.amount != valuation_adjustment.amount
+                    or source_adjustment.rationale != valuation_adjustment.rationale
+                ):
+                    raise ValueError(
+                        "normalized_metric adjustments must match nested EPV adjustments"
+                    )
+            metric_evidence_ids = set(metric.evidence_ids)
+            metric_assumption_names: set[str] = set()
+            for adjustment in metric.adjustments:
+                metric_evidence_ids.update(adjustment.evidence_ids)
+                metric_assumption_names.update(adjustment.assumption_names)
+            if not metric_evidence_ids.issubset(self.evidence_ids):
+                raise ValueError(
+                    "normalized_metric evidence IDs must be included in bridge evidence_ids"
+                )
+            if not metric_assumption_names.issubset(self.assumption_names):
+                raise ValueError(
+                    "normalized_metric adjustment assumptions must be included "
+                    "in bridge assumption_names"
+                )
         return self
 
 
@@ -174,6 +217,7 @@ def build_greenwald_earnings_power_bridge(
         period=metric.period,
         unit=metric.unit,
         valuation=valuation,
+        normalized_metric=metric,
         evidence_ids=list(dict.fromkeys(evidence_ids)),
         assumption_names=list(dict.fromkeys(assumption_names)),
         unresolved_comparison_ids=normalization.unresolved_comparison_ids,
