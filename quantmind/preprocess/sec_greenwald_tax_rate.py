@@ -95,7 +95,7 @@ def build_sec_greenwald_tax_rate_review(
         if candidate.metric not in {"income_tax_expense", "pretax_income"}:
             continue
         fact = candidate.fact
-        if fact.start is None or fact.accession_number is None:
+        if fact.start is None or not fact.accession_number:
             if candidate.metric == "income_tax_expense":
                 tax_unmatched.append(index)
             else:
@@ -188,8 +188,14 @@ def build_sec_greenwald_tax_rate_review(
             )
         if len(computed_rates) > 1:
             context_status: TaxRateContextStatus = "conflict"
-        elif not computed_rates:
+        elif any(
+            item.status == "non_positive_pretax" for item in observations
+        ):
             context_status = "non_positive_pretax"
+            warnings.append(
+                f"Accession {accession} period {start} to {end} includes "
+                "non-positive pretax income; affected ratios were omitted."
+            )
         elif len(observations) > 1:
             context_status = "consistent_candidates"
         else:
