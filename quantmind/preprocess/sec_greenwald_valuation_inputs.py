@@ -69,7 +69,9 @@ class SecGreenwaldValuationInputReview:
     unassigned_candidate_indices: tuple[int, ...] = ()
 
 
-_EXPECTED_METRICS: dict[GreenwaldValuationInputFamily, tuple[str, ...]] = {
+_EXPECTED_METRICS: dict[
+    GreenwaldValuationInputFamily, tuple[str, ...]
+] = {
     "asset_value": (
         "cash_and_equivalents",
         "inventory",
@@ -140,9 +142,9 @@ def build_sec_greenwald_valuation_input_review(
             if candidate.metric not in expected_metrics:
                 unassigned_candidate_indices.append(index)
                 continue
-            candidate_indices_by_metric.setdefault(candidate.metric, []).append(
-                index
-            )
+            candidate_indices_by_metric.setdefault(
+                candidate.metric, []
+            ).append(index)
             candidate_statuses_by_metric.setdefault(
                 candidate.metric, set()
             ).add(candidate.status)
