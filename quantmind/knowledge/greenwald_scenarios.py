@@ -149,7 +149,10 @@ class GreenwaldValuationScenarioResult(BaseModel):
         expected_equity = expected_enterprise - net_debt - self.preferred_claims
         if self.earnings_power_equity_value != expected_equity:
             raise ValueError("earnings_power_equity_value is inconsistent")
-        if self.earnings_power_value_per_share != expected_equity / self.diluted_shares:
+        if (
+            self.earnings_power_value_per_share
+            != expected_equity / self.diluted_shares
+        ):
             raise ValueError("earnings_power_value_per_share is inconsistent")
         if self.reproduction_value_per_share != (
             self.reproduction_net_asset_value / self.diluted_shares
