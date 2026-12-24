@@ -158,7 +158,6 @@ def _require_dataset_date_bounds(
         )
 
 
-
 def _index_dimensional_taxonomy_reviews(
     inline_xbrl: SecInlineXbrlCollection,
     taxonomy: SecTaxonomyCollection,
@@ -390,8 +389,8 @@ async def collect_sec_greenwald_research(
     )
 
     readiness = assess_sec_greenwald_readiness(dossier)
-    dimensional_reviews, dimensional_warnings = _index_dimensional_taxonomy_reviews(
-        inline_xbrl, taxonomy
+    dimensional_reviews, dimensional_warnings = (
+        _index_dimensional_taxonomy_reviews(inline_xbrl, taxonomy)
     )
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
