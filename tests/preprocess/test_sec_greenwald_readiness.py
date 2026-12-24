@@ -10,7 +10,14 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
-from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
+from quantmind.preprocess.sec_filing_tables import (
+    SecFilingFootnoteEvidence,
+    SecFilingTableCell,
+    SecFilingTableEvidence,
+    SecFilingTableIndex,
+    SecFilingTableRow,
+)
 from quantmind.preprocess.sec_greenwald_dossier import (
     index_sec_greenwald_dossier,
 )
@@ -297,10 +304,14 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
     assert automated.segment_table_count == 0
     assert automated.segment_table_candidate_count == 0
     assert automated.segment_table_value_candidate_count == 0
+    assert automated.segment_table_footnote_count == 0
+    assert automated.segment_table_linked_footnote_reference_count == 0
     assert automated.asset_claim_table_index_count == 1
     assert automated.asset_claim_table_count == 0
     assert automated.asset_claim_table_candidate_count == 0
     assert automated.asset_claim_table_value_candidate_count == 0
+    assert automated.asset_claim_table_footnote_count == 0
+    assert automated.asset_claim_table_linked_footnote_reference_count == 0
     assert any("unknown" in item for item in automated.warnings)
 
 
@@ -457,3 +468,129 @@ def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
     assert result.status == "candidate_only"
     assert result.evidence_count == 0
     assert result.candidate_count == 1
+
+
+def test_readiness_counts_accession_scoped_table_footnotes_and_links():
+    source = SecFilingNarrativeSection(
+        accession_number="0000001234-26-000001",
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        form="10-K",
+        filing_date=date(2026, 2, 15),
+        report_date=date(2025, 12, 31),
+        primary_document="annual-report.htm",
+        filename="annual-report.htm",
+        is_primary=True,
+        content_type="text/html",
+        extraction_status="html_extracted",
+        section_order=1,
+        section_id="notes",
+        heading="Notes",
+        heading_kind="sec_item",
+        heading_level=1,
+        heading_path=("Notes",),
+        line_start=8,
+        line_end=40,
+        text="",
+        topics=(),
+        matched_terms=(),
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+    )
+    header = SecFilingTableRow(
+        0,
+        (
+            SecFilingTableCell(0, 0, "header", "Maturity", None, 12, (), False),
+            SecFilingTableCell(
+                0,
+                1,
+                "header",
+                "Amount USD millions FY 2025",
+                None,
+                12,
+                (),
+                False,
+            ),
+        ),
+        True,
+        12,
+    )
+    data = SecFilingTableRow(
+        1,
+        (
+            SecFilingTableCell(
+                1, 0, "data", "Operating lease liabilities", None, 13, (), False
+            ),
+            SecFilingTableCell(1, 1, "data", "123", None, 13, ("fn1",), False),
+        ),
+        False,
+        13,
+    )
+    table = SecFilingTableEvidence(
+        table_id="0000001234-26-000001:annual-report.htm:table-1",
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        accession_number="0000001234-26-000001",
+        form="10-K",
+        filing_date="2026-02-15",
+        report_date="2025-12-31",
+        filename="annual-report.htm",
+        source_format="html",
+        table_order=1,
+        element_id="lease-table",
+        source_line_start=10,
+        source_line_end=30,
+        section_id="notes",
+        section_line_start=8,
+        section_line_end=40,
+        caption="Operating lease liabilities by operating segment",
+        summary=None,
+        rows=(header, data),
+        truncated=False,
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+        source_record=source,
+    )
+    footnote = SecFilingFootnoteEvidence(
+        footnote_id="fn1",
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        accession_number=table.accession_number,
+        form="10-K",
+        filing_date="2026-02-15",
+        report_date="2025-12-31",
+        filename="annual-report.htm",
+        source_format="html",
+        text="Variable lease payments are excluded.",
+        element_id="fn1",
+        source_line_start=31,
+        source_line_end=31,
+        section_id="notes",
+        section_line_start=8,
+        section_line_end=40,
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+        source_record=source,
+    )
+    index = SecFilingTableIndex(
+        ISSUER.cik, ISSUER.name, (table,), (footnote,), ()
+    )
+    report = assess_sec_greenwald_readiness(
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            financial_evidence=_financial_index(),
+            coverage_report=_coverage(_asset_sources()),
+        ),
+        segment_table_indexes=(index,),
+        asset_claim_table_indexes=(index,),
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.segment_table_footnote_count == 1
+    assert automated.segment_table_linked_footnote_reference_count == 1
+    assert automated.asset_claim_table_footnote_count == 1
+    assert automated.asset_claim_table_linked_footnote_reference_count == 1

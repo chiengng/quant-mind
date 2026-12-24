@@ -14,6 +14,7 @@
 - [Criterion source mapping](#criterion-source-mapping)
 - [Boundaries](#boundaries)
 - [Validation](#validation)
+- [Table footnote coverage](#table-footnote-coverage)
 
 ## Inputs and outputs
 
@@ -48,3 +49,10 @@ Readiness does not issue requests, use flow collection scopes to infer complete 
 ## Validation
 
 Offline tests cover available evidence, empty source results, recognized truncation warnings, missing coverage reports and cross-filer ownership candidates. Flow tests verify that readiness is included in the unified research bundle.
+
+
+## Table footnote coverage
+
+Automated readiness reports the number of accession-scoped footnote definitions carried by discovered segment and asset/claims tables, plus the number of cell-to-footnote links resolved against those definitions. These are extraction coverage diagnostics, not counts of accounting adjustments or a completeness assertion. Unlinked references and absent footnotes require inspection of the original filing.
+
+Linked-footnote counts are counted per retained value-candidate cell after exact accession and footnote-ID matching. A single definition may be referenced by multiple cells; therefore link counts can exceed definition counts. They do not measure semantic completeness of footnote interpretation.
