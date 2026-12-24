@@ -129,9 +129,7 @@ def index_sec_narrative_unusual_item_leads(
             excerpt, relative_start, relative_end = _excerpt(
                 section.text, first.start(), first.end()
             )
-            terms = tuple(
-                dict.fromkeys(match.group(0) for match in matches)
-            )
+            terms = tuple(dict.fromkeys(match.group(0) for match in matches))
             leads.append(
                 SecNarrativeUnusualItemLead(
                     category=category,
