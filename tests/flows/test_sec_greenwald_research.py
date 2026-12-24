@@ -223,7 +223,11 @@ def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
         flow, "assess_sec_greenwald_segment_disclosures", segment_matcher
     )
 
-    reviews, segment_reviews, warnings = flow._index_dimensional_taxonomy_reviews(
+    (
+        reviews,
+        segment_reviews,
+        warnings,
+    ) = flow._index_dimensional_taxonomy_reviews(
         SimpleNamespace(documents=(inline_document,)),
         SimpleNamespace(documents=(taxonomy_document,)),
     )
