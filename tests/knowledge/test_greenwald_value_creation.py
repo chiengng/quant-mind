@@ -1,8 +1,8 @@
 """Unit tests for explicit-assumption Greenwald value-creation factors."""
 
-import datetime
-import decimal
 import unittest
+from datetime import datetime, timezone
+from decimal import Decimal
 
 from pydantic import ValidationError
 
@@ -14,7 +14,7 @@ from quantmind.knowledge.greenwald_value_creation import (
 )
 
 
-AS_OF = datetime.datetime(2026, 12, 24, tzinfo=datetime.timezone.utc)
+AS_OF = datetime(2026, 12, 24, tzinfo=timezone.utc)
 
 
 def _assumption(name: str, value: str, unit: str) -> GreenwaldAnalystAssumption:
@@ -52,7 +52,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
         result = _build()
 
         self.assertEqual(
-            result.return_on_invested_capital, decimal.Decimal("0.12")
+            result.return_on_invested_capital, Decimal("0.12")
         )
         self.assertEqual(result.value_creation_spread, decimal.Decimal("0.04"))
         self.assertEqual(result.economic_profit, decimal.Decimal("40.00"))
@@ -81,7 +81,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             value="0.08",
             unit="ratio",
             rationale="Stale cost of capital.",
-            as_of=datetime.datetime(2025, 12, 24, tzinfo=datetime.timezone.utc),
+            as_of=datetime(2025, 12, 24, tzinfo=timezone.utc),
             source=SourceRef(kind="manual", uri="research://stale-wacc"),
         )
         with self.assertRaisesRegex(ValueError, "share one cutoff"):
