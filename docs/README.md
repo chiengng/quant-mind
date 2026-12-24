@@ -34,7 +34,7 @@ harness.
 | SEC beneficial-ownership search | `quantmind.flows.search_sec_beneficial_ownership` | Ticker or CIK; `SecBeneficialOwnershipSearchCfg` with query terms and bounded date/page limits | Cross-filer Schedule 13D/G candidate documents with filing URL, filer CIK, accession, query and search provenance | [Search beneficial ownership filings](../examples/flows/sec_beneficial_ownership_search.py) | [Greenwald ownership search](greenwald_ownership_search.md) |
 | SEC filing narrative evidence | `quantmind.preprocess.index_sec_filing_narratives` | `SecFilingDocuments` or `SecFilingArchiveCollection` from existing SEC collectors | Source-linked sections from 10-K, 8-K, proxy and exhibit text, with heading paths, extracted-text line locators and discovery topics | [Build a narrative evidence index](../examples/flows/sec_filing_narrative_index.py) | [Greenwald narrative evidence](greenwald_narrative_evidence.md) |
 | Unified Greenwald SEC dossier | `quantmind.preprocess.index_sec_greenwald_dossier` | Explicit `SecIssuer` plus any already-collected SEC evidence indexes | One searchable issuer dossier linking financial facts, narratives, tables, footnotes, risk leads, ownership and coverage; candidate relationships and source provenance remain explicit | [Build a Greenwald SEC dossier](../examples/flows/sec_greenwald_dossier.py) | [Greenwald SEC dossier](greenwald_sec_dossier.md) |
-| Greenwald asset value and EPV | `quantmind.knowledge.AssetValuation`, `EarningsPowerValuation` | Explicit asset adjustments, normalized earnings adjustments, tax, maintenance capex, capitalization rate, net debt and diluted shares | Reproduction/liquidation net asset value and no-growth EPV, including per-share calculations | [Asset value and EPV](../examples/knowledge/greenwald_asset_epv.py) | [Greenwald valuation guide](greenwald_valuation.md) |
+| Greenwald asset value and EPV | `quantmind.knowledge.AssetValuation`, `EarningsPowerValuation` | Explicit asset adjustments, normalized earnings adjustments, tax, maintenance capex, capitalization rate, net debt and diluted shares | Reproduction/liquidation net asset value and no-growth EPV, including per-share calculations | [Asset value and EPV](../examples/knowledge/greenwald_asset_epv.py) · [Evidence-linked EPV bridge](../examples/knowledge/greenwald_epv_bridge.py) | [Greenwald valuation guide](greenwald_valuation.md) |
 | News collection | `quantmind.flows.collect_news` | `NewsWindow`, `NewsCollectionCfg` | `NewsBatch` from `quantmind.preprocess` | [Collect news](../examples/flows/collect_news.py) | [News collection design](../contexts/design/flow/news.md) |
 | Bounded fan-out | `quantmind.flows.batch_run` | Operation inputs and shared config | `BatchResult` | [README usage](../README.md#-usage-examples) | API docstrings |
 | Local semantic search | `quantmind.library.LocalKnowledgeLibrary` | `BaseKnowledge` or `PaperSemanticResult`, `SemanticQuery` | `list[SemanticHit]` | [Library example](../examples/library/README.md) | [Library guide](library.md) |
@@ -102,11 +102,3 @@ until its typed contract, package exports, offline tests, focused example,
 design or guide, and catalog row agree. A public-network source additionally
 needs mocked source tests plus a bounded live verifier and component job in
 `.github/workflows/e2e.yml`.
-
-Each live component owns one `scripts/verify_<component>_e2e.py` command and
-one named job in the existing `e2e.yml`. Extend the workflow's precise PR path
-filter for the component. When multiple live jobs exist, use GitHub-native
-per-job change detection so only affected component jobs run. Add commands only
-to the catalog above; root agent guidance stays component-neutral. Do not
-create a workflow per component or a generic E2E runner, registry, or base
-class.
