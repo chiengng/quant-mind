@@ -250,13 +250,16 @@ def build_sec_greenwald_valuation_input_review(
         )
         warnings.extend(family_warnings)
 
-    unassigned_metric_names: set[str] = set()
-    if metric_candidates is not None:
-        for index in unassigned_candidate_indices:
-            metric = metric_candidates.candidates[index].metric
-            if metric is not None:
-                unassigned_metric_names.add(metric)
-    unassigned_metrics = tuple(sorted(unassigned_metric_names))
+    unassigned_metrics = tuple(
+        sorted(
+            {
+                metric_candidates.candidates[index].metric
+                for index in unassigned_candidate_indices
+                if metric_candidates is not None
+                and metric_candidates.candidates[index].metric is not None
+            }
+        )
+    )
     if unassigned_metrics:
         warnings.append(
             "Metric candidates use explicitly mapped names outside the current "
