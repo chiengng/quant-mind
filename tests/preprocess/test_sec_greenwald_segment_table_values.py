@@ -11,11 +11,11 @@ from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableIndex,
     SecFilingTableRow,
 )
-from quantmind.preprocess.sec_greenwald_segment_tables import (
-    discover_sec_greenwald_segment_tables,
-)
 from quantmind.preprocess.sec_greenwald_segment_table_values import (
     extract_sec_greenwald_segment_table_values,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    discover_sec_greenwald_segment_tables,
 )
 
 
@@ -141,7 +141,6 @@ def test_value_candidates_keep_raw_cells_and_period_unit_context():
 def test_ambiguous_numeric_text_is_retained_without_decimal_value():
     table = make_table()
     row = table.rows[1]
-    cell = row.cells[1]
     replacement = SecFilingTableCell(
         1, 1, "data", "1,23 note", None, 13, ("fn2",), False
     )
