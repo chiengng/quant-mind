@@ -218,6 +218,22 @@ class GreenwaldValidationTests(unittest.TestCase):
         )
         self.assertIn("sec:assets", criterion.evidence_ids)
         self.assertIn("earnings-multiplier", criterion.assumption_names)
+        mismatched_period = scenario.model_copy(update={"period": "FY2024"})
+        with self.assertRaisesRegex(ValueError, "reporting period"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                franchise_value=franchise,
+                scenarios=[mismatched_period],
+            )
+        mismatched_shares = scenario.model_copy(
+            update={"diluted_shares": Decimal("11")}
+        )
+        with self.assertRaisesRegex(ValueError, "diluted share counts"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                franchise_value=franchise,
+                scenarios=[mismatched_shares],
+            )
 
     def test_franchise_cutoff_must_match_other_valuation_inputs(self):
         franchise = GreenwaldFranchiseValueAnalysis(
