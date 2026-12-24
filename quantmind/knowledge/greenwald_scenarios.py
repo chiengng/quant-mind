@@ -249,7 +249,9 @@ def build_greenwald_valuation_scenarios(
     if asset_value.diluted_shares_unit.strip().casefold() != _share_count_unit(
         asset_value.unit
     ):
-        raise ValueError("asset diluted share unit must match monetary unit scale")
+        raise ValueError(
+            "asset diluted share unit must match monetary unit scale"
+        )
     if asset.diluted_shares != epv.diluted_shares:
         raise ValueError("asset value and EPV diluted shares must match")
     names = [item.name for item in scenarios]
@@ -261,7 +263,10 @@ def build_greenwald_valuation_scenarios(
     )
     results: list[GreenwaldValuationScenarioResult] = []
     for scenario in scenarios:
-        if scenario.unit.strip().casefold() != asset_value.unit.strip().casefold():
+        if (
+            scenario.unit.strip().casefold()
+            != asset_value.unit.strip().casefold()
+        ):
             raise ValueError("scenario unit must match asset value and EPV units")
         if any(
             assumption.as_of != asset.as_of
