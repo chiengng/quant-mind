@@ -126,6 +126,12 @@ from quantmind.preprocess.sec_evidence_coverage import (
     compare_sec_evidence_coverage,
     index_sec_evidence_coverage,
 )
+from quantmind.preprocess.sec_fact_version_history import (
+    SecFactRevisionCandidate,
+    SecFactVersion,
+    SecFactVersionHistory,
+    index_sec_fact_version_history,
+)
 from quantmind.preprocess.sec_filing_archive import (
     SecFilingArchiveEntry,
     extract_filing_artifact,
@@ -331,7 +337,11 @@ __all__ = [
     "SecFact",
     "SecFactCandidateSet",
     "SecFactPeriod",
+    "SecFactRevisionCandidate",
+    "SecFactVersion",
+    "SecFactVersionHistory",
     "classify_sec_fact_period",
+    "index_sec_fact_version_history",
     "compare_sec_fact_candidates",
     "SecFiling",
     "SecFilingArchive",
