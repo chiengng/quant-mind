@@ -105,13 +105,33 @@ def _header_rows(
 
 
 def _header_context(
-    rows: tuple[SecFilingTableRow, ...], column_index: int
+    rows: tuple[SecFilingTableRow, ...],
+    column_start: int,
+    column_span: int = 1,
 ) -> tuple[str, ...]:
+    column_end = column_start + column_span
     return tuple(
         cell.text
         for row in rows
         for cell in row.cells
-        if cell.cell_index == column_index and cell.text.strip()
+        if (
+            (
+                cell.column_start
+                if cell.column_start is not None
+                else cell.cell_index
+            )
+            < column_end
+            and column_start
+            < (
+                (
+                    cell.column_start
+                    if cell.column_start is not None
+                    else cell.cell_index
+                )
+                + cell.column_span
+            )
+            and cell.text.strip()
+        )
     )
 
 
@@ -147,7 +167,14 @@ def extract_sec_greenwald_segment_table_values(
             row_label_cell = nonempty[0]
             row_label = row_label_cell.text
             for cell in nonempty[1:]:
-                header_context = _header_context(headers, cell.cell_index)
+                column_index = (
+                    cell.column_start
+                    if cell.column_start is not None
+                    else cell.cell_index
+                )
+                header_context = _header_context(
+                    headers, column_index, cell.column_span
+                )
                 context_text = " ".join(header_context)
                 parsed = _parse_decimal(cell.text)
                 local_warnings: list[str] = []
@@ -187,7 +214,7 @@ def extract_sec_greenwald_segment_table_values(
                         row=row,
                         cell=cell,
                         row_label=row_label,
-                        column_index=cell.cell_index,
+                        column_index=column_index,
                         header_context=header_context,
                         raw_value=cell.text,
                         parsed_value=parsed,
