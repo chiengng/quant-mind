@@ -200,6 +200,7 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
 from quantmind.preprocess.sec_greenwald_readiness import (
     CriterionReadinessStatus,
     GreenwaldCriterion,
+    SecGreenwaldAutomatedInputReadiness,
     SecGreenwaldCriterionReadiness,
     SecGreenwaldReadinessReport,
     SecGreenwaldSourceReadiness,
@@ -397,6 +398,7 @@ __all__ = [
     "index_sec_greenwald_dossier",
     "CriterionReadinessStatus",
     "GreenwaldCriterion",
+    "SecGreenwaldAutomatedInputReadiness",
     "SecGreenwaldCriterionReadiness",
     "SecGreenwaldReadinessReport",
     "SecGreenwaldSourceReadiness",
