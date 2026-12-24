@@ -5,8 +5,8 @@ for one issuer without turning them into selected valuation inputs. It retains
 the typed review objects for accession-aware fact versions, discrete-quarter
 arithmetic candidates, capex/depreciation diagnostics, exact-tag unusual-item
 leads, optional dimensional taxonomy assessments, and optional Greenwald
-readiness, exact taxonomy-to-metric candidates, and filing-level segment/business-mix
-disclosure candidates.
+readiness, exact taxonomy-to-metric candidates, filing-level segment/business-mix
+disclosure candidates, and Greenwald valuation input candidate buckets.
 
 The readiness report also carries an `automated_inputs` coverage summary:
 mapped, provisional and unmapped metric candidate counts; metric context group
