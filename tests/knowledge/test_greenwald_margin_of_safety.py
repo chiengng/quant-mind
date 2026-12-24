@@ -94,14 +94,14 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "maximum entry price"):
             GreenwaldMarginOfSafetyAnalysis(**values)
 
-    def test_rejects_assumption_value_or_cutoff_mismatch(self):
-        with self.assertRaisesRegex(ValueError, "must match required margin"):
-            build_greenwald_margin_of_safety_analysis(
-                _valuation(),
-                _price(),
-                reference_basis="earnings_power",
-                margin_of_safety_assumption=_margin_assumption(value="0.30"),
-            )
+    def test_assumption_value_is_used_and_cutoff_must_match(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(value="0.30"),
+        )
+        self.assertEqual(result.required_margin_of_safety, Decimal("0.30"))
         with self.assertRaisesRegex(ValueError, "cutoff must match valuation"):
             build_greenwald_margin_of_safety_analysis(
                 _valuation(),
@@ -119,12 +119,17 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
             reference_basis="reproduction",
             margin_of_safety_assumption=_margin_assumption(),
         )
-        self.assertEqual(result.maximum_entry_price_per_share, Decimal("8.0"))
+        self.assertEqual(result.maximum_entry_price_per_share, Decimal("7.50"))
         self.assertEqual(result.status, "does_not_meet_threshold")
 
     def test_non_positive_reference_is_not_assessed(self):
         result = build_greenwald_margin_of_safety_analysis(
-            _valuation(earnings_power_value_per_share=Decimal("-1")),
+            _valuation(
+                earnings_power_equity_value=Decimal("-10"),
+                earnings_power_value_per_share=Decimal("-1"),
+                franchise_value=Decimal("-110"),
+                franchise_value_per_share=Decimal("-11"),
+            ),
             _price(),
             reference_basis="earnings_power",
             margin_of_safety_assumption=_margin_assumption(),
