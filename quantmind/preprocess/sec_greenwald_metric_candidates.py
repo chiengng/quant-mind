@@ -7,6 +7,7 @@ remain separate observations.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -64,6 +65,19 @@ class SecGreenwaldMetricCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class SecGreenwaldMetricDiscoveryCandidate:
+    """A taxonomy-label lead for analyst review, never an accepted mapping."""
+
+    fact: SecFact
+    proposed_metric: str
+    taxonomy_concept_qname: str
+    taxonomy_label: str
+    taxonomy_label_source_url: str
+    period_type: MetricPeriodType
+    warning: str
+
+
+@dataclass(frozen=True, slots=True)
 class SecGreenwaldMetricCandidateGroup:
     """Candidates sharing an exact metric, unit and reported period context."""
 
@@ -89,6 +103,7 @@ class SecGreenwaldMetricCandidateReview:
     unmapped_facts: tuple[SecFact, ...]
     warnings: tuple[str, ...]
     groups: tuple[SecGreenwaldMetricCandidateGroup, ...] = ()
+    discovery_candidates: tuple[SecGreenwaldMetricDiscoveryCandidate, ...] = ()
 
 
 # This registry is intentionally conservative. A metric can have multiple
@@ -705,6 +720,145 @@ def _group_metric_candidates(
     return tuple(groups), tuple(warnings)
 
 
+_DISCOVERY_LABEL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "revenue",
+        re.compile(
+            r"\\b(net sales|sales revenue|revenue from contracts|total revenue)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "operating_income",
+        re.compile(
+            r"\\b(operating income|income from operations|operating profit)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "net_income",
+        re.compile(
+            r"\\b(net income|profit for the period|profit or loss)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "operating_cash_flow",
+        re.compile(
+            r"\\b(net cash (provided by|used in) operating activities)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "capital_expenditures",
+        re.compile(
+            r"\\b(payments? to acquire|purchases? of) (property|property, plant|fixed assets|plant and equipment)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "depreciation_amortization",
+        re.compile(
+            r"\\b(depreciation|amortization|depreciation and amortization)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "cash_and_equivalents",
+        re.compile(
+            r"\\b(cash and cash equivalents|cash equivalents)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    ("total_assets", re.compile(r"\\btotal assets\\b", re.IGNORECASE)),
+    (
+        "total_liabilities",
+        re.compile(r"\\btotal liabilities\\b", re.IGNORECASE),
+    ),
+    (
+        "long_term_debt",
+        re.compile(r"\\b(long[- ]term debt|borrowings)\\b", re.IGNORECASE),
+    ),
+    ("inventory", re.compile(r"\\binventor(y|ies)\\b", re.IGNORECASE)),
+    (
+        "accounts_receivable",
+        re.compile(
+            r"\\b(accounts? receivable|trade receivables)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "stockholders_equity",
+        re.compile(
+            r"\\b(stockholders'? equity|shareholders'? equity)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "income_tax_expense",
+        re.compile(
+            r"\\b(income tax expense|income tax benefit)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+
+def _taxonomy_metric_discovery_candidates(
+    facts: tuple[SecFact, ...],
+    taxonomies_by_accession: dict[str, TaxonomyData],
+    explicitly_mapped: set[tuple[str, str]],
+) -> tuple[SecGreenwaldMetricDiscoveryCandidate, ...]:
+    """Suggest metric families from unique accession taxonomy labels only."""
+    discovered: list[SecGreenwaldMetricDiscoveryCandidate] = []
+    for fact in facts:
+        if (fact.taxonomy.casefold(), fact.tag) in explicitly_mapped:
+            continue
+        if fact.accession_number is None:
+            continue
+        taxonomy = taxonomies_by_accession.get(fact.accession_number)
+        if taxonomy is None:
+            continue
+        concepts = tuple(
+            item for item in taxonomy.concepts if item.name == fact.tag
+        )
+        qnames = {item.qname for item in concepts}
+        if len(qnames) != 1:
+            continue
+        qname = next(iter(qnames))
+        for label in taxonomy.labels:
+            if (
+                label.concept_qname != qname
+                or label.language not in {None, "en", "en-US"}
+                or not label.text.strip()
+            ):
+                continue
+            matches = [
+                metric
+                for metric, pattern in _DISCOVERY_LABEL_PATTERNS
+                if pattern.search(label.text)
+            ]
+            if len(matches) != 1:
+                continue
+            discovered.append(
+                SecGreenwaldMetricDiscoveryCandidate(
+                    fact=fact,
+                    proposed_metric=matches[0],
+                    taxonomy_concept_qname=qname,
+                    taxonomy_label=label.text,
+                    taxonomy_label_source_url=label.source_url,
+                    period_type="instant" if fact.start is None else "duration",
+                    warning=(
+                        "Taxonomy-label discovery only: this is not an explicit "
+                        "mapping, canonical fact selection, or accounting conclusion. "
+                        "Confirm the concept definition, periodType, dimensions, "
+                        "unit, context and filing presentation before use."
+                    ),
+                )
+            )
+    return tuple(discovered)
+
+
 def map_sec_greenwald_metric_candidates(
     facts: tuple[SecFact, ...],
     *,
@@ -859,11 +1013,20 @@ def map_sec_greenwald_metric_candidates(
     candidate_tuple = tuple(candidates)
     groups, group_warnings = _group_metric_candidates(candidate_tuple)
     warnings.extend(group_warnings)
+    discovery_candidates = _taxonomy_metric_discovery_candidates(
+        facts, taxonomies, set(definition_index)
+    )
+    if discovery_candidates:
+        warnings.append(
+            f"{len(discovery_candidates)} custom taxonomy label matches are available "
+            "as discovery-only metric leads; none is promoted to an explicit mapping."
+        )
     return SecGreenwaldMetricCandidateReview(
         candidates=candidate_tuple,
         unmapped_facts=tuple(unmapped),
         warnings=tuple(dict.fromkeys(warnings)),
         groups=groups,
+        discovery_candidates=discovery_candidates,
     )
 
 
@@ -874,6 +1037,7 @@ __all__ = [
     "MetricPeriodType",
     "SecGreenwaldMetricCandidate",
     "SecGreenwaldMetricCandidateGroup",
+    "SecGreenwaldMetricDiscoveryCandidate",
     "SecGreenwaldMetricCandidateReview",
     "SecGreenwaldMetricDefinition",
     "map_sec_greenwald_metric_candidates",
