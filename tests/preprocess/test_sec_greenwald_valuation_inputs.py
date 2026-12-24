@@ -7,6 +7,7 @@ from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     MetricMappingStatus,
     SecGreenwaldMetricCandidate,
+    SecGreenwaldMetricCandidateGroup,
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
 )
@@ -76,6 +77,19 @@ def test_builds_family_input_buckets_without_selecting_facts():
         candidates=(mapped_revenue, provisional_ppe),
         unmapped_facts=(),
         warnings=(),
+        groups=(
+            SecGreenwaldMetricCandidateGroup(
+                metric="revenue",
+                unit="USD",
+                period_start=date(2025, 1, 1),
+                period_end=date(2025, 12, 31),
+                candidate_indices=(0,),
+                tags=("Revenues",),
+                accessions=("0000001234-26-000001",),
+                missing_accession_count=0,
+                status="single_candidate",
+            ),
+        ),
     )
     segment_review = SecGreenwaldSegmentDisclosureReview(
         candidates=(),
@@ -98,6 +112,7 @@ def test_builds_family_input_buckets_without_selecting_facts():
     )
     assert revenue_input.status == "available"
     assert revenue_input.candidate_indices == (0,)
+    assert revenue_input.group_indices == (0,)
     assert ppe_input.status == "provisional"
     assert ppe_input.candidate_indices == (1,)
     asset_family = next(
