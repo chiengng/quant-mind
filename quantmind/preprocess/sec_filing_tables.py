@@ -317,8 +317,8 @@ def _html_footnotes(
         text_parts = [_collapse(" ".join(element.itertext()))]
         line_start = element.sourceline
         line_end = line_start
-        continuation_id = (
-            element.get("continuedAt") or element.get("continuedat")
+        continuation_id = element.get("continuedAt") or element.get(
+            "continuedat"
         )
         seen_ids = {element_id} if element_id else set()
         local_warnings: list[str] = []
@@ -343,10 +343,9 @@ def _html_footnotes(
             if continuation_text:
                 text_parts.append(continuation_text)
             line_end = continuation.sourceline or line_end
-            continuation_id = (
-                continuation.get("continuedAt")
-                or continuation.get("continuedat")
-            )
+            continuation_id = continuation.get(
+                "continuedAt"
+            ) or continuation.get("continuedat")
         text = " ".join(part for part in text_parts if part)
         if not text:
             continue
