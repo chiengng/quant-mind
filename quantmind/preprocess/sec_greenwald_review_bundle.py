@@ -119,6 +119,12 @@ def build_sec_greenwald_review_bundle(
             "Dimensional fact-to-taxonomy assessment was not supplied; "
             "no conclusion about dimensional coverage or membership is available."
         )
+    elif not dimensional_taxonomy:
+        warnings.append(
+            "No filing-level dimensional reviews were produced. Check Inline "
+            "XBRL and taxonomy source coverage; this is not evidence that the "
+            "issuer has no dimensional disclosures."
+        )
     else:
         for filing_review in dimensional_taxonomy:
             warnings.extend(filing_review.review.warnings)
