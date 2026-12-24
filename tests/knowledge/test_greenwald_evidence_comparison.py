@@ -182,7 +182,13 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                     "40",
                     date(2025, 1, 1),
                     date(2025, 12, 31),
-                    dimensions=(("us-gaap:StatementBusinessSegmentsAxis", "us-gaap:NorthAmericaMember", "North America"),),
+                    dimensions=(
+                        (
+                            "us-gaap:StatementBusinessSegmentsAxis",
+                            "us-gaap:NorthAmericaMember",
+                            "North America",
+                        ),
+                    ),
                 ),
             ]
         )
@@ -190,8 +196,16 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
 
     def test_dimension_order_does_not_change_comparison_context(self):
         north_america = (
-            ("us-gaap:StatementBusinessSegmentsAxis", "us-gaap:NorthAmericaMember", "North America"),
-            ("us-gaap:ProductOrServiceAxis", "us-gaap:BeveragesMember", "Beverages"),
+            (
+                "us-gaap:StatementBusinessSegmentsAxis",
+                "us-gaap:NorthAmericaMember",
+                "North America",
+            ),
+            (
+                "us-gaap:ProductOrServiceAxis",
+                "us-gaap:BeveragesMember",
+                "Beverages",
+            ),
         )
         results = compare_greenwald_evidence(
             [
