@@ -7,12 +7,11 @@ establish that an item is non-recurring, non-cash, or removable from earnings.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 from typing import Literal
 
 from quantmind.preprocess.sec_edgar import SecFact
 
-UnusualItemCategory = Literal[
+SecUnusualItemCategory = Literal[
     "impairment",
     "restructuring",
     "litigation_or_settlement",
@@ -38,7 +37,7 @@ _TAG_CATEGORIES: dict[str, UnusualItemCategory] = {
 class SecUnusualItemLead:
     """One exact-tag observation that merits recurrence and accounting review."""
 
-    category: UnusualItemCategory
+    category: SecUnusualItemCategory
     fact: SecFact
     review_questions: tuple[str, ...]
 
