@@ -86,6 +86,7 @@ def index_sec_unusual_item_leads(
             item.fact.start or item.fact.end,
             item.fact.accession_number or "",
             item.fact.tag,
+            item.fact.value,
         )
     )
     warnings = [
