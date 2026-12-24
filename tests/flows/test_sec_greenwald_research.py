@@ -106,6 +106,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
         "assess_sec_greenwald_readiness": Mock(return_value=readiness),
         "map_sec_greenwald_metric_candidates": Mock(return_value=metric_review),
+        "build_sec_greenwald_tax_rate_review": Mock(
+            return_value=SimpleNamespace(warnings=("tax warning",))
+        ),
         "build_sec_greenwald_review_bundle": Mock(return_value=review_bundle),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
@@ -172,6 +175,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "13F warning",
         "coverage warning",
         "dossier warning",
+        "tax warning",
         "No Inline XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
     }
     async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
@@ -183,7 +187,12 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
     assert review_kwargs.kwargs["metric_candidates"] is metric_review
     assert review_kwargs.kwargs["segment_disclosures"] == ()
+    tax_review = sync_mocks["build_sec_greenwald_tax_rate_review"].return_value
+    assert review_kwargs.kwargs["tax_rate_review"] is tax_review
     assert review_kwargs.kwargs["readiness"] is readiness
+    sync_mocks["build_sec_greenwald_tax_rate_review"].assert_called_once_with(
+        metric_review
+    )
     readiness_kwargs = sync_mocks[
         "assess_sec_greenwald_readiness"
     ].call_args.kwargs
