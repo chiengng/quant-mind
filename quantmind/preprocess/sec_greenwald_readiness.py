@@ -16,16 +16,16 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
+from quantmind.preprocess.sec_greenwald_dossier import (
+    GreenwaldResearchTopic,
+    SecGreenwaldDossier,
+    SecGreenwaldEvidenceRecord,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
-)
-from quantmind.preprocess.sec_greenwald_dossier import (
-    GreenwaldResearchTopic,
-    SecGreenwaldDossier,
-    SecGreenwaldEvidenceRecord,
 )
 
 GreenwaldCriterion = Literal[
