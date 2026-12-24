@@ -236,7 +236,8 @@ class GreenwaldValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "cutoff"):
             build_greenwald_validation_report(
-                _readiness(), normalization=self._normalization(),
+                _readiness(),
+                normalization=self._normalization(),
                 franchise_value=franchise,
             )
 
