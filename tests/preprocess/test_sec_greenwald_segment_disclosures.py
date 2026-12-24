@@ -82,6 +82,7 @@ def test_standard_business_segment_axis_yields_original_candidate():
     candidate = review.candidates[0]
     assert candidate.observation is fact
     assert candidate.axis_classification == "business_segment"
+    assert candidate.measure_classification == "revenue"
     assert candidate.member == "issuer:NorthAmericaMember"
     assert candidate.unit_definition is unit
     assert candidate.taxonomy_assessment.taxonomy_source_urls == (
@@ -160,3 +161,27 @@ def test_empty_inventory_is_unknown_segment_coverage():
     )
     assert review.candidates == ()
     assert any("unknown" in item for item in review.warnings)
+
+
+def test_extension_measure_is_not_classified_from_revenue_like_name():
+    fact, dimension = observation(value=125)
+    fact = SecDimensionalFactObservation(
+        concept="issuer:RevenueLikeMeasure",
+        context_ref=fact.context_ref,
+        unit_ref=fact.unit_ref,
+        raw_value=fact.raw_value,
+        value=fact.value,
+        decimals=fact.decimals,
+        precision=fact.precision,
+        is_nil=fact.is_nil,
+        hidden=fact.hidden,
+        period_start=fact.period_start,
+        period_end=fact.period_end,
+        period_instant=fact.period_instant,
+        dimensions=fact.dimensions,
+    )
+    inventory = SecDimensionalFactInventory((fact,), (dimension.axis,), ())
+    review = assess_sec_greenwald_segment_disclosures(
+        inventory, review_for(fact, dimension)
+    )
+    assert review.candidates[0].measure_classification == "unclassified_measure"
