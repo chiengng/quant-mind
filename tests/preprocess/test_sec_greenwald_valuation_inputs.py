@@ -148,9 +148,7 @@ def test_missing_reviews_are_unknown_not_zero_or_absent():
     assert any("coverage is unknown" in item for item in result.warnings)
     assert any("unknown, not zero" in item for item in result.warnings)
     franchise = next(
-        item
-        for item in result.family_reviews
-        if item.family == "franchise_quality"
+        item for item in result.family_reviews if item.family == "franchise_quality"
     )
     assert franchise.segment_candidate_count == 0
     assert any("unknown" in item for item in franchise.warnings)
