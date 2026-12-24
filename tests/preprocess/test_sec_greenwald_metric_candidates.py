@@ -1,0 +1,165 @@
+"""Tests for exact, taxonomy-aware Greenwald metric candidates."""
+
+from datetime import date
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+
+from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    SecGreenwaldMetricDefinition,
+    map_sec_greenwald_metric_candidates,
+)
+
+
+def fact(
+    *,
+    taxonomy: str = "us-gaap",
+    tag: str = "Revenues",
+    accession: str | None = "0001",
+    start: date | None = date(2024, 1, 1),
+) -> SecFact:
+    return SecFact(
+        cik="0000000001",
+        taxonomy=taxonomy,
+        tag=tag,
+        label=tag,
+        value=Decimal("100"),
+        unit="USD",
+        start=start,
+        end=date(2024, 12, 31),
+        accession_number=accession,
+        form="10-K",
+        filed=date(2025, 2, 15),
+        fiscal_year=2024,
+        fiscal_period="FY",
+        frame=None,
+    )
+
+
+def taxonomy(*, tag: str = "Revenues", period_type: str = "duration"):
+    return SimpleNamespace(
+        concepts=(
+            SimpleNamespace(
+                name=tag,
+                qname=f"us-gaap:{tag}",
+                source_url="https://sec.example/taxonomy.xsd",
+                period_type=period_type,
+            ),
+        )
+    )
+
+
+def test_exact_standard_mapping_validates_accession_taxonomy():
+    source = fact()
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": taxonomy()}
+    )
+    candidate = review.candidates[0]
+    assert candidate.fact is source
+    assert candidate.metric == "revenue"
+    assert candidate.status == "mapped"
+    assert candidate.taxonomy_concept_qnames == ("us-gaap:Revenues",)
+    assert candidate.taxonomy_source_urls == (
+        "https://sec.example/taxonomy.xsd",
+    )
+
+
+def test_unmapped_custom_tag_is_preserved_without_label_inference():
+    source = fact(taxonomy="example", tag="AdjustedSales")
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": taxonomy(tag="AdjustedSales")}
+    )
+    assert review.unmapped_facts == (source,)
+    assert review.candidates[0].status == "unmapped"
+    assert review.candidates[0].metric is None
+
+
+def test_custom_tag_requires_an_explicit_mapping():
+    source = fact(taxonomy="example", tag="AdjustedSales")
+    definition = SecGreenwaldMetricDefinition(
+        metric="revenue",
+        taxonomy="example",
+        tag="AdjustedSales",
+        period_type="duration",
+        description="Issuer-defined adjusted sales measure.",
+        mapping_source="Analyst-approved explicit mapping",
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (source,),
+        taxonomies_by_accession={"0001": taxonomy(tag="AdjustedSales")},
+        definitions=(definition,),
+    )
+    assert review.candidates[0].status == "mapped"
+    assert review.candidates[0].metric == "revenue"
+
+
+def test_missing_accession_taxonomy_is_provisional_not_failed_or_selected():
+    source = fact()
+    review = map_sec_greenwald_metric_candidates((source,))
+    assert review.candidates[0].status == "taxonomy_not_supplied"
+    assert review.candidates[0].metric == "revenue"
+    assert "provisional" in review.candidates[0].warnings[0]
+
+
+def test_taxonomy_concept_missing_is_explicit():
+    source = fact()
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": taxonomy(tag="OtherTag")}
+    )
+    assert review.candidates[0].status == "taxonomy_concept_not_found"
+
+
+def test_ambiguous_taxonomy_local_name_is_not_resolved_by_prefix_guessing():
+    source = fact()
+    dts = SimpleNamespace(
+        concepts=(
+            SimpleNamespace(
+                name="Revenues",
+                qname="us-gaap:Revenues",
+                source_url="https://sec.example/a.xsd",
+                period_type="duration",
+            ),
+            SimpleNamespace(
+                name="Revenues",
+                qname="other:Revenues",
+                source_url="https://sec.example/b.xsd",
+                period_type="duration",
+            ),
+        )
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": dts}
+    )
+    assert review.candidates[0].status == "taxonomy_concept_ambiguous"
+    assert len(review.candidates[0].taxonomy_concept_qnames) == 2
+
+
+def test_fact_period_type_must_match_definition_and_taxonomy():
+    source = fact(start=None)
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": taxonomy(period_type="duration")}
+    )
+    assert review.candidates[0].status == "period_type_mismatch"
+
+
+def test_duplicate_registry_pair_is_rejected():
+    definition = SecGreenwaldMetricDefinition(
+        metric="revenue",
+        taxonomy="us-gaap",
+        tag="Revenues",
+        period_type="duration",
+        description="Revenue.",
+        mapping_source="explicit",
+    )
+    with pytest.raises(ValueError, match="must not repeat"):
+        map_sec_greenwald_metric_candidates(
+            (fact(),), definitions=(definition, definition)
+        )
+
+
+def test_empty_facts_are_unknown_coverage():
+    review = map_sec_greenwald_metric_candidates(())
+    assert review.candidates == ()
+    assert any("unknown" in warning for warning in review.warnings)
