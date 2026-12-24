@@ -167,6 +167,11 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
         ("123456789",), cfg=config_values["form13f_cfg"]
     )
+    review_kwargs = sync_mocks["build_sec_greenwald_review_bundle"].call_args
+    assert review_kwargs.args == ((),)
+    assert review_kwargs.kwargs["expected_cik"] == issuer.cik
+    assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
+    assert review_kwargs.kwargs["readiness"] is readiness
     coverage_kwargs = sync_mocks["index_sec_evidence_coverage"].call_args.kwargs
     assert coverage_kwargs["ownership_search"] is ownership
     assert coverage_kwargs["ownership_documents"] is ownership_documents
@@ -182,6 +187,44 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         cfg=config_values["ownership_search_cfg"],
         archive_cfg=config_values["filing_archive_cfg"],
     )
+
+
+def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(monkeypatch):
+    inline_source = SimpleNamespace(url="https://sec.example/inline.htm")
+    taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
+    filing = SimpleNamespace(accession_number="0000000001-25-000001")
+    inline_document = SimpleNamespace(
+        filing=filing, data=object(), source=inline_source
+    )
+    taxonomy_document = SimpleNamespace(
+        filing=filing,
+        data=object(),
+        source=taxonomy_source,
+        taxonomy_sources=(),
+    )
+    inventory = SimpleNamespace(observations=(object(),), warnings=())
+    assessment = SimpleNamespace(assessments=(object(),), warnings=())
+    monkeypatch.setattr(
+        flow,
+        "inventory_inline_dimensional_facts",
+        Mock(return_value=inventory),
+    )
+    matcher = Mock(return_value=assessment)
+    monkeypatch.setattr(flow, "assess_dimensional_facts_against_taxonomy", matcher)
+
+    reviews, warnings = flow._index_dimensional_taxonomy_reviews(
+        SimpleNamespace(documents=(inline_document,)),
+        SimpleNamespace(documents=(taxonomy_document,)),
+    )
+
+    assert warnings == ()
+    assert len(reviews) == 1
+    assert reviews[0].filing is filing
+    assert reviews[0].inline_source is inline_source
+    assert reviews[0].taxonomy_sources == (taxonomy_source,)
+    assert reviews[0].review is assessment
+    matcher.assert_called_once_with(inventory, taxonomy_document.data)
+
 
 
 @pytest.mark.asyncio
