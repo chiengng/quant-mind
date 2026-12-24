@@ -137,7 +137,10 @@ def test_ambiguous_asset_claim_cell_is_retained_without_numeric_coercion():
     assert review.candidates[0].parsed_value is None
     assert review.candidates[0].cell.references == ("fn2",)
     assert review.candidates[0].unresolved_footnote_references == ("fn2",)
-    assert any("could not be resolved" in item for item in review.candidates[0].warnings)
+    assert any(
+        "could not be resolved" in item
+        for item in review.candidates[0].warnings
+    )
 
 
 def test_empty_asset_claim_table_review_is_unknown_not_zero():
