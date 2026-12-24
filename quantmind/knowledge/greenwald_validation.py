@@ -211,7 +211,7 @@ def build_greenwald_validation_report(
             status: GreenwaldValidationStatus = "conflicted"
         elif not has_readiness and not evidence_ids:
             status = "not_assessed"
-        elif item.limitations or not item.evidence_count:
+        elif item.status != "evidence_available" or not item.evidence_count:
             status = "insufficient_evidence"
         else:
             status = "partially_supported"
