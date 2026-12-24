@@ -80,6 +80,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     dossier = SimpleNamespace(warnings=("dossier warning",))
     readiness = object()
     metric_review = SimpleNamespace(candidates=())
+    valuation_review = SimpleNamespace(warnings=())
     review_bundle = SimpleNamespace(warnings=())
 
     async_mocks = {
@@ -106,6 +107,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
         "assess_sec_greenwald_readiness": Mock(return_value=readiness),
         "map_sec_greenwald_metric_candidates": Mock(return_value=metric_review),
+        "build_sec_greenwald_valuation_input_review": Mock(
+            return_value=valuation_review
+        ),
         "build_sec_greenwald_review_bundle": Mock(return_value=review_bundle),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
@@ -183,7 +187,13 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
     assert review_kwargs.kwargs["metric_candidates"] is metric_review
     assert review_kwargs.kwargs["segment_disclosures"] == ()
+    assert review_kwargs.kwargs["valuation_inputs"] is valuation_review
     assert review_kwargs.kwargs["readiness"] is readiness
+    valuation_kwargs = sync_mocks[
+        "build_sec_greenwald_valuation_input_review"
+    ].call_args
+    assert valuation_kwargs.args == (metric_review,)
+    assert valuation_kwargs.kwargs["segment_disclosures"] == ()
     readiness_kwargs = sync_mocks[
         "assess_sec_greenwald_readiness"
     ].call_args.kwargs
