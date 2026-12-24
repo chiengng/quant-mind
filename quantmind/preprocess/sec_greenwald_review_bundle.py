@@ -158,13 +158,19 @@ def build_sec_greenwald_review_bundle(
         issuer_cik = readiness_cik
 
     if segment_table_indexes is not None:
-        table_ciks = {_cik_key(item.issuer_cik) for item in segment_table_indexes}
+        table_ciks = {
+            _cik_key(item.issuer_cik) for item in segment_table_indexes
+        }
         if len(table_ciks) > 1:
             raise ValueError(
                 "SEC Greenwald segment table indexes must belong to one issuer."
             )
         table_cik = next(iter(table_ciks), None)
-        if issuer_cik is not None and table_cik is not None and issuer_cik != table_cik:
+        if (
+            issuer_cik is not None
+            and table_cik is not None
+            and issuer_cik != table_cik
+        ):
             raise ValueError(
                 "SEC segment table index CIK does not match the review bundle issuer."
             )
@@ -189,6 +195,11 @@ def build_sec_greenwald_review_bundle(
         warnings_segment_tables = (
             "Segment table discovery inputs were not supplied; table-level "
             "business-mix coverage is unknown.",
+        )
+    elif not segment_table_indexes:
+        warnings_segment_tables = (
+            "No filing table indexes were supplied; segment table coverage "
+            "is unknown, not evidence of absence.",
         )
     else:
         warnings_segment_tables = tuple(
