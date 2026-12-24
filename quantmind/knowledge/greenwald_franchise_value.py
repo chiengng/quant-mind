@@ -44,17 +44,24 @@ class GreenwaldFranchiseValueAnalysis(BaseModel):
         if self.franchise_value != (
             self.earnings_power_equity_value - self.reproduction_net_asset_value
         ):
-            raise ValueError("franchise_value must equal EPV equity value less NAV")
+            raise ValueError(
+                "franchise_value must equal EPV equity value less NAV"
+            )
         if self.reproduction_value_per_share != (
             self.reproduction_net_asset_value / self.diluted_shares
         ):
-            raise ValueError("reproduction value per share must equal NAV per share")
+            raise ValueError(
+                "reproduction value per share must equal NAV per share"
+            )
         if self.earnings_power_value_per_share != (
             self.earnings_power_equity_value / self.diluted_shares
         ):
-            raise ValueError("EPV per share must equal EPV equity value per share")
+            raise ValueError(
+                "EPV per share must equal EPV equity value per share"
+            )
         if self.franchise_value_per_share != (
-            self.earnings_power_value_per_share - self.reproduction_value_per_share
+            self.earnings_power_value_per_share
+            - self.reproduction_value_per_share
         ):
             raise ValueError(
                 "franchise value per share must equal EPV per share less "
