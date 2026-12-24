@@ -379,3 +379,16 @@ contains words such as "operating segments" or "geography". Labels do not
 establish reportable-segment status, economic meaning, aggregation eligibility,
 or a business archetype. Typed dimensions and unresolved taxonomy membership
 remain subject to the existing warnings and analyst review.
+
+
+### Asset reproduction-cost disclosure leads
+
+The asset/claims table discovery index also flags tables whose captions,
+summaries or cells contain narrow replacement-cost phrases such as
+"replacement cost", "reproduction cost" or "cost to replace". These are
+source-preserving research leads only. They do not establish that the disclosed
+amount is current, comparable, complete, economically reproducible or an
+appropriate reproduction-value estimate. The reviewer must inspect the
+original filing, asset scope, valuation date, measurement basis, condition,
+obsolescence, capacity and omitted intangible/network assets. No amount is
+annualized, adjusted or promoted into a valuation input automatically.
