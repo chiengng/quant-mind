@@ -1,51 +1,65 @@
-import unittest
-from decimal import Decimal as D
+"""Tests for the evidence-linked Coca-Cola Greenwald case."""
 
-from quantmind.knowledge.ko_greenwald_case import (
-    Inputs,
-    earnings_power_value,
-    net_debt_adjustment,
-    reproduction_cost,
-    sensitivity,
-    valuation,
-)
+import unittest
+from decimal import Decimal
+
+from quantmind.knowledge.ko_greenwald_case import build_ko_greenwald_case
+
+D = Decimal
 
 
 class TestKoGreenwaldCase(unittest.TestCase):
-    def test_debt_includes_loans_and_notes_payable(self):
+    def test_case_uses_shared_greenwald_contracts(self):
+        case = build_ko_greenwald_case()
         self.assertEqual(
-            net_debt_adjustment(Inputs()), D("37.305") - D("41.619")
+            case.normalization.metrics[0].normalized_value, D("15.337")
+        )
+        self.assertEqual(
+            case.earnings_power.valuation.normalized_operating_earnings,
+            D("15.337"),
+        )
+        self.assertEqual(case.earnings_power.valuation.net_debt, D("4.314"))
+        self.assertEqual(
+            case.earnings_power.valuation.diluted_shares, D("4.313")
+        )
+        self.assertEqual(
+            case.earnings_power.normalized_metric,
+            case.normalization.metrics[0],
         )
 
-    def test_maintenance_capex_is_explicitly_deducted(self):
-        i = Inputs()
-        result = earnings_power_value(i)
-        self.assertGreater(result["maintenance_capex_bn"], D("0"))
-        self.assertLess(
-            result["epv_per_share"],
-            (
-                result["normalized_nopat_bn"] / i.capitalization_rate
-                + net_debt_adjustment(i)
-            )
-            / i.shares_outstanding_bn,
-        )
-
-    def test_reproduction_bridge_exposes_unpriced_network(self):
-        result = reproduction_cost(Inputs())
-        self.assertGreater(result["brand_investment_proxy_bn"], D("0"))
-        self.assertGreater(result["ppe_replacement_cost_bn"], D("0"))
-        # This proxy intentionally does not claim a bottler-network appraisal.
-        self.assertIn("equity_reproduction_value_bn", result)
-
-    def test_sensitivity_has_all_combinations(self):
-        self.assertEqual(len(sensitivity(Inputs())), 9)
-
-    def test_valuation_reconciles_franchise_residual(self):
-        result = valuation(Inputs())
+    def test_epv_bridge_preserves_evidence_and_assumption_lineage(self):
+        case = build_ko_greenwald_case()
+        bridge = case.earnings_power
+        self.assertIn("sec:fy2025-operating-income", bridge.evidence_ids)
+        self.assertIn("sec:9m2026-operating-income", bridge.evidence_ids)
+        self.assertIn("sec:9m2025-operating-income", bridge.evidence_ids)
         self.assertEqual(
-            result["franchise_residual_per_share"],
-            result["epv_epv_per_share"]
-            - result["reproduction_reproduction_value_per_share"],
+            bridge.assumption_bindings["maintenance_capex_after_tax"],
+            "maintenance-capex-after-tax",
+        )
+        self.assertGreater(bridge.valuation.value_per_share, D("0"))
+
+    def test_partial_reproduction_bridge_reconciles(self):
+        case = build_ko_greenwald_case()
+        bridge = case.partial_reproduction
+        self.assertEqual(
+            bridge.valuation.adjusted_asset_value, D("81.6246")
+        )
+        self.assertEqual(bridge.valuation.total_liabilities, D("68.417"))
+        self.assertEqual(bridge.valuation.net_asset_value, D("13.2076"))
+        self.assertIn("ppe-replacement-uplift", bridge.assumption_names)
+        self.assertIn("brand-investment-proxy", bridge.assumption_names)
+        self.assertEqual(len(bridge.asset_inputs), len(bridge.valuation.assets))
+
+    def test_case_does_not_claim_a_complete_franchise_appraisal(self):
+        case = build_ko_greenwald_case()
+        self.assertNotIn(
+            "franchise_value",
+            case.earnings_power.model_dump(),
+        )
+        self.assertIn(
+            "derived:total-liabilities",
+            case.partial_reproduction.evidence_ids,
         )
 
 
