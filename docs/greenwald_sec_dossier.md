@@ -379,3 +379,17 @@ contains words such as "operating segments" or "geography". Labels do not
 establish reportable-segment status, economic meaning, aggregation eligibility,
 or a business archetype. Typed dimensions and unresolved taxonomy membership
 remain subject to the existing warnings and analyst review.
+### Narrative unusual-item discovery
+
+The Greenwald review bundle now scans extracted filing narrative sections for
+narrow phrases associated with impairment, restructuring, litigation or
+settlement, asset disposals, debt extinguishment, acquisition costs and
+discontinued operations. Each lead retains the original section, accession,
+section locator, matched phrases, bounded text excerpt, source URL and source
+hash.
+
+These are discovery-only leads. A phrase may describe recurring operating
+costs, a risk, a future possibility or historical context rather than a
+current-period unusual expense. The scanner does not decide recurrence,
+materiality, cash/noncash treatment, tax effects or whether earnings should be
+adjusted. No matching phrase is not evidence that no unusual item exists.
