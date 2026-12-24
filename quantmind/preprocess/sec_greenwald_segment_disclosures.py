@@ -109,6 +109,37 @@ def _classify_axis(
     return _US_GAAP_AXIS_CLASSIFICATIONS.get(local, "unclassified_dimension")
 
 
+# Exact US-GAAP concept names only. This classifies the reported measure,
+# not its economic meaning or whether it is a reportable segment.
+_US_GAAP_MEASURE_CLASSIFICATIONS: dict[str, SegmentMeasureClassification] = {
+    "RevenueFromContractWithCustomerExcludingAssessedTax": "revenue",
+    "SalesRevenueNet": "revenue",
+    "Revenues": "revenue",
+    "OperatingIncomeLoss": "operating_income",
+    "Assets": "assets",
+    "DepreciationDepletionAndAmortization": "depreciation_amortization",
+    "PaymentsToAcquirePropertyPlantAndEquipment": "capital_expenditures",
+}
+
+
+def _classify_measure(concept: str) -> SegmentMeasureClassification:
+    """Classify an exact standard US-GAAP concept; never infer extensions."""
+    lexical = concept.strip()
+    if lexical.startswith("{") and "}" in lexical:
+        namespace, local = lexical[1:].split("}", 1)
+        is_us_gaap = "fasb.org/us-gaap/" in namespace
+    elif ":" in lexical:
+        prefix, local = lexical.split(":", 1)
+        is_us_gaap = prefix == "us-gaap"
+    else:
+        return "unclassified_measure"
+    if not is_us_gaap:
+        return "unclassified_measure"
+    return _US_GAAP_MEASURE_CLASSIFICATIONS.get(
+        local, "other_us_gaap_measure"
+    )
+
+
 def assess_sec_greenwald_segment_disclosures(
     inventory: SecDimensionalFactInventory,
     taxonomy_review: SecDimensionalTaxonomyReview,
@@ -187,6 +218,7 @@ def assess_sec_greenwald_segment_disclosures(
                 observation_index=assessment.observation_index,
                 observation=observation,
                 axis_classification=classification,
+                measure_classification=_classify_measure(observation.concept),
                 axis=dimension.axis,
                 axis_expanded=dimension.axis_expanded,
                 member=dimension.member,
@@ -231,5 +263,6 @@ __all__ = [
     "SecGreenwaldSegmentDisclosureCandidate",
     "SecGreenwaldSegmentDisclosureReview",
     "SegmentAxisClassification",
+    "SegmentMeasureClassification",
     "assess_sec_greenwald_segment_disclosures",
 ]
