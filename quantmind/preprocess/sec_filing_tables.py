@@ -52,6 +52,7 @@ class SecFilingTableCell:
     text_truncated: bool = False
     row_span: int = 1
     column_span: int = 1
+    column_start: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -378,6 +379,7 @@ def _html_tables(
             if ancestor is table:
                 row_nodes.append(row)
         truncated = len(row_nodes) > max_rows_per_table
+        occupied_columns: dict[int, int] = {}
         for row_index, row in enumerate(row_nodes[:max_rows_per_table]):
             cell_nodes = row.xpath("./th | ./td")
             if len(cell_nodes) > max_cells_per_row:
@@ -387,7 +389,18 @@ def _html_tables(
                     f"{accession} {filename} table {table_number} row {row_index}."
                 )
             cells = []
+            column_cursor = 0
             for cell_index, cell in enumerate(cell_nodes[:max_cells_per_row]):
+                while occupied_columns.get(column_cursor, -1) > row_index:
+                    column_cursor += 1
+                column_start = column_cursor
+                row_span = _positive_span(cell.get("rowspan"))
+                column_span = _positive_span(cell.get("colspan"))
+                if row_span > 1:
+                    for column in range(column_start, column_start + column_span):
+                        occupied_columns[column] = max(
+                            occupied_columns.get(column, -1), row_index + row_span
+                        )
                 text = _collapse(" ".join(cell.itertext()))
                 text_truncated = len(text) > max_cell_chars
                 if text_truncated:
@@ -407,10 +420,12 @@ def _html_tables(
                         source_line=(line + line_offset) if line else None,
                         references=_references_from_cell(cell),
                         text_truncated=text_truncated,
-                        row_span=_positive_span(cell.get("rowspan")),
-                        column_span=_positive_span(cell.get("colspan")),
+                        row_span=row_span,
+                        column_span=column_span,
+                        column_start=column_start,
                     )
                 )
+                column_cursor += column_span
             row_line = row.sourceline
             rows.append(
                 SecFilingTableRow(
