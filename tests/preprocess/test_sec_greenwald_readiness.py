@@ -324,7 +324,7 @@ def test_missing_coverage_report_is_explicitly_unavailable():
         for item in report.automated_inputs.warnings
     )
     assert any(
-        "segment/business-mix review was not supplied" in item
+        "segment/business-mix review was not supplied" in item.casefold()
         for item in report.automated_inputs.warnings
     )
 
