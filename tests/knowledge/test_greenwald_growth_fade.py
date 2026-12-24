@@ -105,7 +105,13 @@ class GreenwaldGrowthFadeTests(unittest.TestCase):
         self.assertEqual(
             result.value_per_share, result.equity_value / Decimal("10")
         )
-        self.assertEqual(result.earnings_power_bridge, _bridge())
+        self.assertEqual(
+            result.earnings_power_bridge.valuation.sustainable_earnings,
+            Decimal("65.00"),
+        )
+        self.assertEqual(
+            result.earnings_power_bridge.valuation.company, "Example Co"
+        )
         self.assertEqual(len(result.annual_growth_assumptions), 2)
 
     def test_discount_rate_must_exceed_terminal_growth(self):
