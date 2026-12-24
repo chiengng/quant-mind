@@ -1,7 +1,7 @@
 """Explicit Greenwald valuation scenarios with assumption lineage."""
 
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -48,7 +48,7 @@ class GreenwaldValuationScenario(BaseModel):
         for field_name, assumption in self.assumption_bindings.items():
             try:
                 assumption_value = Decimal(assumption.value)
-            except Exception as exc:
+            except InvalidOperation as exc:
                 raise ValueError(
                     f"assumption for {field_name} must have a numeric value"
                 ) from exc
