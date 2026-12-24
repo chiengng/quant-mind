@@ -65,10 +65,6 @@ from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
     build_greenwald_franchise_value_analysis,
 )
-from quantmind.knowledge.greenwald_growth_fade import (
-    GreenwaldGrowthFadeValuation,
-    build_greenwald_growth_fade_valuation,
-)
 from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarginOfSafetyAnalysis,
     GreenwaldMarketPriceObservation,
@@ -91,6 +87,10 @@ from quantmind.knowledge.greenwald_validation import (
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
     build_greenwald_earnings_power_bridge,
+)
+from quantmind.knowledge.greenwald_value_creation import (
+    GreenwaldValueCreationAnalysis,
+    build_greenwald_value_creation_analysis,
 )
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
@@ -157,8 +157,6 @@ __all__ = [
     "GreenwaldDerivedValue",
     "GreenwaldEvidenceReference",
     "GreenwaldExternalRequirement",
-    "GreenwaldGrowthFadeValuation",
-    "build_greenwald_growth_fade_valuation",
     "GreenwaldMarginOfSafetyAnalysis",
     "GreenwaldMarketPriceObservation",
     "build_greenwald_margin_of_safety_analysis",
@@ -167,6 +165,8 @@ __all__ = [
     "GreenwaldValuationScenario",
     "GreenwaldValuationScenarioResult",
     "build_greenwald_valuation_scenarios",
+    "GreenwaldValueCreationAnalysis",
+    "build_greenwald_value_creation_analysis",
     "GreenwaldCriterionValidation",
     "GreenwaldValidationReport",
     "build_greenwald_validation_report",
