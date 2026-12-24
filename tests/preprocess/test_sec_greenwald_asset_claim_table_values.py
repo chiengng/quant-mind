@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import (
+    SecFilingFootnoteEvidence,
     SecFilingTableCell,
     SecFilingTableEvidence,
     SecFilingTableIndex,
@@ -145,3 +146,47 @@ def test_empty_asset_claim_table_review_is_unknown_not_zero():
     )
     assert review.candidates == ()
     assert any("unknown" in item for item in review.warnings)
+
+
+def test_asset_claim_value_candidate_links_same_accession_footnote():
+    table = make_table()
+    footnote = SecFilingFootnoteEvidence(
+        footnote_id="fn1",
+        issuer_cik="1234",
+        issuer_name="Example Issuer",
+        accession_number=table.accession_number,
+        form="10-K",
+        filing_date="2026-02-15",
+        report_date="2025-12-31",
+        filename="annual-report.htm",
+        source_format="html",
+        text="Lease payments include variable amounts.",
+        element_id="fn1",
+        source_line_start=31,
+        source_line_end=31,
+        section_id="notes",
+        section_line_start=8,
+        section_line_end=40,
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+        source_record=table.source_record,
+    )
+    unrelated = replace(
+        footnote,
+        footnote_id="fn1",
+        accession_number="0000001234-25-000009",
+        text="Unrelated prior filing footnote.",
+    )
+    discovered = discover_sec_greenwald_asset_claim_tables(
+        SecFilingTableIndex(
+            "1234", "Example Issuer", (table,), (footnote, unrelated), ()
+        )
+    )
+    review = extract_sec_greenwald_asset_claim_table_values(discovered)
+
+    assert review.candidates[0].cell.references == ("fn1",)
+    assert review.candidates[0].referenced_footnotes == (footnote,)
+    assert review.candidates[0].referenced_footnotes[0].text == (
+        "Lease payments include variable amounts."
+    )
