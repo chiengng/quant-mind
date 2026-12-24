@@ -162,7 +162,6 @@ def build_greenwald_validation_report(
             raise ValueError("margin-of-safety company does not match readiness")
 
     valuation_units = [
-        normalization.metrics[0].unit if normalization and normalization.metrics else None,
         asset_value.unit if asset_value else None,
         earnings_power.unit if earnings_power else None,
         franchise_value.unit if franchise_value else None,
