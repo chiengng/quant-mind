@@ -186,6 +186,15 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldTopicCoverage,
     index_sec_greenwald_dossier,
 )
+from quantmind.preprocess.sec_greenwald_margins import (
+    MarginContextStatus,
+    MarginMetric,
+    MarginObservationStatus,
+    SecGreenwaldMarginContext,
+    SecGreenwaldMarginObservation,
+    SecGreenwaldMarginReview,
+    build_sec_greenwald_margin_review,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
     MetricGroupStatus,
@@ -386,6 +395,13 @@ __all__ = [
     "MetricGroupStatus",
     "MetricMappingStatus",
     "MetricPeriodType",
+    "MarginContextStatus",
+    "MarginMetric",
+    "MarginObservationStatus",
+    "SecGreenwaldMarginContext",
+    "SecGreenwaldMarginObservation",
+    "SecGreenwaldMarginReview",
+    "build_sec_greenwald_margin_review",
     "SecGreenwaldMetricCandidate",
     "SecGreenwaldMetricCandidateGroup",
     "SecGreenwaldMetricCandidateReview",
