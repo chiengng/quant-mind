@@ -354,7 +354,6 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
                 ],
             )
 
-
     def test_adjustment_must_match_metric_unit_and_period(self):
         with self.assertRaises(ValidationError):
             GreenwaldAccountingNormalization(
