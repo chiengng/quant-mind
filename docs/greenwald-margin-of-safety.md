@@ -34,3 +34,5 @@ the assumptions behind the valuation must be reviewed separately.
 The required margin-of-safety assumption is a dimensionless ratio. Its unit
 must be `ratio`, `dimensionless` or `1`; a monetary unit is rejected both when
 building the analysis and when validating a deserialized result.
+
+See the runnable [subsequent-price comparison example](../examples/knowledge/greenwald_margin_of_safety.py).
