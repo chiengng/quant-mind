@@ -4,13 +4,19 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
+from quantmind.preprocess.sec_capital_structure_risk import (
+    index_sec_capital_structure_risk,
+)
 from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
-from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
+from quantmind.preprocess.sec_filing_narratives import (
+    SecFilingNarrativeIndex,
+    SecFilingNarrativeSection,
+)
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingFootnoteEvidence,
     SecFilingTableCell,
@@ -715,4 +721,78 @@ def test_readiness_counts_segment_and_asset_claim_table_dimensions():
     )
     assert automated.asset_claim_table_dimension_counts == (
         ("lease_commitments", 1),
+    )
+
+
+def test_readiness_counts_capital_structure_risk_leads_by_category():
+    section = SecFilingNarrativeSection(
+        accession_number="0000001234-26-000001",
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        form="10-K",
+        filing_date=date(2026, 2, 15),
+        report_date=date(2025, 12, 31),
+        primary_document="annual-report.htm",
+        filename="annual-report.htm",
+        is_primary=True,
+        content_type="text/html",
+        extraction_status="html_extracted",
+        section_order=1,
+        section_id="debt-notes",
+        heading="Debt maturities and covenants",
+        heading_kind="sec_item",
+        heading_level=1,
+        heading_path=("Notes", "Debt maturities and covenants"),
+        line_start=20,
+        line_end=35,
+        text=(
+            "The company has scheduled debt maturities and a revolving "
+            "credit facility subject to leverage covenants."
+        ),
+        topics=("debt_and_liquidity",),
+        matched_terms=(
+            "debt maturities",
+            "revolving credit",
+            "leverage covenants",
+        ),
+        source_url="https://sec.example/filing.htm",
+        source_sha256="b" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+    )
+    narratives = SecFilingNarrativeIndex(
+        ISSUER.cik, ISSUER.name, 1, (section,), ()
+    )
+    risk_index = index_sec_capital_structure_risk(filing_narratives=narratives)
+    report = assess_sec_greenwald_readiness(
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            financial_evidence=_financial_index(),
+            coverage_report=_coverage(_asset_sources()),
+        ),
+        capital_structure_risk=risk_index,
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.capital_structure_risk_lead_count == risk_index.lead_count
+    counts = dict(automated.capital_structure_risk_category_counts)
+    assert counts["debt_maturities"] >= 1
+    assert counts["covenants_and_restrictions"] >= 1
+
+
+def test_missing_capital_structure_risk_index_remains_unknown():
+    report = assess_sec_greenwald_readiness(
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            financial_evidence=_financial_index(),
+            coverage_report=_coverage(_asset_sources()),
+        )
+    )
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.capital_structure_risk_lead_count == 0
+    assert automated.capital_structure_risk_category_counts == ()
+    assert any(
+        "category-level coverage is unknown" in warning
+        for warning in automated.warnings
     )
