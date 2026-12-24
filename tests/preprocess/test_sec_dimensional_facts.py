@@ -1,7 +1,7 @@
 """Tests for source-preserving SEC dimensional fact inventory."""
 
-from decimal import Decimal
 import unittest
+from decimal import Decimal
 
 from quantmind.preprocess.sec_dimensional_facts import (
     inventory_inline_dimensional_facts,
