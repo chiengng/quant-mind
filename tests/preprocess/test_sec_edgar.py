@@ -176,6 +176,44 @@ class SecEdgarParsingTests(unittest.TestCase):
         self.assertEqual(len(comparisons[0].candidates), 2)
         self.assertEqual(normalize_sec_facts((base, conflicting)), ())
 
+    def test_fact_candidates_from_different_issuers_stay_separate(self):
+        first = SecFact(
+            cik="0000000001",
+            taxonomy="us-gaap",
+            tag="Revenues",
+            label="Revenue",
+            value=Decimal("100"),
+            unit="USD",
+            start=date(2023, 1, 1),
+            end=date(2023, 12, 31),
+            accession_number="same-accession",
+            form="10-K",
+            filed=date(2024, 2, 1),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame=None,
+        )
+        second = SecFact(
+            cik="0000000002",
+            taxonomy=first.taxonomy,
+            tag=first.tag,
+            label=first.label,
+            value=Decimal("95"),
+            unit=first.unit,
+            start=first.start,
+            end=first.end,
+            accession_number=first.accession_number,
+            form=first.form,
+            filed=first.filed,
+            fiscal_year=first.fiscal_year,
+            fiscal_period=first.fiscal_period,
+            frame=first.frame,
+        )
+        comparisons = compare_sec_fact_candidates((first, second))
+        self.assertEqual(len(comparisons), 2)
+        self.assertEqual({item.cik for item in comparisons}, {first.cik, second.cik})
+        self.assertTrue(all(item.status == "consistent" for item in comparisons))
+
     def test_consistent_alternative_tags_use_preferred_tag(self):
         preferred = SecFact(
             cik="0000000001",
