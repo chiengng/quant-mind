@@ -1,5 +1,6 @@
 """Tests for exact, taxonomy-aware Greenwald metric candidates."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
