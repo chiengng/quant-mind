@@ -81,8 +81,9 @@ def index_sec_fact_version_history(
                 missing.append("filing date")
             warnings.append(
                 f"{fact.taxonomy}:{fact.tag} ending {fact.end.isoformat()} "
-                f"omitted from version comparison because {', '.join(missing)} "
-                "is missing; source fact remains in the caller's input."
+                f"omitted from version comparison; missing required "
+                f"provenance: {', '.join(missing)}. Source fact remains in "
+                "the caller's input."
             )
             continue
         version = SecFactVersion(
