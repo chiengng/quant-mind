@@ -97,9 +97,7 @@ class SecCapexReinvestmentTests(unittest.TestCase):
             tag="DepreciationDepletionAndAmortizationPropertyPlantAndEquipment",
             value="90",
         )
-        result = assess_sec_capex_reinvestment(
-            (capex, depreciation, alternate)
-        )
+        result = assess_sec_capex_reinvestment((capex, depreciation, alternate))
         self.assertEqual(len(result.candidates), 2)
         self.assertTrue(
             all(item.status == "conflict" for item in result.candidates)
@@ -115,9 +113,7 @@ class SecCapexReinvestmentTests(unittest.TestCase):
             tag="DepreciationDepletionAndAmortization", value="0"
         )
         result = assess_sec_capex_reinvestment((capex, depreciation))
-        self.assertIsNone(
-            result.candidates[0].capex_to_depreciation_ratio
-        )
+        self.assertIsNone(result.candidates[0].capex_to_depreciation_ratio)
         self.assertTrue(any("not positive" in w for w in result.warnings))
 
     def test_missing_accession_and_missing_counterpart_are_not_zero(self):
