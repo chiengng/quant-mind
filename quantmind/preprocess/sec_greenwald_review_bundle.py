@@ -11,13 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
-from quantmind.preprocess.sec_capex_reinvestment import (
-    SecCapexReinvestmentReview,
-    assess_sec_capex_reinvestment,
-)
 from quantmind.preprocess.sec_capex_intent_narrative import (
     SecCapexIntentNarrativeReview,
     index_sec_capex_intent_narrative_leads,
+)
+from quantmind.preprocess.sec_capex_reinvestment import (
+    SecCapexReinvestmentReview,
+    assess_sec_capex_reinvestment,
 )
 from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
