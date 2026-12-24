@@ -48,7 +48,7 @@ def _build(**overrides):
 
 def test_calculates_roic_spread_economic_profit_and_growth():
     result = _build()
-    assert result.return_on_invested_capital == decimal.decimal.Decimal("0.12")
+    assert result.return_on_invested_capital == decimal.Decimal("0.12")
     assert result.value_creation_spread == decimal.Decimal("0.04")
     assert result.economic_profit == decimal.Decimal("40.00")
     assert result.implied_growth_rate == decimal.Decimal("0.048")
