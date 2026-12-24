@@ -350,3 +350,19 @@ owner earnings without analyst assessment.
 ### Custom-taxonomy unusual-item discovery
 
 The unusual-item review can now use each fact's filing accession to consult the parsed taxonomy DTS. A custom concept is surfaced only when its local concept name is unique within that accession's parsed taxonomy and an English taxonomy label matches a narrow impairment, restructuring, litigation/settlement, asset-disposal, debt-extinguishment, acquisition-cost, or discontinued-operations phrase. The lead retains the original fact, concept QName, matched label, and taxonomy source URL. This is discovery evidence only: labels can be broad or context-dependent, and the system does not decide recurrence, cash/non-cash treatment, materiality, tax effects, or whether an adjustment belongs in normalized earnings. Missing taxonomy or labels do not imply that unusual items are absent.
+
+### Narrative unusual-item discovery
+
+The Greenwald review bundle now scans extracted filing narrative sections for
+narrow phrases associated with impairment, restructuring, litigation or
+settlement, asset disposals, debt extinguishment, acquisition costs and
+discontinued operations. Each lead retains the original section, accession,
+section locator, matched phrases, bounded text excerpt, source URL and source
+hash.
+
+These are discovery-only leads. A phrase may describe recurring operating
+costs, a risk, a future possibility or historical context rather than a
+current-period unusual expense. The scanner does not decide recurrence,
+materiality, cash/noncash treatment, tax effects or whether earnings should be
+adjusted. No matching phrase is not evidence that no unusual item exists.
+
