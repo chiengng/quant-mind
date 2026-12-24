@@ -417,7 +417,6 @@ async def collect_sec_greenwald_research(
         coverage_report=coverage_report,
     )
 
-    readiness = assess_sec_greenwald_readiness(dossier)
     (
         dimensional_reviews,
         segment_reviews,
@@ -438,6 +437,11 @@ async def collect_sec_greenwald_research(
         financials.facts,
         taxonomies_by_accession=taxonomies_by_accession,
         company_facts_source=company_facts_source,
+    )
+    readiness = assess_sec_greenwald_readiness(
+        dossier,
+        metric_candidates=metric_candidates,
+        segment_disclosures=tuple(item.review for item in segment_reviews),
     )
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
