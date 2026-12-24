@@ -180,7 +180,9 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         price = _price(as_of=datetime(2026, 12, 24, tzinfo=timezone.utc))
         assumption = _margin_assumption(as_of=valuation_cutoff)
 
-        with self.assertRaisesRegex(ValueError, "allow_subsequent_market_price=True"):
+        with self.assertRaisesRegex(
+            ValueError, "allow_subsequent_market_price=True"
+        ):
             build_greenwald_margin_of_safety_analysis(
                 valuation,
                 price,
