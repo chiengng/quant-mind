@@ -28,7 +28,7 @@ def section(text: str) -> SecFilingNarrativeSection:
         heading_level=2,
         heading_path=("Part II", "Item 7"),
         line_start=100,
-        line_end=100 + text.count("\\n"),
+        line_end=100 + text.count("\n"),
         text=text,
         topics=("operating_performance",),
         matched_terms=(),
@@ -40,8 +40,8 @@ def section(text: str) -> SecFilingNarrativeSection:
 
 def test_capex_intent_phrases_preserve_source_and_do_not_classify_spending():
     source = section(
-        "We incurred maintenance capital expenditures of $12 million.\\n"
-        "Growth capex supported a new production facility.\\n"
+        "We incurred maintenance capital expenditures of $12 million.\n"
+        "Growth capex supported a new production facility.\n"
         "The company expects to expand capacity next year."
     )
     review = index_sec_capex_intent_narrative_leads((source,))
