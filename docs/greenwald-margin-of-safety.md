@@ -13,7 +13,17 @@ The complete assumption record is retained in the output.
 The output includes the reference value, maximum entry price under the
 specified margin, implied discount and a mechanical threshold status. A
 non-positive reference value produces `not_assessed`, not a fabricated
-threshold. Company, currency and information cutoffs must align.
+threshold. Company and currency must align.
+
+By default, the market-price observation and valuation must share the same
+information cutoff. To compare a later quote with a historical valuation, pass
+`allow_subsequent_market_price=True`. The output keeps `as_of` as the
+valuation's information cutoff and records the quote's separate
+`market_price_as_of` timestamp. A quote earlier than the valuation cutoff is
+rejected. This explicit opt-in supports a current-price comparison without
+silently changing the historical information set or introducing look-ahead
+data into the valuation itself. The new timestamp is optional when reading
+older serialized analyses.
 
 This is not a buy/sell recommendation. The comparison does not account for
 portfolio constraints, liquidity, taxes, execution, future changes, scenario
