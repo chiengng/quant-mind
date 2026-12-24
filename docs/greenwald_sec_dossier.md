@@ -365,4 +365,4 @@ These leads do not change the fact's `unmapped` status, create a
 canonical mapping, rank competing facts, or authorize a valuation input.
 Analysts must inspect the concept definition, period type, dimensions, unit,
 context and filing presentation before adding an explicit mapping. A missing
-lead is not evidence that the metric is absent.
+lead is not evidence that the metric is absent.
