@@ -29,6 +29,9 @@ from quantmind.preprocess.sec_greenwald_ltm import (
     SecGreenwaldLtmReview,
     build_sec_greenwald_ltm_candidates,
 )
+from quantmind.preprocess.sec_greenwald_margins import (
+    SecGreenwaldMarginReview,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
@@ -83,6 +86,7 @@ class SecGreenwaldReviewBundle:
     unusual_items: SecUnusualItemReview
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
+    margin_review: SecGreenwaldMarginReview | None
     ltm_candidates: SecGreenwaldLtmReview
     valuation_inputs: SecGreenwaldValuationInputReview
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
@@ -105,6 +109,7 @@ def build_sec_greenwald_review_bundle(
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...]
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
+    margin_review: SecGreenwaldMarginReview | None = None,
     ltm_candidates: SecGreenwaldLtmReview | None = None,
     valuation_inputs: SecGreenwaldValuationInputReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
@@ -199,6 +204,12 @@ def build_sec_greenwald_review_bundle(
         )
     else:
         warnings.extend(metric_candidates.warnings)
+    if margin_review is None:
+        warnings.append(
+            "Reported margin review was not supplied; margin coverage is unknown."
+        )
+    else:
+        warnings.extend(margin_review.warnings)
     if segment_disclosures is None:
         warnings.append(
             "Segment/business-mix disclosure review was not supplied; "
@@ -241,6 +252,7 @@ def build_sec_greenwald_review_bundle(
         unusual_items=unusual_items,
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
+        margin_review=margin_review,
         ltm_candidates=ltm_candidates,
         valuation_inputs=valuation_inputs,
         segment_disclosures=segment_disclosures,
