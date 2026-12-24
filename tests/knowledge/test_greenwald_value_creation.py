@@ -1,7 +1,7 @@
 """Tests for explicit-assumption Greenwald value-creation factors."""
 
-from datetime import datetime, timezone
-from decimal import Decimal
+import datetime
+import decimal
 import unittest
 
 from pydantic import ValidationError
@@ -14,7 +14,7 @@ from quantmind.knowledge.greenwald_value_creation import (
 )
 
 
-AS_OF = datetime(2026, 12, 24, tzinfo=timezone.utc)
+AS_OF = datetime.datetime(2026, 12, 24, tzinfo=datetime.timezone.utc)
 
 
 def _assumption(name: str, value: str, unit: str) -> GreenwaldAnalystAssumption:
@@ -51,19 +51,19 @@ class GreenwaldValueCreationTests(unittest.TestCase):
     def test_calculates_roic_spread_economic_profit_and_growth(self):
         result = _build()
 
-        self.assertEqual(result.return_on_invested_capital, Decimal("0.12"))
-        self.assertEqual(result.value_creation_spread, Decimal("0.04"))
-        self.assertEqual(result.economic_profit, Decimal("40.00"))
-        self.assertEqual(result.implied_growth_rate, Decimal("0.048"))
+        self.assertEqual(result.return_on_invested_capital, decimal.Decimal("0.12"))
+        self.assertEqual(result.value_creation_spread, decimal.Decimal("0.04"))
+        self.assertEqual(result.economic_profit, decimal.Decimal("40.00"))
+        self.assertEqual(result.implied_growth_rate, decimal.Decimal("0.048"))
 
     def test_negative_nopat_remains_negative(self):
         result = _build(
             nopat_assumption=_assumption("nopat", "-20", "USD millions")
         )
 
-        self.assertEqual(result.return_on_invested_capital, Decimal("-0.02"))
-        self.assertEqual(result.economic_profit, Decimal("-100.00"))
-        self.assertEqual(result.implied_growth_rate, Decimal("-0.008"))
+        self.assertEqual(result.return_on_invested_capital, decimal.Decimal("-0.02"))
+        self.assertEqual(result.economic_profit, decimal.Decimal("-100.00"))
+        self.assertEqual(result.implied_growth_rate, decimal.Decimal("-0.008"))
 
     def test_units_and_cutoff_must_match(self):
         with self.assertRaisesRegex(ValueError, "same monetary unit"):
@@ -77,7 +77,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             value="0.08",
             unit="ratio",
             rationale="Stale cost of capital.",
-            as_of=datetime(2025, 12, 24, tzinfo=timezone.utc),
+            as_of=datetime.datetime(2025, 12, 24, tzinfo=datetime.timezone.utc),
             source=SourceRef(kind="manual", uri="research://stale-wacc"),
         )
         with self.assertRaisesRegex(ValueError, "share one cutoff"):
@@ -91,7 +91,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
                 "reinvestment_rate", "1.2", "ratio"
             )
         )
-        self.assertEqual(result.implied_growth_rate, Decimal("0.144"))
+        self.assertEqual(result.implied_growth_rate, decimal.Decimal("0.144"))
 
     def test_output_rejects_tampered_calculation(self):
         result = _build()
@@ -99,6 +99,6 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             GreenwaldValueCreationAnalysis.model_validate(
                 {
                     **result.model_dump(),
-                    "economic_profit": result.economic_profit + Decimal("1"),
+                    "economic_profit": result.economic_profit + decimal.Decimal("1"),
                 }
             )
