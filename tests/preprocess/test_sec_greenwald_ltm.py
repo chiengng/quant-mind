@@ -136,17 +136,13 @@ def review(*candidates: SecDiscreteQuarterCandidate):
 
 
 def test_builds_ltm_from_four_contiguous_quarters_and_preserves_sources():
-    q2 = derived_quarter(
-        "Q2", value="20", current_accession="0000001234-25-q2"
-    )
-    q3 = derived_quarter(
-        "Q3", value="30", current_accession="0000001234-25-q3"
-    )
-    q4 = derived_quarter(
-        "FY", value="40", current_accession="0000001234-25-fy"
-    )
+    q2 = derived_quarter("Q2", value="20", current_accession="0000001234-25-q2")
+    q3 = derived_quarter("Q3", value="30", current_accession="0000001234-25-q3")
+    q4 = derived_quarter("FY", value="40", current_accession="0000001234-25-fy")
 
-    result = build_sec_greenwald_ltm_candidates((q1_fact(),), review(q2, q3, q4))
+    result = build_sec_greenwald_ltm_candidates(
+        (q1_fact(),), review(q2, q3, q4)
+    )
 
     assert len(result.candidates) == 1
     candidate = result.candidates[0]
@@ -172,9 +168,7 @@ def test_builds_ltm_from_four_contiguous_quarters_and_preserves_sources():
 
 
 def test_missing_q1_is_unknown_not_zero():
-    q2 = derived_quarter(
-        "Q2", value="20", current_accession="0000001234-25-q2"
-    )
+    q2 = derived_quarter("Q2", value="20", current_accession="0000001234-25-q2")
     result = build_sec_greenwald_ltm_candidates((), review(q2))
 
     assert result.candidates == ()
@@ -192,12 +186,8 @@ def test_conflicting_quarter_versions_keep_all_ltm_combinations():
         current_accession="0000001234-25-q2b",
         status="conflicting_candidates",
     )
-    q3 = derived_quarter(
-        "Q3", value="30", current_accession="0000001234-25-q3"
-    )
-    q4 = derived_quarter(
-        "FY", value="40", current_accession="0000001234-25-fy"
-    )
+    q3 = derived_quarter("Q3", value="30", current_accession="0000001234-25-q3")
+    q4 = derived_quarter("FY", value="40", current_accession="0000001234-25-fy")
 
     result = build_sec_greenwald_ltm_candidates(
         (q1_fact(),), review(q2a, q2b, q3, q4)
@@ -228,24 +218,16 @@ def test_different_units_do_not_combine():
         "FY", value="40", current_accession="0000001234-25-fy"
     )
 
-    result = build_sec_greenwald_ltm_candidates(
-        (q1_fact(unit="USD"),), review(q2, q3, q4)
-    )
+    result = build_sec_greenwald_ltm_candidates((q1_fact(unit="USD"),), review(q2, q3, q4))
 
     assert result.candidates == ()
     assert any("No rolling LTM candidate" in item for item in result.warnings)
 
 
 def test_gap_in_quarter_sequence_prevents_ltm():
-    q2 = derived_quarter(
-        "Q2", value="20", current_accession="0000001234-25-q2"
-    )
-    q4 = derived_quarter(
-        "FY", value="40", current_accession="0000001234-25-fy"
-    )
+    q2 = derived_quarter("Q2", value="20", current_accession="0000001234-25-q2")
+    q4 = derived_quarter("FY", value="40", current_accession="0000001234-25-fy")
 
-    result = build_sec_greenwald_ltm_candidates(
-        (q1_fact(),), review(q2, q4)
-    )
+    result = build_sec_greenwald_ltm_candidates((q1_fact(),), review(q2, q4))
 
     assert result.candidates == ()
