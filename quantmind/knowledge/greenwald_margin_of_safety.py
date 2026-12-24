@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge._base import SourceRef
+from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
 from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
 )
@@ -46,12 +47,19 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
     market_price_evidence_id: str = Field(min_length=1)
     valuation_evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(min_length=1)
+    margin_of_safety_assumption: GreenwaldAnalystAssumption
 
     @model_validator(mode="after")
     def validate_comparison_arithmetic(self) -> "GreenwaldMarginOfSafetyAnalysis":
         """Prevent directly constructed outputs from contradicting their inputs."""
         if len(self.assumption_names) != len(set(self.assumption_names)):
             raise ValueError("assumption_names must be unique")
+        if Decimal(self.margin_of_safety_assumption.value) != self.required_margin_of_safety:
+            raise ValueError("margin-of-safety assumption value must match required margin")
+        if self.margin_of_safety_assumption.name not in self.assumption_names:
+            raise ValueError("margin-of-safety assumption name must be retained")
+        if self.margin_of_safety_assumption.as_of != self.as_of:
+            raise ValueError("margin-of-safety assumption cutoff must match analysis")
         if self.reference_value_per_share <= 0:
             if (
                 self.status != "not_assessed"
@@ -88,8 +96,7 @@ def build_greenwald_margin_of_safety_analysis(
     market_price: GreenwaldMarketPriceObservation,
     *,
     reference_basis: Literal["reproduction", "earnings_power"],
-    required_margin_of_safety: Decimal,
-    margin_of_safety_assumption_name: str,
+    margin_of_safety_assumption: GreenwaldAnalystAssumption,
 ) -> GreenwaldMarginOfSafetyAnalysis:
     """Compare a dated market price with one explicit per-share reference.
 
@@ -103,10 +110,11 @@ def build_greenwald_margin_of_safety_analysis(
         raise ValueError("valuation and market-price information cutoffs must match")
     if not valuation.unit.startswith(market_price.currency):
         raise ValueError("market-price currency must match valuation currency")
-    if not margin_of_safety_assumption_name.strip():
-        raise ValueError("margin-of-safety assumption name is required")
+    required_margin_of_safety = Decimal(margin_of_safety_assumption.value)
     if not Decimal("0") <= required_margin_of_safety <= Decimal("1"):
         raise ValueError("required margin of safety must be between zero and one")
+    if margin_of_safety_assumption.as_of != valuation.as_of:
+        raise ValueError("margin-of-safety assumption cutoff must match valuation")
 
     reference_value = (
         valuation.reproduction_value_per_share
@@ -145,9 +153,10 @@ def build_greenwald_margin_of_safety_analysis(
         status=status,
         market_price_evidence_id=market_price.evidence_id,
         valuation_evidence_ids=valuation.evidence_ids,
+        margin_of_safety_assumption=margin_of_safety_assumption,
         assumption_names=list(
             dict.fromkeys(
-                valuation.assumption_names + [margin_of_safety_assumption_name]
+                valuation.assumption_names + [margin_of_safety_assumption.name]
             )
         ),
     )
