@@ -104,7 +104,7 @@ def test_unmapped_custom_tag_is_preserved_without_label_inference():
     assert review.candidates[0].status == "unmapped"
     assert review.candidates[0].metric is None
     assert review.candidates[0].taxonomy_concept_qnames == (
-        "example:AdjustedSales",
+        "{https://example.com/example}AdjustedSales",
     )
 
 
