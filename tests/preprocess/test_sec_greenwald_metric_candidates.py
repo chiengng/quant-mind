@@ -75,11 +75,16 @@ def test_unmapped_custom_tag_is_preserved_without_label_inference():
     source = fact(taxonomy="example", tag="AdjustedSales")
     review = map_sec_greenwald_metric_candidates(
         (source,),
-        taxonomies_by_accession={\n            "0001": taxonomy(tag="AdjustedSales", namespace="example")\n        }
+        taxonomies_by_accession={
+            "0001": taxonomy(tag="AdjustedSales", namespace="example")
+        }
     )
     assert review.unmapped_facts == (source,)
     assert review.candidates[0].status == "unmapped"
-    assert review.candidates[0].metric is None\n    assert review.candidates[0].taxonomy_concept_qnames == ("example:AdjustedSales",)
+    assert review.candidates[0].metric is None
+    assert review.candidates[0].taxonomy_concept_qnames == (
+        "example:AdjustedSales",
+    )
 
 
 def test_custom_tag_requires_an_explicit_mapping():
@@ -94,7 +99,9 @@ def test_custom_tag_requires_an_explicit_mapping():
     )
     review = map_sec_greenwald_metric_candidates(
         (source,),
-        taxonomies_by_accession={\n            "0001": taxonomy(tag="AdjustedSales", namespace="example")\n        },
+        taxonomies_by_accession={
+            "0001": taxonomy(tag="AdjustedSales", namespace="example")
+        },
         definitions=(definition,),
     )
     assert review.candidates[0].status == "mapped"
