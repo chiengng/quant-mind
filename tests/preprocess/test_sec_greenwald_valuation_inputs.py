@@ -125,6 +125,20 @@ def test_builds_family_input_buckets_without_selecting_facts():
     assert any("unknown, not zero" in item for item in result.warnings)
 
 
+def test_custom_metric_candidates_are_not_dropped_from_valuation_review():
+    custom = candidate("CustomTag", "special_asset_metric", "mapped")
+    review = SecGreenwaldMetricCandidateReview(
+        candidates=(custom,),
+        unmapped_facts=(),
+        warnings=(),
+    )
+    result = build_sec_greenwald_valuation_input_review(review)
+
+    assert result.unassigned_metrics == ("special_asset_metric",)
+    assert result.unassigned_candidate_indices == (0,)
+    assert any("remain unassigned" in item for item in result.warnings)
+
+
 def test_missing_reviews_are_unknown_not_zero_or_absent():
     result = build_sec_greenwald_valuation_input_review(None)
 
