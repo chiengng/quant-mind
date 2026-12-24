@@ -115,6 +115,16 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         restored = type(bridge).model_validate_json(bridge.model_dump_json())
         self.assertEqual(restored, bridge)
 
+    def test_rejects_adjustment_assumption_cutoff_mismatch(self):
+        inputs = _inputs()
+        inputs["assumptions"] = [
+            inputs["assumptions"][0].model_copy(
+                update={"as_of": datetime(2026, 12, 19, tzinfo=timezone.utc)}
+            )
+        ]
+        with self.assertRaisesRegex(ValueError, "must match valuation cutoff"):
+            build_greenwald_asset_value_bridge(**inputs)
+
     def test_rejects_adjustment_assumption_mismatch(self):
         inputs = _inputs()
         inputs["assumptions"] = [
