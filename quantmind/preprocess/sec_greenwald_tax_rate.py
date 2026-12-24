@@ -188,9 +188,7 @@ def build_sec_greenwald_tax_rate_review(
             )
         if len(computed_rates) > 1:
             context_status: TaxRateContextStatus = "conflict"
-        elif any(
-            item.status == "non_positive_pretax" for item in observations
-        ):
+        elif any(item.status == "non_positive_pretax" for item in observations):
             context_status = "non_positive_pretax"
             warnings.append(
                 f"Accession {accession} period {start} to {end} includes "
