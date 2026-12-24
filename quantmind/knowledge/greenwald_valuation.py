@@ -1,0 +1,150 @@
+"""Bridge normalized accounting inputs into a traceable Greenwald EPV."""
+
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from quantmind.knowledge.greenwald import (
+    EarningsAdjustment,
+    EarningsPowerValuation,
+    GreenwaldAccountingNormalization,
+)
+
+
+_REQUIRED_ASSUMPTIONS = {
+    "normalized_tax_rate",
+    "maintenance_capex_after_tax",
+    "capitalization_rate",
+    "net_debt",
+    "diluted_shares",
+}
+
+
+class GreenwaldEarningsPowerBridge(BaseModel):
+    """EPV calculation plus the normalization lineage it consumes."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    item_type: Literal["greenwald_earnings_power_bridge"] = (
+        "greenwald_earnings_power_bridge"
+    )
+    metric_name: str = Field(min_length=1)
+    period: str = Field(min_length=1)
+    unit: str = Field(min_length=1)
+    valuation: EarningsPowerValuation
+    evidence_ids: list[str] = Field(min_length=1)
+    assumption_names: list[str] = Field(min_length=1)
+    unresolved_comparison_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_unique_lineage(self) -> "GreenwaldEarningsPowerBridge":
+        """Prevent duplicate lineage references in the bridge artifact."""
+        for field_name in (
+            "evidence_ids",
+            "assumption_names",
+            "unresolved_comparison_ids",
+        ):
+            values = getattr(self, field_name)
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field_name} must be unique")
+        return self
+
+
+def build_greenwald_earnings_power_bridge(
+    normalization: GreenwaldAccountingNormalization,
+    *,
+    metric_name: str,
+    period: str,
+    normalized_tax_rate: Decimal,
+    maintenance_capex_after_tax: Decimal,
+    capitalization_rate: Decimal,
+    net_debt: Decimal,
+    diluted_shares: Decimal,
+    assumption_bindings: dict[str, str],
+) -> GreenwaldEarningsPowerBridge:
+    """Build no-growth EPV from one explicitly selected normalized metric.
+
+    The five non-metric inputs must each bind to an attached analyst
+    assumption whose numeric value exactly matches the supplied calculation
+    input. No SEC fact selection or unresolved comparison is inferred here.
+    """
+    matches = [
+        metric
+        for metric in normalization.metrics
+        if metric.name == metric_name and metric.period == period
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            "metric_name and period must identify exactly one normalized metric"
+        )
+    metric = matches[0]
+
+    if set(assumption_bindings) != _REQUIRED_ASSUMPTIONS or len(
+        set(assumption_bindings.values())
+    ) != len(assumption_bindings):
+        raise ValueError(
+            "assumption_bindings must map each required EPV input to "
+            "each required EPV input exactly once and a distinct assumption"
+        )
+
+    assumptions = {item.name: item for item in normalization.assumptions}
+    input_values = {
+        "normalized_tax_rate": normalized_tax_rate,
+        "maintenance_capex_after_tax": maintenance_capex_after_tax,
+        "capitalization_rate": capitalization_rate,
+        "net_debt": net_debt,
+        "diluted_shares": diluted_shares,
+    }
+    for input_name, assumption_name in assumption_bindings.items():
+        assumption = assumptions.get(assumption_name)
+        if assumption is None:
+            raise ValueError(
+                f"assumption {assumption_name!r} is not attached to normalization"
+            )
+        try:
+            recorded_value = Decimal(assumption.value)
+        except Exception as exc:
+            raise ValueError(
+                f"assumption {assumption_name!r} must have a numeric value"
+            ) from exc
+        if recorded_value != input_values[input_name]:
+            raise ValueError(
+                f"assumption {assumption_name!r} does not match {input_name}"
+            )
+
+    adjustments = [
+        EarningsAdjustment(
+            description=item.description,
+            amount=item.amount,
+            rationale=item.rationale,
+        )
+        for item in metric.adjustments
+    ]
+    valuation = EarningsPowerValuation(
+        as_of=normalization.as_of,
+        source=normalization.source,
+        company=normalization.company,
+        reported_operating_earnings=metric.reported_value,
+        adjustments=adjustments,
+        normalized_tax_rate=normalized_tax_rate,
+        maintenance_capex_after_tax=maintenance_capex_after_tax,
+        capitalization_rate=capitalization_rate,
+        net_debt=net_debt,
+        diluted_shares=diluted_shares,
+    )
+    evidence_ids = list(metric.evidence_ids)
+    assumption_names = list(assumption_bindings.values())
+    for adjustment in metric.adjustments:
+        evidence_ids.extend(adjustment.evidence_ids)
+        assumption_names.extend(adjustment.assumption_names)
+
+    return GreenwaldEarningsPowerBridge(
+        metric_name=metric.name,
+        period=metric.period,
+        unit=metric.unit,
+        valuation=valuation,
+        evidence_ids=list(dict.fromkeys(evidence_ids)),
+        assumption_names=list(dict.fromkeys(assumption_names)),
+        unresolved_comparison_ids=normalization.unresolved_comparison_ids,
+    )
