@@ -101,9 +101,10 @@ def build_sec_greenwald_review_bundle(
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
 
-    Facts must belong to one issuer. Optional dimensional, metric, segment and
-    readiness reviews are preserved as supplied; omitted reviews are explicitly
-    identified as not supplied, not interpreted as empty or negative findings.
+    Facts must belong to one issuer. Optional dimensional, metric, segment,
+    tax-rate and readiness reviews are preserved as supplied; omitted reviews
+    are explicitly identified as not supplied, not interpreted as empty or
+    negative findings.
     All source facts and competing candidates remain available through the
     nested review objects. No metric is selected and no accounting adjustment
     or maintenance-capex estimate is inferred.
@@ -212,6 +213,7 @@ def build_sec_greenwald_review_bundle(
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
         segment_disclosures=segment_disclosures,
+        tax_rate_review=tax_rate_review,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
     )
