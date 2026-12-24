@@ -24,7 +24,13 @@ def _readiness(*, evidence_count: int = 2, limitations: tuple[str, ...] = ()):
     criterion = SecGreenwaldCriterionReadiness(
         criterion="earnings_power",
         topics=("earnings_power",),
-        status="evidence_available" if evidence_count else "no_indexed_evidence",
+        status=(
+            "no_indexed_evidence"
+            if not evidence_count
+            else "partial"
+            if limitations
+            else "evidence_available"
+        ),
         evidence_count=evidence_count,
         candidate_count=0,
         required_sources=(),
