@@ -1,7 +1,7 @@
 """Tests for explicit-assumption Greenwald value-creation factors."""
 
-import datetime
 from decimal import Decimal
+import datetime
 
 import pytest
 from pydantic import ValidationError
