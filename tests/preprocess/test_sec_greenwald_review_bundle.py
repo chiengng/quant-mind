@@ -5,13 +5,13 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
     build_sec_greenwald_margin_review,
 )
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
-from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
