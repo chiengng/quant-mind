@@ -350,6 +350,9 @@ class GreenwaldNormalizedMetric(BaseModel):
     reported_value: Decimal
     unit: str = Field(min_length=1)
     period: str = Field(min_length=1)
+    # Period of the selected reported_value; differs from period when the
+    # normalized metric is rolled forward to a later LTM or forecast basis.
+    reported_period: str | None = None
     evidence_ids: list[str] = Field(min_length=1)
     selection_rationale: str = Field(min_length=1)
     adjustments: list[GreenwaldAccountingAdjustment] = Field(
@@ -358,7 +361,9 @@ class GreenwaldNormalizedMetric(BaseModel):
 
     @model_validator(mode="after")
     def require_comparable_adjustments(self) -> "GreenwaldNormalizedMetric":
-        """Keep every adjustment on the metric's reporting basis."""
+        """Keep adjustments on the target basis and retain the base period."""
+        if self.reported_period is not None and not self.reported_period.strip():
+            raise ValueError("reported_period must not be blank")
         for adjustment in self.adjustments:
             if adjustment.unit != self.unit:
                 raise ValueError(
