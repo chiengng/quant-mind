@@ -102,6 +102,7 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(bridge.valuation.value_per_share, Decimal("11"))
         self.assertEqual(bridge.diluted_shares_unit, "million shares")
         self.assertEqual(bridge.period, "FY2025")
+        self.assertEqual(bridge.asset_inputs, _inputs()["assets"])
         self.assertEqual(
             bridge.evidence_ids,
             [
@@ -119,6 +120,22 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         restored = type(bridge).model_validate_json(bridge.model_dump_json())
         self.assertEqual(restored, bridge)
         self.assertEqual(restored.diluted_shares_unit, "million shares")
+
+    def test_asset_input_lineage_must_match_nested_valuation(self):
+        bridge = build_greenwald_asset_value_bridge(**_inputs())
+        payload = bridge.model_dump()
+        payload["asset_inputs"][0]["evidence_ids"] = ["not-in-bridge"]
+        with self.assertRaisesRegex(
+            ValueError, "asset input evidence IDs must be included"
+        ):
+            type(bridge).model_validate(payload)
+
+        payload = bridge.model_dump()
+        payload["asset_inputs"][0]["adjusted_value"] = Decimal("136")
+        with self.assertRaisesRegex(
+            ValueError, "asset_inputs must match the nested valuation"
+        ):
+            type(bridge).model_validate(payload)
 
     def test_bridge_units_must_match_nested_valuation(self):
         bridge = build_greenwald_asset_value_bridge(**_inputs())
