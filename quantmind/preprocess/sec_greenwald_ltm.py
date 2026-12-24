@@ -219,7 +219,7 @@ def _ltm_windows(
         keys_by_metric.setdefault(metric_key, []).append(key)
 
     windows: list[tuple[SecGreenwaldQuarterObservation, ...]] = []
-    for metric_key, keys in keys_by_metric.items():
+    for _metric_key, keys in keys_by_metric.items():
         ordered_keys = sorted(
             keys,
             key=lambda key: (
