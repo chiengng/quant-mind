@@ -26,7 +26,9 @@ class GreenwaldEvidenceReview(BaseModel):
         observation_ids = {item.evidence_id for item in self.observations}
         if len(observation_ids) != len(self.observations):
             raise ValueError("review observation evidence IDs must be unique")
-        attached_ids = {item.evidence_id for item in self.normalization.evidence}
+        attached_ids = {
+            item.evidence_id for item in self.normalization.evidence
+        }
         missing = observation_ids - attached_ids
         if missing:
             raise ValueError(
