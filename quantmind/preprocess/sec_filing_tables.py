@@ -278,6 +278,7 @@ def _html_footnotes(
     issuer_name: str,
     line_offset: int = 0,
     max_footnotes: int,
+    referenced_ids: tuple[str, ...] = (),
 ) -> tuple[SecFilingFootnoteEvidence, ...]:
     accession, cik, _, form, filed, report, filename = _metadata(record)
     source_url, source_sha, retrieved = _source_values(record)
@@ -286,7 +287,7 @@ def _html_footnotes(
         element_id = str(element.get("id") or "")
         class_name = str(element.get("class") or "")
         marker = f"{element_id} {class_name}"
-        if not _FOOTNOTE_MARKER.search(marker):
+        if not _FOOTNOTE_MARKER.search(marker) and element_id not in referenced_ids:
             continue
         text = _collapse(" ".join(element.itertext()))
         if not text:
@@ -807,6 +808,15 @@ def index_sec_filing_tables(
                             source_format="html",
                             issuer_name=issuer_name,
                             max_footnotes=max_footnotes - len(footnotes),
+                            referenced_ids=tuple(
+                                dict.fromkeys(
+                                    reference
+                                    for table in local_tables
+                                    for row in table.rows
+                                    for cell in row.cells
+                                    for reference in cell.references
+                                )
+                            ),
                         )
                     except (etree.ParserError, ValueError) as error:
                         warnings.append(
@@ -903,6 +913,35 @@ def index_sec_filing_tables(
                 record=section,
                 issuer_name=issuer_name,
             )
+            if _HTML_TABLE.search(section.text):
+                try:
+                    root = html.fromstring(
+                        section.text,
+                        parser=html.HTMLParser(recover=True, no_network=True),
+                    )
+                    html_footnotes = _html_footnotes(
+                        root,
+                        record=section,
+                        source_format="html_fragment",
+                        issuer_name=issuer_name,
+                        line_offset=section.line_start - 1,
+                        max_footnotes=max_footnotes - len(footnotes),
+                        referenced_ids=tuple(
+                            dict.fromkeys(
+                                reference
+                                for table in local_tables
+                                for row in table.rows
+                                for cell in row.cells
+                                for reference in cell.references
+                            )
+                        ),
+                    )
+                    local_footnotes = (*local_footnotes, *html_footnotes)
+                except (etree.ParserError, ValueError) as error:
+                    warnings.append(
+                        f"Unable to parse HTML footnotes in "
+                        f"{section.accession_number} {section.filename}: {error}"
+                    )
             tables.extend(local_tables[: max_tables - len(tables)])
             footnotes.extend(local_footnotes[: max_footnotes - len(footnotes)])
             warnings.extend(local_warnings)
