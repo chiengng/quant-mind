@@ -60,6 +60,8 @@ class GreenwaldValueCreationAnalysis(BaseModel):
             self.wacc_assumption,
             self.reinvestment_rate_assumption,
         )
+        if any(not item.name.strip() for item in assumptions):
+            raise ValueError("value-creation assumption names must not be blank")
         if len({item.name for item in assumptions}) != len(assumptions):
             raise ValueError("value-creation assumption names must be unique")
         if not self.unit.strip():
@@ -98,10 +100,8 @@ class GreenwaldValueCreationAnalysis(BaseModel):
         )
         if invested_capital <= _ZERO:
             raise ValueError("invested capital must be positive")
-        if wacc < _ZERO or wacc > _ONE:
-            raise ValueError("WACC must be between zero and one")
-        if reinvestment_rate < _ZERO or reinvestment_rate > _ONE:
-            raise ValueError("reinvestment rate must be between zero and one")
+        if wacc <= _ZERO:
+            raise ValueError("WACC must be positive")
 
         roic = nopat / invested_capital
         spread = roic - wacc
@@ -142,10 +142,8 @@ def build_greenwald_value_creation_analysis(
     reinvestment_rate = _numeric_assumption(reinvestment_rate_assumption)
     if invested_capital <= _ZERO:
         raise ValueError("invested capital must be positive")
-    if wacc < _ZERO or wacc > _ONE:
-        raise ValueError("WACC must be between zero and one")
-    if reinvestment_rate < _ZERO or reinvestment_rate > _ONE:
-        raise ValueError("reinvestment rate must be between zero and one")
+    if wacc <= _ZERO:
+        raise ValueError("WACC must be positive")
     roic = nopat / invested_capital
     spread = roic - wacc
     return GreenwaldValueCreationAnalysis(
