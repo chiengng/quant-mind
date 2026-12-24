@@ -23,6 +23,7 @@ class GreenwaldEvidenceObservation(BaseModel):
     source_family: str = Field(min_length=1)
     accession: str | None = None
     filed_at: datetime | None = None
+    dimensions: tuple[tuple[str, str, str], ...] = ()
 
     @model_validator(mode="after")
     def validate_period(self) -> "GreenwaldEvidenceObservation":
@@ -47,6 +48,7 @@ class GreenwaldEvidenceComparison(BaseModel):
     comparison_id: str = Field(min_length=1)
     metric_name: str = Field(min_length=1)
     unit: str = Field(min_length=1)
+    dimensions: tuple[tuple[str, str, str], ...] = ()
     left_evidence_id: str = Field(min_length=1)
     right_evidence_id: str = Field(min_length=1)
     status: Literal["consistent", "conflict", "period_change", "not_comparable"]
@@ -58,9 +60,11 @@ class GreenwaldEvidenceComparison(BaseModel):
 def compare_greenwald_evidence(
     observations: list[GreenwaldEvidenceObservation],
 ) -> list[GreenwaldEvidenceComparison]:
-    """Compare same-metric, same-unit observations pairwise.
+    """Compare same-metric, same-unit, same-dimension observations pairwise.
 
-    Different values for the same exact reporting period are conflicts.
+    Dimension sets are compared order-independently; different dimensional
+    contexts are excluded rather than misclassified as conflicts. Different
+    values for the same exact reporting period are conflicts.
     Different non-overlapping periods are period changes, never contradictions
     by themselves. Partially overlapping duration periods are marked
     not_comparable. Different units or metric names are not compared.
@@ -71,7 +75,11 @@ def compare_greenwald_evidence(
 
     results: list[GreenwaldEvidenceComparison] = []
     for left, right in combinations(observations, 2):
-        if left.metric_name != right.metric_name or left.unit != right.unit:
+        if (
+            left.metric_name != right.metric_name
+            or left.unit != right.unit
+            or tuple(sorted(left.dimensions)) != tuple(sorted(right.dimensions))
+        ):
             continue
 
         same_period = (
@@ -89,10 +97,12 @@ def compare_greenwald_evidence(
         if same_period:
             status = "consistent" if delta == 0 else "conflict"
             explanation = (
-                "Values agree for the same metric, unit and reporting period."
+                "Values agree for the same metric, unit, dimensions and "
+                "reporting period."
                 if delta == 0
                 else "Different values were reported for the same metric, "
-                "unit and reporting period; source selection or restatement "
+                "unit, dimensions and "
+                "reporting period; source selection or restatement "
                 "review is required."
             )
         elif left.period_kind != right.period_kind:
@@ -127,6 +137,7 @@ def compare_greenwald_evidence(
                 comparison_id=f"{pair[0]}::{pair[1]}",
                 metric_name=left.metric_name,
                 unit=left.unit,
+                dimensions=tuple(sorted(left.dimensions)),
                 left_evidence_id=left.evidence_id,
                 right_evidence_id=right.evidence_id,
                 status=status,
