@@ -5,6 +5,9 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_greenwald_margins import (
+    build_sec_greenwald_margin_review,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
@@ -126,6 +129,21 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertTrue(
             any("unknown, not zero" in item for item in bundle.warnings)
         )
+
+    def test_preserves_reported_margin_review(self):
+        metric_review = SecGreenwaldMetricCandidateReview(
+            candidates=(),
+            unmapped_facts=(),
+            warnings=(),
+        )
+        margin_review = build_sec_greenwald_margin_review(metric_review)
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),), margin_review=margin_review
+        )
+        self.assertIs(bundle.margin_review, margin_review)
+        for warning in margin_review.warnings:
+            self.assertIn(warning, bundle.warnings)
+
 
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
