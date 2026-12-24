@@ -49,7 +49,13 @@ def _bridge() -> GreenwaldEarningsPowerBridge:
             diluted_shares=Decimal("10"),
         ),
         evidence_ids=["sec:operating-earnings"],
-        assumption_names=["tax", "maintenance", "capitalization", "net_debt", "shares"],
+        assumption_names=[
+            "tax",
+            "maintenance",
+            "capitalization",
+            "net_debt",
+            "shares",
+        ],
     )
 
 
@@ -82,7 +88,8 @@ class GreenwaldGrowthFadeTests(unittest.TestCase):
             [Decimal("71.5000"), Decimal("75.0750000")],
         )
         expected_terminal = (
-            Decimal("75.0750000") * Decimal("1.02")
+            Decimal("75.0750000")
+            * Decimal("1.02")
             / (Decimal("0.08") - Decimal("0.02"))
         )
         self.assertEqual(result.terminal_value, expected_terminal)
@@ -99,9 +106,7 @@ class GreenwaldGrowthFadeTests(unittest.TestCase):
             result.value_per_share, result.equity_value / Decimal("10")
         )
         self.assertEqual(result.earnings_power_bridge, _bridge())
-        self.assertEqual(
-            len(result.annual_growth_assumptions), 2
-        )
+        self.assertEqual(len(result.annual_growth_assumptions), 2)
 
     def test_discount_rate_must_exceed_terminal_growth(self):
         with self.assertRaisesRegex(ValueError, "exceed terminal growth"):
