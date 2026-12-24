@@ -29,6 +29,10 @@ from quantmind.knowledge._tree import (
 )
 from quantmind.knowledge.earnings import Earnings
 from quantmind.knowledge.factor import Factor
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
+    build_greenwald_earnings_power_bridge,
+)
 from quantmind.knowledge.greenwald import (
     AssetValuation,
     AssetValueLine,
@@ -106,6 +110,8 @@ __all__ = [
     "GreenwaldDerivedValue",
     "GreenwaldEvidenceReference",
     "GreenwaldExternalRequirement",
+    "GreenwaldEarningsPowerBridge",
+    "build_greenwald_earnings_power_bridge",
     "News",
     "ArtifactLocator",
     "LegacyPaper",
