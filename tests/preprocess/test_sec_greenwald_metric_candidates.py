@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricDefinition,
     map_sec_greenwald_metric_candidates,
@@ -75,6 +75,21 @@ def test_exact_standard_mapping_validates_accession_taxonomy():
     assert candidate.taxonomy_source_urls == (
         "https://sec.example/taxonomy.xsd",
     )
+
+
+def test_company_facts_response_provenance_is_retained():
+    source = fact()
+    response_source = SecSource(
+        url="https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json",
+        sha256="a" * 64,
+        retrieved_at="2026-12-24T12:00:00+00:00",
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (source,),
+        taxonomies_by_accession={"0001": taxonomy()},
+        company_facts_source=response_source,
+    )
+    assert review.candidates[0].company_facts_source is response_source
 
 
 def test_unmapped_custom_tag_is_preserved_without_label_inference():
