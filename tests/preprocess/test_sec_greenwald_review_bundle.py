@@ -10,6 +10,8 @@ from quantmind.preprocess.sec_capital_structure_risk import (
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
+    SecGreenwaldMarginContext,
+    SecGreenwaldMarginReview,
     build_sec_greenwald_margin_review,
 )
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
@@ -26,6 +28,8 @@ from quantmind.preprocess.sec_greenwald_segment_tables import (
     SecGreenwaldSegmentTableReview,
 )
 from quantmind.preprocess.sec_greenwald_tax_rate import (
+    SecGreenwaldTaxRateContext,
+    SecGreenwaldTaxRateReview,
     build_sec_greenwald_tax_rate_review,
 )
 
@@ -263,6 +267,55 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             build_sec_greenwald_review_bundle(
                 (fact("1"),), metric_candidates=metric_review
             )
+
+    def test_rejects_margin_review_from_another_issuer(self):
+        context = SecGreenwaldMarginContext(
+            cik="2",
+            accession_number="0000000002-25-000001",
+            period_start=date(2024, 1, 1),
+            period_end=date(2024, 12, 31),
+            unit="USD",
+            metric="gross_profit_margin",
+            observations=(),
+            status="single_candidate",
+        )
+        review = SecGreenwaldMarginReview(
+            contexts=(context,),
+            warnings=(),
+            unmatched_candidate_indices=(),
+        )
+        with self.assertRaisesRegex(ValueError, "margin review CIK"):
+            build_sec_greenwald_review_bundle((fact("1"),), margin_review=review)
+
+    def test_rejects_tax_rate_review_from_another_issuer(self):
+        context = SecGreenwaldTaxRateContext(
+            cik="2",
+            accession_number="0000000002-25-000001",
+            period_start=date(2024, 1, 1),
+            period_end=date(2024, 12, 31),
+            unit="USD",
+            observations=(),
+            status="no_comparable_pair",
+        )
+        review = SecGreenwaldTaxRateReview(
+            contexts=(context,),
+            warnings=(),
+            unmatched_tax_candidate_indices=(),
+            unmatched_pretax_candidate_indices=(),
+        )
+        with self.assertRaisesRegex(ValueError, "tax-rate review CIK"):
+            build_sec_greenwald_review_bundle((fact("1"),), tax_rate_review=review)
+
+    def test_infers_issuer_from_supplied_metric_candidates_without_facts(self):
+        metric_review = SecGreenwaldMetricCandidateReview(
+            candidates=(),
+            unmapped_facts=(fact("2"),),
+            warnings=(),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (), metric_candidates=metric_review
+        )
+        self.assertEqual(bundle.issuer_cik, "0000000002")
 
     def test_rejects_segment_disclosure_from_another_issuer(self):
         filing = SecFiling(
