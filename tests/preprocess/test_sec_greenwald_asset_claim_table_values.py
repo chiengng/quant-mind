@@ -50,7 +50,9 @@ def make_table():
     header = SecFilingTableRow(
         0,
         (
-            SecFilingTableCell(0, 0, "header", "Maturity bucket", None, 12, (), False),
+            SecFilingTableCell(
+                0, 0, "header", "Maturity bucket", None, 12, (), False
+            ),
             SecFilingTableCell(
                 0, 1, "header", "USD millions FY 2025", None, 12, (), False
             ),
@@ -61,7 +63,9 @@ def make_table():
     data = SecFilingTableRow(
         1,
         (
-            SecFilingTableCell(1, 0, "data", "Less than one year", None, 13, (), False),
+            SecFilingTableCell(
+                1, 0, "data", "Less than one year", None, 13, (), False
+            ),
             SecFilingTableCell(1, 1, "data", "123", None, 13, ("fn1",), False),
         ),
         False,
