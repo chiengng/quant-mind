@@ -11,6 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+)
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
@@ -125,6 +128,8 @@ class SecGreenwaldAutomatedInputReadiness:
     asset_claim_table_footnote_count: int
     asset_claim_table_linked_footnote_reference_count: int
     asset_claim_table_unresolved_footnote_reference_count: int
+    capital_structure_risk_lead_count: int
+    capital_structure_risk_category_counts: tuple[tuple[str, int], ...]
     warnings: tuple[str, ...]
 
 
@@ -357,6 +362,7 @@ def _automated_input_readiness(
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None,
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None,
+    capital_structure_risk: SecCapitalStructureRiskIndex | None,
 ) -> SecGreenwaldAutomatedInputReadiness:
     warnings: list[str] = []
     if metric_candidates is None:
@@ -551,6 +557,21 @@ def _automated_input_readiness(
         for item in (*asset_claim_reviews, *asset_claim_value_reviews):
             warnings.extend(item.warnings)
 
+    if capital_structure_risk is None:
+        capital_structure_risk_lead_count = 0
+        capital_structure_risk_category_counts: tuple[tuple[str, int], ...] = ()
+        warnings.append(
+            "Capital-structure and risk evidence index was not supplied; "
+            "category-level coverage is unknown."
+        )
+    else:
+        capital_structure_risk_lead_count = capital_structure_risk.lead_count
+        capital_structure_risk_category_counts = tuple(
+            (str(category), count)
+            for category, count in capital_structure_risk.category_counts
+        )
+        warnings.extend(capital_structure_risk.warnings)
+
     return SecGreenwaldAutomatedInputReadiness(
         metric_candidate_count=metric_candidate_count,
         mapped_metric_candidate_count=mapped_metric_candidate_count,
@@ -588,6 +609,10 @@ def _automated_input_readiness(
         asset_claim_table_unresolved_footnote_reference_count=(
             asset_claim_table_unresolved_footnote_reference_count
         ),
+        capital_structure_risk_lead_count=capital_structure_risk_lead_count,
+        capital_structure_risk_category_counts=(
+            capital_structure_risk_category_counts
+        ),
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
@@ -600,6 +625,7 @@ def assess_sec_greenwald_readiness(
     | None = None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
+    capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
@@ -682,6 +708,7 @@ def assess_sec_greenwald_readiness(
         segment_disclosures,
         segment_table_indexes,
         asset_claim_table_indexes,
+        capital_structure_risk,
     )
     warnings = [*dossier.warnings, *automated_inputs.warnings]
     if coverage is None:
