@@ -253,7 +253,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 (fact("1"),), segment_table_indexes=(table_index,)
             )
 
-
     def test_rejects_metric_candidate_review_from_another_issuer(self):
         metric_review = SecGreenwaldMetricCandidateReview(
             candidates=(),
@@ -290,7 +289,9 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 warnings=(),
             ),
         )
-        with self.assertRaisesRegex(ValueError, "segment disclosure review CIK"):
+        with self.assertRaisesRegex(
+            ValueError, "segment disclosure review CIK"
+        ):
             build_sec_greenwald_review_bundle(
                 (fact("1"),), segment_disclosures=(segment_review,)
             )
