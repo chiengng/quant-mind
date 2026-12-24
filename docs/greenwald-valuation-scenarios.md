@@ -35,4 +35,6 @@ Each of the six numeric scenario inputs is bound to a
 information cutoff. The assumption value must numerically equal the scenario
 input, and all assumption cutoffs must match the valuation baseline. Results
 retain these full assumption bindings as well as their names; names alone are
-not treated as proof of the underlying input.
+not treated as proof of the underlying input. The baseline normalized earnings
+and the scaled scenario earnings are both retained, allowing deserialized
+results to verify that the earnings multiplier was actually applied.
