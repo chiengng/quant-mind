@@ -259,3 +259,15 @@ period and every axis/member pair. It does not decide which dimensions
 represent reportable segments, nor aggregate, reconcile or rank segment
 disclosures. This is a discovery and review aid; dimensional relationships,
 filing labels and segment reporting policies still require interpretation.
+
+### SEC fact period-length classification
+
+The SEC preprocessing layer exposes `classify_sec_fact_period` to distinguish
+instant facts from duration facts and to label broad calendar-span bands:
+quarter-length, half-year-length, nine-month-length, annual-length, or other.
+It preserves the exact start/end dates and inclusive day count. These labels
+are duration diagnostics, not fiscal-period conclusions: they do not
+distinguish a discrete quarter from a year-to-date duration, infer a fiscal
+calendar, or establish comparability across issuers. Downstream calculations
+must still match exact periods and inspect the filing's fiscal-year/period
+metadata before deriving or comparing quarterly values.
