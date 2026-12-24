@@ -29,48 +29,48 @@ _PATTERNS: tuple[
     (
         "impairment",
         re.compile(
-            r"\\b(goodwill|asset|long-lived|intangible)?\\s*impairment\\b",
+            r"\b(goodwill|asset|long-lived|intangible)?\s*impairment\b",
             re.IGNORECASE,
         ),
     ),
     (
         "restructuring",
         re.compile(
-            r"\\b(restructuring|reorganization|severance|facility closure)\\b",
+            r"\b(restructuring|reorganization|severance|facility closure)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "litigation_or_settlement",
         re.compile(
-            r"\\b(litigation|legal settlement|settlement (charge|expense|cost))\\b",
+            r"\b(litigation|legal settlement|settlement (charge|expense|cost))\b",
             re.IGNORECASE,
         ),
     ),
     (
         "asset_disposal",
         re.compile(
-            r"\\b(gain|loss) on (sale|disposal)|\\b(disposal|divestiture) of (business|asset|property)\\b",
+            r"\b(gain|loss) on (sale|disposal)|\b(disposal|divestiture) of (business|asset|property)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "debt_extinguishment",
         re.compile(
-            r"\\b(extinguishment|early retirement|repurchase) of (debt|notes|bonds)\\b",
+            r"\b(extinguishment|early retirement|repurchase) of (debt|notes|bonds)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "acquisition_cost",
         re.compile(
-            r"\\b(acquisition|integration|transaction) (related )?(cost|expense)s?\\b",
+            r"\b(acquisition|integration|transaction) (related )?(cost|expense)s?\b",
             re.IGNORECASE,
         ),
     ),
     (
         "discontinued_operations",
-        re.compile(r"\\bdiscontinued operations?\\b", re.IGNORECASE),
+        re.compile(r"\bdiscontinued operations?\b", re.IGNORECASE),
     ),
 )
 
