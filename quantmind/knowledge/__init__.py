@@ -28,6 +28,10 @@ from quantmind.knowledge._tree import (
     TreeNode,
 )
 from quantmind.knowledge.earnings import Earnings
+from quantmind.knowledge.equity_classification import (
+    EquityBusinessClassification,
+    classify_equity_from_sic,
+)
 from quantmind.knowledge.factor import Factor
 from quantmind.knowledge.greenwald import (
     AssetValuation,
@@ -130,6 +134,8 @@ __all__ = [
     "TreeNode",
     # Concrete
     "Earnings",
+    "EquityBusinessClassification",
+    "classify_equity_from_sic",
     "Factor",
     "AssetValuation",
     "AssetValueLine",
