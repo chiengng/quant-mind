@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 
 MetricPeriodType = Literal["duration", "instant"]
@@ -50,6 +50,7 @@ class SecGreenwaldMetricCandidate:
     mapping: SecGreenwaldMetricDefinition | None
     taxonomy_concept_qnames: tuple[str, ...]
     taxonomy_source_urls: tuple[str, ...]
+    company_facts_source: SecSource | None
     warnings: tuple[str, ...]
 
 
@@ -248,6 +249,7 @@ def map_sec_greenwald_metric_candidates(
     facts: tuple[SecFact, ...],
     *,
     taxonomies_by_accession: dict[str, TaxonomyData] | None = None,
+    company_facts_source: SecSource | None = None,
     definitions: tuple[SecGreenwaldMetricDefinition, ...] = (
         DEFAULT_METRIC_DEFINITIONS
     ),
@@ -297,6 +299,7 @@ def map_sec_greenwald_metric_candidates(
                     mapping=None,
                     taxonomy_concept_qnames=qnames,
                     taxonomy_source_urls=source_urls,
+                    company_facts_source=company_facts_source,
                     warnings=tuple(local_warnings),
                 )
             )
@@ -371,11 +374,18 @@ def map_sec_greenwald_metric_candidates(
                 mapping=mapping,
                 taxonomy_concept_qnames=qnames,
                 taxonomy_source_urls=source_urls,
+                company_facts_source=company_facts_source,
                 warnings=local_warnings,
             )
         )
         warnings.extend(local_warnings)
 
+    if facts and company_facts_source is None:
+        warnings.append(
+            "Company Facts response provenance was not supplied; accession "
+            "and filing metadata remain on each fact, but response URL/hash "
+            "and retrieval time are unavailable in this mapping review."
+        )
     if not facts:
         warnings.append(
             "No Company Facts observations were supplied; mapping coverage is "

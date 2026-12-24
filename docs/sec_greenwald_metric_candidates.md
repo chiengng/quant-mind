@@ -23,6 +23,9 @@ amendments.
   unit, start/end dates, accession, form, filed date, fiscal metadata, value,
   taxonomy and tag remain directly available and competing observations are
   never collapsed.
+- The Company Facts response `SecSource` (URL, SHA-256 and retrieval time) is
+  attached when supplied by the collection flow. If it is unavailable, the
+  review warns rather than fabricating response provenance.
 - Company Facts observations do not carry dimensional contexts. This review
   does not claim that they are dimension-free; use the Inline XBRL/native XBRL
   evidence and filing-scoped dimensional review for dimensional context.
