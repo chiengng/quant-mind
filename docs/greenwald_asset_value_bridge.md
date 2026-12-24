@@ -4,7 +4,9 @@
 existing liquidation or reproduction NAV model while preserving source
 lineage.
 
-Every asset input cites attached evidence. When an asset's adjusted value
+Asset names must be unique within a valuation so duplicate line items cannot
+silently inflate net asset value. Every asset input cites attached evidence.
+When an asset's adjusted value
 differs from its reported value, the adjustment must have a rationale and bind
 to an attached numeric analyst assumption. The assumption's signed value must
 equal the difference between adjusted and reported values and its unit must
