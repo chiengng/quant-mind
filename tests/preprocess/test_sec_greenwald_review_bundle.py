@@ -8,12 +8,12 @@ from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
-from quantmind.preprocess.sec_greenwald_segment_disclosures import (
-    SecGreenwaldSegmentDisclosureReview,
-)
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureReview,
 )
 
 
