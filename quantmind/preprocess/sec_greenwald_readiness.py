@@ -113,6 +113,7 @@ class SecGreenwaldAutomatedInputReadiness:
     segment_table_value_candidate_count: int
     segment_table_footnote_count: int
     segment_table_linked_footnote_reference_count: int
+    segment_table_unresolved_footnote_reference_count: int
     working_capital_candidate_count: int
     owner_earnings_candidate_count: int
     asset_claim_table_index_count: int
@@ -121,6 +122,7 @@ class SecGreenwaldAutomatedInputReadiness:
     asset_claim_table_value_candidate_count: int
     asset_claim_table_footnote_count: int
     asset_claim_table_linked_footnote_reference_count: int
+    asset_claim_table_unresolved_footnote_reference_count: int
     warnings: tuple[str, ...]
 
 
@@ -436,6 +438,7 @@ def _automated_input_readiness(
         segment_table_value_candidate_count = 0
         segment_table_footnote_count = 0
         segment_table_linked_footnote_reference_count = 0
+        segment_table_unresolved_footnote_reference_count = 0
         warnings.append(
             "Segment table indexes were not supplied; table and cell-level "
             "business-mix coverage is unknown."
@@ -465,6 +468,11 @@ def _automated_input_readiness(
             for review in value_reviews
             for candidate in review.candidates
         )
+        segment_table_unresolved_footnote_reference_count = sum(
+            len(candidate.unresolved_footnote_references)
+            for review in value_reviews
+            for candidate in review.candidates
+        )
         for item in (*table_reviews, *value_reviews):
             warnings.extend(item.warnings)
         if not segment_table_indexes:
@@ -480,6 +488,7 @@ def _automated_input_readiness(
         asset_claim_table_value_candidate_count = 0
         asset_claim_table_footnote_count = 0
         asset_claim_table_linked_footnote_reference_count = 0
+        asset_claim_table_unresolved_footnote_reference_count = 0
         warnings.append(
             "Asset/claims table indexes were not supplied; table coverage is unknown."
         )
@@ -510,6 +519,11 @@ def _automated_input_readiness(
             for review in asset_claim_value_reviews
             for candidate in review.candidates
         )
+        asset_claim_table_unresolved_footnote_reference_count = sum(
+            len(candidate.unresolved_footnote_references)
+            for review in asset_claim_value_reviews
+            for candidate in review.candidates
+        )
         for item in (*asset_claim_reviews, *asset_claim_value_reviews):
             warnings.extend(item.warnings)
 
@@ -532,6 +546,9 @@ def _automated_input_readiness(
         segment_table_linked_footnote_reference_count=(
             segment_table_linked_footnote_reference_count
         ),
+        segment_table_unresolved_footnote_reference_count=(
+            segment_table_unresolved_footnote_reference_count
+        ),
         working_capital_candidate_count=working_capital_candidate_count,
         owner_earnings_candidate_count=owner_earnings_candidate_count,
         asset_claim_table_index_count=asset_claim_table_index_count,
@@ -541,6 +558,9 @@ def _automated_input_readiness(
         asset_claim_table_footnote_count=asset_claim_table_footnote_count,
         asset_claim_table_linked_footnote_reference_count=(
             asset_claim_table_linked_footnote_reference_count
+        ),
+        asset_claim_table_unresolved_footnote_reference_count=(
+            asset_claim_table_unresolved_footnote_reference_count
         ),
         warnings=tuple(dict.fromkeys(warnings)),
     )
