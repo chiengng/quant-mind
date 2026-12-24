@@ -18,8 +18,14 @@ _PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\\bgrowth capex\\b", re.IGNORECASE),
     re.compile(r"\\bexpansion capital expenditures?\\b", re.IGNORECASE),
     re.compile(r"\\breplacement capital expenditures?\\b", re.IGNORECASE),
-    re.compile(r"\\bcapital expenditures? for (?:capacity )?expansion\\b", re.IGNORECASE),
-    re.compile(r"\\bcapital expenditures? to (?:maintain|sustain|expand|increase) capacity\\b", re.IGNORECASE),
+    re.compile(
+        r"\\bcapital expenditures? for (?:capacity )?expansion\\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\\bcapital expenditures? to (?:maintain|sustain|expand|increase) capacity\\b",
+        re.IGNORECASE,
+    ),
 )
 
 
