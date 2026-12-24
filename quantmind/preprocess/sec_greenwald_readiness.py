@@ -486,6 +486,7 @@ def assess_sec_greenwald_readiness(
             None if coverage is None else coverage.snapshot_sha256
         ),
         warnings=tuple(dict.fromkeys(warnings)),
+        automated_inputs=automated_inputs,
     )
 
 
