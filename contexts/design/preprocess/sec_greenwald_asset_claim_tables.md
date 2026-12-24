@@ -12,6 +12,7 @@
 - [Discovery dimensions](#discovery-dimensions)
 - [Provenance and limitations](#provenance-and-limitations)
 - [Validation](#validation)
+- [Footnote index retention](#footnote-index-retention)
 
 ## Discovery dimensions
 
@@ -47,3 +48,8 @@ evidence that the filing lacks the disclosure.
 
 Offline tests cover multiple dimensions per table, provenance retention,
 truncation warnings, empty table indexes and no-match unknown coverage.
+
+
+## Footnote index retention
+
+The asset/claims table review carries the filing table index's original footnote evidence alongside table candidates. This preserves the accession-scoped footnote definitions for downstream cell-reference resolution without rewriting or interpreting their text.
