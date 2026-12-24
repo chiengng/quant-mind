@@ -128,6 +128,16 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
         self.assertIn("cycle", bridge.assumption_names)
         self.assertEqual(bridge.normalized_metric, _normalization().metrics[0])
         self.assertEqual(
+            bridge.assumption_bindings,
+            {
+                "normalized_tax_rate": "tax",
+                "maintenance_capex_after_tax": "maintenance",
+                "capitalization_rate": "cap_rate",
+                "net_debt": "debt",
+                "diluted_shares": "shares",
+            },
+        )
+        self.assertEqual(
             bridge.unresolved_comparison_ids,
             ["comparison:duplicate-income"],
         )
@@ -149,6 +159,37 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
             ValueError, "normalized_metric adjustments must match"
         ):
             type(bridge).model_validate(payload)
+
+    def test_bridge_retains_and_validates_epv_assumption_bindings(self):
+        bridge = self._build()
+        payload = bridge.model_dump()
+        payload["assumption_bindings"]["normalized_tax_rate"] = "maintenance"
+        with self.assertRaisesRegex(
+            ValueError, "each required EPV input exactly once"
+        ):
+            type(bridge).model_validate(payload)
+
+        payload = bridge.model_dump()
+        payload["assumption_bindings"]["normalized_tax_rate"] = "unattached"
+        with self.assertRaisesRegex(
+            ValueError, "must be included in bridge assumption_names"
+        ):
+            type(bridge).model_validate(payload)
+
+        payload = bridge.model_dump()
+        del payload["assumption_bindings"]["net_debt"]
+        with self.assertRaisesRegex(
+            ValueError, "each required EPV input exactly once"
+        ):
+            type(bridge).model_validate(payload)
+
+    def test_bridge_reads_older_artifacts_without_optional_lineage(self):
+        payload = self._build().model_dump()
+        payload.pop("normalized_metric")
+        payload.pop("assumption_bindings")
+        bridge = type(self._build()).model_validate(payload)
+        self.assertIsNone(bridge.normalized_metric)
+        self.assertIsNone(bridge.assumption_bindings)
 
     def test_normalization_rejects_adjustment_unit_mismatch(self):
         with self.assertRaisesRegex(ValueError, "unit must match metric unit"):
