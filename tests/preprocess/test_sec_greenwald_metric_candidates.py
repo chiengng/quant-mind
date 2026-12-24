@@ -353,15 +353,23 @@ def test_extended_asset_and_claim_tags_are_exactly_registered():
         ("us-gaap", "ShortTermInvestments"): "short_term_investments",
         ("us-gaap", "OtherCurrentAssets"): "other_current_assets",
         ("us-gaap", "DeferredIncomeTaxAssetsNet"): "deferred_tax_assets",
-        ("us-gaap", "OperatingLeaseLiabilityCurrent"):
-            "operating_lease_liabilities_current",
-        ("us-gaap", "OperatingLeaseLiabilityNoncurrent"):
-            "operating_lease_liabilities_noncurrent",
-        ("us-gaap", "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent"):
-            "pension_obligations",
+        (
+            "us-gaap",
+            "OperatingLeaseLiabilityCurrent",
+        ): "operating_lease_liabilities_current",
+        (
+            "us-gaap",
+            "OperatingLeaseLiabilityNoncurrent",
+        ): "operating_lease_liabilities_noncurrent",
+        (
+            "us-gaap",
+            "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
+        ): "pension_obligations",
         ("us-gaap", "MinorityInterest"): "noncontrolling_interests",
-        ("us-gaap", "PreferredStocksIncludingAdditionalPaidInCapital"):
-            "preferred_stock_claims",
+        (
+            "us-gaap",
+            "PreferredStocksIncludingAdditionalPaidInCapital",
+        ): "preferred_stock_claims",
     }
     for key, metric in expected.items():
         assert definitions[key].metric == metric
