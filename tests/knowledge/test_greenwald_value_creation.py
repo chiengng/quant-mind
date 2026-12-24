@@ -7,7 +7,9 @@ from decimal import Decimal
 from pydantic import ValidationError
 
 from quantmind.knowledge._base import SourceRef
-from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
+from quantmind.knowledge.greenwald import (
+    GreenwaldAnalystAssumption,
+)
 from quantmind.knowledge.greenwald_value_creation import (
     GreenwaldValueCreationAnalysis,
     build_greenwald_value_creation_analysis,
