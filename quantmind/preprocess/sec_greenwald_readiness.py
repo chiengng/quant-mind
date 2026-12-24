@@ -104,6 +104,7 @@ class SecGreenwaldAutomatedInputReadiness:
     provisional_metric_candidate_count: int
     unmapped_metric_candidate_count: int
     metric_group_count: int
+    same_accession_metric_conflict_group_count: int
     segment_candidate_count: int
     segment_filing_count: int
     segment_table_index_count: int
@@ -356,6 +357,7 @@ def _automated_input_readiness(
         provisional_metric_candidate_count = 0
         unmapped_metric_candidate_count = 0
         metric_group_count = 0
+        same_accession_metric_conflict_group_count = 0
         working_capital_candidate_count = 0
         owner_earnings_candidate_count = 0
         warnings.append(
@@ -375,6 +377,10 @@ def _automated_input_readiness(
             item.status == "unmapped" for item in metric_candidates.candidates
         )
         metric_group_count = len(metric_candidates.groups)
+        same_accession_metric_conflict_group_count = sum(
+            item.same_tag_accession_value_conflict
+            for item in metric_candidates.groups
+        )
         working_capital_metrics = {
             "accounts_receivable",
             "inventory",
@@ -489,6 +495,9 @@ def _automated_input_readiness(
         provisional_metric_candidate_count=provisional_metric_candidate_count,
         unmapped_metric_candidate_count=unmapped_metric_candidate_count,
         metric_group_count=metric_group_count,
+        same_accession_metric_conflict_group_count=(
+            same_accession_metric_conflict_group_count
+        ),
         segment_candidate_count=segment_candidate_count,
         segment_filing_count=segment_filing_count,
         segment_table_index_count=segment_table_index_count,
