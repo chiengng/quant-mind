@@ -249,3 +249,15 @@ prove that the CUSIPs map to the issuer or that the manager is a beneficial
 owner. Schedule 13D/G hits are also cross-filer candidates until each original
 filing's subject issuer, security class and reporting-person disclosures are
 reviewed.
+
+### SEC fact period-length classification
+
+The SEC preprocessing layer exposes `classify_sec_fact_period` to distinguish
+instant facts from duration facts and to label broad calendar-span bands:
+quarter-length, half-year-length, nine-month-length, annual-length, or other.
+It preserves the exact start/end dates and inclusive day count. These labels
+are duration diagnostics, not fiscal-period conclusions: they do not
+distinguish a discrete quarter from a year-to-date duration, infer a fiscal
+calendar, or establish comparability across issuers. Downstream calculations
+must still match exact periods and inspect the filing's fiscal-year/period
+metadata before deriving or comparing quarterly values.
