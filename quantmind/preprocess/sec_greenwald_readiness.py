@@ -110,12 +110,14 @@ class SecGreenwaldAutomatedInputReadiness:
     segment_table_index_count: int
     segment_table_count: int
     segment_table_candidate_count: int
+    segment_table_dimension_counts: tuple[tuple[str, int], ...]
     segment_table_value_candidate_count: int
     working_capital_candidate_count: int
     owner_earnings_candidate_count: int
     asset_claim_table_index_count: int
     asset_claim_table_count: int
     asset_claim_table_candidate_count: int
+    asset_claim_table_dimension_counts: tuple[tuple[str, int], ...]
     asset_claim_table_value_candidate_count: int
     warnings: tuple[str, ...]
 
@@ -429,6 +431,7 @@ def _automated_input_readiness(
         segment_table_index_count = 0
         segment_table_count = 0
         segment_table_candidate_count = 0
+        segment_table_dimension_counts: tuple[tuple[str, int], ...] = ()
         segment_table_value_candidate_count = 0
         warnings.append(
             "Segment table indexes were not supplied; table and cell-level "
@@ -448,6 +451,14 @@ def _automated_input_readiness(
         segment_table_candidate_count = sum(
             len(item.candidates) for item in table_reviews
         )
+        segment_dimensions: dict[str, int] = {}
+        for review in table_reviews:
+            for candidate in review.candidates:
+                for dimension in candidate.dimensions:
+                    segment_dimensions[dimension] = (
+                        segment_dimensions.get(dimension, 0) + 1
+                    )
+        segment_table_dimension_counts = tuple(sorted(segment_dimensions.items()))
         segment_table_value_candidate_count = sum(
             len(item.candidates) for item in value_reviews
         )
@@ -463,6 +474,7 @@ def _automated_input_readiness(
         asset_claim_table_index_count = 0
         asset_claim_table_count = 0
         asset_claim_table_candidate_count = 0
+        asset_claim_table_dimension_counts: tuple[tuple[str, int], ...] = ()
         asset_claim_table_value_candidate_count = 0
         warnings.append(
             "Asset/claims table indexes were not supplied; table coverage is unknown."
@@ -479,6 +491,14 @@ def _automated_input_readiness(
         asset_claim_table_candidate_count = sum(
             len(item.candidates) for item in asset_claim_reviews
         )
+        asset_dimensions: dict[str, int] = {}
+        for review in asset_claim_reviews:
+            for candidate in review.candidates:
+                for dimension in candidate.dimensions:
+                    asset_dimensions[dimension] = (
+                        asset_dimensions.get(dimension, 0) + 1
+                    )
+        asset_claim_table_dimension_counts = tuple(sorted(asset_dimensions.items()))
         asset_claim_value_reviews = tuple(
             extract_sec_greenwald_asset_claim_table_values(item)
             for item in asset_claim_reviews
@@ -503,12 +523,14 @@ def _automated_input_readiness(
         segment_table_index_count=segment_table_index_count,
         segment_table_count=segment_table_count,
         segment_table_candidate_count=segment_table_candidate_count,
+        segment_table_dimension_counts=segment_table_dimension_counts,
         segment_table_value_candidate_count=segment_table_value_candidate_count,
         working_capital_candidate_count=working_capital_candidate_count,
         owner_earnings_candidate_count=owner_earnings_candidate_count,
         asset_claim_table_index_count=asset_claim_table_index_count,
         asset_claim_table_count=asset_claim_table_count,
         asset_claim_table_candidate_count=asset_claim_table_candidate_count,
+        asset_claim_table_dimension_counts=asset_claim_table_dimension_counts,
         asset_claim_table_value_candidate_count=asset_claim_table_value_candidate_count,
         warnings=tuple(dict.fromkeys(warnings)),
     )
