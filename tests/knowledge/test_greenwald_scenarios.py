@@ -160,7 +160,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         scenario = _scenario()
         values = scenario.model_dump()
         values["assumption_bindings"]["normalized_tax_rate"]["value"] = "0.30"
-        with self.assertRaisesRegex(ValidationError, "must match scenario input"):
+        with self.assertRaisesRegex(
+            ValidationError, "must match scenario input"
+        ):
             GreenwaldValuationScenario(**values)
 
     def test_assumptions_must_match_information_cutoff(self):
