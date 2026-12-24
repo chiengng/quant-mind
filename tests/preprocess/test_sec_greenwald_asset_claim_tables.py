@@ -1,5 +1,6 @@
 """Tests for source-preserving Greenwald asset/claims table discovery."""
 
+from dataclasses import replace
 from datetime import date
 
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
@@ -157,8 +158,19 @@ def test_asset_claim_review_preserves_filing_footnotes():
         source_retrieved_at="2026-12-24T12:00:00+00:00",
         source_record=table.source_record,
     )
+    other_accession_footnote = replace(
+        footnote,
+        footnote_id="other-filing-fn",
+        accession_number="0000001234-25-000009",
+    )
     review = discover_sec_greenwald_asset_claim_tables(
-        SecFilingTableIndex("1234", "Example Issuer", (table,), (footnote,), ())
+        SecFilingTableIndex(
+            "1234",
+            "Example Issuer",
+            (table,),
+            (footnote, other_accession_footnote),
+            (),
+        )
     )
 
     assert review.footnotes == (footnote,)
