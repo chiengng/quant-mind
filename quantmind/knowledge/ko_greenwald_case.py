@@ -324,16 +324,15 @@ def build_ko_greenwald_case() -> KoGreenwaldCase:
         assumptions=assumptions,
     )
 
-    source_register = (
-        ("sec:fy2025-operating-income", FY2025_10K_URL),
-        ("sec:9m2026-operating-income", Q3_2026_10Q_URL),
-        ("sec:9m2025-operating-income", Q3_2026_10Q_URL),
-        *(
-            (item.evidence_id, Q3_2026_10Q_URL)
-            for item in evidence
-            if item.evidence_id.startswith("sec:")
-            and item.evidence_id != "sec:fy2025-operating-income"
-        ),
+    source_register = tuple(
+        (
+            item.evidence_id,
+            FY2025_10K_URL
+            if item.evidence_id == "sec:fy2025-operating-income"
+            else Q3_2026_10Q_URL,
+        )
+        for item in evidence
+        if item.evidence_id.startswith("sec:")
     )
     # Keep this explicit: the case has a partial asset bridge, not a complete
     # reproduction appraisal. No franchise residual is constructed here.
