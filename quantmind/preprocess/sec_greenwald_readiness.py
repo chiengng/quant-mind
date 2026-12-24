@@ -393,8 +393,10 @@ def assess_sec_greenwald_readiness(
 
     The report distinguishes issuer-linked evidence from cross-filer/CUSIP
     candidates, missing source families, empty result sets and known extraction
-    limits. It is intentionally conservative: evidence availability is a
-    research starting point, never an assertion that the criterion is met.
+    limits. Optional metric and segment reviews add machine-generated input
+    coverage counts without inflating dossier evidence counts. It is
+    intentionally conservative: evidence availability is a research starting
+    point, never an assertion that the criterion is met.
     """
     coverage = dossier.coverage_report
     source_kinds: set[CoverageSourceKind] = set()
