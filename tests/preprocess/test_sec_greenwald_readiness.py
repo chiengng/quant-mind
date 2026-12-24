@@ -751,7 +751,11 @@ def test_readiness_counts_capital_structure_risk_leads_by_category():
             "credit facility subject to leverage covenants."
         ),
         topics=("debt_and_liquidity",),
-        matched_terms=("debt maturities", "revolving credit", "leverage covenants"),
+        matched_terms=(
+            "debt maturities",
+            "revolving credit",
+            "leverage covenants",
+        ),
         source_url="https://sec.example/filing.htm",
         source_sha256="b" * 64,
         source_retrieved_at="2026-12-24T12:00:00+00:00",
@@ -759,9 +763,7 @@ def test_readiness_counts_capital_structure_risk_leads_by_category():
     narratives = SecFilingNarrativeIndex(
         ISSUER.cik, ISSUER.name, 1, (section,), ()
     )
-    risk_index = index_sec_capital_structure_risk(
-        filing_narratives=narratives
-    )
+    risk_index = index_sec_capital_structure_risk(filing_narratives=narratives)
     report = assess_sec_greenwald_readiness(
         index_sec_greenwald_dossier(
             issuer=ISSUER,
