@@ -166,6 +166,22 @@ def build_greenwald_asset_value_bridge(
             )
         if len(ids) != len(set(ids)):
             raise ValueError(f"{field_name} evidence IDs must be unique")
+        contradicting = sorted(
+            evidence_id
+            for evidence_id in ids
+            if evidence_by_id[evidence_id].relationship == "contradicts"
+        )
+        if contradicting:
+            raise ValueError(
+                f"{field_name} references contradicting evidence: {contradicting}"
+            )
+        if not any(
+            evidence_by_id[evidence_id].relationship == "supports"
+            for evidence_id in ids
+        ):
+            raise ValueError(
+                f"{field_name} requires at least one supporting evidence reference"
+            )
         evidence_ids.extend(ids)
 
     asset_lines: list[AssetValueLine] = []
