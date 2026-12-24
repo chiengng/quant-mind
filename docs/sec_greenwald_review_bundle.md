@@ -3,10 +3,10 @@
 `build_sec_greenwald_review_bundle` composes independent SEC review outputs
 for one issuer without turning them into selected valuation inputs. It retains
 the typed review objects for accession-aware fact versions, discrete-quarter
-arithmetic candidates, capex/depreciation diagnostics, exact-tag unusual-item
-leads, dimensional taxonomy assessments, exact taxonomy-to-metric candidates, reported margin and tax-rate diagnostics,
-filing-level segment/business-mix disclosure candidates, Greenwald valuation
-input candidate buckets, and optional readiness.
+arithmetic candidates, rolling LTM candidates, capex/depreciation diagnostics,
+exact-tag unusual-item leads, dimensional taxonomy assessments, exact
+taxonomy-to-metric candidates, filing-level segment/business-mix disclosure
+candidates, Greenwald valuation input families, and optional readiness.
 
 The readiness report also carries an `automated_inputs` coverage summary:
 mapped, provisional and unmapped metric candidate counts; metric context group
