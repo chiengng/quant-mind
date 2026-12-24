@@ -1,7 +1,7 @@
 """Tests for explicit-assumption Greenwald value-creation factors."""
 
-from datetime import datetime, timezone
-from decimal import Decimal
+import datetime
+import decimal
 
 import pytest
 from pydantic import ValidationError
@@ -14,7 +14,7 @@ from quantmind.knowledge.greenwald_value_creation import (
 )
 
 
-AS_OF = datetime(2026, 12, 24, tzinfo=timezone.utc)
+AS_OF = datetime.datetime(2026, 12, 24, tzinfo=datetime.timezone.utc)
 
 
 def _assumption(name: str, value: str, unit: str) -> GreenwaldAnalystAssumption:
@@ -49,7 +49,7 @@ def _build(**overrides):
 
 def test_calculates_roic_spread_economic_profit_and_growth():
     result = _build()
-    assert result.return_on_invested_capital == Decimal("0.12")
+    assert result.return_on_invested_capital == decimal.Decimal("0.12")
     assert result.value_creation_spread == Decimal("0.04")
     assert result.economic_profit == Decimal("40.00")
     assert result.implied_growth_rate == Decimal("0.048")
@@ -76,7 +76,7 @@ def test_units_and_cutoff_must_match():
         value="0.08",
         unit="ratio",
         rationale="Stale cost of capital.",
-        as_of=datetime(2025, 12, 24, tzinfo=timezone.utc),
+        as_of=datetime.datetime(2025, 12, 24, tzinfo=datetime.timezone.utc),
         source=SourceRef(kind="manual", uri="research://stale-wacc"),
     )
     with pytest.raises(ValueError, match="share one cutoff"):
