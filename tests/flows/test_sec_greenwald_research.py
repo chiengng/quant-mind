@@ -214,6 +214,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "build_sec_greenwald_review_bundle"
     ].call_args.kwargs
     assert review_bundle_kwargs["expected_cik"] == issuer.cik
+    assert review_bundle_kwargs["narrative_sections"] == narrative_index.sections
     assert review_bundle_kwargs["capital_structure_risk"] is risk_index
     assert review_bundle_kwargs["metric_candidates"] is metric_review
     assert review_bundle_kwargs["taxonomies_by_accession"] == {
