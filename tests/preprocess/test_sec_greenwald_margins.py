@@ -118,9 +118,10 @@ def test_preserves_conflicting_candidates_and_provisional_mappings():
 
     context = result.contexts[0]
     assert context.status == "conflict"
-    assert {
-        item.margin for item in context.observations
-    } == {Decimal("0.4"), Decimal("0.45")}
+    assert {item.margin for item in context.observations} == {
+        Decimal("0.4"),
+        Decimal("0.45"),
+    }
     assert any("none was selected" in item for item in result.warnings)
     assert any("provisional" in item for item in result.warnings)
 
