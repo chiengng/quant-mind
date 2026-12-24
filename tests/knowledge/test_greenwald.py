@@ -246,7 +246,9 @@ class GreenwaldAssessmentTests(unittest.TestCase):
 
 
 class GreenwaldAccountingNormalizationTests(unittest.TestCase):
-    def test_normalized_metric_keeps_reported_value_and_adjustments_separate(self):
+    def test_normalized_metric_keeps_reported_value_and_adjustments_separate(
+        self,
+    ):
         normalization = GreenwaldAccountingNormalization(
             **_provenance(),
             company="Example Co",
