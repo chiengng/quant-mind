@@ -1,5 +1,20 @@
 # SEC Greenwald asset and claims table value candidates
 
+## Quick Summary
+
+- **Purpose**: Extract source-preserving numeric cell candidates from asset and claims footnote tables.
+- **Read when**: Reviewing debt maturities, lease commitments, pension obligations, receivables quality, inventory composition or other balance-sheet notes.
+- **Load next**: Read the [asset/claims table discovery design](sec_greenwald_asset_claim_tables.md), [filing table index design](sec_filing_tables.md), and [Greenwald review bundle design](sec_greenwald_review_bundle.md).
+- **Status**: Implemented as a pure offline extraction pass; no SEC requests or accounting judgements are performed.
+
+## Contents
+
+- [Candidate construction](#candidate-construction)
+- [Limitations](#limitations)
+- [Validation](#validation)
+
+## Candidate construction
+
 `extract_sec_greenwald_asset_claim_table_values` creates unaggregated cell
 candidates from asset/claims tables already discovered by
 `discover_sec_greenwald_asset_claim_tables`.
@@ -11,6 +26,14 @@ candidates from asset/claims tables already discovered by
 - Retains raw cell text when numeric parsing is ambiguous.
 - Copies explicit period and unit signals from column headers and cell text.
 
+## Limitations
+
 No scale or currency conversion, period inference, aggregation, asset haircut,
 fair-value estimate, liability netting or claim-priority conclusion is made.
 Missing headers and cells remain unknown, not zero.
+
+## Validation
+
+Offline tests cover explicit unit/period context, raw source cell retention,
+footnote references, ambiguous numeric text and unknown coverage when no
+asset/claims tables are available.
