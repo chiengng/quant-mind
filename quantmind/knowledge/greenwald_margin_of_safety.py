@@ -13,7 +13,6 @@ from quantmind.knowledge.greenwald_franchise_value import (
 from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
 
 
-
 _DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
 
 
