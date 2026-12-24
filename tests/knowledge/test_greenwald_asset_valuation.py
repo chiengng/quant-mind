@@ -99,6 +99,7 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(bridge.valuation.adjusted_asset_value, Decimal("175"))
         self.assertEqual(bridge.valuation.net_asset_value, Decimal("110"))
         self.assertEqual(bridge.valuation.value_per_share, Decimal("11"))
+        self.assertEqual(bridge.diluted_shares_unit, "million shares")
         self.assertEqual(
             bridge.evidence_ids,
             [
@@ -115,6 +116,7 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         )
         restored = type(bridge).model_validate_json(bridge.model_dump_json())
         self.assertEqual(restored, bridge)
+        self.assertEqual(restored.diluted_shares_unit, "million shares")
 
     def test_rejects_duplicate_asset_names(self):
         inputs = _inputs()
