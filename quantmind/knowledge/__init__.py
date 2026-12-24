@@ -61,6 +61,11 @@ from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
     build_greenwald_franchise_value_analysis,
 )
+from quantmind.knowledge.greenwald_margin_of_safety import (
+    GreenwaldMarginOfSafetyAnalysis,
+    GreenwaldMarketPriceObservation,
+    build_greenwald_margin_of_safety_analysis,
+)
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenario,
     GreenwaldValuationScenarioResult,
@@ -138,6 +143,9 @@ __all__ = [
     "GreenwaldDerivedValue",
     "GreenwaldEvidenceReference",
     "GreenwaldExternalRequirement",
+    "GreenwaldMarginOfSafetyAnalysis",
+    "GreenwaldMarketPriceObservation",
+    "build_greenwald_margin_of_safety_analysis",
     "GreenwaldValuationScenario",
     "GreenwaldValuationScenarioResult",
     "build_greenwald_valuation_scenarios",
