@@ -3,7 +3,7 @@
 - **Purpose**: Define the evidence-to-assessment architecture for auditable Greenwald validation.
 - **Read when**: Extending SEC evidence into accounting normalization, Greenwald assessments, valuation, or validation reports.
 - **Load next**: Read the [SEC dossier design](../preprocess/sec_greenwald_dossier.md), [SEC coverage design](../preprocess/sec_evidence_coverage.md), and [existing valuation contracts](greenwald.md).
-- **Status**: SEC collection, evidence dossier, coverage diagnostics, asset valuation, and EPV contracts are implemented. The downstream validation architecture below is the implementation target; it is not a claim that those stages already exist.
+- **Status**: SEC collection, evidence dossier, coverage diagnostics, accounting-normalization contracts, asset/EPV bridges, franchise-residual and scenario models, margin-of-safety calculations, and criterion-validation roll-up are implemented. The remaining work is chiefly issuer-specific evidence adjudication, economic assessment, and an integrated research artifact; see the requirement matrix in `docs/greenwald_first_valuation_readiness.md`.
 
 ## Contents
 
@@ -30,9 +30,9 @@ The implementation already provides a substantial SEC evidence pipeline:
 | Insider transactions | Issuer-CIK-filtered Forms 3/4/5 datasets | Dataset association is not a full ownership conclusion |
 | Institutional holdings | Optional CUSIP-filtered 13F collection | Requires caller-supplied CUSIP crosswalk; not proof of beneficial ownership |
 | Evidence coverage and refresh | Source scopes, observed coverage, warnings, hashes and refresh diffs | A report describes returned inputs; it cannot guarantee all EDGAR disclosures were collected |
-| Unified Greenwald dossier | Issuer-scoped records, topic coverage, filing history and comparison candidates | No accounting normalization, conflict adjudication or valuation |
-| Asset valuation and EPV | Explicit adjusted asset lines and normalized earnings inputs | Analyst assumptions remain caller-supplied; no automated appraisal |
-| Franchise, growth and portfolio risk | Research topics exist in the dossier | Valuation and assessment models are not implemented |
+| Unified Greenwald dossier | Issuer-scoped records, topic coverage, filing history and comparison candidates | Does not select authoritative facts or resolve accounting conflicts; valuation is a separate downstream layer |
+| Asset valuation and EPV | Explicit adjusted asset lines, normalized accounting inputs and evidence-linked calculation bridges | Analyst assumptions remain caller-supplied; no automated appraisal or sustainable-earnings policy |
+| Franchise residual and scenario sensitivity | Franchise-value residual, scenario calculations and margin-of-safety artifacts | Calculations do not establish moat durability or select assumptions; growth/fade valuation and portfolio risk remain unimplemented |
 
 The principal existing seams are collect_sec_greenwald_research, index_sec_evidence_coverage, index_sec_greenwald_dossier, and the frozen models in quantmind/knowledge/greenwald.py. Extend these seams rather than creating a parallel SEC collector or a second dossier.
 
@@ -56,11 +56,11 @@ Add deterministic, Decimal-based transformations only where accounting semantics
 
 ### 5. Implement criterion-level Greenwald assessments
 
-Build independent, testable assessments for asset value, liabilities and claims, earnings power, maintenance/reinvestment, competitive advantage, management/capital allocation, and growth. Reuse existing AssetValuation and EarningsPowerValuation contracts where appropriate. Do not force a criterion into a numeric score when available evidence cannot support one.
+Build on the existing typed `GreenwaldAssessment` and `GreenwaldValidationReport` contracts. Expand criterion-specific findings and external evidence support for asset value, liabilities and claims, earnings power, maintenance/reinvestment, competitive advantage, management/capital allocation, and growth. Reuse existing AssetValuation and EarningsPowerValuation contracts where appropriate. Do not force a criterion into a numeric score when available evidence cannot support one.
 
 ### 6. Extend valuation and sensitivity analysis
 
-Keep valuation calculations deterministic and separate from evidence acquisition. Support asset-value and EPV first, then add franchise/growth valuation only after the underlying assessments and assumptions are explicit. Every output must disclose assumptions, units, time basis, per-share denominator and sensitivity to material inputs. Asset value and EPV remain independent valuation lenses unless a separately justified combination method is introduced.
+Keep valuation calculations deterministic and separate from evidence acquisition. Asset-value and EPV are the foundational valuation lenses; franchise-residual and scenario calculations now exist, but must be grounded in explicit economic assessments and assumptions. Growth/fade valuation remains later work. Every output must disclose assumptions, units, time basis, per-share denominator and sensitivity to material inputs. Asset value and EPV remain independent valuation lenses unless a separately justified combination method is introduced.
 
 ### 7. Validate conclusions and contradictions
 
