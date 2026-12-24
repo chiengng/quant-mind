@@ -113,8 +113,12 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
 
     def test_bridge_preserves_normalization_lineage_and_calculates_epv(self):
         bridge = self._build()
-        self.assertEqual(bridge.valuation.normalized_operating_earnings, Decimal("103"))
-        self.assertEqual(bridge.valuation.sustainable_earnings, Decimal("62.25"))
+        self.assertEqual(
+            bridge.valuation.normalized_operating_earnings, Decimal("103")
+        )
+        self.assertEqual(
+            bridge.valuation.sustainable_earnings, Decimal("62.25")
+        )
         self.assertEqual(bridge.valuation.enterprise_value, Decimal("622.5"))
         self.assertEqual(bridge.valuation.value_per_share, Decimal("57.25"))
         self.assertEqual(
