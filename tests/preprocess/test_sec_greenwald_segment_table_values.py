@@ -52,7 +52,14 @@ def make_table():
         cells=(
             SecFilingTableCell(0, 0, "header", "Segment", None, 12, (), False),
             SecFilingTableCell(
-                0, 1, "header", "Revenue (USD millions) FY 2025", None, 12, (), False
+                0,
+                1,
+                "header",
+                "Revenue (USD millions) FY 2025",
+                None,
+                12,
+                (),
+                False
             ),
         ),
         is_header=True,
@@ -61,7 +68,9 @@ def make_table():
     data = SecFilingTableRow(
         row_index=1,
         cells=(
-            SecFilingTableCell(1, 0, "data", "North America", None, 13, (), False),
+            SecFilingTableCell(
+                1, 0, "data", "North America", None, 13, (), False
+            ),
             SecFilingTableCell(1, 1, "data", "1,234", None, 13, (), False),
         ),
         is_header=False,
@@ -71,7 +80,9 @@ def make_table():
         row_index=2,
         cells=(
             SecFilingTableCell(2, 0, "data", "Europe", None, 14, (), False),
-            SecFilingTableCell(2, 1, "data", "(456)", None, 14, ("fn1",), False),
+            SecFilingTableCell(
+                2, 1, "data", "(456)", None, 14, ("fn1",), False
+            ),
         ),
         is_header=False,
         source_line=14,
@@ -107,7 +118,9 @@ def make_table():
 
 def test_value_candidates_keep_raw_cells_and_period_unit_context():
     table = make_table()
-    table_index = SecFilingTableIndex("1234", "Example Issuer", (table,), (), ())
+    table_index = SecFilingTableIndex(
+        "1234", "Example Issuer", (table,), (), ()
+    )
     discovered = discover_sec_greenwald_segment_tables(table_index)
     review = extract_sec_greenwald_segment_table_values(discovered)
 
@@ -142,7 +155,9 @@ def test_ambiguous_numeric_text_is_retained_without_decimal_value():
     assert review.candidates[0].raw_value == "1,23 note"
     assert review.candidates[0].parsed_value is None
     assert review.candidates[0].cell.references == ("fn2",)
-    assert any("not a standalone" in item for item in review.candidates[0].warnings)
+    assert any(
+        "not a standalone" in item for item in review.candidates[0].warnings
+    )
 
 
 def test_missing_table_candidates_are_unknown_not_zero():
