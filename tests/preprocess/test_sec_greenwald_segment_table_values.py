@@ -1,5 +1,6 @@
 """Tests for source-aware, unaggregated segment table value candidates."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -132,12 +133,7 @@ def test_ambiguous_numeric_text_is_retained_without_decimal_value():
         1, 1, "data", "1,23 note", None, 13, ("fn2",), False
     )
     altered = SecFilingTableRow(1, (row.cells[0], replacement), False, 13)
-    table = SecFilingTableEvidence(
-        **{
-            **{name: getattr(table, name) for name in table.__dataclass_fields__},
-            "rows": (table.rows[0], altered, table.rows[2]),
-        }
-    )
+    table = replace(table, rows=(table.rows[0], altered, table.rows[2]))
     review = extract_sec_greenwald_segment_table_values(
         discover_sec_greenwald_segment_tables(
             SecFilingTableIndex("1234", "Example Issuer", (table,), (), ())
