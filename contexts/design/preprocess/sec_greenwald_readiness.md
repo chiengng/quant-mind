@@ -48,3 +48,8 @@ Readiness does not issue requests, use flow collection scopes to infer complete 
 ## Validation
 
 Offline tests cover available evidence, empty source results, recognized truncation warnings, missing coverage reports and cross-filer ownership candidates. Flow tests verify that readiness is included in the unified research bundle.
+
+
+## Table footnote coverage
+
+Automated readiness reports the number of accession-scoped footnote definitions carried by discovered segment and asset/claims tables, plus the number of cell-to-footnote links resolved against those definitions. These are extraction coverage diagnostics, not counts of accounting adjustments or a completeness assertion. Unlinked references and absent footnotes require inspection of the original filing.
