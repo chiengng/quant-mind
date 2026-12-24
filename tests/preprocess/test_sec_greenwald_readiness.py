@@ -329,7 +329,6 @@ def test_missing_coverage_report_is_explicitly_unavailable():
     )
 
 
-
 def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
     hit = SecOwnershipSearchHit(
         accession_number="0000005678-25-000099",
