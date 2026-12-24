@@ -4,7 +4,7 @@
 for one issuer without turning them into selected valuation inputs. It retains
 the typed review objects for accession-aware fact versions, discrete-quarter
 arithmetic candidates, capex/depreciation diagnostics, exact-tag unusual-item
-leads, dimensional taxonomy assessments, exact taxonomy-to-metric candidates,
+leads, dimensional taxonomy assessments, exact taxonomy-to-metric candidates, reported margin and tax-rate diagnostics,
 filing-level segment/business-mix disclosure candidates, Greenwald valuation
 input candidate buckets, and optional readiness.
 

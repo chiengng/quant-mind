@@ -25,6 +25,9 @@ from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
 )
+from quantmind.preprocess.sec_greenwald_margins import (
+    SecGreenwaldMarginReview,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
@@ -75,6 +78,7 @@ class SecGreenwaldReviewBundle:
     unusual_items: SecUnusualItemReview
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
+    margin_review: SecGreenwaldMarginReview | None
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
@@ -95,6 +99,7 @@ def build_sec_greenwald_review_bundle(
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...]
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
+    margin_review: SecGreenwaldMarginReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
@@ -170,6 +175,12 @@ def build_sec_greenwald_review_bundle(
         )
     else:
         warnings.extend(metric_candidates.warnings)
+    if margin_review is None:
+        warnings.append(
+            "Reported margin review was not supplied; margin coverage is unknown."
+        )
+    else:
+        warnings.extend(margin_review.warnings)
     if segment_disclosures is None:
         warnings.append(
             "Segment/business-mix disclosure review was not supplied; "
@@ -212,6 +223,7 @@ def build_sec_greenwald_review_bundle(
         unusual_items=unusual_items,
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
+        margin_review=margin_review,
         segment_disclosures=segment_disclosures,
         tax_rate_review=tax_rate_review,
         readiness=readiness,
