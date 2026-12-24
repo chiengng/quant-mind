@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from quantmind.knowledge.greenwald import (
     GreenwaldAccountingNormalization,
+    GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
 )
 from quantmind.knowledge.greenwald_evidence_comparison import (
@@ -172,8 +173,6 @@ class GreenwaldValidationTests(unittest.TestCase):
             "net_debt": ("net-debt", "10"),
             "reproduction_nav_adjustment": ("nav-adjustment", "0"),
         }
-        from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
-
         assumptions = {
             key: GreenwaldAnalystAssumption(
                 name=name,
