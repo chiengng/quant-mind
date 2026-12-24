@@ -53,9 +53,7 @@ def make_table():
             SecFilingTableCell(
                 0, 0, "header", "Maturity bucket", None, 12, (), False
             ),
-            SecFilingTableCell(
-                0, 1, "header", "Amount", None, 12, (), False
-            ),
+            SecFilingTableCell(0, 1, "header", "Amount", None, 12, (), False),
         ),
         True,
         12,
@@ -113,7 +111,9 @@ def test_asset_claim_value_candidate_preserves_raw_cell_and_context():
     assert candidate.raw_value == "123"
     assert candidate.parsed_value == Decimal("123")
     assert candidate.period_signals == ("FY 2025",)
-    assert candidate.table_context == ("Operating lease liabilities (USD millions FY 2025)",)
+    assert candidate.table_context == (
+        "Operating lease liabilities (USD millions FY 2025)",
+    )
     assert "USD" in candidate.unit_signals
     assert "millions" in candidate.unit_signals
     assert candidate.cell.references == ("fn1",)
