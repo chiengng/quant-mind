@@ -131,9 +131,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
 
     def test_result_rejects_inconsistent_sustainable_earnings(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(
-            asset, epv, [_scenario()]
-        )[0]
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
         payload = result.model_dump()
         payload["sustainable_earnings"] = Decimal("64")
         with self.assertRaisesRegex(
