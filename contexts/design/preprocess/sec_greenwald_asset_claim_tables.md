@@ -12,6 +12,7 @@
 - [Discovery dimensions](#discovery-dimensions)
 - [Provenance and limitations](#provenance-and-limitations)
 - [Validation](#validation)
+- [Footnote index retention](#footnote-index-retention)
 
 ## Discovery dimensions
 
