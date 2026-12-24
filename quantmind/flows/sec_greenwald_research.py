@@ -74,11 +74,11 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldDossier,
     index_sec_greenwald_dossier,
 )
-from quantmind.preprocess.sec_greenwald_metric_candidates import (
-    map_sec_greenwald_metric_candidates,
-)
 from quantmind.preprocess.sec_greenwald_margins import (
     build_sec_greenwald_margin_review,
+)
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    map_sec_greenwald_metric_candidates,
 )
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
