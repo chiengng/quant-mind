@@ -177,7 +177,9 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
     def test_rejects_asset_adjustment_assumption_unit_mismatch(self):
         inputs = _inputs()
         inputs["assumptions"] = [
-            inputs["assumptions"][0].model_copy(update={"unit": "USD thousands"})
+            inputs["assumptions"][0].model_copy(
+                update={"unit": "USD thousands"}
+            )
         ]
         with self.assertRaisesRegex(ValueError, "must use unit"):
             build_greenwald_asset_value_bridge(**inputs)
