@@ -366,3 +366,16 @@ canonical mapping, rank competing facts, or authorize a valuation input.
 Analysts must inspect the concept definition, period type, dimensions, unit,
 context and filing presentation before adding an explicit mapping. A missing
 lead is not evidence that the metric is absent.
+### Extension-axis taxonomy label evidence
+
+Segment disclosure candidates retain exact-QName taxonomy labels for both the
+observed axis and member when the accession-matched DTS is supplied. This is
+useful discovery evidence for issuer-specific dimensions that cannot be
+classified by the small exact US-GAAP axis registry. The original label role,
+language, text and source URL remain attached.
+
+An extension axis remains `unclassified_dimension` even when its label
+contains words such as "operating segments" or "geography". Labels do not
+establish reportable-segment status, economic meaning, aggregation eligibility,
+or a business archetype. Typed dimensions and unresolved taxonomy membership
+remain subject to the existing warnings and analyst review.
