@@ -14,6 +14,7 @@ from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
     SecFiling,
+    compare_sec_fact_candidates,
     enrich_issuer_from_submissions,
     filter_sec_filings,
     normalize_sec_facts,
@@ -134,6 +135,87 @@ class SecEdgarParsingTests(unittest.TestCase):
         self.assertEqual(fact.accession_number, "abc")
         self.assertEqual(fact.fiscal_period, "FY")
         self.assertEqual(normalize_sec_facts((fact,))[0][0], "revenue")
+
+    def test_conflicting_same_context_facts_are_not_silently_normalized(self):
+        base = SecFact(
+            cik="0000000001",
+            taxonomy="us-gaap",
+            tag="Revenues",
+            label="Revenue",
+            value=Decimal("100"),
+            unit="USD",
+            start=date(2023, 1, 1),
+            end=date(2023, 12, 31),
+            accession_number="same-accession",
+            form="10-K",
+            filed=date(2024, 2, 1),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame=None,
+        )
+        conflicting = SecFact(
+            cik=base.cik,
+            taxonomy=base.taxonomy,
+            tag=base.tag,
+            label=base.label,
+            value=Decimal("95"),
+            unit=base.unit,
+            start=base.start,
+            end=base.end,
+            accession_number=base.accession_number,
+            form=base.form,
+            filed=base.filed,
+            fiscal_year=base.fiscal_year,
+            fiscal_period=base.fiscal_period,
+            frame=base.frame,
+        )
+        comparisons = compare_sec_fact_candidates((base, conflicting))
+        self.assertEqual(len(comparisons), 1)
+        self.assertEqual(comparisons[0].status, "conflict")
+        self.assertIsNone(comparisons[0].selected_fact)
+        self.assertEqual(len(comparisons[0].candidates), 2)
+        self.assertEqual(normalize_sec_facts((base, conflicting)), ())
+
+    def test_consistent_alternative_tags_use_preferred_tag(self):
+        preferred = SecFact(
+            cik="0000000001",
+            taxonomy="us-gaap",
+            tag="RevenueFromContractWithCustomerExcludingAssessedTax",
+            label="Revenue from contracts",
+            value=Decimal("100"),
+            unit="USD",
+            start=date(2023, 1, 1),
+            end=date(2023, 12, 31),
+            accession_number="same-accession",
+            form="10-K",
+            filed=date(2024, 2, 1),
+            fiscal_year=2023,
+            fiscal_period="FY",
+            frame=None,
+        )
+        alternative = SecFact(
+            cik=preferred.cik,
+            taxonomy=preferred.taxonomy,
+            tag="Revenues",
+            label="Revenue",
+            value=preferred.value,
+            unit=preferred.unit,
+            start=preferred.start,
+            end=preferred.end,
+            accession_number=preferred.accession_number,
+            form=preferred.form,
+            filed=preferred.filed,
+            fiscal_year=preferred.fiscal_year,
+            fiscal_period=preferred.fiscal_period,
+            frame=preferred.frame,
+        )
+        comparisons = compare_sec_fact_candidates((alternative, preferred))
+        self.assertEqual(comparisons[0].status, "consistent")
+        self.assertEqual(comparisons[0].selected_fact, preferred)
+        self.assertEqual(
+            normalize_sec_facts((alternative, preferred)),
+            (("revenue", preferred),),
+        )
 
     def test_normalization_keeps_amendments_as_distinct_accessions(self):
         first = SecFact(
