@@ -13,15 +13,17 @@ numeric value must exactly match the calculation input.
 The returned bridge retains the selected `GreenwaldNormalizedMetric` as well
 as the calculation result. This preserves the mapping from the reported metric
 to its own evidence IDs, and from each signed adjustment to its evidence IDs
-and analyst-assumption names; aggregate bridge lineage remains available for
-convenient lookup. The bridge validates that this retained metric agrees with
-the nested EPV arithmetic. It also retains unresolved SEC comparison IDs and
-copies the normalization's information cutoff and source into the EPV
-calculation. The retained metric is optional when reading older serialized
-bridges, which predate per-adjustment lineage retention.
+and analyst-assumption names. It also retains the mapping from each of the five
+EPV calculation inputs to the exact analyst-assumption name bound to it; the
+aggregate assumption-name list remains available for convenient lookup. The
+bridge validates that these retained lineages agree with the nested EPV
+calculation. It also retains unresolved SEC comparison IDs and copies the
+normalization's information cutoff and source into the EPV calculation. Both
+new lineage fields are optional when reading older serialized bridges.
 
 This is a deterministic calculation adapter, not an accounting policy engine.
 It does not select between conflicting SEC facts, infer maintenance capex,
 decide whether an adjustment is economically justified, or resolve outstanding
 comparisons. A missing or ambiguous metric and any missing/mismatched
-assumption binding are rejected rather than guessed.
+assumption binding are rejected rather than guessed. See the runnable
+[EPV bridge example](../examples/knowledge/greenwald_epv_bridge.py).
