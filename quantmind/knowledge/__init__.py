@@ -78,14 +78,14 @@ from quantmind.knowledge.greenwald_reverse_valuation import (
     GreenwaldReverseValuationResult,
     build_greenwald_reverse_valuation,
 )
-from quantmind.knowledge.greenwald_segment_mix import (
-    GreenwaldSegmentMixAnalysis,
-    build_greenwald_segment_mix_analysis,
-)
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenario,
     GreenwaldValuationScenarioResult,
     build_greenwald_valuation_scenarios,
+)
+from quantmind.knowledge.greenwald_segment_mix import (
+    GreenwaldSegmentMixAnalysis,
+    build_greenwald_segment_mix_analysis,
 )
 from quantmind.knowledge.greenwald_validation import (
     GreenwaldCriterionValidation,
