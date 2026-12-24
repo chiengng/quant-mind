@@ -373,3 +373,12 @@ def test_extended_asset_and_claim_tags_are_exactly_registered():
     }
     for key, metric in expected.items():
         assert definitions[key].metric == metric
+
+
+def test_current_accrued_liabilities_has_exact_instant_mapping():
+    definitions = {
+        (item.taxonomy, item.tag): item for item in DEFAULT_METRIC_DEFINITIONS
+    }
+    definition = definitions[("us-gaap", "AccruedLiabilitiesCurrent")]
+    assert definition.metric == "accrued_liabilities_current"
+    assert definition.period_type == "instant"
