@@ -113,10 +113,12 @@ class GreenwaldValuationScenarioResult(BaseModel):
             raise ValueError("assumption_names must match bound assumptions")
         expected_values: dict[str, Decimal] = {}
         expected_fields = (
+            "normalized_earnings_multiplier",
             "normalized_tax_rate",
             "maintenance_capex_after_tax",
             "capitalization_rate",
             "net_debt",
+            "reproduction_nav_adjustment",
         )
         for field_name in expected_fields:
             assumption = self.assumption_bindings[field_name]
