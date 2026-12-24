@@ -1,17 +1,47 @@
 """Tests for source-preserving segment/business-mix table discovery."""
 
+from datetime import date
+
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableCell,
     SecFilingTableEvidence,
     SecFilingTableIndex,
     SecFilingTableRow,
 )
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_greenwald_segment_tables import (
     discover_sec_greenwald_segment_tables,
 )
 
 
 def table(*, caption=None, cells=(), truncated=False):
+    source_record = SecFilingNarrativeSection(
+        accession_number="0000001234-26-000001",
+        issuer_cik="1234",
+        issuer_name="Example Issuer",
+        form="10-K",
+        filing_date=date(2026, 2, 15),
+        report_date=date(2025, 12, 31),
+        primary_document="annual-report.htm",
+        filename="annual-report.htm",
+        is_primary=True,
+        content_type="text/html",
+        extraction_status="html_extracted",
+        section_order=1,
+        section_id="business",
+        heading="Business",
+        heading_kind="sec_item",
+        heading_level=1,
+        heading_path=("Business",),
+        line_start=8,
+        line_end=40,
+        text="",
+        topics=(),
+        matched_terms=(),
+        source_url="https://sec.example/filing.htm",
+        source_sha256="a" * 64,
+        source_retrieved_at="2026-12-24T12:00:00+00:00",
+    )
     row = SecFilingTableRow(
         row_index=0,
         cells=tuple(
@@ -53,7 +83,7 @@ def table(*, caption=None, cells=(), truncated=False):
         source_url="https://sec.example/filing.htm",
         source_sha256="a" * 64,
         source_retrieved_at="2026-12-24T12:00:00+00:00",
-        source_record=None,
+        source_record=source_record,
     )
 
 
