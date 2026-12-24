@@ -35,26 +35,35 @@ _TAG_CATEGORIES: dict[str, SecUnusualItemCategory] = {
     "IncomeLossFromDiscontinuedOperationsNetOfTax": "discontinued_operations",
 }
 
-_LABEL_PATTERNS: tuple[
-    tuple[SecUnusualItemCategory, re.Pattern[str]], ...
-] = (
+_LABEL_PATTERNS: tuple[tuple[SecUnusualItemCategory, re.Pattern[str]], ...] = (
     ("impairment", re.compile(r"\bimpairment\b", re.IGNORECASE)),
     ("restructuring", re.compile(r"\brestructur(?:e|ing|ed)\b", re.IGNORECASE)),
     (
         "litigation_or_settlement",
-        re.compile(r"\b(litigation|legal settlement|settlement expense)\b", re.IGNORECASE),
+        re.compile(
+            r"\b(litigation|legal settlement|settlement expense)\b",
+            re.IGNORECASE,
+        ),
     ),
     (
         "asset_disposal",
-        re.compile(r"\b(gain|loss) on (sale|disposal)\b|\basset disposal\b", re.IGNORECASE),
+        re.compile(
+            r"\b(gain|loss) on (sale|disposal)\b|\basset disposal\b",
+            re.IGNORECASE,
+        ),
     ),
     (
         "debt_extinguishment",
-        re.compile(r"\b(extinguishment|early retirement) of debt\b", re.IGNORECASE),
+        re.compile(
+            r"\b(extinguishment|early retirement) of debt\b", re.IGNORECASE
+        ),
     ),
     (
         "acquisition_cost",
-        re.compile(r"\b(acquisition|business combination) (related )?(cost|expense)s?\b", re.IGNORECASE),
+        re.compile(
+            r"\b(acquisition|business combination) (related )?(cost|expense)s?\b",
+            re.IGNORECASE,
+        ),
     ),
     (
         "discontinued_operations",
@@ -109,9 +118,7 @@ def _custom_taxonomy_leads(
         if taxonomy is None:
             continue
         concepts = tuple(
-            concept
-            for concept in taxonomy.concepts
-            if concept.name == fact.tag
+            concept for concept in taxonomy.concepts if concept.name == fact.tag
         )
         concept_qnames = {item.qname for item in concepts}
         if len(concept_qnames) > 1:
@@ -218,7 +225,9 @@ def index_sec_unusual_item_leads(
         warnings.append(
             "No exact standard US-GAAP unusual-item tags were found in the supplied Company Facts observations."
         )
-    if not any(item.evidence_kind == "taxonomy_label_candidate" for item in leads):
+    if not any(
+        item.evidence_kind == "taxonomy_label_candidate" for item in leads
+    ):
         warnings.append(
             "No custom taxonomy label candidates were identified. Custom labels may be unavailable, ambiguous, or use terminology outside the narrow discovery patterns."
         )
