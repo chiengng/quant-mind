@@ -96,7 +96,7 @@ class SecDiscreteQuarterTests(unittest.TestCase):
         )
         result = derive_sec_discrete_quarter_candidates((q2, q3, fy))
         self.assertEqual(
-            [(item.fiscal_period, item.discrete_value) for item in result.candidates],
+            [\n                (item.fiscal_period, item.discrete_value)\n                for item in result.candidates\n            ],
             [("FY", Decimal("160")), ("Q3", Decimal("130"))],
         )
 
@@ -121,7 +121,7 @@ class SecDiscreteQuarterTests(unittest.TestCase):
         result = derive_sec_discrete_quarter_candidates((q1, q2))
         self.assertEqual(result.candidates, ())
 
-    def test_different_filing_versions_are_preserved_and_conflicts_flagged(self):
+    def test_later_filed_prior_amendment_is_not_used(self):
         q1 = fact(
             value="100",
             end=date(2024, 3, 31),
@@ -150,9 +150,7 @@ class SecDiscreteQuarterTests(unittest.TestCase):
             (q1, q2, q1_amended)
         )
         self.assertEqual(len(result.candidates), 1)
-        self.assertEqual(
-            result.candidates[0].discrete_value, Decimal("160")
-        )
+        self.assertEqual(result.candidates[0].discrete_value, Decimal("160"))
         self.assertEqual(result.candidates[0].status, "candidate")
 
     def test_conflicting_current_versions_are_not_selected(self):
