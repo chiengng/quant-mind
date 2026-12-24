@@ -35,7 +35,7 @@ class SecUnusualItemTests(unittest.TestCase):
         self.assertEqual(result.leads[0].category, "impairment")
         self.assertIs(result.leads[0].fact, source)
         self.assertTrue(result.leads[0].review_questions)
-        self.assertTrue(any("not a finding" in item for item in result.warnings))
+        self.assertTrue(\n            any("not a finding" in item for item in result.warnings)\n        )
 
     def test_custom_taxonomy_and_label_like_tag_are_not_guessed(self):
         result = index_sec_unusual_item_leads(
@@ -51,7 +51,7 @@ class SecUnusualItemTests(unittest.TestCase):
         first = fact(tag="RestructuringCharges", value="10")
         second = fact(tag="RestructuringCharges", value="12")
         result = index_sec_unusual_item_leads((second, first))
-        self.assertEqual(tuple(item.fact for item in result.leads), (first, second))
+        self.assertEqual(\n            tuple(item.fact for item in result.leads), (first, second)\n        )
 
 
 if __name__ == "__main__":
