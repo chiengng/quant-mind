@@ -4,9 +4,9 @@ These are transparent calculation inputs, not automated appraisals. Every
 adjusted asset value and every earnings adjustment must be supplied explicitly.
 """
 
+import re
 from datetime import datetime
 from decimal import Decimal
-import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
