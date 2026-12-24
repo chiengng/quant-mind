@@ -51,7 +51,9 @@ class GreenwaldValueCreationTests(unittest.TestCase):
     def test_calculates_roic_spread_economic_profit_and_growth(self):
         result = _build()
 
-        self.assertEqual(result.return_on_invested_capital, decimal.Decimal("0.12"))
+        self.assertEqual(
+            result.return_on_invested_capital, decimal.Decimal("0.12")
+        )
         self.assertEqual(result.value_creation_spread, decimal.Decimal("0.04"))
         self.assertEqual(result.economic_profit, decimal.Decimal("40.00"))
         self.assertEqual(result.implied_growth_rate, decimal.Decimal("0.048"))
@@ -61,7 +63,9 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             nopat_assumption=_assumption("nopat", "-20", "USD millions")
         )
 
-        self.assertEqual(result.return_on_invested_capital, decimal.Decimal("-0.02"))
+        self.assertEqual(
+            result.return_on_invested_capital, decimal.Decimal("-0.02")
+        )
         self.assertEqual(result.economic_profit, decimal.Decimal("-100.00"))
         self.assertEqual(result.implied_growth_rate, decimal.Decimal("-0.008"))
 
@@ -99,6 +103,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             GreenwaldValueCreationAnalysis.model_validate(
                 {
                     **result.model_dump(),
-                    "economic_profit": result.economic_profit + decimal.Decimal("1"),
+                    "economic_profit": result.economic_profit
+                    + decimal.Decimal("1"),
                 }
             )
