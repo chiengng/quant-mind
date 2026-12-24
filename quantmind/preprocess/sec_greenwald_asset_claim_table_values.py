@@ -188,7 +188,8 @@ def extract_sec_greenwald_asset_claim_table_values(
                             footnote
                             for reference in cell.references
                             for footnote in review.footnotes
-                            if footnote.accession_number == table.accession_number
+                            if footnote.accession_number
+                            == table.accession_number
                             and footnote.footnote_id == reference
                         ),
                         raw_value=cell.text,
