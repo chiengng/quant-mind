@@ -12,8 +12,14 @@ resolved. Every asset has both its reported amount and an adjusted amount. If
 those amounts differ, a rationale is required.
 
 Net asset value = sum(adjusted assets) - total liabilities - preferred claims.
-Per-share value divides that amount by diluted shares. No recovery rates,
-replacement costs, hidden asset categories, or liability estimates are inferred.
+Per-share value divides that amount by diluted shares. The evidence-linked
+asset bridge retains each asset input alongside its own evidence IDs and any
+adjustment-assumption name, so the mapping from a reported line to its support
+is not lost in the aggregate bridge lineage. The nested `AssetValuation`
+remains the compact calculation result. Older bridge artifacts without this
+optional per-line detail remain readable, but cannot provide that mapping.
+No recovery rates, replacement costs, hidden asset categories, or liability
+estimates are inferred.
 
 ## Earnings Power Value
 

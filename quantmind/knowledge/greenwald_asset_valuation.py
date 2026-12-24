@@ -61,6 +61,9 @@ class GreenwaldAssetValueBridge(BaseModel):
     period: str = Field(min_length=1)
     diluted_shares_unit: str = Field(min_length=1)
     valuation: AssetValuation
+    # Retain the input-to-evidence mapping per asset line; the nested
+    # AssetValuation intentionally remains a compact calculation artifact.
+    asset_inputs: list[GreenwaldAssetValueInput] = Field(default_factory=list)
     evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(default_factory=list)
     unresolved_comparison_ids: list[str] = Field(default_factory=list)
@@ -107,6 +110,39 @@ class GreenwaldAssetValueBridge(BaseModel):
             values = getattr(self, field_name)
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
+        if self.asset_inputs:
+            if len(self.asset_inputs) != len(self.valuation.assets):
+                raise ValueError(
+                    "asset_inputs must align one-to-one with valuation assets"
+                )
+            for asset_input, asset_line in zip(
+                self.asset_inputs, self.valuation.assets, strict=True
+            ):
+                if (
+                    asset_input.name != asset_line.name
+                    or asset_input.reported_value != asset_line.reported_value
+                    or asset_input.adjusted_value != asset_line.adjusted_value
+                    or asset_input.adjustment_rationale
+                    != asset_line.adjustment_rationale
+                ):
+                    raise ValueError(
+                        "asset_inputs must match the nested valuation asset lines"
+                    )
+                if not set(asset_input.evidence_ids).issubset(
+                    self.evidence_ids
+                ):
+                    raise ValueError(
+                        "asset input evidence IDs must be included in bridge evidence_ids"
+                    )
+                if (
+                    asset_input.adjustment_assumption_name
+                    and asset_input.adjustment_assumption_name
+                    not in self.assumption_names
+                ):
+                    raise ValueError(
+                        "asset input adjustment assumption must be included "
+                        "in bridge assumption_names"
+                    )
         return self
 
 
@@ -251,6 +287,7 @@ def build_greenwald_asset_value_bridge(
         period=period,
         diluted_shares_unit=diluted_shares_unit,
         valuation=valuation,
+        asset_inputs=assets,
         evidence_ids=list(dict.fromkeys(evidence_ids)),
         assumption_names=list(dict.fromkeys(assumption_names)),
         unresolved_comparison_ids=unresolved_comparison_ids or [],
