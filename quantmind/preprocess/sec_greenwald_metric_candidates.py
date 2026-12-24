@@ -569,9 +569,7 @@ def _group_metric_candidates(
         list[tuple[int, SecGreenwaldMetricCandidate]],
     ] = {}
     units_by_metric: dict[tuple[str, str], set[str]] = {}
-    periods_by_metric: dict[
-        tuple[str, str], set[tuple[date | None, date]]
-    ] = {}
+    periods_by_metric: dict[tuple[str, str], set[tuple[date | None, date]]] = {}
     for index, candidate in enumerate(candidates):
         if candidate.metric is None:
             continue
