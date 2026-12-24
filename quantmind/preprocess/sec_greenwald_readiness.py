@@ -387,7 +387,8 @@ def assess_sec_greenwald_readiness(
     dossier: SecGreenwaldDossier,
     *,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
-    segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None = None,
+    segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...]
+    | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
