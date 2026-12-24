@@ -16,6 +16,12 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    SecGreenwaldMetricCandidateReview,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureReview,
+)
 from quantmind.preprocess.sec_greenwald_dossier import (
     GreenwaldResearchTopic,
     SecGreenwaldDossier,
@@ -77,6 +83,20 @@ class SecGreenwaldCriterionReadiness:
 
 
 @dataclass(frozen=True, slots=True)
+class SecGreenwaldAutomatedInputReadiness:
+    """Coverage counts for machine-generated metric and segment review leads."""
+
+    metric_candidate_count: int
+    mapped_metric_candidate_count: int
+    provisional_metric_candidate_count: int
+    unmapped_metric_candidate_count: int
+    metric_group_count: int
+    segment_candidate_count: int
+    segment_filing_count: int
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class SecGreenwaldReadinessReport:
     """Auditable readiness diagnostics; never a Greenwald investment rating."""
 
@@ -85,6 +105,7 @@ class SecGreenwaldReadinessReport:
     criteria: tuple[SecGreenwaldCriterionReadiness, ...]
     coverage_snapshot_sha256: str | None
     warnings: tuple[str, ...]
+    automated_inputs: SecGreenwaldAutomatedInputReadiness | None = None
 
     def by_criterion(
         self, criterion: GreenwaldCriterion
@@ -299,15 +320,83 @@ def _criterion_status(
     return "no_indexed_evidence"
 
 
+def _automated_input_readiness(
+    metric_candidates: SecGreenwaldMetricCandidateReview | None,
+    segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None,
+) -> SecGreenwaldAutomatedInputReadiness:
+    warnings: list[str] = []
+    if metric_candidates is None:
+        metric_candidate_count = 0
+        mapped_metric_candidate_count = 0
+        provisional_metric_candidate_count = 0
+        unmapped_metric_candidate_count = 0
+        metric_group_count = 0
+        warnings.append(
+            "Taxonomy-to-Greenwald metric review was not supplied; automated "
+            "metric input coverage is unknown."
+        )
+    else:
+        metric_candidate_count = len(metric_candidates.candidates)
+        mapped_metric_candidate_count = sum(
+            item.status == "mapped" for item in metric_candidates.candidates
+        )
+        provisional_metric_candidate_count = sum(
+            item.metric is not None and item.status != "mapped"
+            for item in metric_candidates.candidates
+        )
+        unmapped_metric_candidate_count = sum(
+            item.status == "unmapped" for item in metric_candidates.candidates
+        )
+        metric_group_count = len(metric_candidates.groups)
+        warnings.extend(metric_candidates.warnings)
+
+    if segment_disclosures is None:
+        segment_candidate_count = 0
+        segment_filing_count = 0
+        warnings.append(
+            "Segment/business-mix review was not supplied; automated segment "
+            "input coverage is unknown."
+        )
+    else:
+        segment_filing_count = len(segment_disclosures)
+        segment_candidate_count = sum(
+            len(item.candidates) for item in segment_disclosures
+        )
+        for item in segment_disclosures:
+            warnings.extend(item.warnings)
+        if not segment_disclosures:
+            warnings.append(
+                "No filing-level segment reviews were supplied; segment "
+                "disclosure coverage is unknown, not absent."
+            )
+
+    return SecGreenwaldAutomatedInputReadiness(
+        metric_candidate_count=metric_candidate_count,
+        mapped_metric_candidate_count=mapped_metric_candidate_count,
+        provisional_metric_candidate_count=provisional_metric_candidate_count,
+        unmapped_metric_candidate_count=unmapped_metric_candidate_count,
+        metric_group_count=metric_group_count,
+        segment_candidate_count=segment_candidate_count,
+        segment_filing_count=segment_filing_count,
+        warnings=tuple(dict.fromkeys(warnings)),
+        automated_inputs=automated_inputs,
+    )
+
+
 def assess_sec_greenwald_readiness(
     dossier: SecGreenwaldDossier,
+    *,
+    metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
+    segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
     The report distinguishes issuer-linked evidence from cross-filer/CUSIP
     candidates, missing source families, empty result sets and known extraction
-    limits. It is intentionally conservative: evidence availability is a
-    research starting point, never an assertion that the criterion is met.
+    limits. Optional metric and segment reviews add machine-generated input
+    coverage counts without inflating dossier evidence counts. It is
+    intentionally conservative: evidence availability is a research starting
+    point, never an assertion that the criterion is met.
     """
     coverage = dossier.coverage_report
     source_kinds: set[CoverageSourceKind] = set()
@@ -376,7 +465,10 @@ def assess_sec_greenwald_readiness(
             )
         )
 
-    warnings = list(dossier.warnings)
+    automated_inputs = _automated_input_readiness(
+        metric_candidates, segment_disclosures
+    )
+    warnings = [*dossier.warnings, *automated_inputs.warnings]
     if coverage is None:
         warnings.append(
             "No SecEvidenceCoverageReport is attached to the dossier; "
@@ -399,6 +491,7 @@ def assess_sec_greenwald_readiness(
 __all__ = [
     "CriterionReadinessStatus",
     "GreenwaldCriterion",
+    "SecGreenwaldAutomatedInputReadiness",
     "SecGreenwaldCriterionReadiness",
     "SecGreenwaldReadinessReport",
     "SecGreenwaldSourceReadiness",
