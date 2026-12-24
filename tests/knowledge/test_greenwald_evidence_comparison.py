@@ -22,6 +22,7 @@ def _observation(
     period_kind: Literal["instant", "duration"] = "duration",
     metric_name: str = "Operating income",
     unit: str = "USD millions",
+    dimensions: tuple[tuple[str, str, str], ...] = (),
 ):
     return GreenwaldEvidenceObservation(
         evidence_id=evidence_id,
@@ -32,6 +33,7 @@ def _observation(
         period_start=start,
         period_end=end,
         source_family="sec_companyfacts",
+        dimensions=dimensions,
     )
 
 
@@ -165,6 +167,53 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             ]
         )
         self.assertEqual(results, [])
+
+    def test_different_dimensions_are_not_compared(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "consolidated",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                ),
+                _observation(
+                    "segment",
+                    "40",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    dimensions=(("us-gaap:StatementBusinessSegmentsAxis", "us-gaap:NorthAmericaMember", "North America"),),
+                ),
+            ]
+        )
+        self.assertEqual(results, [])
+
+    def test_dimension_order_does_not_change_comparison_context(self):
+        north_america = (
+            ("us-gaap:StatementBusinessSegmentsAxis", "us-gaap:NorthAmericaMember", "North America"),
+            ("us-gaap:ProductOrServiceAxis", "us-gaap:BeveragesMember", "Beverages"),
+        )
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "segment:1",
+                    "40",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    dimensions=north_america,
+                ),
+                _observation(
+                    "segment:2",
+                    "35",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    dimensions=tuple(reversed(north_america)),
+                ),
+            ]
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].status, "conflict")
+        self.assertEqual(results[0].dimensions, tuple(sorted(north_america)))
 
     def test_observations_require_valid_periods(self):
         with self.assertRaises(ValidationError):
