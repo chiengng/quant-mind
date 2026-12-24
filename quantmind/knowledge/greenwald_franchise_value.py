@@ -115,6 +115,8 @@ def build_greenwald_franchise_value_analysis(
         raise ValueError("asset value and EPV company names must match")
     if asset.as_of != epv.as_of:
         raise ValueError("asset value and EPV information cutoffs must match")
+    if asset_value.period.strip().casefold() != earnings_power.period.strip().casefold():
+        raise ValueError("asset value and EPV reporting periods must match")
     if (
         asset_value.unit.strip().casefold()
         != earnings_power.unit.strip().casefold()
