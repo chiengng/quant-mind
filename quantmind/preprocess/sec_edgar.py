@@ -178,6 +178,21 @@ class SecFact:
 
 
 @dataclass(frozen=True, slots=True)
+class SecFactCandidateSet:
+    """Canonical metric candidates sharing one unit, period and accession."""
+
+    metric: str
+    unit: str
+    start: date | None
+    end: date
+    accession_number: str | None
+    candidates: tuple[SecFact, ...]
+    status: Literal["consistent", "conflict"]
+    selected_fact: SecFact | None
+    rationale: str
+
+
+@dataclass(frozen=True, slots=True)
 class SecSource:
     """Provenance and content hash for one retrieved SEC response."""
 
@@ -196,6 +211,7 @@ class SecFinancials:
     normalized: tuple[tuple[str, SecFact], ...]
     sources: tuple[SecSource, ...]
     warnings: tuple[str, ...]
+    fact_candidate_sets: tuple[SecFactCandidateSet, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -528,38 +544,87 @@ def parse_company_facts(cik: str, payload: Any) -> tuple[SecFact, ...]:
     return tuple(facts)
 
 
-def normalize_sec_facts(
+def compare_sec_fact_candidates(
     facts: tuple[SecFact, ...],
-) -> tuple[tuple[str, SecFact], ...]:
-    """Map known US-GAAP tags to conservative canonical metric names.
+) -> tuple[SecFactCandidateSet, ...]:
+    """Group canonical facts and expose unresolved same-context conflicts.
 
-    No unit conversion, quarter derivation, or guessing is performed. When
-    multiple tags map to one metric/context, preserve the preferred tag order.
+    Candidates are grouped by metric, unit, duration/instant period and filing
+    accession. A preferred tag is selected only when every candidate in the
+    group agrees numerically. Conflicting values remain visible with no
+    selected fact; this function does not choose which disclosure is correct.
     """
     rank = {
         tag: index
         for metric_tags in _STATEMENT_TAGS.values()
         for index, tag in enumerate(metric_tags)
     }
-    chosen: dict[tuple[Any, ...], tuple[str, SecFact]] = {}
+    grouped: dict[tuple[Any, ...], list[SecFact]] = {}
     for fact in facts:
         if fact.taxonomy != "us-gaap" or fact.tag not in _TAG_TO_METRIC:
             continue
         metric = _TAG_TO_METRIC[fact.tag]
         key = (metric, fact.unit, fact.start, fact.end, fact.accession_number)
-        previous = chosen.get(key)
-        if previous is None or rank[fact.tag] < rank[previous[1].tag]:
-            chosen[key] = (metric, fact)
+        grouped.setdefault(key, []).append(fact)
+
+    output: list[SecFactCandidateSet] = []
+    for key, candidates in grouped.items():
+        metric, unit, start, end, accession = key
+        ordered = tuple(sorted(candidates, key=lambda item: rank[item.tag]))
+        values = {item.value for item in ordered}
+        if len(values) == 1:
+            selected = ordered[0]
+            status: Literal["consistent", "conflict"] = "consistent"
+            rationale = (
+                "Candidate values agree; preferred US-GAAP tag order selected "
+                "the representative observation."
+            )
+        else:
+            selected = None
+            status = "conflict"
+            rationale = (
+                "Candidate values disagree within the same metric, unit, "
+                "period and accession; analyst review is required."
+            )
+        output.append(
+            SecFactCandidateSet(
+                metric=metric,
+                unit=unit,
+                start=start,
+                end=end,
+                accession_number=accession,
+                candidates=ordered,
+                status=status,
+                selected_fact=selected,
+                rationale=rationale,
+            )
+        )
     return tuple(
         sorted(
-            chosen.values(),
-            key=lambda pair: (
-                pair[0],
-                pair[1].end,
-                pair[1].start or pair[1].end,
-                pair[1].accession_number or "",
+            output,
+            key=lambda item: (
+                item.metric,
+                item.end,
+                item.start or item.end,
+                item.accession_number or "",
             ),
         )
+    )
+
+
+def normalize_sec_facts(
+    facts: tuple[SecFact, ...],
+) -> tuple[tuple[str, SecFact], ...]:
+    """Return only conflict-free canonical US-GAAP observations.
+
+    No unit conversion, quarter derivation, or guessing is performed.
+    Same-context conflicts are excluded from normalized output and remain
+    available through :func:`compare_sec_fact_candidates`.
+    """
+    return tuple(
+        (item.metric, item.selected_fact)
+        for item in compare_sec_fact_candidates(facts)
+        if item.selected_fact is not None
     )
 
 
@@ -1933,8 +1998,18 @@ class SecEdgarClient:
         facts = tuple(
             fact for fact in facts if fact.accession_number in accessions
         )
+        fact_candidate_sets = compare_sec_fact_candidates(facts)
         normalized = normalize_sec_facts(facts)
         warnings = []
+        conflicts = [
+            item for item in fact_candidate_sets if item.status == "conflict"
+        ]
+        if conflicts:
+            warnings.append(
+                f"{len(conflicts)} canonical SEC fact context(s) contain "
+                "conflicting candidate values and were excluded from "
+                "normalized metrics pending review."
+            )
         if not filings:
             warnings.append(
                 "No filings matched the requested forms/date range."
@@ -1954,4 +2029,5 @@ class SecEdgarClient:
             normalized,
             tuple([*submission_sources, facts_source]),
             tuple(warnings),
+            fact_candidate_sets,
         )
