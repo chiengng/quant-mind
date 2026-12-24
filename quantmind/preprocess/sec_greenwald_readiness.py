@@ -17,11 +17,11 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceSourceCoverage,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
-from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
-    discover_sec_greenwald_asset_claim_tables,
-)
 from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
     extract_sec_greenwald_asset_claim_table_values,
+)
+from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
+    discover_sec_greenwald_asset_claim_tables,
 )
 from quantmind.preprocess.sec_greenwald_dossier import (
     GreenwaldResearchTopic,
