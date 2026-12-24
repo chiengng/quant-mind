@@ -60,7 +60,7 @@ Build on the existing typed `GreenwaldAssessment` and `GreenwaldValidationReport
 
 ### 6. Extend valuation and sensitivity analysis
 
-Keep valuation calculations deterministic and separate from evidence acquisition. Asset-value and EPV are the foundational valuation lenses; franchise-residual and scenario calculations now exist, but must be grounded in explicit economic assessments and assumptions. Growth/fade valuation remains later work. Every output must disclose assumptions, units, time basis, per-share denominator and sensitivity to material inputs. Asset value and EPV remain independent valuation lenses unless a separately justified combination method is introduced.
+Keep valuation calculations deterministic and separate from evidence acquisition. Asset-value and EPV are the foundational valuation lenses; franchise-residual and scenario calculations now exist, but must be grounded in explicit economic assessments and assumptions. An explicit-assumption growth/fade calculation is also implemented from an EPV bridge; it automates discounting, not the selection or validation of growth, terminal growth or discount-rate inputs. Every output must disclose assumptions, units, time basis, per-share denominator and sensitivity to material inputs. Asset value and EPV remain independent valuation lenses unless a separately justified combination method is introduced.
 
 ### 7. Validate conclusions and contradictions
 
