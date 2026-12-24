@@ -481,4 +481,3 @@ def test_custom_taxonomy_metric_discovery_rejects_ambiguous_concepts_and_labels(
         (source,), taxonomies_by_accession={"0001": dts}
     )
     assert review.discovery_candidates == ()
-
