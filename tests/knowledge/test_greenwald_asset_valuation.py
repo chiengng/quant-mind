@@ -35,6 +35,11 @@ def _inputs():
             interpretation="Reported total liabilities.",
         ),
         GreenwaldEvidenceReference(
+            evidence_id="sec:preferred",
+            relationship="supports",
+            interpretation="Reported preferred claims.",
+        ),
+        GreenwaldEvidenceReference(
             evidence_id="sec:shares",
             relationship="supports",
             interpretation="Diluted weighted average shares.",
@@ -77,7 +82,7 @@ def _inputs():
         "total_liabilities": Decimal("60"),
         "total_liabilities_evidence_ids": ["sec:liabilities"],
         "preferred_claims": Decimal("5"),
-        "preferred_claims_evidence_ids": [],
+        "preferred_claims_evidence_ids": ["sec:preferred"],
         "diluted_shares": Decimal("10"),
         "diluted_shares_evidence_ids": ["sec:shares"],
         "evidence": evidence,
@@ -95,7 +100,13 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(bridge.valuation.value_per_share, Decimal("11"))
         self.assertEqual(
             bridge.evidence_ids,
-            ["sec:ppe", "sec:cash", "sec:liabilities", "sec:shares"],
+            [
+                "sec:ppe",
+                "sec:cash",
+                "sec:liabilities",
+                "sec:preferred",
+                "sec:shares",
+            ],
         )
         self.assertEqual(bridge.assumption_names, ["replacement-cost-uplift"])
         self.assertEqual(
