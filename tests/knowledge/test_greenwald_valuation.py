@@ -142,7 +142,9 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
             for item in normalization.assumptions
         ]
         invalid = normalization.model_copy(update={"assumptions": assumptions})
-        with self.assertRaisesRegex(ValueError, "must match normalization cutoff"):
+        with self.assertRaisesRegex(
+            ValueError, "must match normalization cutoff"
+        ):
             self._build(normalization=invalid)
 
     def test_bridge_rejects_assumption_value_mismatch(self):
