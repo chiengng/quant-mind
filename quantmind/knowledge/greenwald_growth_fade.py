@@ -4,6 +4,7 @@ This module automates deterministic discounting only. It never estimates growth,
 chooses a terminal rate, or treats a projection as reported SEC evidence.
 """
 
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
@@ -41,7 +42,7 @@ class GreenwaldGrowthFadeValuation(BaseModel):
     item_type: Literal["greenwald_growth_fade_valuation"] = (
         "greenwald_growth_fade_valuation"
     )
-    as_of: object
+    as_of: datetime
     source: SourceRef
     earnings_power_bridge: GreenwaldEarningsPowerBridge
     annual_growth_assumptions: list[GreenwaldAnalystAssumption] = Field(
