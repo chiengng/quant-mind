@@ -285,7 +285,9 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             unmatched_candidate_indices=(),
         )
         with self.assertRaisesRegex(ValueError, "margin review CIK"):
-            build_sec_greenwald_review_bundle((fact("1"),), margin_review=review)
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), margin_review=review
+            )
 
     def test_rejects_tax_rate_review_from_another_issuer(self):
         context = SecGreenwaldTaxRateContext(
@@ -304,7 +306,9 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             unmatched_pretax_candidate_indices=(),
         )
         with self.assertRaisesRegex(ValueError, "tax-rate review CIK"):
-            build_sec_greenwald_review_bundle((fact("1"),), tax_rate_review=review)
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), tax_rate_review=review
+            )
 
     def test_infers_issuer_from_supplied_metric_candidates_without_facts(self):
         metric_review = SecGreenwaldMetricCandidateReview(
