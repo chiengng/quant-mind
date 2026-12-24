@@ -724,80 +724,80 @@ _DISCOVERY_LABEL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "revenue",
         re.compile(
-            r"\\b(net sales|sales revenue|revenue from contracts|total revenue)\\b",
+            r"\b(net sales|sales revenue|revenue from contracts|total revenue)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "operating_income",
         re.compile(
-            r"\\b(operating income|income from operations|operating profit)\\b",
+            r"\b(operating income|income from operations|operating profit)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "net_income",
         re.compile(
-            r"\\b(net income|profit for the period|profit or loss)\\b",
+            r"\b(net income|profit for the period|profit or loss)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "operating_cash_flow",
         re.compile(
-            r"\\b(net cash (provided by|used in) operating activities)\\b",
+            r"\b(net cash (provided by|used in) operating activities)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "capital_expenditures",
         re.compile(
-            r"\\b(payments? to acquire|purchases? of) (property|property, plant|fixed assets|plant and equipment)\\b",
+            r"\b(payments? to acquire|purchases? of) (property|property, plant|fixed assets|plant and equipment)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "depreciation_amortization",
         re.compile(
-            r"\\b(depreciation|amortization|depreciation and amortization)\\b",
+            r"\b(depreciation|amortization|depreciation and amortization)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "cash_and_equivalents",
         re.compile(
-            r"\\b(cash and cash equivalents|cash equivalents)\\b",
+            r"\b(cash and cash equivalents|cash equivalents)\b",
             re.IGNORECASE,
         ),
     ),
-    ("total_assets", re.compile(r"\\btotal assets\\b", re.IGNORECASE)),
+    ("total_assets", re.compile(r"\btotal assets\b", re.IGNORECASE)),
     (
         "total_liabilities",
-        re.compile(r"\\btotal liabilities\\b", re.IGNORECASE),
+        re.compile(r"\btotal liabilities\b", re.IGNORECASE),
     ),
     (
         "long_term_debt",
-        re.compile(r"\\b(long[- ]term debt|borrowings)\\b", re.IGNORECASE),
+        re.compile(r"\b(long[- ]term debt|borrowings)\b", re.IGNORECASE),
     ),
-    ("inventory", re.compile(r"\\binventor(y|ies)\\b", re.IGNORECASE)),
+    ("inventory", re.compile(r"\binventor(y|ies)\b", re.IGNORECASE)),
     (
         "accounts_receivable",
         re.compile(
-            r"\\b(accounts? receivable|trade receivables)\\b",
+            r"\b(accounts? receivable|trade receivables)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "stockholders_equity",
         re.compile(
-            r"\\b(stockholders'? equity|shareholders'? equity)\\b",
+            r"\b(stockholders'? equity|shareholders'? equity)\b",
             re.IGNORECASE,
         ),
     ),
     (
         "income_tax_expense",
         re.compile(
-            r"\\b(income tax expense|income tax benefit)\\b",
+            r"\b(income tax expense|income tax benefit)\b",
             re.IGNORECASE,
         ),
     ),
@@ -826,7 +826,7 @@ def _taxonomy_metric_discovery_candidates(
         if len(qnames) != 1:
             continue
         qname = next(iter(qnames))
-        for label in taxonomy.labels:
+        for label in getattr(taxonomy, "labels", ()):
             if (
                 label.concept_qname != qname
                 or label.language not in {None, "en", "en-US"}
@@ -846,7 +846,7 @@ def _taxonomy_metric_discovery_candidates(
                     proposed_metric=matches[0],
                     taxonomy_concept_qname=qname,
                     taxonomy_label=label.text,
-                    taxonomy_label_source_url=label.source_url,
+                    taxonomy_label_source_url=getattr(label, "source_url", ""),
                     period_type="instant" if fact.start is None else "duration",
                     warning=(
                         "Taxonomy-label discovery only: this is not an explicit "
