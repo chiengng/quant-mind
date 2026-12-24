@@ -159,6 +159,48 @@ def test_multiple_standard_tags_for_one_metric_remain_separate_candidates():
     ]
     assert review.candidates[0].fact is first
     assert review.candidates[1].fact is second
+    assert len(review.groups) == 1
+    assert review.groups[0].status == "multiple_tags"
+    assert review.groups[0].candidate_indices == (0, 1)
+
+
+def test_different_units_remain_separate_and_are_not_converted():
+    first = fact(tag="Revenues")
+    second = replace(first, unit="EUR")
+    review = map_sec_greenwald_metric_candidates(
+        (first, second),
+        taxonomies_by_accession={"0001": taxonomy()},
+    )
+    assert len(review.groups) == 2
+    assert {group.unit for group in review.groups} == {"USD", "EUR"}
+    assert any("multiple exact units" in item for item in review.warnings)
+
+
+def test_different_periods_remain_separate_and_are_not_annualized():
+    first = fact(tag="Revenues")
+    second = replace(first, start=date(2024, 7, 1))
+    review = map_sec_greenwald_metric_candidates(
+        (first, second),
+        taxonomies_by_accession={"0001": taxonomy()},
+    )
+    assert len(review.groups) == 2
+    assert any("multiple reported periods" in item for item in review.warnings)
+
+
+def test_multiple_accessions_remain_separate_versions():
+    first = fact(tag="Revenues")
+    second = replace(first, accession_number="0002")
+    review = map_sec_greenwald_metric_candidates(
+        (first, second),
+        taxonomies_by_accession={
+            "0001": taxonomy(),
+            "0002": taxonomy(),
+        },
+    )
+    assert len(review.groups) == 1
+    assert review.groups[0].status == "multiple_accessions"
+    assert review.groups[0].accessions == ("0001", "0002")
+    assert any("no authoritative version" in item for item in review.warnings)
 
 
 def test_unmapped_custom_tag_is_preserved_without_label_inference():
@@ -175,6 +217,7 @@ def test_unmapped_custom_tag_is_preserved_without_label_inference():
     assert review.candidates[0].taxonomy_concept_qnames == (
         "{https://example.com/example}AdjustedSales",
     )
+    assert review.groups == ()
 
 
 def test_custom_tag_requires_an_explicit_mapping():
