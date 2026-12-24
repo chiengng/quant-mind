@@ -332,7 +332,9 @@ def _html_footnotes(
                 source_format=source_format,
                 text=text,
                 element_id=element_id or None,
-                source_line_start=(line_start + line_offset) if line_start else None,
+                source_line_start=(line_start + line_offset)
+                if line_start
+                else None,
                 source_line_end=(line_end + line_offset) if line_end else None,
                 section_id=(
                     record.section_id
