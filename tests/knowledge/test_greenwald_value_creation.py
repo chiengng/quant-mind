@@ -1,4 +1,4 @@
-"""Tests for explicit-assumption Greenwald value-creation factors."""
+"""Unit tests for explicit-assumption Greenwald value-creation factors."""
 
 import datetime
 import decimal
