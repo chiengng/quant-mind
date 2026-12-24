@@ -12,6 +12,12 @@ from quantmind.knowledge.greenwald import (
     GreenwaldEvidenceReference,
     GreenwaldNormalizedMetric,
 )
+from quantmind.knowledge.greenwald_margin_of_safety import (
+    GreenwaldMarketPriceObservation,
+)
+from quantmind.knowledge.greenwald_reverse_valuation import (
+    build_greenwald_reverse_valuation,
+)
 from quantmind.knowledge.greenwald_valuation import (
     build_greenwald_earnings_power_bridge,
 )
@@ -308,3 +314,83 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GreenwaldReverseValuationTests(unittest.TestCase):
+    def _market_price(self, price="57.25", **overrides):
+        values = {
+            "company": "Example Co",
+            "as_of": datetime(2026, 12, 24, tzinfo=timezone.utc),
+            "price_per_share": Decimal(price),
+            "currency": "USD",
+            "source": SourceRef(
+                kind="manual", uri="research://market-price-observation"
+            ),
+            "evidence_id": "market:example-close",
+        }
+        values.update(overrides)
+        return GreenwaldMarketPriceObservation(**values)
+
+    def test_reverse_valuation_reconciles_to_base_epv_at_base_price(self):
+        bridge = GreenwaldEpvBridgeTests()._build()
+        result = build_greenwald_reverse_valuation(
+            bridge, self._market_price()
+        )
+        self.assertEqual(
+            result.implied_normalized_operating_earnings, Decimal("103")
+        )
+        self.assertEqual(result.implied_earnings_multiplier, Decimal("1"))
+        self.assertEqual(result.required_earnings_increase, Decimal("0"))
+        self.assertEqual(result.implied_equity_value, Decimal("572.50"))
+
+    def test_reverse_valuation_solves_the_earnings_hurdle(self):
+        bridge = GreenwaldEpvBridgeTests()._build()
+        result = build_greenwald_reverse_valuation(
+            bridge, self._market_price(price="80")
+        )
+        expected = (
+            (Decimal("80") * Decimal("10") + Decimal("50"))
+            * Decimal("0.10")
+            + Decimal("15")
+        ) / Decimal("0.75")
+        self.assertEqual(result.implied_normalized_operating_earnings, expected)
+        self.assertEqual(
+            result.required_earnings_increase,
+            expected - Decimal("103"),
+        )
+        self.assertGreater(result.implied_earnings_multiplier, Decimal("1"))
+
+    def test_reverse_valuation_preserves_later_market_price_date(self):
+        bridge = GreenwaldEpvBridgeTests()._build()
+        later = self._market_price(
+            as_of=datetime(2026, 12, 24, 21, 0, tzinfo=timezone.utc)
+        )
+        result = build_greenwald_reverse_valuation(bridge, later)
+        self.assertEqual(result.market_price.as_of, later.as_of)
+        self.assertEqual(result.earnings_power.valuation.as_of, bridge.valuation.as_of)
+
+    def test_reverse_valuation_rejects_mismatched_company_and_earlier_price(self):
+        bridge = GreenwaldEpvBridgeTests()._build()
+        with self.assertRaisesRegex(ValueError, "company must match"):
+            build_greenwald_reverse_valuation(
+                bridge, self._market_price(company="Different Co")
+            )
+        with self.assertRaisesRegex(ValueError, "must not predate"):
+            build_greenwald_reverse_valuation(
+                bridge,
+                self._market_price(
+                    as_of=datetime(2026, 12, 19, tzinfo=timezone.utc)
+                ),
+            )
+
+    def test_reverse_result_rejects_inconsistent_derived_value(self):
+        bridge = GreenwaldEpvBridgeTests()._build()
+        result = build_greenwald_reverse_valuation(
+            bridge, self._market_price(price="80")
+        )
+        payload = result.model_dump()
+        payload["implied_normalized_operating_earnings"] += Decimal("1")
+        with self.assertRaisesRegex(
+            ValueError, "implied_normalized_operating_earnings is inconsistent"
+        ):
+            type(result).model_validate(payload)
