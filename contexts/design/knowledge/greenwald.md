@@ -5,7 +5,7 @@
 - **Purpose**: Define auditable domain contracts for the first two Greenwald valuation lenses.
 - **Read when**: Adding or using asset-based valuation or earnings-power valuation.
 - **Load next**: See the user-facing [Greenwald valuation guide](../../../docs/greenwald_valuation.md) and canonical models in `quantmind/knowledge/greenwald.py`.
-- **Status**: The first deterministic models are implemented. Growth, franchise value, and portfolio risk are later work.
+- **Status**: Asset value, EPV, franchise-residual analysis, scenario sensitivity, margin-of-safety calculations, and criterion-level validation artifacts are implemented. Automated accounting adjudication, economic moat assessment, growth/fade valuation, and portfolio risk remain later work.
 
 ## Contents
 
