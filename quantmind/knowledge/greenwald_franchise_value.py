@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from quantmind.knowledge.greenwald import _share_count_unit
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
 )
@@ -26,6 +27,7 @@ class GreenwaldFranchiseValueAnalysis(BaseModel):
     as_of: datetime
     period: str = Field(min_length=1)
     unit: str = Field(min_length=1)
+    diluted_shares_unit: str = Field(min_length=1)
     diluted_shares: Decimal = Field(gt=0)
     preferred_claims: Decimal = Field(ge=0)
     reproduction_net_asset_value: Decimal
@@ -41,6 +43,15 @@ class GreenwaldFranchiseValueAnalysis(BaseModel):
     @model_validator(mode="after")
     def validate_value_relationships(self) -> "GreenwaldFranchiseValueAnalysis":
         """Keep total and per-share franchise values arithmetically aligned."""
+        if not self.unit.strip():
+            raise ValueError("franchise valuation unit must not be blank")
+        if (
+            self.diluted_shares_unit.strip().casefold()
+            != _share_count_unit(self.unit)
+        ):
+            raise ValueError(
+                "diluted_shares_unit must match the scale implied by franchise unit"
+            )
         if self.franchise_value != (
             self.earnings_power_equity_value - self.reproduction_net_asset_value
         ):
@@ -105,8 +116,16 @@ def build_greenwald_franchise_value_analysis(
         raise ValueError("asset value and EPV company names must match")
     if asset.as_of != epv.as_of:
         raise ValueError("asset value and EPV information cutoffs must match")
-    if asset_value.unit != earnings_power.unit:
+    if (
+        asset_value.unit.strip().casefold()
+        != earnings_power.unit.strip().casefold()
+    ):
         raise ValueError("asset value and EPV units must match")
+    expected_shares_unit = _share_count_unit(asset_value.unit)
+    if asset.diluted_shares_unit.strip().casefold() != expected_shares_unit:
+        raise ValueError(
+            "asset diluted share unit must match monetary unit scale"
+        )
     if asset.diluted_shares != epv.diluted_shares:
         raise ValueError("asset value and EPV diluted shares must match")
 
@@ -122,6 +141,7 @@ def build_greenwald_franchise_value_analysis(
         as_of=asset.as_of,
         period=earnings_power.period,
         unit=asset_value.unit,
+        diluted_shares_unit=asset.diluted_shares_unit,
         diluted_shares=asset.diluted_shares,
         preferred_claims=asset.preferred_claims,
         reproduction_net_asset_value=reproduction_nav,
