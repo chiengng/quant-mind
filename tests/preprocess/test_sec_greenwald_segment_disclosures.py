@@ -82,6 +82,7 @@ def test_standard_business_segment_axis_yields_original_candidate():
     candidate = review.candidates[0]
     assert candidate.observation is fact
     assert candidate.axis_classification == "business_segment"
+    assert candidate.measure_classification == "revenue"
     assert candidate.member == "issuer:NorthAmericaMember"
     assert candidate.unit_definition is unit
     assert candidate.taxonomy_assessment.taxonomy_source_urls == (
