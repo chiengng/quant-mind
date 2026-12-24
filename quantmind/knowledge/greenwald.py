@@ -362,7 +362,10 @@ class GreenwaldNormalizedMetric(BaseModel):
     @model_validator(mode="after")
     def require_comparable_adjustments(self) -> "GreenwaldNormalizedMetric":
         """Keep adjustments on the target basis and retain the base period."""
-        if self.reported_period is not None and not self.reported_period.strip():
+        if (
+            self.reported_period is not None
+            and not self.reported_period.strip()
+        ):
             raise ValueError("reported_period must not be blank")
         for adjustment in self.adjustments:
             if adjustment.unit != self.unit:
