@@ -16,6 +16,7 @@ from quantmind.preprocess.sec_greenwald_dossier import (
 )
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidate,
+    SecGreenwaldMetricCandidateGroup,
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
 )
@@ -240,10 +241,24 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
         company_facts_source=SOURCE,
         warnings=("unmapped tag",),
     )
+    conflict_group = SecGreenwaldMetricCandidateGroup(
+        metric="revenue",
+        unit="USD",
+        period_start=date(2025, 1, 1),
+        period_end=date(2025, 12, 31),
+        candidate_indices=(0, 1),
+        tags=("Revenues",),
+        accessions=("0000001234-26-000001",),
+        missing_accession_count=0,
+        status="repeated_same_tag_same_accession",
+        distinct_values=("100", "125"),
+        same_tag_accession_value_conflict=True,
+    )
     metric_review = SecGreenwaldMetricCandidateReview(
         candidates=(mapped, provisional, unmapped),
         unmapped_facts=(source_fact,),
         warnings=(),
+        groups=(conflict_group,),
     )
     segment_review = SecGreenwaldSegmentDisclosureReview(
         candidates=(),
@@ -273,7 +288,8 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
     assert automated.mapped_metric_candidate_count == 1
     assert automated.provisional_metric_candidate_count == 1
     assert automated.unmapped_metric_candidate_count == 1
-    assert automated.metric_group_count == 0
+    assert automated.metric_group_count == 1
+    assert automated.same_accession_metric_conflict_group_count == 1
     assert automated.segment_candidate_count == 0
     assert automated.segment_filing_count == 1
     assert automated.segment_table_index_count == 1
