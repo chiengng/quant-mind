@@ -110,7 +110,7 @@ class SecFilingTablesTests(unittest.TestCase):
 <body>
 <table id="debt-maturities">
 <caption>Debt maturity schedule</caption>
-<thead><tr><th>Year</th><th>Principal</th></tr></thead>
+<thead><tr><th rowspan="2">Year</th><th colspan="2">Principal</th></tr></thead>
 <tbody><tr><td>2025</td><td>100 <a href="#ftn1">1</a></td></tr></tbody>
 </table>
 <div id="ftn1" class="footnote">1 The amount excludes unamortized discount.</div>
@@ -126,6 +126,8 @@ class SecFilingTablesTests(unittest.TestCase):
         self.assertEqual(table.element_id, "debt-maturities")
         self.assertEqual(table.caption, "Debt maturity schedule")
         self.assertEqual(table.rows[0].cells[0].cell_type, "header")
+        self.assertEqual(table.rows[0].cells[0].row_span, 2)
+        self.assertEqual(table.rows[0].cells[1].column_span, 2)
         self.assertEqual(table.rows[1].cells[1].text, "100 1")
         self.assertEqual(table.rows[1].cells[1].references, ("ftn1",))
         self.assertIsNotNone(table.source_line_start)
@@ -136,6 +138,13 @@ class SecFilingTablesTests(unittest.TestCase):
         self.assertEqual(footnote.footnote_id, "ftn1")
         self.assertIn("unamortized discount", footnote.text)
         self.assertIs(footnote.source_record, archive.documents[0].artifacts[0])
+
+    def test_malformed_html_cell_spans_default_to_one(self):
+        raw = b'<html><body><table><tr><th rowspan="bad" colspan="0">Header</th></tr></table></body></html>'
+        table = index_sec_filing_tables(filing_archive=_archive(raw)).tables[0]
+        cell = table.rows[0].cells[0]
+        self.assertEqual(cell.row_span, 1)
+        self.assertEqual(cell.column_span, 1)
 
     def test_extracts_markdown_tables_and_footnote_definitions(self):
         section = _section(
