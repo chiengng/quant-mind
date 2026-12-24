@@ -318,6 +318,16 @@ def test_missing_coverage_report_is_explicitly_unavailable():
     assert any(
         "No SecEvidenceCoverageReport" in item for item in report.warnings
     )
+    assert report.automated_inputs is not None
+    assert any(
+        "metric review was not supplied" in item
+        for item in report.automated_inputs.warnings
+    )
+    assert any(
+        "segment/business-mix review was not supplied" in item
+        for item in report.automated_inputs.warnings
+    )
+
 
 
 def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
