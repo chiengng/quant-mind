@@ -20,7 +20,9 @@ def _value(assumption: GreenwaldAnalystAssumption) -> Decimal:
     try:
         value = Decimal(assumption.value)
     except InvalidOperation as exc:
-        raise ValueError(\n            f"segment share {assumption.name!r} must be numeric"\n        ) from exc
+        raise ValueError(
+            f"segment share {assumption.name!r} must be numeric"
+        ) from exc
     if not value.is_finite():
         raise ValueError(f"segment share {assumption.name!r} must be finite")
     return value
@@ -31,9 +33,13 @@ class GreenwaldSegmentMixAnalysis(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    item_type: Literal["greenwald_segment_mix_analysis"] = (\n        "greenwald_segment_mix_analysis"\n    )
+    item_type: Literal["greenwald_segment_mix_analysis"] = (
+        "greenwald_segment_mix_analysis"
+    )
     as_of: datetime
-    segment_revenue_shares: tuple[GreenwaldAnalystAssumption, ...] = Field(\n        min_length=1\n    )
+    segment_revenue_shares: tuple[GreenwaldAnalystAssumption, ...] = Field(
+        min_length=1
+    )
     revenue_coverage_confirmed: bool
     disclosed_revenue_share: Decimal
     concentration_index: Decimal | None
@@ -43,35 +49,61 @@ class GreenwaldSegmentMixAnalysis(BaseModel):
 
     @model_validator(mode="after")
     def validate_mix(self) -> "GreenwaldSegmentMixAnalysis":
-        names = [\n            item.name.strip().casefold() for item in self.segment_revenue_shares\n        ]
+        names = [
+            item.name.strip().casefold() for item in self.segment_revenue_shares
+        ]
         if any(not name for name in names) or len(set(names)) != len(names):
             raise ValueError("segment names must be nonblank and unique")
-        if any(\n            item.as_of != self.as_of for item in self.segment_revenue_shares\n        ):
+        if any(
+            item.as_of != self.as_of for item in self.segment_revenue_shares
+        ):
             raise ValueError("all segment shares must use the same cutoff")
         for item in self.segment_revenue_shares:
             if (item.unit or "").strip().casefold() not in _RATIO_UNITS:
-                raise ValueError(\n                    "segment revenue shares must be dimensionless ratios"\n                )
+                raise ValueError(
+                    "segment revenue shares must be dimensionless ratios"
+                )
         shares = tuple(_value(item) for item in self.segment_revenue_shares)
         if any(value <= _ZERO or value > _ONE for value in shares):
-            raise ValueError(\n                "each segment revenue share must be greater than zero and at most one"\n            )
+            raise ValueError(
+                "each segment revenue share must be greater than zero and at most one"
+            )
         total = sum(shares, _ZERO)
         if total > _ONE:
-            raise ValueError(\n                "disclosed segment revenue shares cannot exceed 100%"\n            )
+            raise ValueError(
+                "disclosed segment revenue shares cannot exceed 100%"
+            )
         largest = max(shares)
         complete = self.revenue_coverage_confirmed and total == _ONE
-        expected_index = (\n            sum((value * value for value in shares), _ZERO)\n            if complete\n            else None\n        )
-        expected_count = (\n            _ONE / expected_index if expected_index is not None else None\n        )
+        expected_index = (
+            sum((value * value for value in shares), _ZERO)
+            if complete
+            else None
+        )
+        expected_count = (
+            _ONE / expected_index if expected_index is not None else None
+        )
         expected_status = "complete" if complete else "incomplete"
         if self.disclosed_revenue_share != total:
-            raise ValueError(\n                "disclosed_revenue_share does not match supplied segment shares"\n            )
+            raise ValueError(
+                "disclosed_revenue_share does not match supplied segment shares"
+            )
         if self.largest_segment_share != largest:
-            raise ValueError(\n                "largest_segment_share does not match supplied segment shares"\n            )
+            raise ValueError(
+                "largest_segment_share does not match supplied segment shares"
+            )
         if self.concentration_index != expected_index:
-            raise ValueError(\n                "concentration_index requires a confirmed complete revenue mix"\n            )
+            raise ValueError(
+                "concentration_index requires a confirmed complete revenue mix"
+            )
         if self.effective_segment_count != expected_count:
-            raise ValueError(\n                "effective_segment_count does not match the complete revenue mix"\n            )
+            raise ValueError(
+                "effective_segment_count does not match the complete revenue mix"
+            )
         if self.concentration_status != expected_status:
-            raise ValueError(\n                "concentration_status does not match revenue coverage"\n            )
+            raise ValueError(
+                "concentration_status does not match revenue coverage"
+            )
         return self
 
 
@@ -92,9 +124,13 @@ def build_greenwald_segment_mix_analysis(
         raise ValueError("at least one segment revenue share is required")
     total = sum(shares, _ZERO)
     if total > _ONE:
-        raise ValueError(\n            "disclosed segment revenue shares cannot exceed 100%"\n        )
+        raise ValueError(
+            "disclosed segment revenue shares cannot exceed 100%"
+        )
     complete = revenue_coverage_confirmed and total == _ONE
-    index = (\n        sum((value * value for value in shares), _ZERO) if complete else None\n    )
+    index = (
+        sum((value * value for value in shares), _ZERO) if complete else None
+    )
     return GreenwaldSegmentMixAnalysis(
         as_of=as_of,
         segment_revenue_shares=segment_revenue_shares,
@@ -107,4 +143,7 @@ def build_greenwald_segment_mix_analysis(
     )
 
 
-__all__ = [\n    "GreenwaldSegmentMixAnalysis",\n    "build_greenwald_segment_mix_analysis",\n]
+__all__ = [
+    "GreenwaldSegmentMixAnalysis",
+    "build_greenwald_segment_mix_analysis",
+]
