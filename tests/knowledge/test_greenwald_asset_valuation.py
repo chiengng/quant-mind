@@ -142,7 +142,6 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bridge period must match"):
             type(bridge).model_validate(payload)
 
-
     def test_rejects_contradictory_asset_evidence(self):
         inputs = _inputs()
         inputs["evidence"] = [
