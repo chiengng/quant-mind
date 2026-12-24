@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from quantmind.knowledge.greenwald import GreenwaldAccountingNormalization
-from quantmind.knowledge.greenwald_asset_valuation import GreenwaldAssetValueBridge
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+)
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
 )
@@ -74,7 +76,9 @@ class GreenwaldValidationReport:
         self, criterion: GreenwaldCriterion
     ) -> GreenwaldCriterionValidation:
         """Return the exact criterion entry."""
-        return next(item for item in self.criteria if item.criterion == criterion)
+        return next(
+            item for item in self.criteria if item.criterion == criterion
+        )
 
 
 def build_greenwald_validation_report(
@@ -120,7 +124,9 @@ def build_greenwald_validation_report(
         if item.status in {"conflict", "not_comparable"}
     }
     asset_evidence = tuple(asset_value.evidence_ids) if asset_value else ()
-    earnings_evidence = tuple(earnings_power.evidence_ids) if earnings_power else ()
+    earnings_evidence = (
+        tuple(earnings_power.evidence_ids) if earnings_power else ()
+    )
     normalization_evidence = (
         tuple(item.evidence_id for item in normalization.evidence)
         if normalization
@@ -131,11 +137,7 @@ def build_greenwald_validation_report(
         "liabilities_and_claims": tuple(
             dict.fromkeys(
                 (asset_value.evidence_ids if asset_value else ())
-                + (
-                    tuple(normalization_evidence)
-                    if normalization
-                    else ()
-                )
+                + (tuple(normalization_evidence) if normalization else ())
             )
         ),
         "earnings_power": tuple(
@@ -149,7 +151,9 @@ def build_greenwald_validation_report(
         "growth": (),
     }
     assumptions_by_criterion: dict[GreenwaldCriterion, tuple[str, ...]] = {
-        "asset_value": tuple(asset_value.assumption_names) if asset_value else (),
+        "asset_value": tuple(asset_value.assumption_names)
+        if asset_value
+        else (),
         "liabilities_and_claims": (
             tuple(asset_value.assumption_names) if asset_value else ()
         ),
@@ -194,8 +198,8 @@ def build_greenwald_validation_report(
             "maintenance_and_reinvestment",
         }:
             artifact_comparison_ids = (
-                (normalization.unresolved_comparison_ids if normalization else [])
-            + (
+                normalization.unresolved_comparison_ids if normalization else []
+            ) + (
                     earnings_power.unresolved_comparison_ids
                     if earnings_power
                     else []
