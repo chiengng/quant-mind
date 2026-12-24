@@ -188,7 +188,10 @@ def _definition_index(
                 "Metric definitions must not repeat an exact taxonomy/tag pair: "
                 f"{definition.taxonomy}:{definition.tag}"
             )
-        if (\n            not definition.metric.strip()\n            or not definition.mapping_source.strip()\n        ):
+        if (
+            not definition.metric.strip()
+            or not definition.mapping_source.strip()
+        ):
             raise ValueError("Metric and mapping_source must not be blank")
         index[key] = definition
     return index
@@ -205,7 +208,9 @@ def _taxonomy_concepts(
     )
     return (
         tuple(sorted({item.qname for item in concepts})),
-        tuple(\n            sorted({item.source_url for item in concepts if item.source_url})\n        ),
+        tuple(
+            sorted({item.source_url for item in concepts if item.source_url})
+        ),
     )
 
 
@@ -277,7 +282,9 @@ def map_sec_greenwald_metric_candidates(
                 )
             else:
                 concept = next(
-                    item\n                    for item in taxonomy.concepts\n                    if item.qname == qnames[0]
+                    item
+                    for item in taxonomy.concepts
+                    if item.qname == qnames[0]
                 )
                 actual_period_type = (
                     "instant" if fact.start is None else "duration"
