@@ -165,6 +165,13 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
                 evidence_ids=["sec:inventory"],
             )
 
+    def test_requires_evidence_for_zero_preferred_claims(self):
+        inputs = _inputs()
+        inputs["preferred_claims"] = Decimal("0")
+        inputs["preferred_claims_evidence_ids"] = []
+        with self.assertRaisesRegex(ValueError, "preferred_claims requires"):
+            build_greenwald_asset_value_bridge(**inputs)
+
     def test_requires_evidence_for_liabilities_and_shares(self):
         inputs = _inputs()
         inputs["diluted_shares_evidence_ids"] = []
