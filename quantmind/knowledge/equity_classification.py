@@ -32,6 +32,7 @@ ValuationMethod = Literal[
     "relative_valuation",
     "bank_residual_income",
     "insurance_embedded_value",
+    "residual_income",
     "reit_nav_ffo",
     "property_dcf",
     "regulated_asset_base",
@@ -143,7 +144,7 @@ def classify_equity_from_sic(
             archetype="insurer",
             methods=[
                 "insurance_embedded_value",
-                "bank_residual_income",
+                "residual_income",
                 "relative_valuation",
             ],
             confidence="medium",
