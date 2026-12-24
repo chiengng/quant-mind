@@ -90,8 +90,8 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     assess_sec_greenwald_segment_disclosures,
 )
-from quantmind.preprocess.sec_greenwald_valuation_inputs import (
-    build_sec_greenwald_valuation_input_review,
+from quantmind.preprocess.sec_greenwald_tax_rate import (
+    build_sec_greenwald_tax_rate_review,
 )
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
@@ -441,10 +441,7 @@ async def collect_sec_greenwald_research(
         taxonomies_by_accession=taxonomies_by_accession,
         company_facts_source=company_facts_source,
     )
-    valuation_inputs = build_sec_greenwald_valuation_input_review(
-        metric_candidates,
-        segment_disclosures=tuple(item.review for item in segment_reviews),
-    )
+    tax_rate_review = build_sec_greenwald_tax_rate_review(metric_candidates)
     readiness = assess_sec_greenwald_readiness(
         dossier,
         metric_candidates=metric_candidates,
@@ -456,7 +453,7 @@ async def collect_sec_greenwald_research(
         dimensional_taxonomy=dimensional_reviews,
         metric_candidates=metric_candidates,
         segment_disclosures=segment_reviews,
-        valuation_inputs=valuation_inputs,
+        tax_rate_review=tax_rate_review,
         readiness=readiness,
     )
 
