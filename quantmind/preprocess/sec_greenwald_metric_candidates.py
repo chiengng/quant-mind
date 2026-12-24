@@ -22,6 +22,8 @@ MetricMappingStatus = Literal[
     "taxonomy_concept_ambiguous",
     "period_type_mismatch",
     "period_type_unavailable",
+    "taxonomy_namespace_unverified",
+    "taxonomy_concept_namespace_mismatch",
 ]
 
 
@@ -35,6 +37,7 @@ class SecGreenwaldMetricDefinition:
     period_type: MetricPeriodType
     description: str
     mapping_source: str
+    namespace_uri: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,6 +201,32 @@ def _definition_index(
     return index
 
 
+def _qname_namespace(qname: str) -> str | None:
+    if qname.startswith("{") and "}" in qname:
+        return qname[1:].split("}", 1)[0]
+    if ":" in qname:
+        return qname.split(":", 1)[0]
+    return None
+
+
+def _mapping_namespace_status(
+    mapping: SecGreenwaldMetricDefinition,
+    concept_qname: str,
+) -> MetricMappingStatus | None:
+    namespace = _qname_namespace(concept_qname)
+    if mapping.taxonomy.casefold() == "us-gaap":
+        if namespace == "us-gaap" or (
+            namespace is not None and "fasb.org/us-gaap/" in namespace
+        ):
+            return None
+        return "taxonomy_concept_namespace_mismatch"
+    if mapping.namespace_uri is None:
+        return "taxonomy_namespace_unverified"
+    if namespace != mapping.namespace_uri:
+        return "taxonomy_concept_namespace_mismatch"
+    return None
+
+
 def _taxonomy_concepts(
     fact: SecFact,
     taxonomy: TaxonomyData | None,
@@ -259,6 +288,7 @@ def map_sec_greenwald_metric_candidates(
                     "The exact tag was not found in the accession-matched "
                     "taxonomy DTS; concept resolution remains incomplete."
                 )
+            warnings.extend(local_warnings)
             candidates.append(
                 SecGreenwaldMetricCandidate(
                     fact=fact,
@@ -297,10 +327,26 @@ def map_sec_greenwald_metric_candidates(
                     for item in taxonomy.concepts
                     if item.qname == qnames[0]
                 )
+                namespace_status = _mapping_namespace_status(
+                    mapping, concept.qname
+                )
                 actual_period_type = (
                     "instant" if fact.start is None else "duration"
                 )
-                if concept.period_type in {"instant", "duration"} and (
+                if namespace_status == "taxonomy_namespace_unverified":
+                    status = namespace_status
+                    local_warnings = (
+                        "Custom taxonomy namespace was not supplied on the "
+                        "explicit mapping; the concept QName cannot be "
+                        "validated against its namespace.",
+                    )
+                elif namespace_status == "taxonomy_concept_namespace_mismatch":
+                    status = namespace_status
+                    local_warnings = (
+                        "The accession-matched concept local name exists, but "
+                        "its QName namespace does not match the mapping taxonomy.",
+                    )
+                elif concept.period_type in {"instant", "duration"} and (
                     concept.period_type != mapping.period_type
                     or actual_period_type != mapping.period_type
                 ):
