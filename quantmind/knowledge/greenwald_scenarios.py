@@ -103,7 +103,9 @@ class GreenwaldValuationScenarioResult(BaseModel):
             "net_debt",
             "reproduction_nav_adjustment",
         }:
-            raise ValueError("assumption_bindings must cover all scenario inputs")
+            raise ValueError(
+                "assumption_bindings must cover all scenario inputs"
+            )
         if self.assumption_names != [
             assumption.name for assumption in self.assumption_bindings.values()
         ]:
