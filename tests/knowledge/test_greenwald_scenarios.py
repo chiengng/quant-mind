@@ -128,6 +128,21 @@ def _scenario(**overrides):
 
 
 class GreenwaldValuationScenarioTests(unittest.TestCase):
+
+    def test_requires_matching_reporting_period(self):
+        asset, epv = _inputs()
+        mismatched = epv.model_copy(update={"period": "FY2024"})
+        with self.assertRaisesRegex(ValueError, "reporting periods must match"):
+            build_greenwald_valuation_scenarios(asset, mismatched, [_scenario()])
+
+    def test_result_records_baseline_earnings_and_share_scale(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
+        self.assertEqual(
+            result.base_normalized_operating_earnings, Decimal("100")
+        )
+        self.assertEqual(result.diluted_shares_unit, "million shares")
+
     def test_base_scenario_reconciles_with_franchise_value_bridge(self):
         asset, epv = _inputs()
         result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
