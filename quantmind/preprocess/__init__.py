@@ -170,7 +170,7 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
 )
-from quantmind.preprocess.sec_greenwald_dossier import (
+from quantmind.preprocess.sec_greenwald_review_bundle import (\n    SecGreenwaldReviewBundle,\n    build_sec_greenwald_review_bundle,\n)\nfrom quantmind.preprocess.sec_greenwald_dossier import (
     GreenwaldAssociationStatus,
     GreenwaldEvidenceKind,
     GreenwaldResearchTopic,
@@ -342,7 +342,7 @@ __all__ = [
     "GreenwaldEvidenceKind",
     "GreenwaldResearchTopic",
     "SecGreenwaldComparisonCandidate",
-    "SecGreenwaldDossier",
+    "SecGreenwaldReviewBundle",\n    "build_sec_greenwald_review_bundle",\n    "SecGreenwaldDossier",
     "SecGreenwaldEvidenceRecord",
     "SecGreenwaldFilingRef",
     "SecGreenwaldTopicCoverage",
