@@ -193,6 +193,16 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertEqual(bundle.segment_table_values[0].table_count, 0)
         self.assertEqual(len(bundle.asset_claim_tables), 1)
         self.assertEqual(bundle.asset_claim_tables[0].table_count, 0)
+        self.assertEqual(len(bundle.asset_claim_table_values), 1)
+        self.assertEqual(bundle.asset_claim_table_values[0].table_count, 0)
+        self.assertTrue(
+            any(
+                "unknown" in warning
+                for warning in bundle.asset_claim_table_values[0].warnings
+            )
+        )
+        for warning in bundle.asset_claim_table_values[0].warnings:
+            self.assertIn(warning, bundle.warnings)
         self.assertTrue(
             any(
                 "unknown" in warning
@@ -206,6 +216,7 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertIsNone(bundle.segment_tables)
         self.assertIsNone(bundle.segment_table_values)
         self.assertIsNone(bundle.asset_claim_tables)
+        self.assertIsNone(bundle.asset_claim_table_values)
         self.assertTrue(
             any(
                 "table-level business-mix coverage is unknown" in warning

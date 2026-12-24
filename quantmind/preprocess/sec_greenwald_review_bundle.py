@@ -27,6 +27,10 @@ from quantmind.preprocess.sec_fact_version_history import (
     index_sec_fact_version_history,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
+    SecGreenwaldAssetClaimTableValueReview,
+    extract_sec_greenwald_asset_claim_table_values,
+)
 from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
     SecGreenwaldAssetClaimTableReview,
     discover_sec_greenwald_asset_claim_tables,
@@ -107,6 +111,9 @@ class SecGreenwaldReviewBundle:
     segment_tables: tuple[SecGreenwaldSegmentTableReview, ...] | None
     segment_table_values: tuple[SecGreenwaldSegmentTableValueReview, ...] | None
     asset_claim_tables: tuple[SecGreenwaldAssetClaimTableReview, ...] | None
+    asset_claim_table_values: (
+        tuple[SecGreenwaldAssetClaimTableValueReview, ...] | None
+    )
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
@@ -276,6 +283,23 @@ def build_sec_greenwald_review_bundle(
             for review in asset_claim_tables
             for warning in review.warnings
         )
+    asset_claim_table_values = (
+        None
+        if asset_claim_tables is None
+        else tuple(
+            extract_sec_greenwald_asset_claim_table_values(item)
+            for item in asset_claim_tables
+        )
+    )
+    warnings_asset_claim_values = (
+        ()
+        if asset_claim_table_values is None
+        else tuple(
+            warning
+            for review in asset_claim_table_values
+            for warning in review.warnings
+        )
+    )
     if valuation_inputs is None:
         segment_reviews = (
             None
@@ -300,6 +324,7 @@ def build_sec_greenwald_review_bundle(
         *warnings_segment_tables,
         *warnings_segment_values,
         *warnings_asset_claim_tables,
+        *warnings_asset_claim_values,
     ]
     if dimensional_taxonomy is None:
         warnings.append(
@@ -383,6 +408,7 @@ def build_sec_greenwald_review_bundle(
         segment_tables=segment_tables,
         segment_table_values=segment_table_values,
         asset_claim_tables=asset_claim_tables,
+        asset_claim_table_values=asset_claim_table_values,
         tax_rate_review=tax_rate_review,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),

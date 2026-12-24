@@ -17,6 +17,9 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceSourceCoverage,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
+    extract_sec_greenwald_asset_claim_table_values,
+)
 from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
     discover_sec_greenwald_asset_claim_tables,
 )
@@ -112,6 +115,7 @@ class SecGreenwaldAutomatedInputReadiness:
     asset_claim_table_index_count: int
     asset_claim_table_count: int
     asset_claim_table_candidate_count: int
+    asset_claim_table_value_candidate_count: int
     warnings: tuple[str, ...]
 
 
@@ -453,6 +457,7 @@ def _automated_input_readiness(
         asset_claim_table_index_count = 0
         asset_claim_table_count = 0
         asset_claim_table_candidate_count = 0
+        asset_claim_table_value_candidate_count = 0
         warnings.append(
             "Asset/claims table indexes were not supplied; table coverage is unknown."
         )
@@ -468,7 +473,14 @@ def _automated_input_readiness(
         asset_claim_table_candidate_count = sum(
             len(item.candidates) for item in asset_claim_reviews
         )
-        for item in asset_claim_reviews:
+        asset_claim_value_reviews = tuple(
+            extract_sec_greenwald_asset_claim_table_values(item)
+            for item in asset_claim_reviews
+        )
+        asset_claim_table_value_candidate_count = sum(
+            len(item.candidates) for item in asset_claim_value_reviews
+        )
+        for item in (*asset_claim_reviews, *asset_claim_value_reviews):
             warnings.extend(item.warnings)
 
     return SecGreenwaldAutomatedInputReadiness(
@@ -488,6 +500,7 @@ def _automated_input_readiness(
         asset_claim_table_index_count=asset_claim_table_index_count,
         asset_claim_table_count=asset_claim_table_count,
         asset_claim_table_candidate_count=asset_claim_table_candidate_count,
+        asset_claim_table_value_candidate_count=asset_claim_table_value_candidate_count,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
