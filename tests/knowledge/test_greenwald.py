@@ -92,7 +92,6 @@ class GreenwaldValuationTests(unittest.TestCase):
                 diluted_shares=Decimal("0"),
             )
 
-
     def test_asset_valuation_rejects_mismatched_share_scale(self):
         with self.assertRaisesRegex(
             ValidationError, "diluted_shares_unit must be"
