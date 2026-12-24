@@ -571,7 +571,13 @@ def _taxonomy_concepts(
     return (
         tuple(sorted({item.qname for item in concepts})),
         tuple(
-            sorted({item.source_url for item in concepts if item.source_url})
+            sorted(
+                {
+                    source_url
+                    for item in concepts
+                    if (source_url := getattr(item, "source_url", None))
+                }
+            )
         ),
     )
 
