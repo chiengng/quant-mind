@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    MetricMappingStatus,
     SecGreenwaldMetricCandidate,
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
@@ -36,7 +37,9 @@ def fact(tag: str) -> SecFact:
     )
 
 
-def candidate(tag: str, metric: str, status: str):
+def candidate(
+    tag: str, metric: str, status: MetricMappingStatus
+) -> SecGreenwaldMetricCandidate:
     source_fact = fact(tag)
     mapping = SecGreenwaldMetricDefinition(
         metric=metric,
