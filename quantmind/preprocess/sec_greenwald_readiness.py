@@ -24,8 +24,15 @@ from quantmind.preprocess.sec_greenwald_dossier import (
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
+)
+from quantmind.preprocess.sec_greenwald_segment_table_values import (
+    extract_sec_greenwald_segment_table_values,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    discover_sec_greenwald_segment_tables,
 )
 
 GreenwaldCriterion = Literal[
@@ -93,6 +100,12 @@ class SecGreenwaldAutomatedInputReadiness:
     metric_group_count: int
     segment_candidate_count: int
     segment_filing_count: int
+    segment_table_index_count: int
+    segment_table_count: int
+    segment_table_candidate_count: int
+    segment_table_value_candidate_count: int
+    working_capital_candidate_count: int
+    owner_earnings_candidate_count: int
     warnings: tuple[str, ...]
 
 
@@ -323,6 +336,7 @@ def _criterion_status(
 def _automated_input_readiness(
     metric_candidates: SecGreenwaldMetricCandidateReview | None,
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None,
+    segment_table_indexes: tuple[SecFilingTableIndex, ...] | None,
 ) -> SecGreenwaldAutomatedInputReadiness:
     warnings: list[str] = []
     if metric_candidates is None:
@@ -331,6 +345,8 @@ def _automated_input_readiness(
         provisional_metric_candidate_count = 0
         unmapped_metric_candidate_count = 0
         metric_group_count = 0
+        working_capital_candidate_count = 0
+        owner_earnings_candidate_count = 0
         warnings.append(
             "Taxonomy-to-Greenwald metric review was not supplied; automated "
             "metric input coverage is unknown."
@@ -348,6 +364,28 @@ def _automated_input_readiness(
             item.status == "unmapped" for item in metric_candidates.candidates
         )
         metric_group_count = len(metric_candidates.groups)
+        working_capital_metrics = {
+            "accounts_receivable",
+            "inventory",
+            "other_current_assets",
+            "accounts_payable",
+            "accrued_liabilities_current",
+        }
+        owner_earnings_metrics = {
+            "operating_income",
+            "income_tax_expense",
+            "depreciation_amortization",
+            "capital_expenditures",
+            "operating_cash_flow",
+        }
+        working_capital_candidate_count = sum(
+            item.metric in working_capital_metrics
+            for item in metric_candidates.candidates
+        )
+        owner_earnings_candidate_count = sum(
+            item.metric in owner_earnings_metrics
+            for item in metric_candidates.candidates
+        )
         warnings.extend(metric_candidates.warnings)
 
     if segment_disclosures is None:
@@ -370,6 +408,40 @@ def _automated_input_readiness(
                 "disclosure coverage is unknown, not absent."
             )
 
+    if segment_table_indexes is None:
+        segment_table_index_count = 0
+        segment_table_count = 0
+        segment_table_candidate_count = 0
+        segment_table_value_candidate_count = 0
+        warnings.append(
+            "Segment table indexes were not supplied; table and cell-level "
+            "business-mix coverage is unknown."
+        )
+    else:
+        segment_table_index_count = len(segment_table_indexes)
+        table_reviews = tuple(
+            discover_sec_greenwald_segment_tables(index)
+            for index in segment_table_indexes
+        )
+        value_reviews = tuple(
+            extract_sec_greenwald_segment_table_values(item)
+            for item in table_reviews
+        )
+        segment_table_count = sum(item.table_count for item in table_reviews)
+        segment_table_candidate_count = sum(
+            len(item.candidates) for item in table_reviews
+        )
+        segment_table_value_candidate_count = sum(
+            len(item.candidates) for item in value_reviews
+        )
+        for item in (*table_reviews, *value_reviews):
+            warnings.extend(item.warnings)
+        if not segment_table_indexes:
+            warnings.append(
+                "No filing table indexes were supplied; table-level coverage "
+                "is unknown, not evidence of absence."
+            )
+
     return SecGreenwaldAutomatedInputReadiness(
         metric_candidate_count=metric_candidate_count,
         mapped_metric_candidate_count=mapped_metric_candidate_count,
@@ -378,6 +450,12 @@ def _automated_input_readiness(
         metric_group_count=metric_group_count,
         segment_candidate_count=segment_candidate_count,
         segment_filing_count=segment_filing_count,
+        segment_table_index_count=segment_table_index_count,
+        segment_table_count=segment_table_count,
+        segment_table_candidate_count=segment_table_candidate_count,
+        segment_table_value_candidate_count=segment_table_value_candidate_count,
+        working_capital_candidate_count=working_capital_candidate_count,
+        owner_earnings_candidate_count=owner_earnings_candidate_count,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
@@ -388,6 +466,7 @@ def assess_sec_greenwald_readiness(
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...]
     | None = None,
+    segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
@@ -466,7 +545,7 @@ def assess_sec_greenwald_readiness(
         )
 
     automated_inputs = _automated_input_readiness(
-        metric_candidates, segment_disclosures
+        metric_candidates, segment_disclosures, segment_table_indexes
     )
     warnings = [*dossier.warnings, *automated_inputs.warnings]
     if coverage is None:
