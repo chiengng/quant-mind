@@ -333,9 +333,7 @@ class GreenwaldReverseValuationTests(unittest.TestCase):
 
     def test_reverse_valuation_reconciles_to_base_epv_at_base_price(self):
         bridge = GreenwaldEpvBridgeTests()._build()
-        result = build_greenwald_reverse_valuation(
-            bridge, self._market_price()
-        )
+        result = build_greenwald_reverse_valuation(bridge, self._market_price())
         self.assertEqual(
             result.implied_normalized_operating_earnings, Decimal("103")
         )
@@ -349,11 +347,12 @@ class GreenwaldReverseValuationTests(unittest.TestCase):
             bridge, self._market_price(price="80")
         )
         expected = (
-            (Decimal("80") * Decimal("10") + Decimal("50"))
-            * Decimal("0.10")
+            (Decimal("80") * Decimal("10") + Decimal("50")) * Decimal("0.10")
             + Decimal("15")
         ) / Decimal("0.75")
-        self.assertEqual(result.implied_normalized_operating_earnings, expected)
+        self.assertEqual(
+            result.implied_normalized_operating_earnings, expected
+        )
         self.assertEqual(
             result.required_earnings_increase,
             expected - Decimal("103"),
@@ -367,9 +366,13 @@ class GreenwaldReverseValuationTests(unittest.TestCase):
         )
         result = build_greenwald_reverse_valuation(bridge, later)
         self.assertEqual(result.market_price.as_of, later.as_of)
-        self.assertEqual(result.earnings_power.valuation.as_of, bridge.valuation.as_of)
+        self.assertEqual(
+            result.earnings_power.valuation.as_of, bridge.valuation.as_of
+        )
 
-    def test_reverse_valuation_rejects_mismatched_company_and_earlier_price(self):
+    def test_reverse_valuation_rejects_mismatched_company_and_earlier_price(
+        self,
+    ):
         bridge = GreenwaldEpvBridgeTests()._build()
         with self.assertRaisesRegex(ValueError, "company must match"):
             build_greenwald_reverse_valuation(
