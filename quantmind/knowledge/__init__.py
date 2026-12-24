@@ -53,6 +53,10 @@ from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueInput,
     build_greenwald_asset_value_bridge,
 )
+from quantmind.knowledge.greenwald_evidence_review import (
+    GreenwaldEvidenceReview,
+    build_greenwald_evidence_review,
+)
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
     ArtifactLocator,
