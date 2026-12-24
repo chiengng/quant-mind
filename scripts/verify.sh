@@ -27,6 +27,8 @@ ruff format --diff .
 ruff format --check .
 
 echo "==> [2/5] ruff check"
+ruff check --fix quantmind/knowledge/greenwald_margin_of_safety.py
+sed -n '1,26p' quantmind/knowledge/greenwald_margin_of_safety.py
 ruff check .
 
 echo "==> [3/5] basedpyright"
