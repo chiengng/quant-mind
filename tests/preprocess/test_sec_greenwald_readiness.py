@@ -495,7 +495,9 @@ def test_readiness_counts_accession_scoped_table_footnotes_and_links():
         0,
         (
             SecFilingTableCell(0, 0, "header", "Maturity", None, 12, (), False),
-            SecFilingTableCell(0, 1, "header", "Amount USD millions FY 2025", None, 12, (), False),
+            SecFilingTableCell(
+                0, 1, "header", "Amount USD millions FY 2025", None, 12, (), False
+            ),
         ),
         True,
         12,
@@ -503,7 +505,9 @@ def test_readiness_counts_accession_scoped_table_footnotes_and_links():
     data = SecFilingTableRow(
         1,
         (
-            SecFilingTableCell(1, 0, "data", "Operating lease liabilities", None, 13, (), False),
+            SecFilingTableCell(
+                1, 0, "data", "Operating lease liabilities", None, 13, (), False
+            ),
             SecFilingTableCell(1, 1, "data", "123", None, 13, ("fn1",), False),
         ),
         False,
