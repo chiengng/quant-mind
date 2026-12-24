@@ -63,6 +63,13 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
         if len(self.assumption_names) != len(set(self.assumption_names)):
             raise ValueError("assumption_names must be unique")
         if (
+            self.market_price_as_of is not None
+            and self.market_price_as_of < self.as_of
+        ):
+            raise ValueError(
+                "market-price observation must not predate valuation cutoff"
+            )
+        if (
             self.margin_of_safety_assumption.unit or ""
         ).strip().casefold() not in _DIMENSIONLESS_UNITS:
             raise ValueError(
