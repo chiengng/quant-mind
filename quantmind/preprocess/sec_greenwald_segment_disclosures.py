@@ -19,6 +19,7 @@ from quantmind.preprocess.sec_dimensional_taxonomy import (
     SecDimensionalTaxonomyReview,
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
+from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyLabel
 
 SegmentMeasureClassification = Literal[
     "revenue",
@@ -55,6 +56,8 @@ class SecGreenwaldSegmentDisclosureCandidate:
     dimension_location: str
     taxonomy_assessment: SecDimensionalTaxonomyAssessment
     unit_definition: InlineXbrlUnit | None
+    axis_taxonomy_labels: tuple[TaxonomyLabel, ...]
+    member_taxonomy_labels: tuple[TaxonomyLabel, ...]
     warnings: tuple[str, ...]
 
 
@@ -143,6 +146,7 @@ def assess_sec_greenwald_segment_disclosures(
     taxonomy_review: SecDimensionalTaxonomyReview,
     *,
     units: tuple[InlineXbrlUnit, ...] = (),
+    taxonomy_data: TaxonomyData | None = None,
 ) -> SecGreenwaldSegmentDisclosureReview:
     """Create review candidates from observed dimensional Inline XBRL facts.
 
@@ -152,6 +156,11 @@ def assess_sec_greenwald_segment_disclosures(
     no unit conversion, aggregation, annualization, or fact selection occurs.
     """
     unit_by_id = {unit.id: unit for unit in units}
+    labels_by_qname: dict[str, list[TaxonomyLabel]] = {}
+    if taxonomy_data is not None:
+        for label in taxonomy_data.labels:
+            if label.concept_qname:
+                labels_by_qname.setdefault(label.concept_qname, []).append(label)
     candidates: list[SecGreenwaldSegmentDisclosureCandidate] = []
     warnings = [*inventory.warnings, *taxonomy_review.warnings]
     assessed_pairs: set[tuple[int, str, str, str]] = set()
@@ -179,6 +188,26 @@ def assess_sec_greenwald_segment_disclosures(
             if observation.unit_ref is not None
             else None
         )
+        axis_tokens = {dimension.axis, dimension.axis_expanded}
+        member_tokens = {dimension.member, dimension.member_expanded}
+        axis_labels = tuple(
+            label
+            for token in axis_tokens
+            if token is not None
+            for label in labels_by_qname.get(token, ())
+        )
+        member_labels = tuple(
+            label
+            for token in member_tokens
+            if token is not None
+            for label in labels_by_qname.get(token, ())
+        )
+        if axis_labels or member_labels:
+            local_warnings.append(
+                "Accession-matched taxonomy labels are retained as descriptive "
+                "discovery evidence only; they do not establish axis semantics, "
+                "reportable-segment status, or member economic meaning."
+            )
         if dimension.kind == "typed":
             local_warnings.append(
                 "Typed dimension content is retained but not interpreted as a "
@@ -225,6 +254,8 @@ def assess_sec_greenwald_segment_disclosures(
                 dimension_location=dimension.location,
                 taxonomy_assessment=assessment,
                 unit_definition=unit_definition,
+                axis_taxonomy_labels=axis_labels,
+                member_taxonomy_labels=member_labels,
                 warnings=tuple(dict.fromkeys(local_warnings)),
             )
         )
