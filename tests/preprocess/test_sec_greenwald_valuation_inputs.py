@@ -160,7 +160,11 @@ def test_owner_earnings_family_indexes_reported_components_without_adjusting_the
     metrics = (
         candidate("OperatingIncomeLoss", "operating_income", "mapped"),
         candidate("IncomeTaxExpenseBenefit", "income_tax_expense", "mapped"),
-        candidate("DepreciationDepletionAndAmortization", "depreciation_amortization", "mapped"),
+        candidate(
+            "DepreciationDepletionAndAmortization",
+            "depreciation_amortization",
+            "mapped",
+        ),
     )
     review = SecGreenwaldMetricCandidateReview(
         candidates=metrics,
@@ -170,7 +174,9 @@ def test_owner_earnings_family_indexes_reported_components_without_adjusting_the
 
     result = build_sec_greenwald_valuation_input_review(review)
     owner_earnings = next(
-        item for item in result.family_reviews if item.family == "owner_earnings"
+        item
+        for item in result.family_reviews
+        if item.family == "owner_earnings"
     )
     components = {item.metric: item for item in owner_earnings.metrics}
 
