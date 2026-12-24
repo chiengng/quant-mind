@@ -12,6 +12,7 @@
 - [Candidate construction](#candidate-construction)
 - [Limitations](#limitations)
 - [Validation](#validation)
+- [Footnote resolution](#footnote-resolution)
 
 ## Candidate construction
 
@@ -42,3 +43,8 @@ asset/claims tables are available.
 ### Table caption and summary context
 
 Asset/claims cell candidates retain the table caption and summary separately from column-header context. Explicit period and unit signals may be read from either table-level context or the column header, while report dates are not substituted for missing periods and no scale or currency conversion is applied.
+
+
+## Footnote resolution
+
+Each value candidate carries footnote evidence whose exact footnote ID appears in the cell's original references and whose accession matches the table's filing. Other reference IDs remain untouched on the original cell; footnotes from other accessions are never attached. Footnote text is linked as source evidence only and is not interpreted.
