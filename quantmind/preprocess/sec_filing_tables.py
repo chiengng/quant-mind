@@ -280,6 +280,8 @@ def _html_footnotes(
     line_offset: int = 0,
     max_footnotes: int,
 ) -> tuple[SecFilingFootnoteEvidence, ...]:
+    if max_footnotes <= 0:
+        return ()
     accession, cik, _, form, filed, report, filename = _metadata(record)
     source_url, source_sha, retrieved = _source_values(record)
     result: list[SecFilingFootnoteEvidence] = []
