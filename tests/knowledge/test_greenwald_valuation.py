@@ -1,0 +1,152 @@
+"""Tests for the normalized-accounting to EPV bridge."""
+
+import unittest
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from quantmind.knowledge._base import SourceRef
+from quantmind.knowledge.greenwald import (
+    GreenwaldAccountingAdjustment,
+    GreenwaldAccountingNormalization,
+    GreenwaldAnalystAssumption,
+    GreenwaldEvidenceReference,
+    GreenwaldNormalizedMetric,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    build_greenwald_earnings_power_bridge,
+)
+
+
+def _normalization() -> GreenwaldAccountingNormalization:
+    provenance = {
+        "as_of": datetime(2026, 12, 20, tzinfo=timezone.utc),
+        "source": SourceRef(kind="manual", uri="research://epv-bridge"),
+    }
+    assumptions = {
+        "tax": "0.25",
+        "maintenance": "15",
+        "cap_rate": "0.10",
+        "debt": "50",
+        "shares": "10",
+        "cycle": "-5",
+    }
+    return GreenwaldAccountingNormalization(
+        **provenance,
+        company="Example Co",
+        evidence=[
+            GreenwaldEvidenceReference(
+                evidence_id="sec:operating-income",
+                relationship="supports",
+                interpretation="Reported operating income.",
+            ),
+            GreenwaldEvidenceReference(
+                evidence_id="sec:restructuring",
+                relationship="context",
+                interpretation="Disclosed restructuring charge.",
+            ),
+        ],
+        assumptions=[
+            GreenwaldAnalystAssumption(
+                name=name,
+                value=value,
+                unit="numeric",
+                rationale="Explicit analyst input for the EPV case.",
+                as_of=provenance["as_of"],
+                source=provenance["source"],
+            )
+            for name, value in assumptions.items()
+        ],
+        metrics=[
+            GreenwaldNormalizedMetric(
+                name="Operating earnings",
+                reported_value=Decimal("100"),
+                unit="USD millions",
+                period="FY2025",
+                evidence_ids=["sec:operating-income"],
+                selection_rationale="Selected the filed annual statement.",
+                adjustments=[
+                    GreenwaldAccountingAdjustment(
+                        description="Remove restructuring charge",
+                        amount=Decimal("8"),
+                        unit="USD millions",
+                        period="FY2025",
+                        rationale="Separately disclosed charge.",
+                        evidence_ids=["sec:restructuring"],
+                    ),
+                    GreenwaldAccountingAdjustment(
+                        description="Normalize cyclical margin",
+                        amount=Decimal("-5"),
+                        unit="USD millions",
+                        period="FY2025",
+                        rationale="Through-cycle analyst estimate.",
+                        assumption_names=["cycle"],
+                    ),
+                ],
+            )
+        ],
+        unresolved_comparison_ids=["comparison:duplicate-income"],
+    )
+
+
+class GreenwaldEpvBridgeTests(unittest.TestCase):
+    def _build(self, normalization=None, **overrides):
+        inputs = {
+            "metric_name": "Operating earnings",
+            "period": "FY2025",
+            "normalized_tax_rate": Decimal("0.25"),
+            "maintenance_capex_after_tax": Decimal("15"),
+            "capitalization_rate": Decimal("0.10"),
+            "net_debt": Decimal("50"),
+            "diluted_shares": Decimal("10"),
+            "assumption_bindings": {
+                "normalized_tax_rate": "tax",
+                "maintenance_capex_after_tax": "maintenance",
+                "capitalization_rate": "cap_rate",
+                "net_debt": "debt",
+                "diluted_shares": "shares",
+            },
+        }
+        inputs.update(overrides)
+        return build_greenwald_earnings_power_bridge(
+            normalization or _normalization(), **inputs
+        )
+
+    def test_bridge_preserves_normalization_lineage_and_calculates_epv(self):
+        bridge = self._build()
+        self.assertEqual(
+            bridge.valuation.normalized_operating_earnings, Decimal("103")
+        )
+        self.assertEqual(
+            bridge.valuation.sustainable_earnings, Decimal("62.25")
+        )
+        self.assertEqual(bridge.valuation.enterprise_value, Decimal("622.5"))
+        self.assertEqual(bridge.valuation.value_per_share, Decimal("57.25"))
+        self.assertEqual(
+            bridge.evidence_ids,
+            ["sec:operating-income", "sec:restructuring"],
+        )
+        self.assertIn("cycle", bridge.assumption_names)
+        self.assertEqual(
+            bridge.unresolved_comparison_ids,
+            ["comparison:duplicate-income"],
+        )
+
+    def test_bridge_rejects_assumption_value_mismatch(self):
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            self._build(normalized_tax_rate=Decimal("0.30"))
+
+    def test_bridge_rejects_missing_assumption_binding(self):
+        bindings = {
+            "normalized_tax_rate": "tax",
+            "maintenance_capex_after_tax": "maintenance",
+        }
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            self._build(assumption_bindings=bindings)
+
+    def test_bridge_requires_one_metric_for_name_and_period(self):
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            self._build(period="FY2024")
+
+
+if __name__ == "__main__":
+    unittest.main()
