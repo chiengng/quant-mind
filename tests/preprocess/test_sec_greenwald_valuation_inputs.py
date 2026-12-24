@@ -165,7 +165,8 @@ def test_asset_and_claim_families_expose_extended_components_as_unknown_when_mis
     assert "short_term_investments" in asset.missing_metrics
     assert "other_current_assets" in asset.missing_metrics
     assert "deferred_tax_assets" in asset.missing_metrics
-    assert "operating_lease_liabilities" in claims.missing_metrics
+    assert "operating_lease_liabilities_current" in claims.missing_metrics
+    assert "operating_lease_liabilities_noncurrent" in claims.missing_metrics
     assert "pension_obligations" in claims.missing_metrics
     assert "noncontrolling_interests" in claims.missing_metrics
     assert "preferred_stock_claims" in claims.missing_metrics
