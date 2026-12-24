@@ -9,6 +9,7 @@ choose canonical values or make valuation decisions.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Mapping
 
 from quantmind.preprocess.sec_capex_reinvestment import (
     SecCapexReinvestmentReview,
@@ -69,6 +70,7 @@ from quantmind.preprocess.sec_greenwald_valuation_inputs import (
     SecGreenwaldValuationInputReview,
     build_sec_greenwald_valuation_input_review,
 )
+from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
     index_sec_unusual_item_leads,
@@ -167,6 +169,7 @@ def build_sec_greenwald_review_bundle(
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
+    taxonomies_by_accession: Mapping[str, TaxonomyData] | None = None,
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
 
@@ -380,7 +383,9 @@ def build_sec_greenwald_review_bundle(
             ltm_review=ltm_candidates,
         )
     capex_reinvestment = assess_sec_capex_reinvestment(facts)
-    unusual_items = index_sec_unusual_item_leads(facts)
+    unusual_items = index_sec_unusual_item_leads(
+        facts, taxonomies_by_accession=taxonomies_by_accession
+    )
 
     warnings = [
         *version_history.warnings,
