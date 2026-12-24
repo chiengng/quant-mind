@@ -32,3 +32,8 @@ candidates from tables already identified by
 The original `SecFilingTableEvidence` remains reachable from every candidate,
 including accession, filing/report dates, source URL/hash/retrieval time,
 source record, original rows and footnote references.
+
+
+## Footnote resolution
+
+Each value candidate carries footnote evidence only when an exact reference ID on its original cell matches a footnote in the same filing accession. Original references remain unchanged, footnotes from other filings are excluded, and footnote text remains unadjudicated source evidence.
