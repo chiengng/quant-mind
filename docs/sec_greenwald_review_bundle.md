@@ -6,8 +6,8 @@ the typed review objects for accession-aware fact versions, discrete-quarter
 arithmetic candidates, rolling LTM candidates, capex/depreciation diagnostics,
 exact-tag unusual-item leads, dimensional taxonomy assessments, exact
 taxonomy-to-metric candidates, reported margin and tax-rate diagnostics,
-filing-level segment/business-mix disclosure candidates, table-level segment/business-mix
-table leads, Greenwald valuation input families, and optional readiness.
+filing-level segment/business-mix disclosure candidates, table-level segment/business-mix table leads and unaggregated row/cell value
+candidates, Greenwald valuation input families, and optional readiness.
 
 The readiness report also carries an `automated_inputs` coverage summary:
 mapped, provisional and unmapped metric candidate counts; metric context group
@@ -27,6 +27,8 @@ artifacts and broader dossier/coverage inputs. If any are omitted, the bundle
 says they were not supplied; it does not represent that as an empty assessment
 or a negative finding. Original source facts, complete source table rows/cells,
 filing accession, source locators, footnote references and specialist review
-warnings remain available in their nested results. No table keyword match is
-treated as proof of a reportable segment, and absent table inputs are reported
-as unknown coverage.
+warnings remain available in their nested results. The table-value pass retains
+raw cell text and only parses standalone unambiguous numeric tokens; it does not
+apply unit scales, infer periods, aggregate segments or reconcile totals. No
+table keyword match is treated as proof of a reportable segment, and absent
+table inputs are reported as unknown coverage.

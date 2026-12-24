@@ -187,6 +187,8 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             bundle.segment_tables[0], SecGreenwaldSegmentTableReview
         )
         self.assertEqual(bundle.segment_tables[0].table_count, 0)
+        self.assertEqual(len(bundle.segment_table_values), 1)
+        self.assertEqual(bundle.segment_table_values[0].table_count, 0)
         self.assertTrue(
             any(
                 "unknown" in warning
@@ -198,6 +200,7 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
     def test_missing_segment_table_indexes_remain_unknown(self):
         bundle = build_sec_greenwald_review_bundle((fact(),))
         self.assertIsNone(bundle.segment_tables)
+        self.assertIsNone(bundle.segment_table_values)
         self.assertTrue(
             any(
                 "table-level business-mix coverage is unknown" in warning

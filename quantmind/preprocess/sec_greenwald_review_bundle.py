@@ -43,6 +43,10 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
+from quantmind.preprocess.sec_greenwald_segment_table_values import (
+    SecGreenwaldSegmentTableValueReview,
+    extract_sec_greenwald_segment_table_values,
+)
 from quantmind.preprocess.sec_greenwald_segment_tables import (
     SecGreenwaldSegmentTableReview,
     discover_sec_greenwald_segment_tables,
@@ -97,6 +101,7 @@ class SecGreenwaldReviewBundle:
     valuation_inputs: SecGreenwaldValuationInputReview
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
     segment_tables: tuple[SecGreenwaldSegmentTableReview, ...] | None
+    segment_table_values: tuple[SecGreenwaldSegmentTableValueReview, ...] | None
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
@@ -191,6 +196,14 @@ def build_sec_greenwald_review_bundle(
             for index in segment_table_indexes
         )
     )
+    segment_table_values = (
+        None
+        if segment_tables is None
+        else tuple(
+            extract_sec_greenwald_segment_table_values(item)
+            for item in segment_tables
+        )
+    )
     if segment_tables is None:
         warnings_segment_tables = (
             "Segment table discovery inputs were not supplied; table-level "
@@ -205,6 +218,15 @@ def build_sec_greenwald_review_bundle(
         warnings_segment_tables = tuple(
             warning for review in segment_tables for warning in review.warnings
         )
+    warnings_segment_values = (
+        ()
+        if segment_table_values is None
+        else tuple(
+            warning
+            for review in segment_table_values
+            for warning in review.warnings
+        )
+    )
     if valuation_inputs is None:
         segment_reviews = (
             None
@@ -227,6 +249,7 @@ def build_sec_greenwald_review_bundle(
         *capex_reinvestment.warnings,
         *unusual_items.warnings,
         *warnings_segment_tables,
+        *warnings_segment_values,
     ]
     if dimensional_taxonomy is None:
         warnings.append(
@@ -308,6 +331,7 @@ def build_sec_greenwald_review_bundle(
         valuation_inputs=valuation_inputs,
         segment_disclosures=segment_disclosures,
         segment_tables=segment_tables,
+        segment_table_values=segment_table_values,
         tax_rate_review=tax_rate_review,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
