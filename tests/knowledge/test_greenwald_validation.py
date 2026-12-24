@@ -234,6 +234,15 @@ class GreenwaldValidationTests(unittest.TestCase):
                 franchise_value=franchise,
                 scenarios=[mismatched_shares],
             )
+        mismatched_claims = scenario.model_copy(
+            update={"preferred_claims": Decimal("1")}
+        )
+        with self.assertRaisesRegex(ValueError, "preferred claims"):
+            build_greenwald_validation_report(
+                _readiness(criterion="franchise_quality"),
+                franchise_value=franchise,
+                scenarios=[mismatched_claims],
+            )
 
     def test_franchise_cutoff_must_match_other_valuation_inputs(self):
         franchise = GreenwaldFranchiseValueAnalysis(
