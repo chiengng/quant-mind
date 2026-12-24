@@ -172,9 +172,10 @@ def build_greenwald_validation_report(
         "liabilities_and_claims": (
             ("asset_value_bridge",) if asset_value else ()
         ),
-        "earnings_power": ("accounting_normalization", "earnings_power_bridge")
-        if earnings_power and normalization
-        else (("earnings_power_bridge",) if earnings_power else ()),
+        "earnings_power": tuple(
+            (["accounting_normalization"] if normalization else [])
+            + (["earnings_power_bridge"] if earnings_power else [])
+        ),
         "maintenance_and_reinvestment": ("earnings_power_bridge",)
         if earnings_power
         else (),
