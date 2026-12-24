@@ -147,7 +147,6 @@ class SecFilingTablesTests(unittest.TestCase):
         self.assertIn("unamortized discount", footnote.text)
         self.assertIs(footnote.source_record, archive.documents[0].artifacts[0])
 
-
     def test_extracts_inline_xbrl_footnotes_and_continuations(self):
         raw = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
 <body>
