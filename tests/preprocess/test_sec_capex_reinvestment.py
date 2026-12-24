@@ -104,6 +104,25 @@ class SecCapexReinvestmentTests(unittest.TestCase):
         )
         self.assertTrue(any("unresolved" in w for w in result.warnings))
 
+    def test_alternate_depreciation_concepts_remain_unresolved_even_if_values_agree(self):
+        capex = fact(
+            tag="PaymentsToAcquirePropertyPlantAndEquipment",
+            value="-120",
+        )
+        depreciation = fact(
+            tag="DepreciationDepletionAndAmortization",
+            value="100",
+        )
+        alternate = fact(
+            tag="DepreciationDepletionAndAmortizationPropertyPlantAndEquipment",
+            value="100",
+        )
+        result = assess_sec_capex_reinvestment((capex, depreciation, alternate))
+        self.assertEqual(len(result.candidates), 2)
+        self.assertTrue(
+            all(item.status == "conflict" for item in result.candidates)
+        )
+
     def test_nonpositive_depreciation_omits_ratio(self):
         capex = fact(
             tag="PaymentsToAcquirePropertyPlantAndEquipment",
