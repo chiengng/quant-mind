@@ -146,6 +146,34 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
                 margin_of_safety_assumption=_margin_assumption(),
             )
 
+
+    def test_margin_assumption_must_be_dimensionless(self):
+        with self.assertRaisesRegex(
+            ValueError, "assumption unit must be dimensionless"
+        ):
+            build_greenwald_margin_of_safety_analysis(
+                _valuation(),
+                _price(),
+                reference_basis="earnings_power",
+                margin_of_safety_assumption=_margin_assumption(
+                    unit="USD millions"
+                ),
+            )
+
+    def test_serialized_result_rejects_non_dimensionless_assumption(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        payload = result.model_dump()
+        payload["margin_of_safety_assumption"]["unit"] = "USD"
+        with self.assertRaisesRegex(
+            ValidationError, "assumption unit must be dimensionless"
+        ):
+            GreenwaldMarginOfSafetyAnalysis(**payload)
+
     def test_rejects_company_or_cutoff_mismatch(self):
         with self.assertRaisesRegex(ValueError, "company names must match"):
             build_greenwald_margin_of_safety_analysis(
