@@ -14,6 +14,9 @@ from quantmind.preprocess.sec_capex_reinvestment import (
     SecCapexReinvestmentReview,
     assess_sec_capex_reinvestment,
 )
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+)
 from quantmind.preprocess.sec_dimensional_taxonomy import (
     SecDimensionalTaxonomyReview,
 )
@@ -102,6 +105,7 @@ class SecGreenwaldReviewBundle:
     discrete_quarters: SecDiscreteQuarterReview
     capex_reinvestment: SecCapexReinvestmentReview
     unusual_items: SecUnusualItemReview
+    capital_structure_risk: SecCapitalStructureRiskIndex | None
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
     margin_review: SecGreenwaldMarginReview | None
@@ -130,6 +134,7 @@ def build_sec_greenwald_review_bundle(
     facts: tuple[SecFact, ...],
     *,
     expected_cik: str | None = None,
+    capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...]
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
@@ -166,6 +171,14 @@ def build_sec_greenwald_review_bundle(
                 "SEC fact CIK does not match the expected issuer CIK."
             )
         issuer_cik = expected
+
+    if capital_structure_risk is not None:
+        risk_cik = _cik_key(capital_structure_risk.issuer_cik)
+        if issuer_cik is not None and issuer_cik != risk_cik:
+            raise ValueError(
+                "Capital-structure risk CIK does not match the review bundle issuer."
+            )
+        issuer_cik = risk_cik
 
     if readiness is not None:
         readiness_cik = _cik_key(readiness.issuer_cik)
@@ -379,6 +392,12 @@ def build_sec_greenwald_review_bundle(
         )
     else:
         warnings.extend(tax_rate_review.warnings)
+    if capital_structure_risk is None:
+        warnings.append(
+            "Capital-structure and risk evidence was not supplied; risk-lead coverage is unknown."
+        )
+    else:
+        warnings.extend(capital_structure_risk.warnings)
     if readiness is None:
         warnings.append(
             "Greenwald readiness report was not supplied; evidence sufficiency "
@@ -399,6 +418,7 @@ def build_sec_greenwald_review_bundle(
         discrete_quarters=discrete_quarters,
         capex_reinvestment=capex_reinvestment,
         unusual_items=unusual_items,
+        capital_structure_risk=capital_structure_risk,
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
         margin_review=margin_review,

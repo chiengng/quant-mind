@@ -4,6 +4,9 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+)
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
@@ -248,6 +251,33 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match"):
             build_sec_greenwald_review_bundle(
                 (fact("1"),), segment_table_indexes=(table_index,)
+            )
+
+    def test_preserves_capital_structure_risk_and_enforces_issuer_scope(self):
+        risk = SecCapitalStructureRiskIndex(
+            issuer_cik="1",
+            issuer_name="Example",
+            leads=(),
+            warnings=("risk extraction warning",),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (fact("1"),),
+            capital_structure_risk=risk,
+        )
+
+        self.assertIs(bundle.capital_structure_risk, risk)
+        self.assertIn("risk extraction warning", bundle.warnings)
+
+        other_issuer_risk = SecCapitalStructureRiskIndex(
+            issuer_cik="2",
+            issuer_name="Other Example",
+            leads=(),
+            warnings=(),
+        )
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            build_sec_greenwald_review_bundle(
+                (fact("1"),),
+                capital_structure_risk=other_issuer_risk,
             )
 
 
