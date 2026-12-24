@@ -4,9 +4,9 @@
 for one issuer without turning them into selected valuation inputs. It retains
 the typed review objects for accession-aware fact versions, discrete-quarter
 arithmetic candidates, capex/depreciation diagnostics, exact-tag unusual-item
-leads, optional dimensional taxonomy assessments, and optional Greenwald
-readiness, exact taxonomy-to-metric candidates, and filing-level segment/business-mix
-disclosure candidates.
+leads, dimensional taxonomy assessments, exact taxonomy-to-metric candidates,
+filing-level segment/business-mix disclosure candidates, Greenwald valuation
+input candidate buckets, and optional readiness.
 
 The readiness report also carries an `automated_inputs` coverage summary:
 mapped, provisional and unmapped metric candidate counts; metric context group
@@ -23,6 +23,6 @@ Dimensional taxonomy assessment, metric mapping candidates, segment disclosure
 candidates and readiness are passed in by the collection flow because they
 require accession-scoped taxonomy, Inline XBRL contexts and broader
 dossier/coverage inputs respectively. If any are omitted, the bundle says they
-was not supplied; it does not represent that as an empty assessment or a
+were not supplied; it does not represent that as an empty assessment or a
 negative finding. Original source facts and specialist review warnings remain
 available in their nested results.
