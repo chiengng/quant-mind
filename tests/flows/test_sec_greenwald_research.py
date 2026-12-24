@@ -31,6 +31,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     issuer = SecIssuer("0000000123", "Example Corporation")
     financials = SimpleNamespace(
         issuer=issuer,
+        facts=(),
         filings=(),
         sources=(),
         warnings=("financials warning",),
@@ -70,6 +71,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     coverage = SimpleNamespace(warnings=("coverage warning",))
     dossier = SimpleNamespace(warnings=("dossier warning",))
     readiness = object()
+    review_bundle = SimpleNamespace(warnings=())
 
     async_mocks = {
         "collect_sec_financials": AsyncMock(return_value=financials),
@@ -94,6 +96,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_evidence_coverage": Mock(return_value=coverage),
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
         "assess_sec_greenwald_readiness": Mock(return_value=readiness),
+        "build_sec_greenwald_review_bundle": Mock(return_value=review_bundle),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
         monkeypatch.setattr(flow, name, mock)
@@ -138,6 +141,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.coverage_report is coverage
     assert bundle.dossier is dossier
     assert bundle.readiness is readiness
+    assert bundle.review_bundle is review_bundle
     assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
     assert bundle.source_scopes[0].record_limit is None
@@ -158,10 +162,16 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "13F warning",
         "coverage warning",
         "dossier warning",
+        "No Inline XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
     }
     async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
         ("123456789",), cfg=config_values["form13f_cfg"]
     )
+    review_kwargs = sync_mocks["build_sec_greenwald_review_bundle"].call_args
+    assert review_kwargs.args == ((),)
+    assert review_kwargs.kwargs["expected_cik"] == issuer.cik
+    assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
+    assert review_kwargs.kwargs["readiness"] is readiness
     coverage_kwargs = sync_mocks["index_sec_evidence_coverage"].call_args.kwargs
     assert coverage_kwargs["ownership_search"] is ownership
     assert coverage_kwargs["ownership_documents"] is ownership_documents
@@ -177,6 +187,44 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         cfg=config_values["ownership_search_cfg"],
         archive_cfg=config_values["filing_archive_cfg"],
     )
+
+
+def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(monkeypatch):
+    inline_source = SimpleNamespace(url="https://sec.example/inline.htm")
+    taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
+    filing = SimpleNamespace(accession_number="0000000001-25-000001")
+    inline_document = SimpleNamespace(
+        filing=filing, data=object(), source=inline_source
+    )
+    taxonomy_document = SimpleNamespace(
+        filing=filing,
+        data=object(),
+        source=taxonomy_source,
+        taxonomy_sources=(),
+    )
+    inventory = SimpleNamespace(observations=(object(),), warnings=())
+    assessment = SimpleNamespace(assessments=(object(),), warnings=())
+    monkeypatch.setattr(
+        flow,
+        "inventory_inline_dimensional_facts",
+        Mock(return_value=inventory),
+    )
+    matcher = Mock(return_value=assessment)
+    monkeypatch.setattr(flow, "assess_dimensional_facts_against_taxonomy", matcher)
+
+    reviews, warnings = flow._index_dimensional_taxonomy_reviews(
+        SimpleNamespace(documents=(inline_document,)),
+        SimpleNamespace(documents=(taxonomy_document,)),
+    )
+
+    assert warnings == ()
+    assert len(reviews) == 1
+    assert reviews[0].filing is filing
+    assert reviews[0].inline_source is inline_source
+    assert reviews[0].taxonomy_sources == (taxonomy_source,)
+    assert reviews[0].review is assessment
+    matcher.assert_called_once_with(inventory, taxonomy_document.data)
+
 
 
 @pytest.mark.asyncio
