@@ -4,6 +4,9 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+)
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
@@ -11,9 +14,6 @@ from quantmind.preprocess.sec_greenwald_margins import (
 )
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
-)
-from quantmind.preprocess.sec_capital_structure_risk import (
-    SecCapitalStructureRiskIndex,
 )
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
