@@ -8,7 +8,7 @@ competitive advantage, sustainable earnings, or a criterion being satisfied.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 
 from quantmind.knowledge.greenwald import GreenwaldAccountingNormalization
 from quantmind.knowledge.greenwald_asset_valuation import GreenwaldAssetValueBridge
@@ -16,10 +16,27 @@ from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
 )
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
-from quantmind.preprocess.sec_greenwald_readiness import (
-    GreenwaldCriterion,
-    SecGreenwaldReadinessReport,
-)
+GreenwaldCriterion = Literal[
+    "asset_value",
+    "liabilities_and_claims",
+    "earnings_power",
+    "maintenance_and_reinvestment",
+    "franchise_quality",
+    "management_and_governance",
+    "growth",
+]
+
+
+class _CriterionReadiness(Protocol):
+    criterion: GreenwaldCriterion
+    status: str
+    evidence_count: int
+    limitations: tuple[str, ...]
+
+
+class _ReadinessReport(Protocol):
+    issuer_name: str
+    criteria: tuple[_CriterionReadiness, ...]
 
 GreenwaldValidationStatus = Literal[
     "partially_supported",
@@ -59,7 +76,7 @@ class GreenwaldValidationReport:
 
 
 def build_greenwald_validation_report(
-    readiness: SecGreenwaldReadinessReport,
+    readiness: _ReadinessReport,
     *,
     normalization: GreenwaldAccountingNormalization | None = None,
     asset_value: GreenwaldAssetValueBridge | None = None,
