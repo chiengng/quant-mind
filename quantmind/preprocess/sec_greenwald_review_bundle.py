@@ -27,6 +27,10 @@ from quantmind.preprocess.sec_fact_version_history import (
     index_sec_fact_version_history,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
+    SecGreenwaldAssetClaimTableReview,
+    discover_sec_greenwald_asset_claim_tables,
+)
 from quantmind.preprocess.sec_greenwald_ltm import (
     SecGreenwaldLtmReview,
     build_sec_greenwald_ltm_candidates,
@@ -102,6 +106,7 @@ class SecGreenwaldReviewBundle:
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
     segment_tables: tuple[SecGreenwaldSegmentTableReview, ...] | None
     segment_table_values: tuple[SecGreenwaldSegmentTableValueReview, ...] | None
+    asset_claim_tables: tuple[SecGreenwaldAssetClaimTableReview, ...] | None
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
@@ -126,6 +131,7 @@ def build_sec_greenwald_review_bundle(
     valuation_inputs: SecGreenwaldValuationInputReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
+    asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
@@ -182,6 +188,26 @@ def build_sec_greenwald_review_bundle(
         if issuer_cik is None and table_cik is not None:
             issuer_cik = table_cik
 
+    if asset_claim_table_indexes is not None:
+        asset_claim_ciks = {
+            _cik_key(item.issuer_cik) for item in asset_claim_table_indexes
+        }
+        if len(asset_claim_ciks) > 1:
+            raise ValueError(
+                "SEC Greenwald asset/claims table indexes must belong to one issuer."
+            )
+        asset_claim_cik = next(iter(asset_claim_ciks), None)
+        if (
+            issuer_cik is not None
+            and asset_claim_cik is not None
+            and issuer_cik != asset_claim_cik
+        ):
+            raise ValueError(
+                "SEC asset/claims table index CIK does not match the review bundle issuer."
+            )
+        if issuer_cik is None and asset_claim_cik is not None:
+            issuer_cik = asset_claim_cik
+
     version_history = index_sec_fact_version_history(facts)
     discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
     if ltm_candidates is None:
@@ -202,6 +228,14 @@ def build_sec_greenwald_review_bundle(
         else tuple(
             extract_sec_greenwald_segment_table_values(item)
             for item in segment_tables
+        )
+    )
+    asset_claim_tables = (
+        None
+        if asset_claim_table_indexes is None
+        else tuple(
+            discover_sec_greenwald_asset_claim_tables(index)
+            for index in asset_claim_table_indexes
         )
     )
     if segment_tables is None:
@@ -227,6 +261,13 @@ def build_sec_greenwald_review_bundle(
             for warning in review.warnings
         )
     )
+    warnings_asset_claim_tables = (
+        ("Asset/claims table indexes were not supplied; coverage is unknown.",)
+        if asset_claim_tables is None
+        else tuple(
+            warning for review in asset_claim_tables for warning in review.warnings
+        )
+    )
     if valuation_inputs is None:
         segment_reviews = (
             None
@@ -250,6 +291,7 @@ def build_sec_greenwald_review_bundle(
         *unusual_items.warnings,
         *warnings_segment_tables,
         *warnings_segment_values,
+        *warnings_asset_claim_tables,
     ]
     if dimensional_taxonomy is None:
         warnings.append(
@@ -332,6 +374,7 @@ def build_sec_greenwald_review_bundle(
         segment_disclosures=segment_disclosures,
         segment_tables=segment_tables,
         segment_table_values=segment_table_values,
+        asset_claim_tables=asset_claim_tables,
         tax_rate_review=tax_rate_review,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
