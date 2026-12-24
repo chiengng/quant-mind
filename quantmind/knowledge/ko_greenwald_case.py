@@ -4,6 +4,7 @@ All monetary inputs are USD billions unless otherwise stated. This is a
 research model, not an investment recommendation. Inputs are point-in-time
 observations/estimates and carry explicit provenance/status labels.
 """
+
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict, Iterable
@@ -13,6 +14,8 @@ D = Decimal
 
 @dataclass(frozen=True)
 class Inputs:
+    """KO filing facts and explicit analyst assumptions for the case."""
+
     # Period-end / filing facts (KO Q3 2026 Form 10-Q, quarter ended 2026-10-02)
     cash_and_short_term: Decimal = D("13.685")
     marketable_securities: Decimal = D("2.910")
@@ -21,7 +24,9 @@ class Inputs:
     long_term_debt: Decimal = D("36.623")
     loans_notes_payable: Decimal = D("0.073")
     shares_outstanding_bn: Decimal = D("4.302")
-    gross_ppe: Decimal = D("18.504")  # net PP&E 9.485 + accumulated depreciation 9.019
+    gross_ppe: Decimal = D(
+        "18.504"
+    )  # net PP&E 9.485 + accumulated depreciation 9.019
     receivables: Decimal = D("3.571")
     inventory: Decimal = D("4.410")
     prepaid_current: Decimal = D("2.475")
@@ -31,7 +36,9 @@ class Inputs:
     reported_9m_2026_ebit: Decimal = D("13.496")
     reported_9m_2025_ebit: Decimal = D("11.921")
     reported_fy2025_ebit: Decimal = D("13.762")
-    favorable_fx_impact_9m: Decimal = D("0.04")  # management-reported approximate impact
+    favorable_fx_impact_9m: Decimal = D(
+        "0.04"
+    )  # management-reported approximate impact
 
     # Analyst assumptions; not company-reported facts.
     normalized_fy_ebit: Decimal = D("15.0")
