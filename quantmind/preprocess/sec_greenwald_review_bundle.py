@@ -70,7 +70,8 @@ def build_sec_greenwald_review_bundle(
     facts: tuple[SecFact, ...],
     *,
     expected_cik: str | None = None,
-    dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None = None,
+    dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...]
+    | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
@@ -84,7 +85,9 @@ def build_sec_greenwald_review_bundle(
     """
     fact_ciks = {_cik_key(item.cik) for item in facts}
     if len(fact_ciks) > 1:
-        raise ValueError("SEC Greenwald review bundle facts must belong to one issuer.")
+        raise ValueError(
+            "SEC Greenwald review bundle facts must belong to one issuer."
+        )
 
     issuer_cik = next(iter(fact_ciks), None)
     if expected_cik is not None:
