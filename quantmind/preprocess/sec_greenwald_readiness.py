@@ -458,7 +458,9 @@ def _automated_input_readiness(
                     segment_dimensions[dimension] = (
                         segment_dimensions.get(dimension, 0) + 1
                     )
-        segment_table_dimension_counts = tuple(sorted(segment_dimensions.items()))
+        segment_table_dimension_counts = tuple(
+            sorted(segment_dimensions.items())
+        )
         segment_table_value_candidate_count = sum(
             len(item.candidates) for item in value_reviews
         )
@@ -498,7 +500,9 @@ def _automated_input_readiness(
                     asset_dimensions[dimension] = (
                         asset_dimensions.get(dimension, 0) + 1
                     )
-        asset_claim_table_dimension_counts = tuple(sorted(asset_dimensions.items()))
+        asset_claim_table_dimension_counts = tuple(
+            sorted(asset_dimensions.items())
+        )
         asset_claim_value_reviews = tuple(
             extract_sec_greenwald_asset_claim_table_values(item)
             for item in asset_claim_reviews
