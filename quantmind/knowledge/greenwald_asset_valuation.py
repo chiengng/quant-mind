@@ -105,6 +105,9 @@ def build_greenwald_asset_value_bridge(
     """
     if not assets:
         raise ValueError("at least one asset input is required")
+    asset_names = [asset.name for asset in assets]
+    if len(asset_names) != len(set(asset_names)):
+        raise ValueError("asset names must be unique within a valuation")
     evidence_by_id = {item.evidence_id: item for item in evidence}
     if len(evidence_by_id) != len(evidence):
         raise ValueError("evidence references must have unique evidence_id")

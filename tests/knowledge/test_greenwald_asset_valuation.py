@@ -115,6 +115,17 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         restored = type(bridge).model_validate_json(bridge.model_dump_json())
         self.assertEqual(restored, bridge)
 
+    def test_rejects_duplicate_asset_names(self):
+        inputs = _inputs()
+        inputs["assets"] = [
+            inputs["assets"][0],
+            inputs["assets"][1].model_copy(
+                update={"name": "Property and equipment"}
+            ),
+        ]
+        with self.assertRaisesRegex(ValueError, "asset names must be unique"):
+            build_greenwald_asset_value_bridge(**inputs)
+
     def test_rejects_adjustment_assumption_cutoff_mismatch(self):
         inputs = _inputs()
         inputs["assumptions"] = [
