@@ -186,6 +186,15 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldTopicCoverage,
     index_sec_greenwald_dossier,
 )
+from quantmind.preprocess.sec_greenwald_ltm import (
+    LtmCandidateStatus,
+    QuarterLabel,
+    QuarterObservationStatus,
+    SecGreenwaldLtmCandidate,
+    SecGreenwaldLtmReview,
+    SecGreenwaldQuarterObservation,
+    build_sec_greenwald_ltm_candidates,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
     MetricGroupStatus,
@@ -386,6 +395,13 @@ __all__ = [
     "MetricGroupStatus",
     "MetricMappingStatus",
     "MetricPeriodType",
+    "LtmCandidateStatus",
+    "QuarterLabel",
+    "QuarterObservationStatus",
+    "SecGreenwaldLtmCandidate",
+    "SecGreenwaldLtmReview",
+    "SecGreenwaldQuarterObservation",
+    "build_sec_greenwald_ltm_candidates",
     "SecGreenwaldMetricCandidate",
     "SecGreenwaldMetricCandidateGroup",
     "SecGreenwaldMetricCandidateReview",
