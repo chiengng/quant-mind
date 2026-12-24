@@ -66,6 +66,7 @@ class SecGreenwaldMetricCandidate:
 class SecGreenwaldMetricCandidateGroup:
     """Candidates sharing an exact metric, unit and reported period context."""
 
+    cik: str
     metric: str
     unit: str
     period_start: date | None
@@ -564,19 +565,28 @@ def _group_metric_candidates(
     tuple[str, ...],
 ]:
     grouped: dict[
-        tuple[str, str, date | None, date],
+        tuple[str, str, str, date | None, date],
         list[tuple[int, SecGreenwaldMetricCandidate]],
     ] = {}
-    units_by_metric: dict[str, set[str]] = {}
-    periods_by_metric: dict[str, set[tuple[date | None, date]]] = {}
+    units_by_metric: dict[tuple[str, str], set[str]] = {}
+    periods_by_metric: dict[
+        tuple[str, str], set[tuple[date | None, date]]
+    ] = {}
     for index, candidate in enumerate(candidates):
         if candidate.metric is None:
             continue
         fact = candidate.fact
-        key = (candidate.metric, fact.unit, fact.start, fact.end)
+        key = (
+            fact.cik,
+            candidate.metric,
+            fact.unit,
+            fact.start,
+            fact.end,
+        )
         grouped.setdefault(key, []).append((index, candidate))
-        units_by_metric.setdefault(candidate.metric, set()).add(fact.unit)
-        periods_by_metric.setdefault(candidate.metric, set()).add(
+        issuer_metric = (fact.cik, candidate.metric)
+        units_by_metric.setdefault(issuer_metric, set()).add(fact.unit)
+        periods_by_metric.setdefault(issuer_metric, set()).add(
             (fact.start, fact.end)
         )
 
@@ -587,13 +597,14 @@ def _group_metric_candidates(
         key=lambda item: (
             item[0],
             item[1],
-            item[2] is not None,
-            item[2] or date.min,
-            item[3],
+            item[2],
+            item[3] is not None,
+            item[3] or date.min,
+            item[4],
         ),
     )
-    for metric, unit, period_start, period_end in ordered_keys:
-        members = grouped[(metric, unit, period_start, period_end)]
+    for cik, metric, unit, period_start, period_end in ordered_keys:
+        members = grouped[(cik, metric, unit, period_start, period_end)]
         tags = tuple(sorted({item.fact.tag for _, item in members}))
         accessions = tuple(
             sorted(
@@ -619,6 +630,7 @@ def _group_metric_candidates(
             status = "repeated_same_tag_same_accession"
         groups.append(
             SecGreenwaldMetricCandidateGroup(
+                cik=cik,
                 metric=metric,
                 unit=unit,
                 period_start=period_start,
@@ -652,16 +664,16 @@ def _group_metric_candidates(
                 "without accession provenance in this unit/period group."
             )
 
-    for metric in sorted(units_by_metric):
-        if len(units_by_metric[metric]) > 1:
+    for cik, metric in sorted(units_by_metric):
+        if len(units_by_metric[(cik, metric)]) > 1:
             warnings.append(
                 f"Metric {metric!r} appears in multiple exact units "
-                f"({', '.join(sorted(units_by_metric[metric]))}); groups remain "
+                f"for CIK {cik} ({', '.join(sorted(units_by_metric[(cik, metric)]))}); groups remain "
                 "separate and no unit conversion was attempted."
             )
-        if len(periods_by_metric[metric]) > 1:
+        if len(periods_by_metric[(cik, metric)]) > 1:
             warnings.append(
-                f"Metric {metric!r} appears in multiple reported periods; "
+                f"Metric {metric!r} for CIK {cik} appears in multiple reported periods; "
                 "groups remain separate and no annualization or period "
                 "alignment was attempted."
             )
