@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    MetricMappingStatus,
     SecGreenwaldMetricCandidate,
     SecGreenwaldMetricCandidateReview,
 )
@@ -22,7 +23,7 @@ def candidate(
     start: date = date(2025, 1, 1),
     end: date = date(2025, 12, 31),
     unit: str = "USD",
-    status: str = "mapped",
+    status: MetricMappingStatus = "mapped",
 ) -> SecGreenwaldMetricCandidate:
     fact = SecFact(
         cik="0000001234",
