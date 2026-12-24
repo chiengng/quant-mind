@@ -282,17 +282,43 @@ def _html_footnotes(
     accession, cik, _, form, filed, report, filename = _metadata(record)
     source_url, source_sha, retrieved = _source_values(record)
     result: list[SecFilingFootnoteEvidence] = []
-    for element in root.xpath("self::*[@id or @class] | .//*[@id or @class]"):
+    elements = root.xpath("self::*[@id or @class] | .//*[@id or @class]")
+    elements_by_id = {
+        str(element.get("id")): element
+        for element in elements
+        if element.get("id")
+    }
+    for element in elements:
         element_id = str(element.get("id") or "")
         class_name = str(element.get("class") or "")
         marker = f"{element_id} {class_name}"
-        if not _FOOTNOTE_MARKER.search(marker):
+        tag = str(element.tag)
+        is_inline_xbrl_footnote = (
+            tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
+            and tag.rsplit("}", 1)[-1].casefold() == "footnote"
+        )
+        if not is_inline_xbrl_footnote and not _FOOTNOTE_MARKER.search(marker):
             continue
-        text = _collapse(" ".join(element.itertext()))
+        text_parts = [_collapse(" ".join(element.itertext()))]
+        line_start = element.sourceline
+        line_end = line_start
+        continuation_id = element.get("continuedAt")
+        seen_ids = {element_id} if element_id else set()
+        while continuation_id and str(continuation_id) not in seen_ids:
+            continuation_key = str(continuation_id)
+            seen_ids.add(continuation_key)
+            continuation = elements_by_id.get(continuation_key)
+            if continuation is None:
+                break
+            continuation_text = _collapse(" ".join(continuation.itertext()))
+            if continuation_text:
+                text_parts.append(continuation_text)
+            line_end = continuation.sourceline or line_end
+            continuation_id = continuation.get("continuedAt")
+        text = " ".join(part for part in text_parts if part)
         if not text:
             continue
         footnote_id = element_id or f"footnote-line-{element.sourceline or 0}"
-        line = element.sourceline
         result.append(
             SecFilingFootnoteEvidence(
                 footnote_id=footnote_id,
@@ -306,8 +332,8 @@ def _html_footnotes(
                 source_format=source_format,
                 text=text,
                 element_id=element_id or None,
-                source_line_start=(line + line_offset) if line else None,
-                source_line_end=(line + line_offset) if line else None,
+                source_line_start=(line_start + line_offset) if line_start else None,
+                source_line_end=(line_end + line_offset) if line_end else None,
                 section_id=(
                     record.section_id
                     if isinstance(record, SecFilingNarrativeSection)
