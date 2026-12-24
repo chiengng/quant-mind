@@ -2,13 +2,13 @@
 
 from datetime import date
 
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableCell,
     SecFilingTableEvidence,
     SecFilingTableIndex,
     SecFilingTableRow,
 )
-from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_greenwald_segment_tables import (
     discover_sec_greenwald_segment_tables,
 )
