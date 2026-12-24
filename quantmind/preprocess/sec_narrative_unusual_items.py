@@ -23,9 +23,7 @@ NarrativeUnusualItemCategory = Literal[
     "discontinued_operations",
 ]
 
-_PATTERNS: tuple[
-    tuple[NarrativeUnusualItemCategory, re.Pattern[str]], ...
-] = (
+_PATTERNS: tuple[tuple[NarrativeUnusualItemCategory, re.Pattern[str]], ...] = (
     (
         "impairment",
         re.compile(
