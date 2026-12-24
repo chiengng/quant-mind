@@ -209,3 +209,29 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_segment_table_indexes_establish_issuer_when_facts_are_empty(self):
+        table_index = SecFilingTableIndex(
+            issuer_cik="1234",
+            issuer_name="Example",
+            tables=(),
+            footnotes=(),
+            warnings=(),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (), segment_table_indexes=(table_index,)
+        )
+        self.assertEqual(bundle.issuer_cik, "0000001234")
+
+    def test_segment_table_index_issuer_must_match_company_facts(self):
+        table_index = SecFilingTableIndex(
+            issuer_cik="2",
+            issuer_name="Other Example",
+            tables=(),
+            footnotes=(),
+            warnings=(),
+        )
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), segment_table_indexes=(table_index,)
+            )
