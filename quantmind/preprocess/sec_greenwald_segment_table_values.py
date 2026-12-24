@@ -11,13 +11,13 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from quantmind.preprocess.sec_greenwald_segment_tables import (
-    SecGreenwaldSegmentTableCandidate,
-    SecGreenwaldSegmentTableReview,
-)
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableCell,
     SecFilingTableRow,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    SecGreenwaldSegmentTableCandidate,
+    SecGreenwaldSegmentTableReview,
 )
 
 _NUMBER = re.compile(
