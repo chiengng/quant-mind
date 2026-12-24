@@ -172,10 +172,7 @@ def build_greenwald_asset_value_bridge(
         )
 
     require_evidence(total_liabilities_evidence_ids, "total_liabilities")
-    if preferred_claims > 0:
-        require_evidence(preferred_claims_evidence_ids, "preferred_claims")
-    elif preferred_claims_evidence_ids:
-        require_evidence(preferred_claims_evidence_ids, "preferred_claims")
+    require_evidence(preferred_claims_evidence_ids, "preferred_claims")
     require_evidence(diluted_shares_evidence_ids, "diluted_shares")
 
     valuation = AssetValuation(
