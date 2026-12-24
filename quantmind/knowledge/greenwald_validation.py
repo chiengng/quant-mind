@@ -17,6 +17,15 @@ from quantmind.knowledge.greenwald_asset_valuation import (
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
 )
+from quantmind.knowledge.greenwald_franchise_value import (
+    GreenwaldFranchiseValueAnalysis,
+)
+from quantmind.knowledge.greenwald_margin_of_safety import (
+    GreenwaldMarginOfSafetyAnalysis,
+)
+from quantmind.knowledge.greenwald_scenarios import (
+    GreenwaldValuationScenarioResult,
+)
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
 
 GreenwaldCriterion = Literal[
@@ -87,6 +96,9 @@ def build_greenwald_validation_report(
     normalization: GreenwaldAccountingNormalization | None = None,
     asset_value: GreenwaldAssetValueBridge | None = None,
     earnings_power: GreenwaldEarningsPowerBridge | None = None,
+    franchise_value: GreenwaldFranchiseValueAnalysis | None = None,
+    scenarios: list[GreenwaldValuationScenarioResult] | None = None,
+    margin_of_safety: GreenwaldMarginOfSafetyAnalysis | None = None,
     comparisons: list[GreenwaldEvidenceComparison] | None = None,
 ) -> GreenwaldValidationReport:
     """Join readiness and valuation artifacts while preserving uncertainty.
@@ -105,7 +117,9 @@ def build_greenwald_validation_report(
         )
     company = readiness.issuer_name
     artifacts = [
-        item for item in (normalization, asset_value, earnings_power) if item
+        item
+        for item in (normalization, asset_value, earnings_power)
+        if item is not None
     ]
     for artifact in artifacts:
         artifact_company = (
@@ -121,6 +135,34 @@ def build_greenwald_validation_report(
                 f"artifact company {artifact_company!r} does not match "
                 f"readiness company {company!r}"
             )
+
+    baseline_cutoffs = [
+        normalization.as_of if normalization else None,
+        asset_value.valuation.as_of if asset_value else None,
+        earnings_power.valuation.as_of if earnings_power else None,
+    ]
+    baseline_cutoffs = [value for value in baseline_cutoffs if value is not None]
+    if baseline_cutoffs and any(
+        value != baseline_cutoffs[0] for value in baseline_cutoffs[1:]
+    ):
+        raise ValueError("valuation artifacts must share one information cutoff")
+
+    if franchise_value is not None:
+        if franchise_value.company.casefold() != company.casefold():
+            raise ValueError("franchise analysis company does not match readiness")
+        if baseline_cutoffs and franchise_value.as_of != baseline_cutoffs[0]:
+            raise ValueError("franchise analysis cutoff does not match valuation")
+    scenario_items = scenarios or []
+    for scenario in scenario_items:
+        if scenario.company.casefold() != company.casefold():
+            raise ValueError("scenario company does not match readiness")
+        if baseline_cutoffs and scenario.as_of != baseline_cutoffs[0]:
+            raise ValueError("scenario cutoff does not match valuation")
+    if margin_of_safety is not None:
+        if margin_of_safety.company.casefold() != company.casefold():
+            raise ValueError("margin-of-safety company does not match readiness")
+        if baseline_cutoffs and margin_of_safety.as_of != baseline_cutoffs[0]:
+            raise ValueError("margin-of-safety cutoff does not match valuation")
 
     comparison_items = comparisons or []
     conflict_ids = {
@@ -151,7 +193,21 @@ def build_greenwald_validation_report(
         "maintenance_and_reinvestment": tuple(
             dict.fromkeys(earnings_evidence + normalization_evidence)
         ),
-        "franchise_quality": (),
+        "franchise_quality": tuple(
+            dict.fromkeys(
+                (tuple(franchise_value.evidence_ids) if franchise_value else ())
+                + tuple(
+                    evidence_id
+                    for scenario in scenario_items
+                    for evidence_id in scenario.evidence_ids
+                )
+                + (
+                    tuple(margin_of_safety.valuation_evidence_ids)
+                    if margin_of_safety
+                    else ()
+                )
+            )
+        ),
         "management_and_governance": (),
         "growth": (),
     }
@@ -168,7 +224,21 @@ def build_greenwald_validation_report(
         "maintenance_and_reinvestment": (
             tuple(earnings_power.assumption_names) if earnings_power else ()
         ),
-        "franchise_quality": (),
+        "franchise_quality": tuple(
+            dict.fromkeys(
+                (tuple(franchise_value.assumption_names) if franchise_value else ())
+                + tuple(
+                    assumption_name
+                    for scenario in scenario_items
+                    for assumption_name in scenario.assumption_names
+                )
+                + (
+                    tuple(margin_of_safety.assumption_names)
+                    if margin_of_safety
+                    else ()
+                )
+            )
+        ),
         "management_and_governance": (),
         "growth": (),
     }
@@ -184,7 +254,11 @@ def build_greenwald_validation_report(
         "maintenance_and_reinvestment": ("earnings_power_bridge",)
         if earnings_power
         else (),
-        "franchise_quality": (),
+        "franchise_quality": tuple(
+            (["franchise_value_analysis"] if franchise_value else [])
+            + (["valuation_scenario_results"] if scenario_items else [])
+            + (["margin_of_safety_analysis"] if margin_of_safety else [])
+        ),
         "management_and_governance": (),
         "growth": (),
     }
@@ -208,6 +282,12 @@ def build_greenwald_validation_report(
             ) + (
                 earnings_power.unresolved_comparison_ids
                 if earnings_power
+                else []
+            )
+        elif criterion == "franchise_quality":
+            artifact_comparison_ids = (
+                franchise_value.unresolved_comparison_ids
+                if franchise_value
                 else []
             )
         else:
