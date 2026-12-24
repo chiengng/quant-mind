@@ -118,6 +118,18 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(restored, bridge)
         self.assertEqual(restored.diluted_shares_unit, "million shares")
 
+
+    def test_bridge_units_must_match_nested_valuation(self):
+        bridge = build_greenwald_asset_value_bridge(**_inputs())
+        with self.assertRaisesRegex(ValueError, "must match the nested"):
+            bridge.model_copy(update={"unit": "USD thousands"})
+        with self.assertRaisesRegex(ValueError, "must match the nested"):
+            bridge.model_copy(update={"diluted_shares_unit": "shares"})
+        payload = bridge.model_dump()
+        payload["unit"] = "USD thousands"
+        with self.assertRaisesRegex(ValueError, "must match the nested"):
+            type(bridge).model_validate(payload)
+
     def test_rejects_duplicate_asset_names(self):
         inputs = _inputs()
         inputs["assets"] = [
