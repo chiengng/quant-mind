@@ -175,6 +175,13 @@ from quantmind.preprocess.sec_financial_statement_notes import (
     SecFinancialStatementNotesTable,
     parse_sec_financial_statement_notes_archive,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    DEFAULT_METRIC_DEFINITIONS,
+    SecGreenwaldMetricCandidate,
+    SecGreenwaldMetricCandidateReview,
+    SecGreenwaldMetricDefinition,
+    map_sec_greenwald_metric_candidates,
+)
 from quantmind.preprocess.sec_greenwald_dossier import (
     GreenwaldAssociationStatus,
     GreenwaldEvidenceKind,
@@ -350,6 +357,11 @@ __all__ = [
     "GreenwaldEvidenceKind",
     "GreenwaldResearchTopic",
     "SecGreenwaldComparisonCandidate",
+    "DEFAULT_METRIC_DEFINITIONS",
+    "SecGreenwaldMetricCandidate",
+    "SecGreenwaldMetricCandidateReview",
+    "SecGreenwaldMetricDefinition",
+    "map_sec_greenwald_metric_candidates",
     "SecGreenwaldDossier",
     "SecGreenwaldEvidenceRecord",
     "SecGreenwaldFilingRef",
