@@ -99,6 +99,7 @@ def test_output_rejects_tampered_calculation():
         GreenwaldValueCreationAnalysis.model_validate(
             {
                 **result.model_dump(),
-                "economic_profit": result.economic_profit + decimal.Decimal("1"),
+                "economic_profit": result.economic_profit
+                + decimal.Decimal("1"),
             }
         )
