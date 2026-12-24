@@ -15,8 +15,8 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
-from quantmind.preprocess.sec_greenwald_valuation_inputs import (
-    SecGreenwaldValuationInputReview,
+from quantmind.preprocess.sec_greenwald_tax_rate import (
+    build_sec_greenwald_tax_rate_review,
 )
 
 
@@ -90,19 +90,19 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertIn("metric warning", bundle.warnings)
         self.assertIn("segment warning", bundle.warnings)
 
-    def test_preserves_valuation_input_review(self):
-        valuation_review = SecGreenwaldValuationInputReview(
-            metric_inputs=(),
-            family_reviews=(),
-            segment_candidate_count=0,
-            segment_filing_count=0,
-            warnings=("valuation input warning",),
+    def test_preserves_reported_tax_rate_review(self):
+        metric_review = SecGreenwaldMetricCandidateReview(
+            candidates=(),
+            unmapped_facts=(),
+            warnings=(),
         )
+        tax_review = build_sec_greenwald_tax_rate_review(metric_review)
         bundle = build_sec_greenwald_review_bundle(
-            (fact(),), valuation_inputs=valuation_review
+            (fact(),), tax_rate_review=tax_review
         )
-        self.assertIs(bundle.valuation_inputs, valuation_review)
-        self.assertIn("valuation input warning", bundle.warnings)
+        self.assertIs(bundle.tax_rate_review, tax_review)
+        for warning in tax_review.warnings:
+            self.assertIn(warning, bundle.warnings)
 
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
