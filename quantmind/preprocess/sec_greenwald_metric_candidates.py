@@ -7,10 +7,10 @@ remain separate observations.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-import re
 from typing import Literal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecSource
