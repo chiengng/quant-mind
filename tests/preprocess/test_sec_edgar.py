@@ -198,7 +198,7 @@ class SecEdgarParsingTests(unittest.TestCase):
             value=base.value,
             unit=base.unit,
             start=date(2023, 1, 1),
-            end=date(2023, 5, 31),
+            end=date(2023, 5, 10),
             accession_number="b",
             form="10-Q",
             filed=date(2023, 7, 1),
