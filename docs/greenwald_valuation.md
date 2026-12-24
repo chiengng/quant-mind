@@ -89,6 +89,32 @@ This is a workflow, not an automatic conclusion:
    This is a mechanical comparison, not a buy/sell recommendation. See the
    [margin-of-safety analysis](greenwald-margin-of-safety.md).
 
+## Reverse valuation: price-implied earnings hurdle
+
+Use `build_greenwald_reverse_valuation` to solve for the normalized operating
+earnings required to support a dated share price while holding the existing
+EPV bridge assumptions constant:
+
+1. Implied equity value = market price per share x diluted shares.
+2. Implied enterprise value = implied equity value + net debt.
+3. Implied sustainable earnings = implied enterprise value x capitalization rate.
+4. Implied normalized operating earnings = (implied sustainable earnings +
+   after-tax maintenance capex) / (1 - normalized tax rate).
+5. Implied earnings multiplier = implied normalized operating earnings /
+   baseline normalized operating earnings.
+
+The result retains both the EPV bridge and the market-price observation,
+including their separate dates, evidence and assumption lineage. A subsequent
+market-price observation is permitted; a price before the valuation cutoff is
+not.
+
+This is an earnings hurdle, not an implied revenue growth rate, forecast CAGR,
+or probability-weighted forecast. It assumes the supplied tax, maintenance
+capex, capitalization rate, net debt and share count remain unchanged. To
+translate the hurdle into a growth path requires an explicit forecast horizon,
+reinvestment assumptions and a separate multi-period model. The output is a
+mechanical reverse calculation, not an investment recommendation.
+
 ## Important boundaries
 
 The repository now contains deterministic contracts for evidence readiness,
