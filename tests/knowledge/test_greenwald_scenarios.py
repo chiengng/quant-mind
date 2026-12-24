@@ -129,6 +129,32 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
             result.evidence_ids, ["sec:assets", "sec:claims", "sec:earnings"]
         )
 
+    def test_result_rejects_inconsistent_sustainable_earnings(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        payload = result.model_dump()
+        payload["sustainable_earnings"] = Decimal("64")
+        with self.assertRaisesRegex(
+            ValidationError, "sustainable_earnings is inconsistent"
+        ):
+            type(result).model_validate(payload)
+
+    def test_result_rejects_assumption_cutoff_mismatch(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        payload = result.model_dump()
+        payload["assumption_bindings"]["normalized_tax_rate"]["as_of"] = (
+            datetime(2026, 12, 23, tzinfo=timezone.utc)
+        )
+        with self.assertRaisesRegex(
+            ValidationError, "must match result cutoff"
+        ):
+            type(result).model_validate(payload)
+
     def test_scenario_changes_are_explicit_and_traceable(self):
         asset, epv = _inputs()
         scenario = _scenario(

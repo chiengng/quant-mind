@@ -73,6 +73,7 @@ class GreenwaldValuationScenarioResult(BaseModel):
     period: str = Field(min_length=1)
     unit: str = Field(min_length=1)
     diluted_shares: Decimal = Field(gt=0)
+    preferred_claims: Decimal = Field(ge=0)
     normalized_operating_earnings: Decimal
     sustainable_earnings: Decimal
     earnings_power_enterprise_value: Decimal
@@ -110,6 +111,60 @@ class GreenwaldValuationScenarioResult(BaseModel):
             assumption.name for assumption in self.assumption_bindings.values()
         ]:
             raise ValueError("assumption_names must match bound assumptions")
+        expected_values: dict[str, Decimal] = {}
+        expected_fields = (
+            "normalized_earnings_multiplier",
+            "normalized_tax_rate",
+            "maintenance_capex_after_tax",
+            "capitalization_rate",
+            "net_debt",
+            "reproduction_nav_adjustment",
+        )
+        for field_name in expected_fields:
+            assumption = self.assumption_bindings[field_name]
+            if assumption.as_of != self.as_of:
+                raise ValueError(
+                    f"assumption for {field_name} must match result cutoff"
+                )
+            try:
+                recorded = Decimal(assumption.value)
+            except InvalidOperation as exc:
+                raise ValueError(
+                    f"assumption for {field_name} must be numeric"
+                ) from exc
+            expected_values[field_name] = recorded
+        tax_rate = expected_values["normalized_tax_rate"]
+        maintenance = expected_values["maintenance_capex_after_tax"]
+        cap_rate = expected_values["capitalization_rate"]
+        net_debt = expected_values["net_debt"]
+        expected_sustainable = (
+            self.normalized_operating_earnings * (Decimal("1") - tax_rate)
+            - maintenance
+        )
+        if self.sustainable_earnings != expected_sustainable:
+            raise ValueError("sustainable_earnings is inconsistent with inputs")
+        expected_enterprise = expected_sustainable / cap_rate
+        if self.earnings_power_enterprise_value != expected_enterprise:
+            raise ValueError("earnings_power_enterprise_value is inconsistent")
+        expected_equity = expected_enterprise - net_debt - self.preferred_claims
+        if self.earnings_power_equity_value != expected_equity:
+            raise ValueError("earnings_power_equity_value is inconsistent")
+        if (
+            self.earnings_power_value_per_share
+            != expected_equity / self.diluted_shares
+        ):
+            raise ValueError("earnings_power_value_per_share is inconsistent")
+        if self.reproduction_value_per_share != (
+            self.reproduction_net_asset_value / self.diluted_shares
+        ):
+            raise ValueError("reproduction_value_per_share is inconsistent")
+        expected_franchise = expected_equity - self.reproduction_net_asset_value
+        if self.franchise_value != expected_franchise:
+            raise ValueError("franchise_value is inconsistent")
+        if self.franchise_value_per_share != (
+            expected_franchise / self.diluted_shares
+        ):
+            raise ValueError("franchise_value_per_share is inconsistent")
         return self
 
 
@@ -181,6 +236,7 @@ def build_greenwald_valuation_scenarios(
                 period=earnings_power.period,
                 unit=asset_value.unit,
                 diluted_shares=asset.diluted_shares,
+                preferred_claims=asset.preferred_claims,
                 normalized_operating_earnings=normalized_earnings,
                 sustainable_earnings=sustainable_earnings,
                 earnings_power_enterprise_value=enterprise_value,

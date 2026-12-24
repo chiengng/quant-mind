@@ -10,8 +10,8 @@ When an asset's adjusted value
 differs from its reported value, the adjustment must have a rationale and bind
 to an attached numeric analyst assumption. The assumption's signed value must
 equal the difference between adjusted and reported values and its unit must
-match the bridge unit. Total liabilities and diluted shares must each cite
-attached evidence; nonzero preferred claims must also cite evidence.
+match the bridge unit. Total liabilities, preferred claims (including an explicit zero), and diluted
+shares must each cite attached evidence.
 
 The bridge carries all referenced evidence IDs, adjustment assumption names,
 and unresolved comparison IDs. It does not estimate asset haircuts, replacement
