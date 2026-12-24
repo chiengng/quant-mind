@@ -167,6 +167,19 @@ def build_greenwald_validation_report(
                 "margin-of-safety company does not match readiness"
             )
 
+    valuation_periods = [
+        asset_value.period if asset_value else None,
+        earnings_power.period if earnings_power else None,
+        franchise_value.period if franchise_value else None,
+        *(scenario.period for scenario in scenario_items),
+    ]
+    valuation_periods = [value for value in valuation_periods if value is not None]
+    if valuation_periods and any(
+        value.strip().casefold() != valuation_periods[0].strip().casefold()
+        for value in valuation_periods[1:]
+    ):
+        raise ValueError("valuation artifacts must share one reporting period")
+
     valuation_units = [
         asset_value.unit if asset_value else None,
         earnings_power.unit if earnings_power else None,
