@@ -23,12 +23,12 @@ def _normalization() -> GreenwaldAccountingNormalization:
         "source": SourceRef(kind="manual", uri="research://epv-bridge"),
     }
     assumptions = {
-        "tax": "0.25",
-        "maintenance": "15",
-        "cap_rate": "0.10",
-        "debt": "50",
-        "shares": "10",
-        "cycle": "-5",
+        "tax": ("0.25", "ratio"),
+        "maintenance": ("15", "USD millions"),
+        "cap_rate": ("0.10", "dimensionless"),
+        "debt": ("50", "USD millions"),
+        "shares": ("10", "million shares"),
+        "cycle": ("-5", "USD millions"),
     }
     return GreenwaldAccountingNormalization(
         **provenance,
@@ -48,8 +48,8 @@ def _normalization() -> GreenwaldAccountingNormalization:
         assumptions=[
             GreenwaldAnalystAssumption(
                 name=name,
-                value=value,
-                unit="numeric",
+                value=value[0],
+                unit=value[1],
                 rationale="Explicit analyst input for the EPV case.",
                 as_of=provenance["as_of"],
                 source=provenance["source"],
@@ -194,6 +194,44 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
     def test_bridge_rejects_assumption_value_mismatch(self):
         with self.assertRaisesRegex(ValueError, "does not match"):
             self._build(normalized_tax_rate=Decimal("0.30"))
+
+    def test_bridge_rejects_monetary_assumption_unit_mismatch(self):
+        normalization = _normalization()
+        assumptions = [
+            item.model_copy(update={"unit": "USD thousands"})
+            if item.name == "maintenance"
+            else item
+            for item in normalization.assumptions
+        ]
+        invalid = normalization.model_copy(update={"assumptions": assumptions})
+        with self.assertRaisesRegex(ValueError, "must use unit 'USD millions'"):
+            self._build(normalization=invalid)
+
+    def test_bridge_rejects_dimensionless_assumption_unit_mismatch(self):
+        normalization = _normalization()
+        assumptions = [
+            item.model_copy(update={"unit": "USD millions"})
+            if item.name == "tax"
+            else item
+            for item in normalization.assumptions
+        ]
+        invalid = normalization.model_copy(update={"assumptions": assumptions})
+        with self.assertRaisesRegex(ValueError, "must use unit"):
+            self._build(normalization=invalid)
+
+    def test_bridge_rejects_share_count_scale_mismatch(self):
+        normalization = _normalization()
+        assumptions = [
+            item.model_copy(update={"unit": "shares"})
+            if item.name == "shares"
+            else item
+            for item in normalization.assumptions
+        ]
+        invalid = normalization.model_copy(update={"assumptions": assumptions})
+        with self.assertRaisesRegex(
+            ValueError, "must use unit 'million shares'"
+        ):
+            self._build(normalization=invalid)
 
     def test_bridge_rejects_missing_assumption_binding(self):
         bindings = {

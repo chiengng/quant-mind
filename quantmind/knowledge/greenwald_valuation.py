@@ -19,6 +19,24 @@ _REQUIRED_ASSUMPTIONS = {
     "diluted_shares",
 }
 
+_DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
+
+
+def _share_count_unit(metric_unit: str) -> str:
+    """Return the share-count scale paired with a monetary metric unit."""
+    normalized = metric_unit.strip().casefold()
+    for monetary_scale, share_scale in (
+        (" billions", "billion shares"),
+        (" billion", "billion shares"),
+        (" millions", "million shares"),
+        (" million", "million shares"),
+        (" thousands", "thousand shares"),
+        (" thousand", "thousand shares"),
+    ):
+        if normalized.endswith(monetary_scale):
+            return share_scale
+    return "shares"
+
 
 class GreenwaldEarningsPowerBridge(BaseModel):
     """EPV calculation plus the normalization lineage it consumes."""
@@ -66,7 +84,11 @@ def build_greenwald_earnings_power_bridge(
 
     The five non-metric inputs must each bind to an attached analyst
     assumption whose numeric value exactly matches the supplied calculation
-    input. No SEC fact selection or unresolved comparison is inferred here.
+    input. Tax and capitalization rates use dimensionless units; maintenance
+    capex and net debt use the selected metric's monetary unit; diluted shares
+    use the corresponding share-count scale (for example, USD millions pairs
+    with million shares). No SEC fact selection or unresolved comparison is
+    inferred here.
     """
     matches = [
         metric
@@ -114,6 +136,26 @@ def build_greenwald_earnings_power_bridge(
         if recorded_value != input_values[input_name]:
             raise ValueError(
                 f"assumption {assumption_name!r} does not match {input_name}"
+            )
+
+        expected_unit = (
+            _DIMENSIONLESS_UNITS
+            if input_name in {"normalized_tax_rate", "capitalization_rate"}
+            else (
+                {_share_count_unit(metric.unit)}
+                if input_name == "diluted_shares"
+                else {metric.unit}
+            )
+        )
+        if (
+            assumption.unit is None
+            or assumption.unit.strip().casefold()
+            not in {unit.casefold() for unit in expected_unit}
+        ):
+            expected_label = " or ".join(sorted(expected_unit))
+            raise ValueError(
+                f"assumption {assumption_name!r} for {input_name} must use "
+                f"unit {expected_label!r}"
             )
 
     adjustments = [
