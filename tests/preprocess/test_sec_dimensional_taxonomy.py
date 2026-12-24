@@ -126,8 +126,10 @@ class SecDimensionalTaxonomyAssessmentTests(unittest.TestCase):
 
     def test_missing_member_in_incomplete_tree_remains_unresolved(self):
         result = assess_dimensional_facts_against_taxonomy(
-            inventory(member="issuer:AsiaMember",
-                      member_expanded="{https://example.com/issuer}AsiaMember"),
+            inventory(
+                member="issuer:AsiaMember",
+                member_expanded="{https://example.com/issuer}AsiaMember",
+            ),
             taxonomy(complete=False),
         )
         self.assertEqual(
