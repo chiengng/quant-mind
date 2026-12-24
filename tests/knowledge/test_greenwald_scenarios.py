@@ -107,7 +107,8 @@ def _scenario(**overrides):
             value=str(values[field]),
             unit=(
                 "dimensionless"
-                if field in {
+                if field
+                in {
                     "normalized_earnings_multiplier",
                     "normalized_tax_rate",
                     "capitalization_rate",
@@ -210,12 +211,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         bindings["normalized_tax_rate"] = original.model_copy(
             update={"as_of": datetime(2026, 12, 23, tzinfo=timezone.utc)}
         )
-        invalid = scenario.model_copy(
-            update={"assumption_bindings": bindings}
-        )
+        invalid = scenario.model_copy(update={"assumption_bindings": bindings})
         with self.assertRaisesRegex(ValueError, "information cutoff"):
             build_greenwald_valuation_scenarios(asset, epv, [invalid])
-
 
     def test_requires_dimensionless_rate_and_multiplier_units(self):
         values = _scenario().model_dump()
