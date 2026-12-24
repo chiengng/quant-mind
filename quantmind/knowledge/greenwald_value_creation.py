@@ -24,9 +24,7 @@ def _numeric_assumption(
             f"assumption {assumption.name!r} must be numeric"
         ) from exc
     if not value.is_finite():
-        raise ValueError(
-            f"assumption {assumption.name!r} must be finite"
-        )
+        raise ValueError(f"assumption {assumption.name!r} must be finite")
     return value
 
 
@@ -61,7 +59,9 @@ class GreenwaldValueCreationAnalysis(BaseModel):
             self.reinvestment_rate_assumption,
         )
         if any(not item.name.strip() for item in assumptions):
-            raise ValueError("value-creation assumption names must not be blank")
+            raise ValueError(
+                "value-creation assumption names must not be blank"
+            )
         if len({item.name for item in assumptions}) != len(assumptions):
             raise ValueError("value-creation assumption names must be unique")
         if not self.unit.strip():
@@ -85,15 +85,15 @@ class GreenwaldValueCreationAnalysis(BaseModel):
             self.wacc_assumption,
             self.reinvestment_rate_assumption,
         ):
-            if (assumption.unit or "").strip().casefold() not in _DIMENSIONLESS_UNITS:
+            if (
+                assumption.unit or ""
+            ).strip().casefold() not in _DIMENSIONLESS_UNITS:
                 raise ValueError(
                     "WACC and reinvestment rate must be dimensionless"
                 )
 
         nopat = _numeric_assumption(self.nopat_assumption)
-        invested_capital = _numeric_assumption(
-            self.invested_capital_assumption
-        )
+        invested_capital = _numeric_assumption(self.invested_capital_assumption)
         wacc = _numeric_assumption(self.wacc_assumption)
         reinvestment_rate = _numeric_assumption(
             self.reinvestment_rate_assumption
@@ -108,7 +108,11 @@ class GreenwaldValueCreationAnalysis(BaseModel):
         economic_profit = spread * invested_capital
         implied_growth = roic * reinvestment_rate
         expected = (
-            ("return_on_invested_capital", self.return_on_invested_capital, roic),
+            (
+                "return_on_invested_capital",
+                self.return_on_invested_capital,
+                roic,
+            ),
             ("value_creation_spread", self.value_creation_spread, spread),
             ("economic_profit", self.economic_profit, economic_profit),
             ("implied_growth_rate", self.implied_growth_rate, implied_growth),
