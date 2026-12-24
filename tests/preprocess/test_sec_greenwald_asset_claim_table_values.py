@@ -136,6 +136,11 @@ def test_ambiguous_asset_claim_cell_is_retained_without_numeric_coercion():
     assert review.candidates[0].raw_value == "123 estimate"
     assert review.candidates[0].parsed_value is None
     assert review.candidates[0].cell.references == ("fn2",)
+    assert review.candidates[0].unresolved_footnote_references == ("fn2",)
+    assert any(
+        "could not be resolved" in item
+        for item in review.candidates[0].warnings
+    )
 
 
 def test_empty_asset_claim_table_review_is_unknown_not_zero():
@@ -187,6 +192,7 @@ def test_asset_claim_value_candidate_links_same_accession_footnote():
 
     assert review.candidates[0].cell.references == ("fn1",)
     assert review.candidates[0].referenced_footnotes == (footnote,)
+    assert review.candidates[0].unresolved_footnote_references == ()
     assert review.candidates[0].referenced_footnotes[0].text == (
         "Lease payments include variable amounts."
     )

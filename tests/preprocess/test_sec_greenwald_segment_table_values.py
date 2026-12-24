@@ -155,6 +155,11 @@ def test_ambiguous_numeric_text_is_retained_without_decimal_value():
     assert review.candidates[0].raw_value == "1,23 note"
     assert review.candidates[0].parsed_value is None
     assert review.candidates[0].cell.references == ("fn2",)
+    assert review.candidates[0].unresolved_footnote_references == ("fn2",)
+    assert any(
+        "could not be resolved" in item
+        for item in review.candidates[0].warnings
+    )
     assert any(
         "not a standalone" in item for item in review.candidates[0].warnings
     )
@@ -210,6 +215,7 @@ def test_segment_value_candidate_links_same_accession_footnote():
     second = review.candidates[1]
     assert second.cell.references == ("fn1",)
     assert second.referenced_footnotes == (footnote,)
+    assert second.unresolved_footnote_references == ()
     assert second.referenced_footnotes[0].text == (
         "Segment revenue includes intersegment eliminations."
     )

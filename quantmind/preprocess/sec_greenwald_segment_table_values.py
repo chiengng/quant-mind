@@ -62,6 +62,7 @@ class SecGreenwaldSegmentTableValueCandidate:
     column_index: int
     header_context: tuple[str, ...]
     referenced_footnotes: tuple[SecFilingFootnoteEvidence, ...]
+    unresolved_footnote_references: tuple[str, ...]
     raw_value: str
     parsed_value: Decimal | None
     measure_signals: tuple[str, ...]
@@ -201,6 +202,21 @@ def extract_sec_greenwald_segment_table_values(
                     local_warnings.append(
                         "No recognized measure label was detected in this column header."
                     )
+                resolved_ids = {
+                    footnote.footnote_id
+                    for footnote in review.footnotes
+                    if footnote.accession_number == table.accession_number
+                }
+                unresolved_references = tuple(
+                    reference
+                    for reference in cell.references
+                    if reference not in resolved_ids
+                )
+                if unresolved_references:
+                    local_warnings.append(
+                        "One or more cell footnote references could not be resolved "
+                        "to a definition in this filing accession; inspect the original filing."
+                    )
                 if parsed is None:
                     local_warnings.append(
                         "Cell text is not a standalone unambiguous numeric token; "
@@ -226,6 +242,7 @@ def extract_sec_greenwald_segment_table_values(
                             == table.accession_number
                             and footnote.footnote_id == reference
                         ),
+                        unresolved_footnote_references=unresolved_references,
                         raw_value=cell.text,
                         parsed_value=parsed,
                         measure_signals=measure_signals,
