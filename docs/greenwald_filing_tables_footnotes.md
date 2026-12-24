@@ -27,8 +27,16 @@ artifact remains attached.
 When only extracted Markdown/text is available, GitHub-flavored pipe tables
 are indexed with section IDs and line ranges relative to the extracted filing
 text. Explicit Markdown footnote definitions are indexed and cell references
-such as `[^note1]` are retained. For HTML, elements with explicit footnote
-IDs/classes are indexed, and table-cell links to local anchors are retained.
+such as `[^note1]` are retained. For HTML, elements with explicit footnote IDs/classes are indexed. In addition,
+HTML elements are retained as footnote definitions when their IDs are explicitly
+referenced by table cells, even if an issuer uses a nonstandard ID/class. This
+also applies to HTML fragments in narrative sections. These lookups are limited
+to the same filing accession; definitions are never borrowed across filings.
+
+At the value-candidate stage, resolved definitions are attached to the original
+cell candidate. Any cell reference that does not resolve within the same
+accession remains visible as an unresolved reference with a warning. The raw
+cell reference is never discarded.
 
 The parser is bounded by maximum tables, rows per table, cells per row, cell
 text characters, and footnotes. Truncation is recorded in warnings and on the
@@ -87,5 +95,6 @@ if __name__ == "__main__":
 ```
 
 All inputs are bounded by the SEC archive collector and the index limits.
-Review collection warnings, index warnings, table truncation flags, and the
-original filing artifact before citing a table or footnote.
+Review collection warnings, index warnings, table truncation flags, unresolved
+cell references, and the original filing artifact before citing a table or
+footnote.
