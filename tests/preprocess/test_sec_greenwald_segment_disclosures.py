@@ -13,6 +13,7 @@ from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     assess_sec_greenwald_segment_disclosures,
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
+from quantmind.preprocess.sec_taxonomy import TaxonomyLabel
 
 
 def observation(
@@ -185,3 +186,36 @@ def test_extension_measure_is_not_classified_from_revenue_like_name():
         inventory, review_for(fact, dimension)
     )
     assert review.candidates[0].measure_classification == "unclassified_measure"
+
+def test_custom_axis_label_is_preserved_as_discovery_evidence_only():
+    fact, dimension = observation(
+        axis="issuer:OperatingSegmentsAxis",
+        expanded="{https://example.com/issuer}OperatingSegmentsAxis",
+        value=125,
+    )
+    inventory = SecDimensionalFactInventory((fact,), (dimension.axis,), ())
+    label = TaxonomyLabel(
+        concept_qname="{https://example.com/issuer}OperatingSegmentsAxis",
+        concept_href=None,
+        role="http://www.xbrl.org/2003/role/label",
+        language="en",
+        text="Operating segments",
+        source_url="https://sec.example/issuer-labels.xml",
+    )
+    taxonomy = type("Taxonomy", (), {"labels": (label,)})()
+    review = assess_sec_greenwald_segment_disclosures(
+        inventory,
+        review_for(fact, dimension),
+        taxonomy_data=taxonomy,
+    )
+    candidate = review.candidates[0]
+    assert candidate.axis_classification == "unclassified_dimension"
+    assert candidate.axis_taxonomy_labels == (label,)
+    assert candidate.axis_taxonomy_labels[0].source_url == (
+        "https://sec.example/issuer-labels.xml"
+    )
+    assert any(
+        "descriptive discovery evidence only" in warning
+        for warning in candidate.warnings
+    )
+
