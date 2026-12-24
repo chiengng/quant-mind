@@ -52,9 +52,9 @@ class GreenwaldValueCreationTests(unittest.TestCase):
         result = _build()
 
         self.assertEqual(result.return_on_invested_capital, Decimal("0.12"))
-        self.assertEqual(result.value_creation_spread, decimal.Decimal("0.04"))
-        self.assertEqual(result.economic_profit, decimal.Decimal("40.00"))
-        self.assertEqual(result.implied_growth_rate, decimal.Decimal("0.048"))
+        self.assertEqual(result.value_creation_spread, Decimal("0.04"))
+        self.assertEqual(result.economic_profit, Decimal("40.00"))
+        self.assertEqual(result.implied_growth_rate, Decimal("0.048"))
 
     def test_negative_nopat_remains_negative(self):
         result = _build(
@@ -62,10 +62,10 @@ class GreenwaldValueCreationTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            result.return_on_invested_capital, decimal.Decimal("-0.02")
+            result.return_on_invested_capital, Decimal("-0.02")
         )
-        self.assertEqual(result.economic_profit, decimal.Decimal("-100.00"))
-        self.assertEqual(result.implied_growth_rate, decimal.Decimal("-0.008"))
+        self.assertEqual(result.economic_profit, Decimal("-100.00"))
+        self.assertEqual(result.implied_growth_rate, Decimal("-0.008"))
 
     def test_units_and_cutoff_must_match(self):
         with self.assertRaisesRegex(ValueError, "same monetary unit"):
@@ -93,7 +93,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
                 "reinvestment_rate", "1.2", "ratio"
             )
         )
-        self.assertEqual(result.implied_growth_rate, decimal.Decimal("0.144"))
+        self.assertEqual(result.implied_growth_rate, Decimal("0.144"))
 
     def test_output_rejects_tampered_calculation(self):
         result = _build()
@@ -102,6 +102,6 @@ class GreenwaldValueCreationTests(unittest.TestCase):
                 {
                     **result.model_dump(),
                     "economic_profit": result.economic_profit
-                    + decimal.Decimal("1"),
+                    + Decimal("1"),
                 }
             )
