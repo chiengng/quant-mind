@@ -52,9 +52,15 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         bundle = build_sec_greenwald_review_bundle((), expected_cik="1")
         self.assertEqual(bundle.issuer_cik, "0000000001")
         self.assertEqual(bundle.fact_count, 0)
-        self.assertTrue(any("unknown coverage" in item for item in bundle.warnings))
+        self.assertTrue(
+            any("unknown coverage" in item for item in bundle.warnings)
+        )
         self.assertEqual(bundle.unusual_items.leads, ())
-        self.assertTrue(any("not evidence" in item for item in bundle.unusual_items.warnings))
+        self.assertTrue(
+            any(
+                "not evidence" in item for item in bundle.unusual_items.warnings
+            )
+        )
 
 
 if __name__ == "__main__":
