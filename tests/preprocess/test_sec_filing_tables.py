@@ -193,6 +193,28 @@ The first part of the footnote.
             any("incomplete" in warning for warning in index.footnotes[0].warnings)
         )
 
+
+    def test_extracts_inline_xbrl_footnotes_from_narrative_html_fragments(self):
+        section = _section(
+            '<table><tr><th>Debt</th><th>Amount</th></tr>'
+            '<tr><td>Notes</td><td>100 <a href="#ix-note">1</a></td></tr></table>'
+            '<ix:footnote xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" '
+            'id="ix-note">Debt includes accrued interest.</ix:footnote>'
+        )
+        index = index_sec_filing_tables(
+            filing_narratives=SecFilingNarrativeIndex(
+                "0000000123", "Example Corp", 1, (section,), ()
+            )
+        )
+
+        self.assertEqual(index.footnote_count, 1)
+        self.assertEqual(index.footnotes[0].footnote_id, "ix-note")
+        self.assertIn("accrued interest", index.footnotes[0].text)
+        self.assertEqual(
+            index.footnotes[0].source_line_start,
+            section.line_start,
+        )
+
     def test_malformed_html_cell_spans_default_to_one(self):
         raw = b'<html><body><table><tr><th rowspan="bad" colspan="0">Header</th></tr></table></body></html>'
         table = index_sec_filing_tables(filing_archive=_archive(raw)).tables[0]
