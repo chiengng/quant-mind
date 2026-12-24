@@ -229,6 +229,15 @@ def build_sec_greenwald_valuation_input_review(
                 "No filing-level segment reviews were supplied; franchise "
                 "input coverage is unknown, not absent."
             )
+        elif (
+            family == "franchise_quality"
+            and segment_disclosures is not None
+            and segment_candidate_count == 0
+        ):
+            family_warnings.append(
+                "Filing-level segment reviews produced no candidates; "
+                "franchise input coverage remains unresolved."
+            )
         family_reviews.append(
             SecGreenwaldValuationFamilyReview(
                 family=family,
