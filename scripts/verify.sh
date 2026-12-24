@@ -26,7 +26,6 @@ echo "==> [1/5] ruff format --check"
 ruff format --check .
 
 echo "==> [2/5] ruff check"
-ruff check --diff --fix .
 ruff check .
 
 echo "==> [3/5] basedpyright"
