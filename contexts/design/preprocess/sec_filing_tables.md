@@ -13,6 +13,7 @@
 - [HTML and Markdown table extraction](#html-and-markdown-table-extraction)
 - [Footnote and cross-reference evidence](#footnote-and-cross-reference-evidence)
 - [Bounds and limitations](#bounds-and-limitations)
+- [Referenced HTML footnote definitions](#referenced-html-footnote-definitions)
 
 ## Input collections
 
@@ -29,3 +30,8 @@ Explicit HTML elements marked with footnote/FTN IDs or classes and Markdown foot
 ## Bounds and limitations
 
 This is evidence structuring only. It does not OCR PDFs, reconstruct visual tables, infer missing rows/headers, normalize accounting schemas, resolve cross-filing references, or calculate amounts. Without retained raw HTML bytes, locators refer to extracted text rather than original HTML nodes.
+
+
+## Referenced HTML footnote definitions
+
+HTML footnote definitions are retained when their element ID is explicitly referenced by an indexed table cell, even when the issuer HTML does not use a conventional footnote or ftn class/ID marker. This lookup is filing-local. HTML fragments inside narrative sections are parsed for the same referenced definitions, with source line offsets retained.
