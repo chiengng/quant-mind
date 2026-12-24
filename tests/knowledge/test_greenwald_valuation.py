@@ -350,9 +350,7 @@ class GreenwaldReverseValuationTests(unittest.TestCase):
             (Decimal("80") * Decimal("10") + Decimal("50")) * Decimal("0.10")
             + Decimal("15")
         ) / Decimal("0.75")
-        self.assertEqual(
-            result.implied_normalized_operating_earnings, expected
-        )
+        self.assertEqual(result.implied_normalized_operating_earnings, expected)
         self.assertEqual(
             result.required_earnings_increase,
             expected - Decimal("103"),
