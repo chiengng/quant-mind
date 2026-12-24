@@ -77,6 +77,9 @@ from quantmind.preprocess.sec_greenwald_dossier import (
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     map_sec_greenwald_metric_candidates,
 )
+from quantmind.preprocess.sec_greenwald_margins import (
+    build_sec_greenwald_margin_review,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
     assess_sec_greenwald_readiness,
@@ -442,6 +445,7 @@ async def collect_sec_greenwald_research(
         company_facts_source=company_facts_source,
     )
     tax_rate_review = build_sec_greenwald_tax_rate_review(metric_candidates)
+    margin_review = build_sec_greenwald_margin_review(metric_candidates)
     readiness = assess_sec_greenwald_readiness(
         dossier,
         metric_candidates=metric_candidates,
@@ -452,6 +456,7 @@ async def collect_sec_greenwald_research(
         expected_cik=financials.issuer.cik,
         dimensional_taxonomy=dimensional_reviews,
         metric_candidates=metric_candidates,
+        margin_review=margin_review,
         segment_disclosures=segment_reviews,
         tax_rate_review=tax_rate_review,
         readiness=readiness,
