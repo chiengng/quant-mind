@@ -74,6 +74,9 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldDossier,
     index_sec_greenwald_dossier,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    map_sec_greenwald_metric_candidates,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
     assess_sec_greenwald_readiness,
@@ -81,7 +84,11 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldDimensionalReview,
     SecGreenwaldReviewBundle,
+    SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    assess_sec_greenwald_segment_disclosures,
 )
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
@@ -161,12 +168,17 @@ def _require_dataset_date_bounds(
 def _index_dimensional_taxonomy_reviews(
     inline_xbrl: SecInlineXbrlCollection,
     taxonomy: SecTaxonomyCollection,
-) -> tuple[tuple[SecGreenwaldDimensionalReview, ...], tuple[str, ...]]:
+) -> tuple[
+    tuple[SecGreenwaldDimensionalReview, ...],
+    tuple[SecGreenwaldSegmentReview, ...],
+    tuple[str, ...],
+]:
     """Assess each Inline XBRL filing against its own accession's taxonomy."""
     taxonomy_by_accession = {
         item.filing.accession_number: item for item in taxonomy.documents
     }
     reviews: list[SecGreenwaldDimensionalReview] = []
+    segment_reviews: list[SecGreenwaldSegmentReview] = []
     warnings: list[str] = []
     if not inline_xbrl.documents:
         warnings.append(
@@ -195,16 +207,29 @@ def _index_dimensional_taxonomy_reviews(
                 *taxonomy_document.taxonomy_sources,
             )
         }
+        ordered_taxonomy_sources = tuple(
+            taxonomy_sources[key] for key in sorted(taxonomy_sources)
+        )
         reviews.append(
             SecGreenwaldDimensionalReview(
                 filing=inline_document.filing,
                 inline_source=inline_document.source,
-                taxonomy_sources=tuple(
-                    taxonomy_sources[key] for key in sorted(taxonomy_sources)
-                ),
+                taxonomy_sources=ordered_taxonomy_sources,
                 review=review,
             )
         )
+        segment_review = assess_sec_greenwald_segment_disclosures(
+            inventory, review, units=inline_document.data.units
+        )
+        segment_reviews.append(
+            SecGreenwaldSegmentReview(
+                filing=inline_document.filing,
+                inline_source=inline_document.source,
+                taxonomy_sources=ordered_taxonomy_sources,
+                review=segment_review,
+            )
+        )
+        warnings.extend(segment_review.warnings)
         if not inventory.observations:
             warnings.append(
                 f"Inline XBRL accession {inline_document.filing.accession_number} "
@@ -212,7 +237,11 @@ def _index_dimensional_taxonomy_reviews(
                 "context coverage; this is not evidence that dimensional "
                 "disclosures are absent."
             )
-    return tuple(reviews), tuple(dict.fromkeys(warnings))
+    return (
+        tuple(reviews),
+        tuple(segment_reviews),
+        tuple(dict.fromkeys(warnings)),
+    )
 
 
 async def collect_sec_greenwald_research(
@@ -389,13 +418,33 @@ async def collect_sec_greenwald_research(
     )
 
     readiness = assess_sec_greenwald_readiness(dossier)
-    dimensional_reviews, dimensional_warnings = (
-        _index_dimensional_taxonomy_reviews(inline_xbrl, taxonomy)
+    (
+        dimensional_reviews,
+        segment_reviews,
+        dimensional_warnings,
+    ) = _index_dimensional_taxonomy_reviews(inline_xbrl, taxonomy)
+    taxonomies_by_accession = {
+        item.filing.accession_number: item.data for item in taxonomy.documents
+    }
+    company_facts_source = next(
+        (
+            source
+            for source in financials.sources
+            if "companyfacts" in source.url.casefold()
+        ),
+        None,
+    )
+    metric_candidates = map_sec_greenwald_metric_candidates(
+        financials.facts,
+        taxonomies_by_accession=taxonomies_by_accession,
+        company_facts_source=company_facts_source,
     )
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
         expected_cik=financials.issuer.cik,
         dimensional_taxonomy=dimensional_reviews,
+        metric_candidates=metric_candidates,
+        segment_disclosures=segment_reviews,
         readiness=readiness,
     )
 
