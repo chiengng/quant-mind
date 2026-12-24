@@ -33,7 +33,7 @@ franchise residual, and sensitivities. The corresponding unit test is
   base-case liability.
 - Quote is the last verified close on 2026-12-23 ($93.59), not a 2026-12-24 close.
 
-All figures are USD billions unless indicated. Primary source register for the
-filing facts and historical quote is maintained in the project research notes;
-the code comments identify the reporting period. Do not silently substitute
-missing inputs with zero.
+All figures are USD billions unless indicated. **A source-level input register
+has not yet been integrated into this case module.** The filing facts should not
+be treated as fully auditable from this standalone module alone. Do not silently
+substitute missing inputs with zero.
