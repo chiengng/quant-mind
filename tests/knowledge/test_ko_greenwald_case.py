@@ -18,6 +18,9 @@ class TestKoGreenwaldCase(unittest.TestCase):
             case.earnings_power.valuation.normalized_operating_earnings,
             D("15.337"),
         )
+        self.assertEqual(
+            case.normalization.metrics[0].reported_period, "FY2025"
+        )
         self.assertEqual(case.earnings_power.valuation.net_debt, D("4.314"))
         self.assertEqual(
             case.earnings_power.valuation.diluted_shares, D("4.313")
