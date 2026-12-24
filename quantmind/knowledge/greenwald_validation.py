@@ -155,23 +155,26 @@ def build_greenwald_validation_report(
         evidence_ids = evidence_by_criterion[criterion]
         assumptions = assumptions_by_criterion[criterion]
         quantitative_artifacts = artifacts_by_criterion[criterion]
-        relevant_comparisons = tuple(
-            sorted(
-                conflict_ids
-                & set(
-                    (normalization.unresolved_comparison_ids if normalization else ())
-                    + (
-                        asset_value.unresolved_comparison_ids
-                        if asset_value
-                        else ()
-                    )
-                    + (
-                        earnings_power.unresolved_comparison_ids
-                        if earnings_power
-                        else ()
-                    )
+        if criterion in {"asset_value", "liabilities_and_claims"}:
+            artifact_comparison_ids = (
+                asset_value.unresolved_comparison_ids if asset_value else []
+            )
+        elif criterion in {
+            "earnings_power",
+            "maintenance_and_reinvestment",
+        }:
+            artifact_comparison_ids = (
+                (normalization.unresolved_comparison_ids if normalization else [])
+                + (
+                    earnings_power.unresolved_comparison_ids
+                    if earnings_power
+                    else []
                 )
             )
+        else:
+            artifact_comparison_ids = []
+        relevant_comparisons = tuple(
+            sorted(conflict_ids & set(artifact_comparison_ids))
         )
         has_readiness = item.evidence_count > 0
         if relevant_comparisons:
