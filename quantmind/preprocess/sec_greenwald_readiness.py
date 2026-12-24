@@ -16,16 +16,16 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
+from quantmind.preprocess.sec_greenwald_dossier import (
+    GreenwaldResearchTopic,
+    SecGreenwaldDossier,
+    SecGreenwaldEvidenceRecord,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
-)
-from quantmind.preprocess.sec_greenwald_dossier import (
-    GreenwaldResearchTopic,
-    SecGreenwaldDossier,
-    SecGreenwaldEvidenceRecord,
 )
 
 GreenwaldCriterion = Literal[
@@ -387,7 +387,8 @@ def assess_sec_greenwald_readiness(
     dossier: SecGreenwaldDossier,
     *,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
-    segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None = None,
+    segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...]
+    | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
