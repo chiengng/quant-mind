@@ -81,14 +81,14 @@ from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
     assess_sec_greenwald_readiness,
 )
-from quantmind.preprocess.sec_greenwald_segment_disclosures import (
-    assess_sec_greenwald_segment_disclosures,
-)
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldDimensionalReview,
     SecGreenwaldReviewBundle,
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    assess_sec_greenwald_segment_disclosures,
 )
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
@@ -168,7 +168,7 @@ def _require_dataset_date_bounds(
 def _index_dimensional_taxonomy_reviews(
     inline_xbrl: SecInlineXbrlCollection,
     taxonomy: SecTaxonomyCollection,
-    ) -> tuple[
+) -> tuple[
     tuple[SecGreenwaldDimensionalReview, ...],
     tuple[SecGreenwaldSegmentReview, ...],
     tuple[str, ...],
