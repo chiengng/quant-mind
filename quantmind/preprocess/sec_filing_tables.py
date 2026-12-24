@@ -129,6 +129,7 @@ class SecFilingFootnoteEvidence:
     source_sha256: str | None
     source_retrieved_at: str | None
     source_record: TableSourceRecord
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,11 +305,23 @@ def _html_footnotes(
         line_end = line_start
         continuation_id = element.get("continuedAt")
         seen_ids = {element_id} if element_id else set()
-        while continuation_id and str(continuation_id) not in seen_ids:
+        local_warnings: list[str] = []
+        while continuation_id:
             continuation_key = str(continuation_id)
+            if continuation_key in seen_ids:
+                local_warnings.append(
+                    "Inline XBRL footnote continuation contains a cycle; "
+                    "the extracted text may be incomplete."
+                )
+                break
             seen_ids.add(continuation_key)
             continuation = elements_by_id.get(continuation_key)
             if continuation is None:
+                local_warnings.append(
+                    f"Inline XBRL footnote continuation {continuation_key!r} "
+                    "was not found in the same filing artifact; extracted "
+                    "footnote text may be incomplete."
+                )
                 break
             continuation_text = _collapse(" ".join(continuation.itertext()))
             if continuation_text:
@@ -355,6 +368,7 @@ def _html_footnotes(
                 source_sha256=source_sha,
                 source_retrieved_at=retrieved,
                 source_record=record,
+                warnings=tuple(local_warnings),
             )
         )
         if len(result) >= max_footnotes:
@@ -836,6 +850,11 @@ def index_sec_filing_tables(
                             issuer_name=issuer_name,
                             max_footnotes=max_footnotes - len(footnotes),
                         )
+                    warnings.extend(
+                        warning
+                        for footnote in local_footnotes
+                        for warning in footnote.warnings
+                    )
                     except (etree.ParserError, ValueError) as error:
                         warnings.append(
                             f"Unable to parse HTML footnotes in "
