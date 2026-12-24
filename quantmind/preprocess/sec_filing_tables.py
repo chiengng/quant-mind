@@ -50,6 +50,8 @@ class SecFilingTableCell:
     source_line: int | None
     references: tuple[str, ...]
     text_truncated: bool = False
+    row_span: int = 1
+    column_span: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,6 +248,14 @@ def _metadata(
     )
 
 
+def _positive_span(value: str | None) -> int:
+    """Retain valid positive HTML cell spans; malformed values stay at one."""
+    if value is None or not value.isdigit():
+        return 1
+    parsed = int(value)
+    return parsed if parsed > 0 else 1
+
+
 def _references_from_cell(cell: etree._Element) -> tuple[str, ...]:
     references: list[str] = []
     for link in cell.xpath(".//a[@href]"):
@@ -397,6 +407,8 @@ def _html_tables(
                         source_line=(line + line_offset) if line else None,
                         references=_references_from_cell(cell),
                         text_truncated=text_truncated,
+                        row_span=_positive_span(cell.get("rowspan")),
+                        column_span=_positive_span(cell.get("colspan")),
                     )
                 )
             row_line = row.sourceline
