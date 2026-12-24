@@ -51,14 +51,18 @@ class SecUnusualItemTests(unittest.TestCase):
         self.assertTrue(any("not evidence" in item for item in result.warnings))
 
     def test_custom_taxonomy_label_creates_discovery_only_candidate(self):
-        source = fact(tag="SpecialRestructuringCost", taxonomy="issuer", value="15")
+        source = fact(
+            tag="SpecialRestructuringCost", taxonomy="issuer", value="15"
+        )
         label = SimpleNamespace(
             concept_qname="{https://example.com/issuer}SpecialRestructuringCost",
             language="en",
             text="Special restructuring expense",
             source_url="https://example.com/label.xml",
         )
-        concept = SimpleNamespace(name="SpecialRestructuringCost", qname=label.concept_qname)
+        concept = SimpleNamespace(
+            name="SpecialRestructuringCost", qname=label.concept_qname
+        )
         taxonomy = SimpleNamespace(concepts=(concept,), labels=(label,))
         result = index_sec_unusual_item_leads(
             (source,), taxonomies_by_accession={"0001": taxonomy}
@@ -72,13 +76,19 @@ class SecUnusualItemTests(unittest.TestCase):
         self.assertEqual(lead.taxonomy_label, label.text)
         self.assertEqual(lead.taxonomy_source_url, label.source_url)
         self.assertIs(lead.fact, source)
-        self.assertTrue(any("discovery-only" in item for item in result.warnings))
+        self.assertTrue(
+            any("discovery-only" in item for item in result.warnings)
+        )
 
     def test_custom_taxonomy_label_requires_unique_concept_qname(self):
         source = fact(tag="SpecialImpairment", taxonomy="issuer")
         concepts = (
-            SimpleNamespace(name="SpecialImpairment", qname="{urn:a}SpecialImpairment"),
-            SimpleNamespace(name="SpecialImpairment", qname="{urn:b}SpecialImpairment"),
+            SimpleNamespace(
+                name="SpecialImpairment", qname="{urn:a}SpecialImpairment"
+            ),
+            SimpleNamespace(
+                name="SpecialImpairment", qname="{urn:b}SpecialImpairment"
+            ),
         )
         label = SimpleNamespace(
             concept_qname="{urn:a}SpecialImpairment",
