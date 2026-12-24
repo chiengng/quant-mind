@@ -558,6 +558,12 @@ def _group_metric_candidates(
                 status=status,
             )
         )
+        if status == "repeated_same_tag_same_accession":
+            warnings.append(
+                f"Metric {metric!r} has repeated same-tag candidates in the "
+                "same accession/unit/period context; duplicate observations "
+                "remain separate."
+            )
         if len(tags) > 1:
             warnings.append(
                 f"Metric {metric!r} has multiple taxonomy tags in the same "
