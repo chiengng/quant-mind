@@ -16,6 +16,7 @@ from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
 )
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
+
 GreenwaldCriterion = Literal[
     "asset_value",
     "liabilities_and_claims",
@@ -37,6 +38,7 @@ class _CriterionReadiness(Protocol):
 class _ReadinessReport(Protocol):
     issuer_name: str
     criteria: tuple[_CriterionReadiness, ...]
+
 
 GreenwaldValidationStatus = Literal[
     "partially_supported",
@@ -93,11 +95,16 @@ def build_greenwald_validation_report(
     as satisfied merely because a calculation is available.
     """
     company = readiness.issuer_name
-    artifacts = [item for item in (normalization, asset_value, earnings_power) if item]
+    artifacts = [
+        item for item in (normalization, asset_value, earnings_power) if item
+    ]
     for artifact in artifacts:
         artifact_company = (
             artifact.valuation.company
-            if isinstance(artifact, (GreenwaldAssetValueBridge, GreenwaldEarningsPowerBridge))
+            if isinstance(
+                artifact,
+                (GreenwaldAssetValueBridge, GreenwaldEarningsPowerBridge),
+            )
             else artifact.company
         )
         if artifact_company.casefold() != company.casefold():
@@ -143,18 +150,24 @@ def build_greenwald_validation_report(
     }
     assumptions_by_criterion: dict[GreenwaldCriterion, tuple[str, ...]] = {
         "asset_value": tuple(asset_value.assumption_names) if asset_value else (),
-        "liabilities_and_claims": tuple(asset_value.assumption_names) if asset_value else (),
-        "earnings_power": tuple(earnings_power.assumption_names) if earnings_power else (),
-        "maintenance_and_reinvestment": tuple(
-            earnings_power.assumption_names
-        ) if earnings_power else (),
+        "liabilities_and_claims": (
+            tuple(asset_value.assumption_names) if asset_value else ()
+        ),
+        "earnings_power": (
+            tuple(earnings_power.assumption_names) if earnings_power else ()
+        ),
+        "maintenance_and_reinvestment": (
+            tuple(earnings_power.assumption_names) if earnings_power else ()
+        ),
         "franchise_quality": (),
         "management_and_governance": (),
         "growth": (),
     }
     artifacts_by_criterion: dict[GreenwaldCriterion, tuple[str, ...]] = {
         "asset_value": ("asset_value_bridge",) if asset_value else (),
-        "liabilities_and_claims": ("asset_value_bridge",) if asset_value else (),
+        "liabilities_and_claims": (
+            ("asset_value_bridge",) if asset_value else ()
+        ),
         "earnings_power": ("accounting_normalization", "earnings_power_bridge")
         if earnings_power and normalization
         else (("earnings_power_bridge",) if earnings_power else ()),
@@ -182,7 +195,7 @@ def build_greenwald_validation_report(
         }:
             artifact_comparison_ids = (
                 (normalization.unresolved_comparison_ids if normalization else [])
-                + (
+            + (
                     earnings_power.unresolved_comparison_ids
                     if earnings_power
                     else []
