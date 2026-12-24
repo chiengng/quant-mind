@@ -85,10 +85,8 @@ def build_sec_greenwald_tax_rate_review(
             unmatched_pretax_candidate_indices=(),
         )
 
-    tax_by_context: dict[tuple[str, str, object, object, str], list[int]] = {}
-    pretax_by_context: dict[
-        tuple[str, str, object, object, str], list[int]
-    ] = {}
+    tax_by_context: dict[tuple[str, str, date, date, str], list[int]] = {}
+    pretax_by_context: dict[tuple[str, str, date, date, str], list[int]] = {}
     tax_unmatched: list[int] = []
     pretax_unmatched: list[int] = []
     warnings = list(metric_candidates.warnings)
