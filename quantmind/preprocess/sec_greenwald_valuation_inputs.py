@@ -27,6 +27,7 @@ GreenwaldValuationInputFamily = Literal[
     "maintenance_and_reinvestment",
     "share_count",
     "owner_earnings",
+    "working_capital",
     "franchise_quality",
 ]
 ValuationMetricInputStatus = Literal[
@@ -127,6 +128,13 @@ _EXPECTED_METRICS: dict[GreenwaldValuationInputFamily, tuple[str, ...]] = {
         "depreciation_amortization",
         "capital_expenditures",
         "operating_cash_flow",
+    ),
+    "working_capital": (
+        "accounts_receivable",
+        "inventory",
+        "other_current_assets",
+        "accounts_payable",
+        "accrued_liabilities_current",
     ),
     "franchise_quality": (),
 }

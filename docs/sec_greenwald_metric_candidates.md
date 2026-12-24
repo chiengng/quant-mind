@@ -48,7 +48,7 @@ The explicit US-GAAP registry includes common candidates for:
   debt, long-term debt and stockholders' equity. The registry also includes
   short-term investments, other current assets, deferred tax assets, current
   and noncurrent operating lease liabilities, pension obligations,
-  noncontrolling interests and preferred stock claims.
+  noncontrolling interests and preferred stock claims. Current accrued liabilities are also registered as a separate exact-tag candidate.
 - Shareholder claims and distributions: weighted-average diluted shares,
   common shares outstanding, common dividends paid and common share
   repurchases.
@@ -84,3 +84,9 @@ presentation; multiple tags mapped to the same metric remain separate
 candidates. A successful exact mapping establishes only a declared concept
 association, not accounting comparability, normalized earnings, valuation
 eligibility or authority to choose a fact.
+
+
+The exact US-GAAP `AccruedLiabilitiesCurrent` concept is mapped to
+`accrued_liabilities_current` as an instant balance-sheet observation. It is
+not assumed to be interchangeable with accounts payable or total current
+liabilities.
