@@ -69,7 +69,9 @@ def test_exact_standard_mapping_validates_accession_taxonomy():
     assert candidate.fact is source
     assert candidate.metric == "revenue"
     assert candidate.status == "mapped"
-    assert candidate.taxonomy_concept_qnames == ("{http://fasb.org/us-gaap/2025}Revenues",)
+    assert candidate.taxonomy_concept_qnames == (
+        "{http://fasb.org/us-gaap/2025}Revenues",
+    )
     assert candidate.taxonomy_source_urls == (
         "https://sec.example/taxonomy.xsd",
     )
@@ -81,7 +83,7 @@ def test_unmapped_custom_tag_is_preserved_without_label_inference():
         (source,),
         taxonomies_by_accession={
             "0001": taxonomy(tag="AdjustedSales", namespace="example")
-        }
+        },
     )
     assert review.unmapped_facts == (source,)
     assert review.candidates[0].status == "unmapped"
@@ -178,7 +180,7 @@ def test_fact_period_type_must_match_definition_and_taxonomy():
     source = fact(start=None)
     review = map_sec_greenwald_metric_candidates(
         (source,),
-        taxonomies_by_accession={"0001": taxonomy(period_type="duration")}
+        taxonomies_by_accession={"0001": taxonomy(period_type="duration")},
     )
     assert review.candidates[0].status == "period_type_mismatch"
 
