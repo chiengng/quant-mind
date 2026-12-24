@@ -362,9 +362,13 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
             if len(metric.evidence_ids) != len(set(metric.evidence_ids)):
                 raise ValueError("metric evidence_ids must be unique")
             for adjustment in metric.adjustments:
-                if adjustment.unit != metric.unit or adjustment.period != metric.period:
+                if (
+                    adjustment.unit != metric.unit
+                    or adjustment.period != metric.period
+                ):
                     raise ValueError(
-                        "adjustment unit and period must match the normalized metric"
+                        "adjustment unit and period must match "
+                        "the normalized metric"
                     )
                 missing_evidence = set(adjustment.evidence_ids) - evidence_ids
                 missing_assumptions = (
