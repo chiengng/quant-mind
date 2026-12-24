@@ -107,6 +107,10 @@ def build_greenwald_earnings_power_bridge(
             raise ValueError(
                 f"assumption {assumption_name!r} must have a numeric value"
             ) from exc
+        if assumption.as_of != normalization.as_of:
+            raise ValueError(
+                f"assumption {assumption_name!r} must match normalization cutoff"
+            )
         if recorded_value != input_values[input_name]:
             raise ValueError(
                 f"assumption {assumption_name!r} does not match {input_name}"
