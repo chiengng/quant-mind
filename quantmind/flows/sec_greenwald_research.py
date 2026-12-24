@@ -456,6 +456,7 @@ async def collect_sec_greenwald_research(
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
         expected_cik=financials.issuer.cik,
+        capital_structure_risk=capital_structure_risk,
         dimensional_taxonomy=dimensional_reviews,
         metric_candidates=metric_candidates,
         margin_review=margin_review,
