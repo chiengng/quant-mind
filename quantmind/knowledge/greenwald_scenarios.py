@@ -100,6 +100,7 @@ class GreenwaldValuationScenarioResult(BaseModel):
     diluted_shares_unit: str = Field(min_length=1)
     diluted_shares: Decimal = Field(gt=0)
     preferred_claims: Decimal = Field(ge=0)
+    base_normalized_operating_earnings: Decimal
     normalized_operating_earnings: Decimal
     sustainable_earnings: Decimal
     earnings_power_enterprise_value: Decimal
@@ -182,6 +183,14 @@ class GreenwaldValuationScenarioResult(BaseModel):
                     f"assumption for {field_name} must be numeric"
                 ) from exc
             expected_values[field_name] = recorded
+        expected_normalized_earnings = (
+            self.base_normalized_operating_earnings
+            * expected_values["normalized_earnings_multiplier"]
+        )
+        if self.normalized_operating_earnings != expected_normalized_earnings:
+            raise ValueError(
+                "normalized_operating_earnings is inconsistent with multiplier"
+            )
         tax_rate = expected_values["normalized_tax_rate"]
         maintenance = expected_values["maintenance_capex_after_tax"]
         cap_rate = expected_values["capitalization_rate"]
@@ -301,6 +310,7 @@ def build_greenwald_valuation_scenarios(
                 diluted_shares_unit=asset_value.diluted_shares_unit,
                 diluted_shares=asset.diluted_shares,
                 preferred_claims=asset.preferred_claims,
+                base_normalized_operating_earnings=epv.normalized_operating_earnings,
                 normalized_operating_earnings=normalized_earnings,
                 sustainable_earnings=sustainable_earnings,
                 earnings_power_enterprise_value=enterprise_value,
