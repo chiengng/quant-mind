@@ -131,6 +131,50 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
             ["comparison:duplicate-income"],
         )
 
+    def test_normalization_rejects_adjustment_unit_mismatch(self):
+        with self.assertRaisesRegex(ValueError, "unit must match metric unit"):
+            GreenwaldNormalizedMetric(
+                name="Operating earnings",
+                reported_value=Decimal("100"),
+                unit="USD millions",
+                period="FY2025",
+                evidence_ids=["sec:operating-income"],
+                selection_rationale="Selected the filed annual statement.",
+                adjustments=[
+                    GreenwaldAccountingAdjustment(
+                        description="Mismatched unit",
+                        amount=Decimal("5"),
+                        unit="USD thousands",
+                        period="FY2025",
+                        rationale="Invalid comparison.",
+                        evidence_ids=["sec:restructuring"],
+                    )
+                ],
+            )
+
+    def test_normalization_rejects_adjustment_period_mismatch(self):
+        with self.assertRaisesRegex(
+            ValueError, "period must match metric period"
+        ):
+            GreenwaldNormalizedMetric(
+                name="Operating earnings",
+                reported_value=Decimal("100"),
+                unit="USD millions",
+                period="FY2025",
+                evidence_ids=["sec:operating-income"],
+                selection_rationale="Selected the filed annual statement.",
+                adjustments=[
+                    GreenwaldAccountingAdjustment(
+                        description="Mismatched period",
+                        amount=Decimal("5"),
+                        unit="USD millions",
+                        period="FY2024",
+                        rationale="Invalid comparison.",
+                        evidence_ids=["sec:restructuring"],
+                    )
+                ],
+            )
+
     def test_bridge_rejects_assumption_cutoff_mismatch(self):
         normalization = _normalization()
         assumptions = [
