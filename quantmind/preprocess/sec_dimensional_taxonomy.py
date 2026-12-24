@@ -31,7 +31,7 @@ DimensionAssessmentStatus = Literal[
 
 
 @dataclass(frozen=True, slots=True)
-class SecDimensionTaxonomyMatch:
+class SecDimensionalTaxonomyMatch:
     """One taxonomy relationship-set match for a filing dimension."""
 
     primary_item_qname: str
@@ -61,7 +61,7 @@ class SecDimensionalTaxonomyAssessment:
     period_instant: str | None
     dimension: SecDimensionalMember
     status: DimensionAssessmentStatus
-    matches: tuple[SecDimensionTaxonomyMatch, ...]
+    matches: tuple[SecDimensionalTaxonomyMatch, ...]
     taxonomy_source_urls: tuple[str, ...]
     warnings: tuple[str, ...]
 
@@ -150,7 +150,7 @@ def assess_dimensional_facts_against_taxonomy(
                     if taxonomy_dimension.qname in axis_tokens:
                         axis_matches.append((relationship_set, taxonomy_dimension))
 
-            matches: list[SecDimensionTaxonomyMatch] = []
+            matches: list[SecDimensionalTaxonomyMatch] = []
             member_tokens = _member_tokens(dimension)
             member_found = False
             member_unusable = False
@@ -203,7 +203,7 @@ def assess_dimensional_facts_against_taxonomy(
                     )
                 match_warnings = tuple(dict.fromkeys(relationship_warnings))
                 matches.append(
-                    SecDimensionTaxonomyMatch(
+                    SecDimensionalTaxonomyMatch(
                         primary_item_qname=relationship_set.primary_item_qname,
                         hypercube_qname=relationship_set.hypercube_qname,
                         link_role=relationship_set.link_role,
