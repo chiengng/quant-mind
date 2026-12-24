@@ -37,7 +37,9 @@ from quantmind.flows.sec_ownership_search import (
     collect_sec_beneficial_ownership_documents,
     search_sec_beneficial_ownership,
 )
-from quantmind.preprocess.sec_capital_structure_risk import (
+from quantmind.preprocess.sec_dimensional_facts import inventory_inline_dimensional_facts
+from quantmind.preprocess.sec_dimensional_taxonomy import assess_dimensional_facts_against_taxonomy
+from quantmind.preprocess.sec_greenwald_review_bundle import (\n    SecGreenwaldDimensionalReview,\n    SecGreenwaldReviewBundle,\n    build_sec_greenwald_review_bundle,\n)\nfrom quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
     index_sec_capital_structure_risk,
 )
@@ -128,6 +130,7 @@ class SecGreenwaldResearchBundle:
     coverage_report: SecEvidenceCoverageReport
     dossier: SecGreenwaldDossier
     readiness: SecGreenwaldReadinessReport
+    review_bundle: SecGreenwaldReviewBundle
     warnings: tuple[str, ...]
 
 
@@ -144,6 +147,64 @@ def _require_dataset_date_bounds(
             f"{source_name} requires start_date and end_date when "
             "dataset_urls is empty and SEC archive auto-discovery is enabled"
         )
+
+
+
+def _index_dimensional_taxonomy_reviews(
+    inline_xbrl: SecInlineXbrlCollection,
+    taxonomy: SecTaxonomyCollection,
+) -> tuple[tuple[SecGreenwaldDimensionalReview, ...], tuple[str, ...]]:
+    """Assess each Inline XBRL filing against its own accession's taxonomy."""
+    taxonomy_by_accession = {
+        item.filing.accession_number: item for item in taxonomy.documents
+    }
+    reviews: list[SecGreenwaldDimensionalReview] = []
+    warnings: list[str] = []
+    if not inline_xbrl.documents:
+        warnings.append(
+            "No Inline XBRL filing documents were available for dimensional "
+            "review. This is not evidence that the issuer has no dimensional disclosures."
+        )
+    for inline_document in inline_xbrl.documents:
+        taxonomy_document = taxonomy_by_accession.get(
+            inline_document.filing.accession_number
+        )
+        if taxonomy_document is None:
+            warnings.append(
+                f"No parsed taxonomy DTS matched Inline XBRL accession "
+                f"{inline_document.filing.accession_number}; dimensional "
+                "membership remains unresolved for this filing."
+            )
+            continue
+        inventory = inventory_inline_dimensional_facts(inline_document.data)
+        review = assess_dimensional_facts_against_taxonomy(
+            inventory, taxonomy_document.data
+        )
+        taxonomy_sources = {
+            source.url: source
+            for source in (
+                taxonomy_document.source,
+                *taxonomy_document.taxonomy_sources,
+            )
+        }
+        reviews.append(
+            SecGreenwaldDimensionalReview(
+                filing=inline_document.filing,
+                inline_source=inline_document.source,
+                taxonomy_sources=tuple(
+                    taxonomy_sources[key] for key in sorted(taxonomy_sources)
+                ),
+                review=review,
+            )
+        )
+        if not inventory.observations:
+            warnings.append(
+                f"Inline XBRL accession {inline_document.filing.accession_number} "
+                "yielded no dimensional fact observations. Check filing and "
+                "context coverage; this is not evidence that dimensional "
+                "disclosures are absent."
+            )
+    return tuple(reviews), tuple(dict.fromkeys(warnings))
 
 
 async def collect_sec_greenwald_research(
@@ -320,6 +381,15 @@ async def collect_sec_greenwald_research(
     )
 
     readiness = assess_sec_greenwald_readiness(dossier)
+    dimensional_reviews, dimensional_warnings = _index_dimensional_taxonomy_reviews(
+        inline_xbrl, taxonomy
+    )
+    review_bundle = build_sec_greenwald_review_bundle(
+        financials.facts,
+        expected_cik=financials.issuer.cik,
+        dimensional_taxonomy=dimensional_reviews,
+        readiness=readiness,
+    )
 
     scopes = [
         SecGreenwaldSourceScope(
@@ -439,6 +509,8 @@ async def collect_sec_greenwald_research(
         *((form13f.warnings,) if form13f is not None else ()),
         coverage_report.warnings,
         dossier.warnings,
+        dimensional_warnings,
+        review_bundle.warnings,
     ):
         warnings.extend(source_warnings)
     if form13f is None:
@@ -471,6 +543,7 @@ async def collect_sec_greenwald_research(
         coverage_report=coverage_report,
         dossier=dossier,
         readiness=readiness,
+        review_bundle=review_bundle,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
