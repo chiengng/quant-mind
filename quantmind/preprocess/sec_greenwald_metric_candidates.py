@@ -436,7 +436,7 @@ DEFAULT_METRIC_DEFINITIONS: tuple[SecGreenwaldMetricDefinition, ...] = (
         "US-GAAP exact concept mapping",
     ),
     SecGreenwaldMetricDefinition(
-        "operating_lease_liabilities_current",
+        "operating_lease_liabilities_noncurrent",
         "us-gaap",
         "OperatingLeaseLiabilityNoncurrent",
         "instant",
