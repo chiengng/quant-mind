@@ -877,6 +877,11 @@ def index_sec_filing_tables(
                                 )
                             ),
                         )
+                        warnings.extend(
+                            warning
+                            for footnote in local_footnotes
+                            for warning in footnote.warnings
+                        )
                     except (etree.ParserError, ValueError) as error:
                         warnings.append(
                             f"Unable to parse HTML footnotes in "
