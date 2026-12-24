@@ -80,8 +80,16 @@ class GreenwaldReverseValuationResult(BaseModel):
                 self.implied_normalized_operating_earnings,
                 expected_operating,
             ),
-            ("required_earnings_increase", self.required_earnings_increase, expected_increase),
-            ("implied_earnings_multiplier", self.implied_earnings_multiplier, expected_multiplier),
+            (
+                "required_earnings_increase",
+                self.required_earnings_increase,
+                expected_increase,
+            ),
+            (
+                "implied_earnings_multiplier",
+                self.implied_earnings_multiplier,
+                expected_multiplier,
+            ),
             (
                 "base_normalized_operating_earnings",
                 self.base_normalized_operating_earnings,
@@ -90,7 +98,9 @@ class GreenwaldReverseValuationResult(BaseModel):
         )
         for field_name, actual, expected in checks:
             if actual != expected:
-                raise ValueError(f"{field_name} is inconsistent with reverse valuation inputs")
+                raise ValueError(
+                    f"{field_name} is inconsistent with reverse valuation inputs"
+                )
         return self
 
 
