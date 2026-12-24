@@ -82,6 +82,12 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskLead,
     index_sec_capital_structure_risk,
 )
+from quantmind.preprocess.sec_dimensional_facts import (
+    SecDimensionalFactInventory,
+    SecDimensionalFactObservation,
+    SecDimensionalMember,
+    inventory_inline_dimensional_facts,
+)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -301,6 +307,10 @@ __all__ = [
     "RawFeed",
     "RawNewsDocument",
     "RawPaper",
+    "SecDimensionalFactInventory",
+    "SecDimensionalFactObservation",
+    "SecDimensionalMember",
+    "inventory_inline_dimensional_facts",
     "SecEdgarClient",
     "GreenwaldAssociationStatus",
     "GreenwaldEvidenceKind",
