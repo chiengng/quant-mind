@@ -100,7 +100,9 @@ def build_greenwald_validation_report(
     """
     criteria = tuple(item.criterion for item in readiness.criteria)
     if len(criteria) != len(set(criteria)):
-        raise ValueError("readiness report contains duplicate Greenwald criteria")
+        raise ValueError(
+            "readiness report contains duplicate Greenwald criteria"
+        )
     company = readiness.issuer_name
     artifacts = [
         item for item in (normalization, asset_value, earnings_power) if item
