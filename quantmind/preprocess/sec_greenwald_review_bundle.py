@@ -20,7 +20,7 @@ from quantmind.preprocess.sec_discrete_quarters import (
     SecDiscreteQuarterReview,
     derive_sec_discrete_quarter_candidates,
 )
-from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
 from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
@@ -35,6 +35,16 @@ from quantmind.preprocess.sec_unusual_items import (
 
 
 @dataclass(frozen=True, slots=True)
+class SecGreenwaldDimensionalReview:
+    """One filing's dimensional review with its filing and taxonomy sources."""
+
+    filing: SecFiling
+    inline_source: SecSource
+    taxonomy_sources: tuple[SecSource, ...]
+    review: SecDimensionalTaxonomyReview
+
+
+@dataclass(frozen=True, slots=True)
 class SecGreenwaldReviewBundle:
     """Issuer-scoped collection of independent SEC reviews and limitations."""
 
@@ -44,7 +54,7 @@ class SecGreenwaldReviewBundle:
     discrete_quarters: SecDiscreteQuarterReview
     capex_reinvestment: SecCapexReinvestmentReview
     unusual_items: SecUnusualItemReview
-    dimensional_taxonomy: SecDimensionalTaxonomyReview | None
+    dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
 
@@ -60,7 +70,7 @@ def build_sec_greenwald_review_bundle(
     facts: tuple[SecFact, ...],
     *,
     expected_cik: str | None = None,
-    dimensional_taxonomy: SecDimensionalTaxonomyReview | None = None,
+    dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
@@ -110,7 +120,14 @@ def build_sec_greenwald_review_bundle(
             "no conclusion about dimensional coverage or membership is available."
         )
     else:
-        warnings.extend(dimensional_taxonomy.warnings)
+        for filing_review in dimensional_taxonomy:
+            warnings.extend(filing_review.review.warnings)
+            if not filing_review.review.assessments:
+                warnings.append(
+                    f"Filing {filing_review.filing.accession_number} produced "
+                    "no dimensional assessments. This is not evidence that "
+                    "the issuer has no dimensional disclosures."
+                )
     if readiness is None:
         warnings.append(
             "Greenwald readiness report was not supplied; evidence sufficiency "
@@ -138,6 +155,7 @@ def build_sec_greenwald_review_bundle(
 
 
 __all__ = [
+    "SecGreenwaldDimensionalReview",
     "SecGreenwaldReviewBundle",
     "build_sec_greenwald_review_bundle",
 ]
