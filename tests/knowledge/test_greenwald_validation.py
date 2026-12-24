@@ -213,6 +213,15 @@ class GreenwaldValidationTests(unittest.TestCase):
             key: GreenwaldAnalystAssumption(
                 name=name,
                 value=value,
+                unit=(
+                    "dimensionless"
+                    if key in {
+                        "normalized_earnings_multiplier",
+                        "normalized_tax_rate",
+                        "capitalization_rate",
+                    }
+                    else "USD millions"
+                ),
                 rationale="Explicit scenario input.",
                 as_of=cutoff,
                 source=source,
@@ -225,8 +234,10 @@ class GreenwaldValidationTests(unittest.TestCase):
             as_of=cutoff,
             period="FY2025",
             unit="USD millions",
+            diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
             preferred_claims=Decimal("0"),
+            base_normalized_operating_earnings=Decimal("100"),
             normalized_operating_earnings=Decimal("100"),
             sustainable_earnings=Decimal("70"),
             earnings_power_enterprise_value=Decimal("700"),
