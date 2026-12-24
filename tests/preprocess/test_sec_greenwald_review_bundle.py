@@ -253,6 +253,49 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 (fact("1"),), segment_table_indexes=(table_index,)
             )
 
+    def test_rejects_metric_candidate_review_from_another_issuer(self):
+        metric_review = SecGreenwaldMetricCandidateReview(
+            candidates=(),
+            unmapped_facts=(fact("2"),),
+            warnings=(),
+        )
+        with self.assertRaisesRegex(ValueError, "metric candidate review CIK"):
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), metric_candidates=metric_review
+            )
+
+    def test_rejects_segment_disclosure_from_another_issuer(self):
+        filing = SecFiling(
+            cik="2",
+            accession_number="0000000002-25-000001",
+            form="10-K",
+            filing_date=date(2025, 2, 15),
+            report_date=date(2024, 12, 31),
+            primary_document="annual.htm",
+        )
+        inline_source = SecSource(
+            url="https://sec.example/other-issuer.htm",
+            sha256="b" * 64,
+            retrieved_at="2026-12-24T12:00:00+00:00",
+        )
+        segment_review = SecGreenwaldSegmentReview(
+            filing=filing,
+            inline_source=inline_source,
+            taxonomy_sources=(),
+            review=SecGreenwaldSegmentDisclosureReview(
+                candidates=(),
+                observation_count=0,
+                dimension_count=0,
+                warnings=(),
+            ),
+        )
+        with self.assertRaisesRegex(
+            ValueError, "segment disclosure review CIK"
+        ):
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), segment_disclosures=(segment_review,)
+            )
+
     def test_preserves_capital_structure_risk_and_enforces_issuer_scope(self):
         risk = SecCapitalStructureRiskIndex(
             issuer_cik="1",

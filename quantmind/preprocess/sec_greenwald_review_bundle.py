@@ -130,6 +130,27 @@ def _cik_key(value: str) -> str:
     return digits.zfill(10)
 
 
+def _merge_review_issuer_cik(
+    issuer_cik: str | None,
+    values: tuple[str, ...],
+    review_name: str,
+) -> str | None:
+    """Validate an optional review's issuer scope and merge it into the bundle."""
+    review_ciks = {_cik_key(value) for value in values}
+    if len(review_ciks) > 1:
+        raise ValueError(f"{review_name} must belong to one issuer.")
+    review_cik = next(iter(review_ciks), None)
+    if (
+        issuer_cik is not None
+        and review_cik is not None
+        and issuer_cik != review_cik
+    ):
+        raise ValueError(
+            f"{review_name} CIK does not match the review bundle issuer."
+        )
+    return issuer_cik or review_cik
+
+
 def build_sec_greenwald_review_bundle(
     facts: tuple[SecFact, ...],
     *,
@@ -227,6 +248,40 @@ def build_sec_greenwald_review_bundle(
             )
         if issuer_cik is None and asset_claim_cik is not None:
             issuer_cik = asset_claim_cik
+
+    if metric_candidates is not None:
+        metric_ciks = (
+            tuple(item.fact.cik for item in metric_candidates.candidates)
+            + tuple(item.cik for item in metric_candidates.unmapped_facts)
+            + tuple(item.cik for item in metric_candidates.groups)
+        )
+        issuer_cik = _merge_review_issuer_cik(
+            issuer_cik, metric_ciks, "SEC metric candidate review"
+        )
+    if margin_review is not None:
+        issuer_cik = _merge_review_issuer_cik(
+            issuer_cik,
+            tuple(item.cik for item in margin_review.contexts),
+            "SEC margin review",
+        )
+    if tax_rate_review is not None:
+        issuer_cik = _merge_review_issuer_cik(
+            issuer_cik,
+            tuple(item.cik for item in tax_rate_review.contexts),
+            "SEC tax-rate review",
+        )
+    if dimensional_taxonomy is not None:
+        issuer_cik = _merge_review_issuer_cik(
+            issuer_cik,
+            tuple(item.filing.cik for item in dimensional_taxonomy),
+            "SEC dimensional taxonomy review",
+        )
+    if segment_disclosures is not None:
+        issuer_cik = _merge_review_issuer_cik(
+            issuer_cik,
+            tuple(item.filing.cik for item in segment_disclosures),
+            "SEC segment disclosure review",
+        )
 
     version_history = index_sec_fact_version_history(facts)
     discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
