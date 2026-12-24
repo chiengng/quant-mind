@@ -23,7 +23,6 @@ _REQUIRED_ASSUMPTIONS = {
 _DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
 
 
-
 class GreenwaldEarningsPowerBridge(BaseModel):
     """EPV calculation plus the normalization lineage it consumes."""
 
