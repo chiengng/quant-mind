@@ -4,6 +4,7 @@ These are transparent calculation inputs, not automated appraisals. Every
 adjusted asset value and every earnings adjustment must be supplied explicitly.
 """
 
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -26,8 +27,16 @@ def _share_count_unit(monetary_unit: str) -> str:
         (" thousand", "thousand shares"),
     ):
         if normalized.endswith(suffix):
-            return share_unit
-    return "shares"
+            currency_code = normalized[: -len(suffix)].strip()
+            if re.fullmatch(r"[a-z]{3}", currency_code):
+                return share_unit
+            break
+    if re.fullmatch(r"[a-z]{3}", normalized):
+        return "shares"
+    raise ValueError(
+        "monetary unit must be a three-letter currency code with an optional "
+        "thousand, million or billion scale"
+    )
 
 
 class AssetValueLine(BaseModel):
