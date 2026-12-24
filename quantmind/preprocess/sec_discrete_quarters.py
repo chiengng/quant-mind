@@ -171,9 +171,7 @@ def derive_sec_discrete_quarter_candidates(
                 current_filed=current.filed,  # type: ignore[arg-type]
                 prior_accession=str(prior.accession_number),
                 prior_filed=prior.filed,  # type: ignore[arg-type]
-                status=(
-                    "conflicting_candidates" if conflict else "candidate"
-                ),
+                status=("conflicting_candidates" if conflict else "candidate"),
                 current_fact=current,
                 prior_fact=prior,
             )
