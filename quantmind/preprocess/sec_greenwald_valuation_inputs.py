@@ -79,7 +79,10 @@ class SecGreenwaldValuationInputReview:
 _EXPECTED_METRICS: dict[GreenwaldValuationInputFamily, tuple[str, ...]] = {
     "asset_value": (
         "cash_and_equivalents",
+        "short_term_investments",
         "inventory",
+        "other_current_assets",
+        "deferred_tax_assets",
         "accounts_receivable",
         "property_plant_equipment_net",
         "goodwill",
@@ -93,6 +96,11 @@ _EXPECTED_METRICS: dict[GreenwaldValuationInputFamily, tuple[str, ...]] = {
         "accounts_payable",
         "current_debt",
         "long_term_debt",
+        "operating_lease_liabilities_current",
+        "operating_lease_liabilities_noncurrent",
+        "pension_obligations",
+        "noncontrolling_interests",
+        "preferred_stock_claims",
     ),
     "earnings_power": (
         "revenue",
