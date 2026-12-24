@@ -22,11 +22,16 @@ _ONE = Decimal("1")
 def _assumption_decimal(assumption: GreenwaldAnalystAssumption) -> Decimal:
     """Parse one analyst assumption without accepting non-numeric text."""
     try:
-        return Decimal(assumption.value)
+        value = Decimal(assumption.value)
     except InvalidOperation as exc:
         raise ValueError(
             f"assumption {assumption.name!r} must have a numeric value"
         ) from exc
+    if not value.is_finite():
+        raise ValueError(
+            f"assumption {assumption.name!r} must be a finite numeric value"
+        )
+    return value
 
 
 def _present_value(amount: Decimal, rate: Decimal, year: int) -> Decimal:
