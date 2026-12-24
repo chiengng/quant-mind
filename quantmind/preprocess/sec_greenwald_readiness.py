@@ -110,6 +110,7 @@ class SecGreenwaldAutomatedInputReadiness:
     segment_table_index_count: int
     segment_table_count: int
     segment_table_candidate_count: int
+    segment_table_dimension_counts: tuple[tuple[str, int], ...]
     segment_table_value_candidate_count: int
     segment_table_footnote_count: int
     segment_table_linked_footnote_reference_count: int
@@ -119,6 +120,7 @@ class SecGreenwaldAutomatedInputReadiness:
     asset_claim_table_index_count: int
     asset_claim_table_count: int
     asset_claim_table_candidate_count: int
+    asset_claim_table_dimension_counts: tuple[tuple[str, int], ...]
     asset_claim_table_value_candidate_count: int
     asset_claim_table_footnote_count: int
     asset_claim_table_linked_footnote_reference_count: int
@@ -435,6 +437,7 @@ def _automated_input_readiness(
         segment_table_index_count = 0
         segment_table_count = 0
         segment_table_candidate_count = 0
+        segment_table_dimension_counts: tuple[tuple[str, int], ...] = ()
         segment_table_value_candidate_count = 0
         segment_table_footnote_count = 0
         segment_table_linked_footnote_reference_count = 0
@@ -456,6 +459,16 @@ def _automated_input_readiness(
         segment_table_count = sum(item.table_count for item in table_reviews)
         segment_table_candidate_count = sum(
             len(item.candidates) for item in table_reviews
+        )
+        segment_dimensions: dict[str, int] = {}
+        for review in table_reviews:
+            for candidate in review.candidates:
+                for dimension in candidate.dimensions:
+                    segment_dimensions[dimension] = (
+                        segment_dimensions.get(dimension, 0) + 1
+                    )
+        segment_table_dimension_counts = tuple(
+            sorted(segment_dimensions.items())
         )
         segment_table_value_candidate_count = sum(
             len(item.candidates) for item in value_reviews
@@ -485,6 +498,7 @@ def _automated_input_readiness(
         asset_claim_table_index_count = 0
         asset_claim_table_count = 0
         asset_claim_table_candidate_count = 0
+        asset_claim_table_dimension_counts: tuple[tuple[str, int], ...] = ()
         asset_claim_table_value_candidate_count = 0
         asset_claim_table_footnote_count = 0
         asset_claim_table_linked_footnote_reference_count = 0
@@ -503,6 +517,16 @@ def _automated_input_readiness(
         )
         asset_claim_table_candidate_count = sum(
             len(item.candidates) for item in asset_claim_reviews
+        )
+        asset_dimensions: dict[str, int] = {}
+        for review in asset_claim_reviews:
+            for candidate in review.candidates:
+                for dimension in candidate.dimensions:
+                    asset_dimensions[dimension] = (
+                        asset_dimensions.get(dimension, 0) + 1
+                    )
+        asset_claim_table_dimension_counts = tuple(
+            sorted(asset_dimensions.items())
         )
         asset_claim_value_reviews = tuple(
             extract_sec_greenwald_asset_claim_table_values(item)
@@ -541,6 +565,7 @@ def _automated_input_readiness(
         segment_table_index_count=segment_table_index_count,
         segment_table_count=segment_table_count,
         segment_table_candidate_count=segment_table_candidate_count,
+        segment_table_dimension_counts=segment_table_dimension_counts,
         segment_table_value_candidate_count=segment_table_value_candidate_count,
         segment_table_footnote_count=segment_table_footnote_count,
         segment_table_linked_footnote_reference_count=(
@@ -554,6 +579,7 @@ def _automated_input_readiness(
         asset_claim_table_index_count=asset_claim_table_index_count,
         asset_claim_table_count=asset_claim_table_count,
         asset_claim_table_candidate_count=asset_claim_table_candidate_count,
+        asset_claim_table_dimension_counts=asset_claim_table_dimension_counts,
         asset_claim_table_value_candidate_count=asset_claim_table_value_candidate_count,
         asset_claim_table_footnote_count=asset_claim_table_footnote_count,
         asset_claim_table_linked_footnote_reference_count=(
