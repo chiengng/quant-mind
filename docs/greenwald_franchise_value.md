@@ -6,8 +6,9 @@ value:
 
 `franchise value = EPV equity value - reproduction net asset value`.
 
-It also calculates the corresponding per-share difference and carries the
-evidence IDs, analyst assumption names and unresolved comparison IDs from
+Preferred claims are deducted from the EPV equity value as well as from
+reproduction NAV so both sides are compared on a common-equity basis. It also
+calculates the corresponding per-share difference and carries the evidence IDs, analyst assumption names and unresolved comparison IDs from
 both inputs. To avoid comparing incompatible cases, the builder requires the
 same company, information cutoff, currency unit and diluted-share basis. The
 asset case must use reproduction value and identify the business as viable.
