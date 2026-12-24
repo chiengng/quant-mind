@@ -130,6 +130,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
             0
         ]
+        self.assertEqual(
+            result.base_normalized_operating_earnings, Decimal("100")
+        )
         self.assertEqual(result.normalized_operating_earnings, Decimal("100"))
         self.assertEqual(result.sustainable_earnings, Decimal("65.00"))
         self.assertEqual(result.earnings_power_enterprise_value, Decimal("650"))
@@ -140,6 +143,17 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         self.assertEqual(
             result.evidence_ids, ["sec:assets", "sec:claims", "sec:earnings"]
         )
+
+
+    def test_result_rejects_normalized_earnings_multiplier_mismatch(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
+        payload = result.model_dump()
+        payload["normalized_operating_earnings"] = Decimal("101")
+        with self.assertRaisesRegex(
+            ValidationError, "normalized_operating_earnings is inconsistent"
+        ):
+            type(result).model_validate(payload)
 
     def test_result_rejects_inconsistent_sustainable_earnings(self):
         asset, epv = _inputs()
