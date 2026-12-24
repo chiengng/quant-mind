@@ -63,8 +63,7 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
             raise ValueError("assumption_names must be unique")
         if (
             self.margin_of_safety_assumption.unit or ""
-        ).strip().casefold() not in _DIMENSIONLESS_UNITS
-        ):
+        ).strip().casefold() not in _DIMENSIONLESS_UNITS:
             raise ValueError(
                 "margin-of-safety assumption unit must be dimensionless"
             )
