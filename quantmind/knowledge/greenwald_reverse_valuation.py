@@ -44,7 +44,9 @@ class GreenwaldReverseValuationResult(BaseModel):
         if self.market_price.as_of < valuation.as_of:
             raise ValueError("market price must not predate the EPV cutoff")
         if valuation.normalized_operating_earnings <= 0:
-            raise ValueError("base normalized operating earnings must be positive")
+            raise ValueError(
+                "base normalized operating earnings must be positive"
+            )
         if valuation.normalized_tax_rate >= 1:
             raise ValueError("normalized tax rate must be below 100%")
         expected_equity = (
@@ -64,7 +66,11 @@ class GreenwaldReverseValuationResult(BaseModel):
             expected_operating / valuation.normalized_operating_earnings
         )
         checks = (
-            ("implied_equity_value", self.implied_equity_value, expected_equity),
+            (
+                "implied_equity_value",
+                self.implied_equity_value,
+                expected_equity,
+            ),
             (
                 "implied_enterprise_value",
                 self.implied_enterprise_value,
