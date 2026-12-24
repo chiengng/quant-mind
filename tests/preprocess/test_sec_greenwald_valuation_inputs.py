@@ -79,6 +79,7 @@ def test_builds_family_input_buckets_without_selecting_facts():
         warnings=(),
         groups=(
             SecGreenwaldMetricCandidateGroup(
+                cik="0000001234",
                 metric="revenue",
                 unit="USD",
                 period_start=date(2025, 1, 1),
