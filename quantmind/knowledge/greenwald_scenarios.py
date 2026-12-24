@@ -137,7 +137,10 @@ class GreenwaldValuationScenarioResult(BaseModel):
             assumption.name for assumption in self.assumption_bindings.values()
         ]:
             raise ValueError("assumption_names must match bound assumptions")
-        if self.diluted_shares_unit.strip().casefold() != _share_count_unit(self.unit):
+        if (
+            self.diluted_shares_unit.strip().casefold()
+            != _share_count_unit(self.unit)
+        ):
             raise ValueError(
                 "diluted_shares_unit must match the scale implied by result unit"
             )
@@ -238,7 +241,10 @@ def build_greenwald_valuation_scenarios(
         raise ValueError("asset value and EPV company names must match")
     if asset.as_of != epv.as_of:
         raise ValueError("asset value and EPV information cutoffs must match")
-    if asset_value.unit.strip().casefold() != earnings_power.unit.strip().casefold():
+    if (
+        asset_value.unit.strip().casefold()
+        != earnings_power.unit.strip().casefold()
+    ):
         raise ValueError("asset value and EPV units must match")
     if asset_value.diluted_shares_unit.strip().casefold() != _share_count_unit(
         asset_value.unit
