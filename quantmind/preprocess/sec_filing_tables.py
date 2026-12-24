@@ -297,19 +297,13 @@ def _html_footnotes(
         marker = f"{element_id} {class_name}"
         tag = str(element.tag)
         normalized_tag = tag.casefold()
-        is_inline_xbrl_footnote = (
-            normalized_tag == "ix:footnote"
-            or (
-                tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
-                and tag.rsplit("}", 1)[-1].casefold() == "footnote"
-            )
+        is_inline_xbrl_footnote = normalized_tag == "ix:footnote" or (
+            tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
+            and tag.rsplit("}", 1)[-1].casefold() == "footnote"
         )
-        is_inline_xbrl_continuation = (
-            normalized_tag == "ix:continuation"
-            or (
-                tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
-                and tag.rsplit("}", 1)[-1].casefold() == "continuation"
-            )
+        is_inline_xbrl_continuation = normalized_tag == "ix:continuation" or (
+            tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
+            and tag.rsplit("}", 1)[-1].casefold() == "continuation"
         )
         if is_inline_xbrl_continuation:
             continue
