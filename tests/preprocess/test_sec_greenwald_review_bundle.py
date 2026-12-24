@@ -104,7 +104,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         for warning in tax_review.warnings:
             self.assertIn(warning, bundle.warnings)
 
-
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
             build_sec_greenwald_review_bundle((fact("1"), fact("2")))
