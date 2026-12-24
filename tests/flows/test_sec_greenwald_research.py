@@ -206,6 +206,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     ].call_args.kwargs
     assert readiness_kwargs["metric_candidates"] is metric_review
     assert readiness_kwargs["segment_disclosures"] == ()
+    assert readiness_kwargs["segment_table_indexes"] == (table_index,)
 
     metric_kwargs = sync_mocks["map_sec_greenwald_metric_candidates"].call_args
     assert metric_kwargs.args == (financials.facts,)
