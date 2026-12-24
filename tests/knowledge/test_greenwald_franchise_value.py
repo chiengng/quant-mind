@@ -34,6 +34,8 @@ def _asset_value() -> GreenwaldAssetValueBridge:
             company="Example Co",
             valuation_basis="reproduction",
             business_viability="viable",
+            unit="USD millions",
+            diluted_shares_unit="million shares",
             assets=[
                 AssetValueLine(
                     name="Property and equipment",
@@ -49,8 +51,6 @@ def _asset_value() -> GreenwaldAssetValueBridge:
             ],
             total_liabilities=Decimal("60"),
             preferred_claims=Decimal("5"),
-            unit="USD millions",
-            diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
         ),
         evidence_ids=["sec:ppe", "sec:cash", "sec:liabilities"],
@@ -97,6 +97,7 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         self.assertEqual(analysis.reproduction_net_asset_value, Decimal("110"))
         self.assertEqual(analysis.reproduction_value_per_share, Decimal("11"))
         self.assertEqual(analysis.preferred_claims, Decimal("5"))
+        self.assertEqual(analysis.diluted_shares_unit, "million shares")
         self.assertEqual(analysis.earnings_power_equity_value, Decimal("567.5"))
         self.assertEqual(
             analysis.earnings_power_value_per_share, Decimal("56.75")
@@ -161,6 +162,29 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "cutoffs must match"):
             build_greenwald_franchise_value_analysis(_asset_value(), invalid)
+
+    def test_result_rejects_mismatched_diluted_share_unit(self):
+        analysis = build_greenwald_franchise_value_analysis(
+            _asset_value(), _earnings_power()
+        )
+        payload = analysis.model_dump()
+        payload["diluted_shares_unit"] = "shares"
+        with self.assertRaisesRegex(
+            ValueError, "diluted_shares_unit must match"
+        ):
+            type(analysis).model_validate(payload)
+
+    def test_rejects_asset_share_unit_mismatch(self):
+        asset = _asset_value()
+        invalid = asset.model_copy(
+            update={
+                "valuation": asset.valuation.model_copy(
+                    update={"diluted_shares_unit": "shares"}
+                )
+            }
+        )
+        with self.assertRaisesRegex(ValueError, "share unit must match"):
+            build_greenwald_franchise_value_analysis(invalid, _earnings_power())
 
     def test_rejects_unit_or_share_basis_mismatch(self):
         asset = _asset_value()

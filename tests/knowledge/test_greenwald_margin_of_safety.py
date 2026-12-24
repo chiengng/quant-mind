@@ -24,6 +24,7 @@ def _valuation(**overrides):
         "as_of": datetime(2026, 12, 24, tzinfo=timezone.utc),
         "period": "FY2025",
         "unit": "USD millions",
+        "diluted_shares_unit": "million shares",
         "diluted_shares": Decimal("10"),
         "preferred_claims": Decimal("5"),
         "reproduction_net_asset_value": Decimal("100"),
