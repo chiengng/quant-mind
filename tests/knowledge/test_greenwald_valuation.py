@@ -126,10 +126,29 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
             ["sec:operating-income", "sec:restructuring"],
         )
         self.assertIn("cycle", bridge.assumption_names)
+        self.assertEqual(bridge.normalized_metric, _normalization().metrics[0])
         self.assertEqual(
             bridge.unresolved_comparison_ids,
             ["comparison:duplicate-income"],
         )
+
+    def test_bridge_retains_and_validates_normalized_metric_lineage(self):
+        bridge = self._build()
+        payload = bridge.model_dump()
+        payload["normalized_metric"]["adjustments"][0]["evidence_ids"] = [
+            "missing-evidence"
+        ]
+        with self.assertRaisesRegex(
+            ValueError, "normalized_metric evidence IDs must be included"
+        ):
+            type(bridge).model_validate(payload)
+
+        payload = bridge.model_dump()
+        payload["normalized_metric"]["adjustments"][0]["amount"] = Decimal("9")
+        with self.assertRaisesRegex(
+            ValueError, "normalized_metric adjustments must match"
+        ):
+            type(bridge).model_validate(payload)
 
     def test_normalization_rejects_adjustment_unit_mismatch(self):
         with self.assertRaisesRegex(ValueError, "unit must match metric unit"):
