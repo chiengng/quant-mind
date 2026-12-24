@@ -850,11 +850,11 @@ def index_sec_filing_tables(
                             issuer_name=issuer_name,
                             max_footnotes=max_footnotes - len(footnotes),
                         )
-                    warnings.extend(
-                        warning
-                        for footnote in local_footnotes
-                        for warning in footnote.warnings
-                    )
+                        warnings.extend(
+                            warning
+                            for footnote in local_footnotes
+                            for warning in footnote.warnings
+                        )
                     except (etree.ParserError, ValueError) as error:
                         warnings.append(
                             f"Unable to parse HTML footnotes in "
@@ -874,6 +874,27 @@ def index_sec_filing_tables(
                             max_cells_per_row=max_cells_per_row,
                             max_cell_chars=max_cell_chars,
                         )
+                        try:
+                            root = html.fromstring(
+                                artifact.content,
+                                parser=html.HTMLParser(
+                                    recover=True, no_network=True
+                                ),
+                            )
+                            local_footnotes = _html_footnotes(
+                                root,
+                                record=record,
+                                source_format="html_fragment",
+                                issuer_name=issuer_name,
+                                max_footnotes=max_footnotes - len(footnotes),
+                            )
+                        except (etree.ParserError, ValueError) as error:
+                            local_footnotes = ()
+                            warnings.append(
+                                f"Unable to parse HTML footnotes in "
+                                f"{artifact.filing.accession_number} "
+                                f"{artifact.filename}: {error}"
+                            )
                     else:
                         local_tables, local_warnings = _markdown_tables(
                             artifact.content,
@@ -885,10 +906,15 @@ def index_sec_filing_tables(
                             max_cells_per_row=max_cells_per_row,
                             max_cell_chars=max_cell_chars,
                         )
-                    local_footnotes = _markdown_footnotes(
-                        artifact.content,
-                        record=record,
-                        issuer_name=issuer_name,
+                        local_footnotes = _markdown_footnotes(
+                            artifact.content,
+                            record=record,
+                            issuer_name=issuer_name,
+                        )
+                    warnings.extend(
+                        warning
+                        for footnote in local_footnotes
+                        for warning in footnote.warnings
                     )
                 elif artifact.raw_content is None:
                     warnings.append(
@@ -934,6 +960,25 @@ def index_sec_filing_tables(
                     max_cell_chars=max_cell_chars,
                     line_offset=section.line_start - 1,
                 )
+                try:
+                    root = html.fromstring(
+                        section.text,
+                        parser=html.HTMLParser(recover=True, no_network=True),
+                    )
+                    local_footnotes = _html_footnotes(
+                        root,
+                        record=section,
+                        source_format="html_fragment",
+                        issuer_name=issuer_name,
+                        line_offset=section.line_start - 1,
+                        max_footnotes=max_footnotes - len(footnotes),
+                    )
+                except (etree.ParserError, ValueError) as error:
+                    local_footnotes = ()
+                    warnings.append(
+                        f"Unable to parse HTML footnotes in "
+                        f"{section.accession_number} {section.filename}: {error}"
+                    )
             else:
                 local_tables, local_warnings = _markdown_tables(
                     section.text,
@@ -945,10 +990,15 @@ def index_sec_filing_tables(
                     max_cells_per_row=max_cells_per_row,
                     max_cell_chars=max_cell_chars,
                 )
-            local_footnotes = _markdown_footnotes(
-                section.text,
-                record=section,
-                issuer_name=issuer_name,
+                local_footnotes = _markdown_footnotes(
+                    section.text,
+                    record=section,
+                    issuer_name=issuer_name,
+                )
+            warnings.extend(
+                warning
+                for footnote in local_footnotes
+                for warning in footnote.warnings
             )
             tables.extend(local_tables[: max_tables - len(tables)])
             footnotes.extend(local_footnotes[: max_footnotes - len(footnotes)])
