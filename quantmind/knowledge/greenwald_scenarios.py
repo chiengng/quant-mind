@@ -1,11 +1,12 @@
 """Explicit Greenwald valuation scenarios with assumption lineage."""
 
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
 )
@@ -25,13 +26,36 @@ class GreenwaldValuationScenario(BaseModel):
     capitalization_rate: Decimal = Field(gt=0, le=1)
     net_debt: Decimal
     reproduction_nav_adjustment: Decimal
-    assumption_names: list[str] = Field(min_length=6, max_length=6)
+    assumption_bindings: dict[str, GreenwaldAnalystAssumption] = Field(
+        min_length=6, max_length=6
+    )
 
     @model_validator(mode="after")
-    def validate_assumption_names(self) -> "GreenwaldValuationScenario":
-        """Require one distinct named assumption for each scenario input."""
-        if len(set(self.assumption_names)) != 6:
-            raise ValueError("assumption_names must contain six unique names")
+    def validate_assumption_bindings(self) -> "GreenwaldValuationScenario":
+        """Bind each numeric scenario input to a sourced analyst assumption."""
+        expected_fields = {
+            "normalized_earnings_multiplier",
+            "normalized_tax_rate",
+            "maintenance_capex_after_tax",
+            "capitalization_rate",
+            "net_debt",
+            "reproduction_nav_adjustment",
+        }
+        if set(self.assumption_bindings) != expected_fields:
+            raise ValueError(
+                "assumption_bindings must cover each scenario input exactly once"
+            )
+        for field_name, assumption in self.assumption_bindings.items():
+            try:
+                assumption_value = Decimal(assumption.value)
+            except InvalidOperation as exc:
+                raise ValueError(
+                    f"assumption for {field_name} must have a numeric value"
+                ) from exc
+            if assumption_value != getattr(self, field_name):
+                raise ValueError(
+                    f"assumption value for {field_name} must match scenario input"
+                )
         return self
 
 
@@ -60,6 +84,9 @@ class GreenwaldValuationScenarioResult(BaseModel):
     franchise_value_per_share: Decimal
     evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(min_length=6)
+    assumption_bindings: dict[str, GreenwaldAnalystAssumption] = Field(
+        min_length=6, max_length=6
+    )
 
     @model_validator(mode="after")
     def validate_lineage(self) -> "GreenwaldValuationScenarioResult":
@@ -68,6 +95,21 @@ class GreenwaldValuationScenarioResult(BaseModel):
             values = getattr(self, field_name)
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
+        if set(self.assumption_bindings) != {
+            "normalized_earnings_multiplier",
+            "normalized_tax_rate",
+            "maintenance_capex_after_tax",
+            "capitalization_rate",
+            "net_debt",
+            "reproduction_nav_adjustment",
+        }:
+            raise ValueError(
+                "assumption_bindings must cover all scenario inputs"
+            )
+        if self.assumption_names != [
+            assumption.name for assumption in self.assumption_bindings.values()
+        ]:
+            raise ValueError("assumption_names must match bound assumptions")
         return self
 
 
@@ -108,6 +150,13 @@ def build_greenwald_valuation_scenarios(
     )
     results: list[GreenwaldValuationScenarioResult] = []
     for scenario in scenarios:
+        if any(
+            assumption.as_of != asset.as_of
+            for assumption in scenario.assumption_bindings.values()
+        ):
+            raise ValueError(
+                "scenario assumptions must match the valuation information cutoff"
+            )
         normalized_earnings = (
             epv.normalized_operating_earnings
             * scenario.normalized_earnings_multiplier
@@ -143,7 +192,11 @@ def build_greenwald_valuation_scenarios(
                 franchise_value_per_share=franchise_value
                 / asset.diluted_shares,
                 evidence_ids=evidence_ids,
-                assumption_names=scenario.assumption_names,
+                assumption_names=[
+                    assumption.name
+                    for assumption in scenario.assumption_bindings.values()
+                ],
+                assumption_bindings=scenario.assumption_bindings,
             )
         )
     return results

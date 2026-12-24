@@ -22,3 +22,11 @@ library does not infer a base/bull/bear probability, estimate missing
 assumptions, resolve evidence conflicts, or claim that a positive franchise
 value is durable. Scenario results should be reviewed alongside unresolved
 source comparisons and qualitative research into competitive advantage.
+
+
+Each of the six numeric scenario inputs is bound to a
+`GreenwaldAnalystAssumption` with its own value, rationale, source and
+information cutoff. The assumption value must numerically equal the scenario
+input, and all assumption cutoffs must match the valuation baseline. Results
+retain these full assumption bindings as well as their names; names alone are
+not treated as proof of the underlying input.
