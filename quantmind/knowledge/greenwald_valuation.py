@@ -86,7 +86,7 @@ def build_greenwald_earnings_power_bridge(
     ):
         raise ValueError(
             "assumption_bindings must map each required EPV input to "
-            "a distinct assumption"
+            "each required EPV input exactly once and a distinct assumption"
         )
 
     assumptions = {item.name: item for item in normalization.assumptions}
