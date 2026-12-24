@@ -10,7 +10,7 @@ Preferred claims are deducted from the EPV equity value as well as from
 reproduction NAV so both sides are compared on a common-equity basis. It also
 calculates the corresponding per-share difference and carries the evidence IDs, analyst assumption names and unresolved comparison IDs from
 both inputs. To avoid comparing incompatible cases, the builder requires the
-same company, information cutoff, currency unit and diluted-share basis. The
+same company, information cutoff, reporting period, currency unit and diluted-share basis. The
 analysis retains the explicit diluted-share scale and validates it against
 the monetary unit (for example, USD millions with million shares). The asset
 case must use reproduction value and identify the business as viable.
