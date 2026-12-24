@@ -12,6 +12,7 @@ from quantmind.knowledge.greenwald import (
     GreenwaldAnalystAssumption,
 )
 from quantmind.knowledge.greenwald_growth_fade import (
+    GreenwaldGrowthFadeValuation,
     build_greenwald_growth_fade_valuation,
 )
 from quantmind.knowledge.greenwald_valuation import (
@@ -138,11 +139,7 @@ class GreenwaldGrowthFadeTests(unittest.TestCase):
     def test_output_rejects_tampered_projection(self):
         result = _build()
         with self.assertRaises(ValidationError):
-            result.model_copy(
-                update={
-                    "enterprise_value": result.enterprise_value + Decimal("1")
-                }
-            ).model_validate(
+            GreenwaldGrowthFadeValuation.model_validate(
                 {
                     **result.model_dump(),
                     "enterprise_value": result.enterprise_value + Decimal("1"),
