@@ -163,7 +163,6 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cutoffs must match"):
             build_greenwald_franchise_value_analysis(_asset_value(), invalid)
 
-
     def test_result_rejects_mismatched_diluted_share_unit(self):
         analysis = build_greenwald_franchise_value_analysis(
             _asset_value(), _earnings_power()
@@ -185,9 +184,7 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
             }
         )
         with self.assertRaisesRegex(ValueError, "share unit must match"):
-            build_greenwald_franchise_value_analysis(
-                invalid, _earnings_power()
-            )
+            build_greenwald_franchise_value_analysis(invalid, _earnings_power())
 
     def test_rejects_unit_or_share_basis_mismatch(self):
         asset = _asset_value()
