@@ -97,9 +97,7 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
             bridge.evidence_ids,
             ["sec:ppe", "sec:cash", "sec:liabilities", "sec:shares"],
         )
-        self.assertEqual(
-            bridge.assumption_names, ["replacement-cost-uplift"]
-        )
+        self.assertEqual(bridge.assumption_names, ["replacement-cost-uplift"])
         self.assertEqual(
             bridge.unresolved_comparison_ids, ["comparison:liabilities"]
         )
@@ -117,7 +115,9 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
     def test_rejects_missing_or_unattached_asset_evidence(self):
         inputs = _inputs()
         inputs["assets"] = [
-            inputs["assets"][0].model_copy(update={"evidence_ids": ["missing"]}),
+            inputs["assets"][0].model_copy(
+                update={"evidence_ids": ["missing"]}
+            ),
             inputs["assets"][1],
         ]
         with self.assertRaisesRegex(ValueError, "unattached evidence"):
