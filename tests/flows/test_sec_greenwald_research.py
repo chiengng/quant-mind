@@ -31,6 +31,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     issuer = SecIssuer("0000000123", "Example Corporation")
     financials = SimpleNamespace(
         issuer=issuer,
+        facts=(),
         filings=(),
         sources=(),
         warnings=("financials warning",),
@@ -70,6 +71,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     coverage = SimpleNamespace(warnings=("coverage warning",))
     dossier = SimpleNamespace(warnings=("dossier warning",))
     readiness = object()
+    review_bundle = SimpleNamespace(warnings=())
 
     async_mocks = {
         "collect_sec_financials": AsyncMock(return_value=financials),
@@ -94,6 +96,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_evidence_coverage": Mock(return_value=coverage),
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
         "assess_sec_greenwald_readiness": Mock(return_value=readiness),
+        "build_sec_greenwald_review_bundle": Mock(return_value=review_bundle),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
         monkeypatch.setattr(flow, name, mock)
@@ -138,6 +141,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.coverage_report is coverage
     assert bundle.dossier is dossier
     assert bundle.readiness is readiness
+    assert bundle.review_bundle is review_bundle
     assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
     assert bundle.source_scopes[0].record_limit is None
@@ -158,6 +162,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "13F warning",
         "coverage warning",
         "dossier warning",
+        "No Inline XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
     }
     async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
         ("123456789",), cfg=config_values["form13f_cfg"]
