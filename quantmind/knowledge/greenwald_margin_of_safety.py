@@ -38,6 +38,8 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
     )
     company: str = Field(min_length=1)
     as_of: datetime
+    # Optional for backwards compatibility; None means the legacy same-cutoff case.
+    market_price_as_of: datetime | None = None
     reference_basis: Literal["reproduction", "earnings_power"]
     currency: str = Field(min_length=3, max_length=3)
     market_price_per_share: Decimal = Field(gt=0)
@@ -60,6 +62,13 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
         """Prevent directly constructed outputs from contradicting their inputs."""
         if len(self.assumption_names) != len(set(self.assumption_names)):
             raise ValueError("assumption_names must be unique")
+        if (
+            self.market_price_as_of is not None
+            and self.market_price_as_of < self.as_of
+        ):
+            raise ValueError(
+                "market-price observation must not predate valuation cutoff"
+            )
         if (
             self.margin_of_safety_assumption.unit or ""
         ).strip().casefold() not in _DIMENSIONLESS_UNITS:
@@ -124,19 +133,29 @@ def build_greenwald_margin_of_safety_analysis(
     *,
     reference_basis: Literal["reproduction", "earnings_power"],
     margin_of_safety_assumption: GreenwaldAnalystAssumption,
+    allow_subsequent_market_price: bool = False,
 ) -> GreenwaldMarginOfSafetyAnalysis:
     """Compare a dated market price with one explicit per-share reference.
 
     The market price and valuation must share the same information cutoff and
-    currency. A non-positive reference value is reported as not assessed rather
-    than turned into an entry-price threshold. No recommendation is inferred.
+    currency unless a later market observation is explicitly enabled. In that
+    case, the valuation cutoff remains the analysis `as_of` and the separate
+    market-price timestamp is retained. A price observation before the
+    valuation cutoff is never accepted. A non-positive reference value is
+    reported as not assessed rather than turned into an entry-price threshold.
     """
     if valuation.company.casefold() != market_price.company.casefold():
         raise ValueError("valuation and market-price company names must match")
     if valuation.as_of != market_price.as_of:
-        raise ValueError(
-            "valuation and market-price information cutoffs must match"
-        )
+        if not allow_subsequent_market_price:
+            raise ValueError(
+                "valuation and market-price cutoffs must match unless "
+                "allow_subsequent_market_price=True is set"
+            )
+        if market_price.as_of < valuation.as_of:
+            raise ValueError(
+                "market-price observation must not predate valuation cutoff"
+            )
     valuation_currency = valuation.unit.split(maxsplit=1)[0]
     if valuation_currency.upper() != market_price.currency.upper():
         raise ValueError("market-price currency must match valuation currency")
@@ -177,6 +196,7 @@ def build_greenwald_margin_of_safety_analysis(
     return GreenwaldMarginOfSafetyAnalysis(
         company=valuation.company,
         as_of=valuation.as_of,
+        market_price_as_of=market_price.as_of,
         reference_basis=reference_basis,
         currency=market_price.currency,
         market_price_per_share=market_price.price_per_share,
