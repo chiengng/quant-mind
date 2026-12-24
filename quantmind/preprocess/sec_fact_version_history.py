@@ -33,7 +33,7 @@ class SecFactVersion:
 
 
 @dataclass(frozen=True, slots=True)
-class SecFactRestatement:
+class SecFactRevisionCandidate:
     """Changed values for one exact concept, unit and reporting period."""
 
     cik: str
@@ -51,7 +51,7 @@ class SecFactVersionHistory:
     """All eligible fact versions and detected cross-accession changes."""
 
     versions: tuple[SecFactVersion, ...]
-    restatements: tuple[SecFactRestatement, ...]
+    revision_candidates: tuple[SecFactRevisionCandidate, ...]
     warnings: tuple[str, ...]
 
 
@@ -106,7 +106,7 @@ def index_sec_fact_version_history(
         )
         grouped.setdefault(key, []).append(version)
 
-    restatements: list[SecFactRestatement] = []
+    revision_candidates: list[SecFactRevisionCandidate] = []
     for key, items in grouped.items():
         accessions = {item.accession_number for item in items}
         values = tuple(sorted({item.value for item in items}))
@@ -123,8 +123,8 @@ def index_sec_fact_version_history(
             )
         )
         cik, taxonomy, tag, unit, start, end = key
-        restatements.append(
-            SecFactRestatement(
+        revision_candidates.append(
+            SecFactRevisionCandidate(
                 cik=str(cik),
                 taxonomy=str(taxonomy),
                 tag=str(tag),
@@ -136,7 +136,7 @@ def index_sec_fact_version_history(
             )
         )
 
-    restatements.sort(
+    revision_candidates.sort(
         key=lambda item: (
             item.cik,
             item.taxonomy,
@@ -160,13 +160,13 @@ def index_sec_fact_version_history(
     )
     return SecFactVersionHistory(
         versions=tuple(versions),
-        restatements=tuple(restatements),
+        revision_candidates=tuple(revision_candidates),
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
 
 __all__ = [
-    "SecFactRestatement",
+    "SecFactRevisionCandidate",
     "SecFactVersion",
     "SecFactVersionHistory",
     "index_sec_fact_version_history",
