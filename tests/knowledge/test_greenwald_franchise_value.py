@@ -85,10 +85,11 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         )
         self.assertEqual(analysis.reproduction_net_asset_value, Decimal("110"))
         self.assertEqual(analysis.reproduction_value_per_share, Decimal("11"))
-        self.assertEqual(analysis.earnings_power_equity_value, Decimal("572.5"))
-        self.assertEqual(analysis.earnings_power_value_per_share, Decimal("57.25"))
-        self.assertEqual(analysis.franchise_value, Decimal("462.5"))
-        self.assertEqual(analysis.franchise_value_per_share, Decimal("46.25"))
+        self.assertEqual(analysis.preferred_claims, Decimal("5"))
+        self.assertEqual(analysis.earnings_power_equity_value, Decimal("567.5"))
+        self.assertEqual(analysis.earnings_power_value_per_share, Decimal("56.75"))
+        self.assertEqual(analysis.franchise_value, Decimal("457.5"))
+        self.assertEqual(analysis.franchise_value_per_share, Decimal("45.75"))
         self.assertEqual(
             analysis.unresolved_comparison_ids,
             ["comparison:assets", "comparison:earnings"],
