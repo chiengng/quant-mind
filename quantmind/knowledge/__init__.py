@@ -43,6 +43,16 @@ from quantmind.knowledge.greenwald import (
     GreenwaldExternalRequirement,
     GreenwaldNormalizedMetric,
 )
+from quantmind.knowledge.greenwald_evidence_comparison import (
+    GreenwaldEvidenceComparison,
+    GreenwaldEvidenceObservation,
+    compare_greenwald_evidence,
+)
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+    GreenwaldAssetValueInput,
+    build_greenwald_asset_value_bridge,
+)
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
     build_greenwald_earnings_power_bridge,
@@ -110,8 +120,9 @@ __all__ = [
     "GreenwaldDerivedValue",
     "GreenwaldEvidenceReference",
     "GreenwaldExternalRequirement",
-    "GreenwaldEarningsPowerBridge",
-    "build_greenwald_earnings_power_bridge",
+    "GreenwaldAssetValueBridge",
+    "GreenwaldAssetValueInput",
+    "build_greenwald_asset_value_bridge",
     "News",
     "ArtifactLocator",
     "LegacyPaper",
