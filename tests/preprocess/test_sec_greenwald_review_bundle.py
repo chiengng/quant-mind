@@ -201,6 +201,8 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 for warning in bundle.asset_claim_table_values[0].warnings
             )
         )
+        for warning in bundle.asset_claim_table_values[0].warnings:
+            self.assertIn(warning, bundle.warnings)
         self.assertTrue(
             any(
                 "unknown" in warning
