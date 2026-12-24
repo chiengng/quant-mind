@@ -276,7 +276,9 @@ def build_greenwald_valuation_scenarios(
             scenario.unit.strip().casefold()
             != asset_value.unit.strip().casefold()
         ):
-            raise ValueError("scenario unit must match asset value and EPV units")
+            raise ValueError(
+                "scenario unit must match asset value and EPV units"
+            )
         if any(
             assumption.as_of != asset.as_of
             for assumption in scenario.assumption_bindings.values()
