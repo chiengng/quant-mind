@@ -156,7 +156,10 @@ def test_ambiguous_numeric_text_is_retained_without_decimal_value():
     assert review.candidates[0].parsed_value is None
     assert review.candidates[0].cell.references == ("fn2",)
     assert review.candidates[0].unresolved_footnote_references == ("fn2",)
-    assert any("could not be resolved" in item for item in review.candidates[0].warnings)
+    assert any(
+        "could not be resolved" in item
+        for item in review.candidates[0].warnings
+    )
     assert any(
         "not a standalone" in item for item in review.candidates[0].warnings
     )
