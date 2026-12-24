@@ -82,20 +82,25 @@ class GreenwaldGrowthFadeValuation(BaseModel):
             raise ValueError(
                 "growth/fade cutoff and source must match the EPV bridge"
             )
-        if (
-            len(self.projected_sustainable_earnings)
-            != len(self.annual_growth_assumptions)
-            or len(self.discounted_annual_earnings)
-            != len(self.annual_growth_assumptions)
+        if len(self.projected_sustainable_earnings) != len(
+            self.annual_growth_assumptions
+        ) or len(self.discounted_annual_earnings) != len(
+            self.annual_growth_assumptions
         ):
             raise ValueError("each growth year must have one projection and PV")
 
         growth_rates: list[Decimal] = []
         for assumption in self.annual_growth_assumptions:
-            if (assumption.unit or "").strip().casefold() not in _DIMENSIONLESS_UNITS:
-                raise ValueError("annual growth assumptions must be dimensionless")
+            if (
+                assumption.unit or ""
+            ).strip().casefold() not in _DIMENSIONLESS_UNITS:
+                raise ValueError(
+                    "annual growth assumptions must be dimensionless"
+                )
             if assumption.as_of != valuation.as_of:
-                raise ValueError("all growth assumptions must match the EPV cutoff")
+                raise ValueError(
+                    "all growth assumptions must match the EPV cutoff"
+                )
             rate = _assumption_decimal(assumption)
             if rate <= -_ONE:
                 raise ValueError("annual growth rates must be greater than -1")
@@ -105,17 +110,23 @@ class GreenwaldGrowthFadeValuation(BaseModel):
             self.terminal_growth_assumption,
             self.discount_rate_assumption,
         ):
-            if (assumption.unit or "").strip().casefold() not in _DIMENSIONLESS_UNITS:
+            if (
+                assumption.unit or ""
+            ).strip().casefold() not in _DIMENSIONLESS_UNITS:
                 raise ValueError(
                     "terminal growth and discount rates must be dimensionless"
                 )
             if assumption.as_of != valuation.as_of:
-                raise ValueError("all growth/fade assumptions must match the EPV cutoff")
+                raise ValueError(
+                    "all growth/fade assumptions must match the EPV cutoff"
+                )
 
         if (self.preferred_claims_assumption.unit or "").strip().casefold() != (
             bridge.unit.strip().casefold()
         ):
-            raise ValueError("preferred claims must use the EPV bridge monetary unit")
+            raise ValueError(
+                "preferred claims must use the EPV bridge monetary unit"
+            )
         if self.preferred_claims_assumption.as_of != valuation.as_of:
             raise ValueError("preferred claims must match the EPV cutoff")
 
@@ -148,11 +159,7 @@ class GreenwaldGrowthFadeValuation(BaseModel):
             expected_terminal, discount_rate, len(projected)
         )
         enterprise_value = sum(discounted, _ZERO) + discounted_terminal
-        equity_value = (
-            enterprise_value
-            - valuation.net_debt
-            - preferred_claims
-        )
+        equity_value = enterprise_value - valuation.net_debt - preferred_claims
         value_per_share = equity_value / valuation.diluted_shares
 
         expected = (
@@ -178,7 +185,9 @@ class GreenwaldGrowthFadeValuation(BaseModel):
         )
         for field_name, actual, calculated in expected:
             if actual != calculated:
-                raise ValueError(f"{field_name} does not match the supplied assumptions")
+                raise ValueError(
+                    f"{field_name} does not match the supplied assumptions"
+                )
         return self
 
 
@@ -214,7 +223,9 @@ def build_greenwald_growth_fade_valuation(
         or discount_rate <= terminal_growth
         or discount_rate <= _ZERO
     ):
-        raise ValueError("discount rate must be positive and exceed terminal growth")
+        raise ValueError(
+            "discount rate must be positive and exceed terminal growth"
+        )
     if preferred_claims < _ZERO:
         raise ValueError("preferred claims must not be negative")
 
