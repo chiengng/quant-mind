@@ -350,3 +350,20 @@ owner earnings without analyst assessment.
 ### Custom-taxonomy unusual-item discovery
 
 The unusual-item review can now use each fact's filing accession to consult the parsed taxonomy DTS. A custom concept is surfaced only when its local concept name is unique within that accession's parsed taxonomy and an English taxonomy label matches a narrow impairment, restructuring, litigation/settlement, asset-disposal, debt-extinguishment, acquisition-cost, or discontinued-operations phrase. The lead retains the original fact, concept QName, matched label, and taxonomy source URL. This is discovery evidence only: labels can be broad or context-dependent, and the system does not decide recurrence, cash/non-cash treatment, materiality, tax effects, or whether an adjustment belongs in normalized earnings. Missing taxonomy or labels do not imply that unusual items are absent.
+
+### Custom taxonomy Greenwald metric discovery
+
+`map_sec_greenwald_metric_candidates` continues to require exact
+taxonomy/tag entries for an explicit metric mapping. For otherwise-unmapped
+facts, the review may additionally emit discovery-only leads when an
+accession-matched taxonomy contains one unique concept QName and an English
+label matches a narrow metric phrase. The lead retains the original fact,
+QName, label, label-source URL and instant/duration context. Ambiguous concepts
+and labels that match multiple metric families are not proposed.
+
+These leads do not change the fact's `unmapped` status, create a
+canonical mapping, rank competing facts, or authorize a valuation input.
+Analysts must inspect the concept definition, period type, dimensions, unit,
+context and filing presentation before adding an explicit mapping. A missing
+lead is not evidence that the metric is absent.
+
