@@ -211,3 +211,30 @@ def test_asset_and_claim_families_expose_extended_components_as_unknown_when_mis
     assert "pension_obligations" in claims.missing_metrics
     assert "noncontrolling_interests" in claims.missing_metrics
     assert "preferred_stock_claims" in claims.missing_metrics
+
+
+def test_working_capital_family_indexes_operating_components_without_netting():
+    metrics = (
+        candidate("AccountsReceivableNetCurrent", "accounts_receivable", "mapped"),
+        candidate("InventoryNet", "inventory", "mapped"),
+        candidate("OtherCurrentAssets", "other_current_assets", "mapped"),
+        candidate("AccountsPayableCurrent", "accounts_payable", "mapped"),
+        candidate("AccruedLiabilitiesCurrent", "accrued_liabilities_current", "mapped"),
+    )
+    review = SecGreenwaldMetricCandidateReview(
+        candidates=metrics, unmapped_facts=(), warnings=()
+    )
+
+    result = build_sec_greenwald_valuation_input_review(review)
+    working_capital = next(
+        item for item in result.family_reviews if item.family == "working_capital"
+    )
+    components = {item.metric: item for item in working_capital.metrics}
+
+    assert all(item.status == "available" for item in components.values())
+    assert [components[name].candidate_indices for name in components] == [
+        (0,), (1,), (2,), (3,), (4,)
+    ]
+    assert working_capital.observed_metric_count == 5
+    assert working_capital.missing_metrics == ()
+    assert all(item.group_indices == () for item in components.values())
