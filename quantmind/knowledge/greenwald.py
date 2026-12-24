@@ -78,8 +78,6 @@ class EarningsAdjustment(BaseModel):
 
     description: str = Field(min_length=1)
     amount: Decimal
-    unit: str = Field(min_length=1)
-    period: str = Field(min_length=1)
     rationale: str = Field(min_length=1)
 
 
