@@ -83,15 +83,15 @@ class GreenwaldValueCreationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "share one cutoff"):
             _build(wacc_assumption=stale)
 
-    def test_rejects_out_of_range_wacc_and_reinvestment(self):
-        with self.assertRaisesRegex(ValueError, "WACC"):
-            _build(wacc_assumption=_assumption("wacc", "1.1", "ratio"))
-        with self.assertRaisesRegex(ValueError, "reinvestment rate"):
-            _build(
-                reinvestment_rate_assumption=_assumption(
-                    "reinvestment_rate", "1.1", "ratio"
-                )
+    def test_wacc_must_be_positive_but_reinvestment_rate_is_not_capped(self):
+        with self.assertRaisesRegex(ValueError, "WACC must be positive"):
+            _build(wacc_assumption=_assumption("wacc", "0", "ratio"))
+        result = _build(
+            reinvestment_rate_assumption=_assumption(
+                "reinvestment_rate", "1.2", "ratio"
             )
+        )
+        self.assertEqual(result.implied_growth_rate, Decimal("0.144"))
 
     def test_output_rejects_tampered_calculation(self):
         result = _build()
