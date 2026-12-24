@@ -329,3 +329,20 @@ comparative YTD disclosures are accounting-comparable. A missing candidate is
 not evidence that quarterly results were not reported. Review original filing
 facts and amendments before using a derived amount in earnings-power
 normalization or valuation.
+
+### Capex versus depreciation diagnostics
+
+`assess_sec_capex_reinvestment` pairs reported US-GAAP capital expenditure
+and depreciation/amortization observations only when issuer, unit, period
+start/end and accession match exactly. It preserves the underlying facts and
+reports the absolute capex-to-depreciation ratio as a historical diagnostic.
+Conflicting same-context values remain visible as unresolved candidates.
+
+This comparison is not an estimate of maintenance capital expenditure.
+Depreciation is an accounting allocation, not a replacement-cost appraisal;
+reported capex can include maintenance, expansion, acquisitions or other
+investment, and a single period ratio does not distinguish them. No
+annualization, unit conversion, amendment selection, maintenance/growth split
+or valuation adjustment is performed. Missing counterpart facts are not zero.
+Use the diagnostic to direct filing and operating research, not as an input to
+owner earnings without analyst assessment.
