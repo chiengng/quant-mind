@@ -37,16 +37,16 @@ from quantmind.flows.sec_ownership_search import (
     collect_sec_beneficial_ownership_documents,
     search_sec_beneficial_ownership,
 )
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+    index_sec_capital_structure_risk,
+)
 from quantmind.preprocess.sec_dimensional_facts import inventory_inline_dimensional_facts
 from quantmind.preprocess.sec_dimensional_taxonomy import assess_dimensional_facts_against_taxonomy
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldDimensionalReview,
     SecGreenwaldReviewBundle,
     build_sec_greenwald_review_bundle,
-)
-from quantmind.preprocess.sec_capital_structure_risk import (
-    SecCapitalStructureRiskIndex,
-    index_sec_capital_structure_risk,
 )
 from quantmind.preprocess.sec_edgar import (
     SecFilingArchiveCollection,
