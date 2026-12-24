@@ -4,6 +4,8 @@ import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from pydantic import ValidationError
+
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
     AssetValuation,
@@ -156,14 +158,10 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
     def test_assumption_values_must_match_scenario_inputs(self):
         asset, epv = _inputs()
         scenario = _scenario()
-        bindings = dict(scenario.assumption_bindings)
-        original = bindings["normalized_tax_rate"]
-        bindings["normalized_tax_rate"] = original.model_copy(
-            update={"value": "0.30"}
-        )
-        with self.assertRaisesRegex(ValueError, "must match scenario input"):
-            invalid = scenario.model_copy(update={"assumption_bindings": bindings})
-            build_greenwald_valuation_scenarios(asset, epv, [invalid])
+        values = scenario.model_dump()
+        values["assumption_bindings"]["normalized_tax_rate"]["value"] = "0.30"
+        with self.assertRaisesRegex(ValidationError, "must match scenario input"):
+            GreenwaldValuationScenario(**values)
 
     def test_assumptions_must_match_information_cutoff(self):
         asset, epv = _inputs()
