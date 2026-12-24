@@ -38,25 +38,6 @@ assuming a tax shield. The capitalization rate is a user-supplied no-growth
 capitalization assumption. These models do not infer sustainable earnings,
 maintenance capex, tax rates, or cost of capital from SEC data.
 
-## Growth/fade valuation
-
-Use `build_greenwald_growth_fade_valuation` only after a normalized EPV bridge
-has been explicitly reviewed. The model starts with that bridge's sustainable
-earnings and requires separately sourced, cutoff-matched assumptions for each
-explicit forecast year's growth rate, terminal growth, discount rate and
-preferred claims. It discounts year-end sustainable-earnings projections and
-a Gordon-growth terminal value after the final forecast year, then deducts the
-EPV bridge's net debt and the explicit preferred claim before dividing by its
-diluted share count.
-
-The growth path is not estimated from historical SEC facts. A discount rate
-must exceed terminal growth; all rates are dimensionless and preferred claims
-must use the EPV monetary unit. Negative starting sustainable earnings remain
-negative through the calculation. The output validates its projections and
-present values against the attached assumptions and retains the original EPV
-bridge, cutoff, source and assumption lineage. This is a calculation contract,
-not evidence that any growth or discount assumption is economically justified.
-
 ## Accounting normalization inputs
 
 Use `GreenwaldAccountingNormalization` to preserve selected reported metrics separately from analyst adjustments. Each `GreenwaldNormalizedMetric` records its reported value, unit, normalized period, optional source `reported_period`, evidence IDs and selection rationale; its normalized value is the reported value plus signed, explicitly sourced adjustments. `reported_period` makes an LTM roll-forward or other cross-period construction explicit rather than implying the base reported value came from the target period. Adjustments must cite attached SEC/dossier evidence, an attached analyst assumption, or both. Unresolved comparison IDs remain visible rather than being silently adjudicated. See the [accounting normalization design](../contexts/design/knowledge/greenwald_accounting.md).
@@ -150,3 +131,8 @@ cutoff, the calculations reconcile, unresolved conflicts and external research
 requirements remain visible, and the final report can be reproduced from its
 inputs. Facts, calculations, analyst assumptions and external evidence must
 not be presented as interchangeable categories.
+
+
+## Value-creation factors
+
+`build_greenwald_value_creation_analysis` computes ROIC, the ROIC-WACC spread, economic profit and implied growth from four explicit analyst assumptions: NOPAT, invested capital, WACC and reinvestment rate. NOPAT and invested capital must share the same monetary unit; WACC and reinvestment rate are dimensionless; WACC must be positive, while reinvestment rate is left uncapped so explicit disinvestment or reinvestment above NOPAT is representable. All assumptions must share the analysis cutoff. Negative NOPAT is retained and can produce negative ROIC, economic profit and implied growth. The calculation does not establish a competitive advantage or infer any input from SEC data.
