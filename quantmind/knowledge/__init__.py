@@ -57,6 +57,10 @@ from quantmind.knowledge.greenwald_evidence_review import (
     GreenwaldEvidenceReview,
     build_greenwald_evidence_review,
 )
+from quantmind.knowledge.greenwald_franchise_value import (
+    GreenwaldFranchiseValueAnalysis,
+    build_greenwald_franchise_value_analysis,
+)
 from quantmind.knowledge.greenwald_validation import (
     GreenwaldCriterionValidation,
     GreenwaldValidationReport,
