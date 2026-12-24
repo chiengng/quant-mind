@@ -308,7 +308,8 @@ def map_sec_greenwald_metric_candidates(
                 "the explicit registry mapping is provisional pending concept validation.",
             )
         else:
-            if not qnames:
+            concept_qname = next(iter(qnames), None)
+            if concept_qname is None:
                 status = "taxonomy_concept_not_found"
                 local_warnings = (
                     "The exact tag was not found in the accession-matched taxonomy DTS.",
@@ -323,7 +324,7 @@ def map_sec_greenwald_metric_candidates(
                 concept = next(
                     item
                     for item in taxonomy.concepts
-                    if item.qname == qnames[0]
+                    if item.qname == concept_qname
                 )
                 namespace_status = _mapping_namespace_status(
                     mapping, concept.qname
