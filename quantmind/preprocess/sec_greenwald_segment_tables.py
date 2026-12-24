@@ -98,7 +98,7 @@ def discover_sec_greenwald_segment_tables(
 
     for table in table_index.tables:
         text = _table_text(table)
-        dimensions = tuple(
+        dimensions: tuple[SegmentBusinessMixDimension, ...] = tuple(
             dimension
             for dimension, pattern in _DIMENSION_PATTERNS
             if pattern.search(text)
