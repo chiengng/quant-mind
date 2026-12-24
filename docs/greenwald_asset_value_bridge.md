@@ -2,7 +2,9 @@
 
 `build_greenwald_asset_value_bridge` converts explicit asset marks into the
 existing liquidation or reproduction NAV model while preserving source
-lineage.
+lineage. Both the bridge and the underlying `AssetValuation` model retain an
+explicit monetary unit and diluted-share unit, and validate their scale pairing
+at construction and deserialization.
 
 Asset names must be unique within a valuation so duplicate line items cannot
 silently inflate net asset value. Every asset input cites attached evidence.
