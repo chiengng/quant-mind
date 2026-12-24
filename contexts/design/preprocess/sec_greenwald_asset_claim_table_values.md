@@ -37,3 +37,8 @@ Missing headers and cells remain unknown, not zero.
 Offline tests cover explicit unit/period context, raw source cell retention,
 footnote references, ambiguous numeric text and unknown coverage when no
 asset/claims tables are available.
+
+
+### Table caption and summary context
+
+Asset/claims cell candidates retain the table caption and summary separately from column-header context. Explicit period and unit signals may be read from either table-level context or the column header, while report dates are not substituted for missing periods and no scale or currency conversion is applied.
