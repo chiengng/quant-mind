@@ -10,7 +10,9 @@ from quantmind.knowledge.greenwald import (
     AssetValueLine,
     EarningsPowerValuation,
 )
-from quantmind.knowledge.greenwald_asset_valuation import GreenwaldAssetValueBridge
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+)
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
 )
@@ -97,7 +99,9 @@ def _scenario(**overrides):
 class GreenwaldValuationScenarioTests(unittest.TestCase):
     def test_base_scenario_reconciles_with_franchise_value_bridge(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
         self.assertEqual(result.normalized_operating_earnings, Decimal("100"))
         self.assertEqual(result.sustainable_earnings, Decimal("65.00"))
         self.assertEqual(result.earnings_power_enterprise_value, Decimal("650"))
@@ -135,7 +139,9 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
 
     def test_requires_unique_scenario_names(self):
         asset, epv = _inputs()
-        with self.assertRaisesRegex(ValueError, "scenario names must be unique"):
+        with self.assertRaisesRegex(
+            ValueError, "scenario names must be unique"
+        ):
             build_greenwald_valuation_scenarios(
                 asset, epv, [_scenario(), _scenario()]
             )
