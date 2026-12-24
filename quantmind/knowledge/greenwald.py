@@ -313,6 +313,20 @@ class GreenwaldNormalizedMetric(BaseModel):
         default_factory=list
     )
 
+    @model_validator(mode="after")
+    def require_comparable_adjustments(self) -> "GreenwaldNormalizedMetric":
+        """Keep every adjustment on the metric's reporting basis."""
+        for adjustment in self.adjustments:
+            if adjustment.unit != self.unit:
+                raise ValueError(
+                    "normalization adjustment unit must match metric unit"
+                )
+            if adjustment.period != self.period:
+                raise ValueError(
+                    "normalization adjustment period must match metric period"
+                )
+        return self
+
     @property
     def normalized_value(self) -> Decimal:
         """Return reported value plus signed, explicitly documented adjustments."""
