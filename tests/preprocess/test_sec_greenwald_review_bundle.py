@@ -15,6 +15,10 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
 )
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    SecGreenwaldSegmentTableReview,
+)
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
@@ -169,3 +173,31 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_builds_segment_table_reviews_from_supplied_indexes(self):
+        table_index = SecFilingTableIndex(
+            issuer_cik="1",
+            issuer_name="Example",
+            tables=(),
+            footnotes=(),
+            warnings=("table index warning",),
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),), segment_table_indexes=(table_index,)
+        )
+
+        self.assertEqual(len(bundle.segment_tables), 1)
+        self.assertIsInstance(bundle.segment_tables[0], SecGreenwaldSegmentTableReview)
+        self.assertEqual(bundle.segment_tables[0].table_count, 0)
+        self.assertTrue(
+            any("unknown" in warning for warning in bundle.segment_tables[0].warnings)
+        )
+        self.assertIn("table index warning", bundle.warnings)
+
+    def test_missing_segment_table_indexes_remain_unknown(self):
+        bundle = build_sec_greenwald_review_bundle((fact(),))
+        self.assertIsNone(bundle.segment_tables)
+        self.assertTrue(
+            any("table-level business-mix coverage is unknown" in warning
+                for warning in bundle.warnings)
+        )
