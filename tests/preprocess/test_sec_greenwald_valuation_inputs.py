@@ -154,3 +154,18 @@ def test_missing_reviews_are_unknown_not_zero_or_absent():
     )
     assert franchise.segment_candidate_count == 0
     assert any("unknown" in item for item in franchise.warnings)
+
+
+def test_asset_and_claim_families_expose_extended_components_as_unknown_when_missing():
+    result = build_sec_greenwald_valuation_input_review(
+        SecGreenwaldMetricCandidateReview(candidates=(), unmapped_facts=(), warnings=())
+    )
+    asset = next(item for item in result.family_reviews if item.family == "asset_value")
+    claims = next(item for item in result.family_reviews if item.family == "liabilities_and_claims")
+    assert "short_term_investments" in asset.missing_metrics
+    assert "other_current_assets" in asset.missing_metrics
+    assert "deferred_tax_assets" in asset.missing_metrics
+    assert "operating_lease_liabilities" in claims.missing_metrics
+    assert "pension_obligations" in claims.missing_metrics
+    assert "noncontrolling_interests" in claims.missing_metrics
+    assert "preferred_stock_claims" in claims.missing_metrics
