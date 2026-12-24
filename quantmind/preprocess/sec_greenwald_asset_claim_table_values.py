@@ -41,6 +41,7 @@ class SecGreenwaldAssetClaimTableValueCandidate:
     row_label: str
     column_index: int
     header_context: tuple[str, ...]
+    table_context: tuple[str, ...]
     raw_value: str
     parsed_value: Decimal | None
     period_signals: tuple[str, ...]
@@ -143,7 +144,12 @@ def extract_sec_greenwald_asset_claim_table_values(
                 header_context = _header_context(
                     headers, column_index, cell.column_span
                 )
-                context_text = " ".join(header_context)
+                table_context = tuple(
+                    value
+                    for value in (table.caption, table.summary)
+                    if value and value.strip()
+                )
+                context_text = " ".join((*table_context, *header_context))
                 parsed = _parse_decimal(cell.text)
                 period_signals = tuple(
                     dict.fromkeys(_PERIOD.findall(context_text))
@@ -152,11 +158,11 @@ def extract_sec_greenwald_asset_claim_table_values(
                 local_warnings: list[str] = []
                 if not period_signals:
                     local_warnings.append(
-                        "No explicit period label was detected in the column header."
+                        "No explicit period label was detected in the table caption, summary or column header."
                     )
                 if not unit_signals:
                     local_warnings.append(
-                        "No explicit unit signal was detected; raw cell text is retained."
+                        "No explicit unit signal was detected in the table caption, summary, column header or cell; raw cell text is retained."
                     )
                 if parsed is None:
                     local_warnings.append(
@@ -175,6 +181,7 @@ def extract_sec_greenwald_asset_claim_table_values(
                         row_label=row_label,
                         column_index=column_index,
                         header_context=header_context,
+                        table_context=table_context,
                         raw_value=cell.text,
                         parsed_value=parsed,
                         period_signals=period_signals,
