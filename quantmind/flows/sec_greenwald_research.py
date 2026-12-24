@@ -466,6 +466,7 @@ async def collect_sec_greenwald_research(
         asset_claim_table_indexes=(filing_tables,),
         tax_rate_review=tax_rate_review,
         readiness=readiness,
+        taxonomies_by_accession=taxonomies_by_accession,
     )
 
     scopes = [

@@ -216,6 +216,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_bundle_kwargs["expected_cik"] == issuer.cik
     assert review_bundle_kwargs["capital_structure_risk"] is risk_index
     assert review_bundle_kwargs["metric_candidates"] is metric_review
+    assert review_bundle_kwargs["taxonomies_by_accession"] == {
+        "0000000001-25-000001": taxonomy_document.data
+    }
 
     metric_kwargs = sync_mocks["map_sec_greenwald_metric_candidates"].call_args
     assert metric_kwargs.args == (financials.facts,)

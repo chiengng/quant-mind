@@ -346,3 +346,7 @@ annualization, unit conversion, amendment selection, maintenance/growth split
 or valuation adjustment is performed. Missing counterpart facts are not zero.
 Use the diagnostic to direct filing and operating research, not as an input to
 owner earnings without analyst assessment.
+
+### Custom-taxonomy unusual-item discovery
+
+The unusual-item review can now use each fact's filing accession to consult the parsed taxonomy DTS. A custom concept is surfaced only when its local concept name is unique within that accession's parsed taxonomy and an English taxonomy label matches a narrow impairment, restructuring, litigation/settlement, asset-disposal, debt-extinguishment, acquisition-cost, or discontinued-operations phrase. The lead retains the original fact, concept QName, matched label, and taxonomy source URL. This is discovery evidence only: labels can be broad or context-dependent, and the system does not decide recurrence, cash/non-cash treatment, materiality, tax effects, or whether an adjustment belongs in normalized earnings. Missing taxonomy or labels do not imply that unusual items are absent.
