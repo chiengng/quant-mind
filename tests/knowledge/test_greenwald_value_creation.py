@@ -61,9 +61,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             nopat_assumption=_assumption("nopat", "-20", "USD millions")
         )
 
-        self.assertEqual(
-            result.return_on_invested_capital, Decimal("-0.02")
-        )
+        self.assertEqual(result.return_on_invested_capital, Decimal("-0.02"))
         self.assertEqual(result.economic_profit, Decimal("-100.00"))
         self.assertEqual(result.implied_growth_rate, Decimal("-0.008"))
 
@@ -101,7 +99,6 @@ class GreenwaldValueCreationTests(unittest.TestCase):
             GreenwaldValueCreationAnalysis.model_validate(
                 {
                     **result.model_dump(),
-                    "economic_profit": result.economic_profit
-                    + Decimal("1"),
+                    "economic_profit": result.economic_profit + Decimal("1"),
                 }
             )
