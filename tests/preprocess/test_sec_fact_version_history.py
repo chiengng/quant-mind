@@ -73,6 +73,20 @@ class SecFactVersionHistoryTests(unittest.TestCase):
         )
         self.assertEqual(len(history.versions), 2)
         self.assertEqual(history.revision_candidates, ())
+        self.assertEqual(len(history.same_accession_conflicts), 1)
+        conflict = history.same_accession_conflicts[0]
+        self.assertEqual(conflict.accession_number, "0001-25-000001")
+        self.assertEqual(conflict.distinct_values, ("100", "95"))
+        self.assertEqual(len(conflict.versions), 2)
+
+    def test_identical_same_accession_duplicates_are_not_conflicts(self):
+        history = index_sec_fact_version_history(
+            (
+                fact("100.0", "0001-25-000001", date(2026, 2, 1)),
+                fact("100.00", "0001-25-000001", date(2026, 2, 1)),
+            )
+        )
+        self.assertEqual(history.same_accession_conflicts, ())
 
     def test_different_units_and_periods_are_not_compared(self):
         history = index_sec_fact_version_history(
