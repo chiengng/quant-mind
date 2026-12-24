@@ -2,8 +2,8 @@
 
 ## Quick Summary
 
-- **Purpose**: Define auditable domain contracts for the first two Greenwald valuation lenses.
-- **Read when**: Adding or using asset-based valuation or earnings-power valuation.
+- **Purpose**: Define auditable domain contracts for Greenwald asset value, EPV, and downstream valuation comparisons.
+- **Read when**: Adding or using asset-based valuation, earnings-power valuation, or downstream valuation comparisons.
 - **Load next**: See the user-facing [Greenwald valuation guide](../../../docs/greenwald_valuation.md) and canonical models in `quantmind/knowledge/greenwald.py`.
 - **Status**: Asset value, EPV, franchise-residual analysis, scenario sensitivity, margin-of-safety calculations, and criterion-level validation artifacts are implemented. Automated accounting adjudication, economic moat assessment, growth/fade valuation, and portfolio risk remain later work.
 
@@ -24,7 +24,7 @@ Each asset line records a reported amount and a user-supplied adjusted amount. A
 
 EPV is a no-growth capitalization of sustainable earnings. Every normalization adjustment must use the same reporting period and unit as its parent metric; cross-period or cross-unit adjustments must be explicitly normalized before inclusion. The model starts with reported operating earnings, applies individually signed and explained normalization adjustments, applies an explicit normalized tax rate, deducts after-tax maintenance capital expenditure, and capitalizes the result at an explicit rate. Net debt is then deducted to derive equity value and diluted per-share value.
 
-Maintenance capex is named and supplied after tax so the model does not quietly assume a tax shield. A negative sustainable earnings result remains negative; the model does not clamp values or invent a floor.
+Maintenance capex is named and supplied after tax so the model does not quietly assume a tax shield. A negative sustainable earnings result remains negative; the model does not clamp values or invent a floor. The evidence-linked EPV bridge retains the selected normalized metric, each adjustment's provenance, and the mapping from every additional EPV input to its analyst assumption.
 
 ## Evidence and assumptions
 
@@ -34,4 +34,4 @@ SEC extraction can populate reported facts and source citations, but it cannot i
 
 ## Out of scope
 
-Asset value and EPV are independent lenses, not additive components. Growth valuation, franchise fade, value-creation factors, competitive-advantage assessment, margin of safety, market prices, and portfolio risk are not implemented here.
+Asset value and EPV remain independent lenses, not additive components. Franchise-residual analysis, scenario sensitivity, and margin-of-safety comparison are implemented as deterministic contracts; they do not establish moat durability, choose analyst inputs, or make investment recommendations. Growth/fade valuation, value-creation factors, automated competitive-advantage assessment, and portfolio risk remain later work.
