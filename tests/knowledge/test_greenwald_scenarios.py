@@ -37,7 +37,6 @@ def _inputs():
             company="Example Co",
             valuation_basis="reproduction",
             business_viability="viable",
-            unit="USD millions",
             period="FY2025",
             assets=[
                 AssetValueLine(
