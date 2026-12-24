@@ -304,3 +304,21 @@ resolution and incomplete DTS relationships can prevent a match. The output
 does not label a dimension as a business segment, geography, product, or
 operating unit; it does not aggregate facts, decide reportability, or infer
 business mix. Those remain analyst-reviewed.
+
+
+### Capex versus depreciation diagnostics
+
+`assess_sec_capex_reinvestment` pairs reported US-GAAP capital expenditure
+and depreciation/amortization observations only when issuer, unit, period
+start/end and accession match exactly. It preserves the underlying facts and
+reports the absolute capex-to-depreciation ratio as a historical diagnostic.
+Conflicting same-context values remain visible as unresolved candidates.
+
+This comparison is not an estimate of maintenance capital expenditure.
+Depreciation is an accounting allocation, not a replacement-cost appraisal;
+reported capex can include maintenance, expansion, acquisitions or other
+investment, and a single period ratio does not distinguish them. No
+annualization, unit conversion, amendment selection, maintenance/growth split
+or valuation adjustment is performed. Missing counterpart facts are not zero.
+Use the diagnostic to direct filing and operating research, not as an input to
+owner earnings without analyst assessment.
