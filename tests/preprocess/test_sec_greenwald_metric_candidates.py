@@ -465,8 +465,12 @@ def test_custom_taxonomy_metric_discovery_rejects_ambiguous_concepts_and_labels(
     source = fact(taxonomy="issuer", tag="AmbiguousSales")
     dts = SimpleNamespace(
         concepts=(
-            SimpleNamespace(name="AmbiguousSales", qname="{urn:a}AmbiguousSales"),
-            SimpleNamespace(name="AmbiguousSales", qname="{urn:b}AmbiguousSales"),
+            SimpleNamespace(
+                name="AmbiguousSales", qname="{urn:a}AmbiguousSales"
+            ),
+            SimpleNamespace(
+                name="AmbiguousSales", qname="{urn:b}AmbiguousSales"
+            ),
         ),
         labels=(
             SimpleNamespace(
