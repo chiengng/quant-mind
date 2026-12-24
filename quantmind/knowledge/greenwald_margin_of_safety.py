@@ -129,7 +129,8 @@ def build_greenwald_margin_of_safety_analysis(
         raise ValueError(
             "valuation and market-price information cutoffs must match"
         )
-    if not valuation.unit.startswith(market_price.currency):
+    valuation_currency = valuation.unit.split(maxsplit=1)[0]
+    if valuation_currency.upper() != market_price.currency.upper():
         raise ValueError("market-price currency must match valuation currency")
     required_margin_of_safety = Decimal(margin_of_safety_assumption.value)
     if not Decimal("0") <= required_margin_of_safety <= Decimal("1"):
