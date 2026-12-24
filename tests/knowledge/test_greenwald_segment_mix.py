@@ -1,4 +1,5 @@
 """Tests for explicit-evidence segment revenue mix concentration."""
+
 import datetime
 from decimal import Decimal
 
