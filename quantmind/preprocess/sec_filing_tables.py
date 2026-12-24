@@ -93,7 +93,6 @@ class SecFilingTableEvidence:
     source_sha256: str | None
     source_retrieved_at: str | None
     source_record: TableSourceRecord
-    warnings: tuple[str, ...] = ()
 
     @property
     def row_count(self) -> int:
@@ -130,6 +129,7 @@ class SecFilingFootnoteEvidence:
     source_sha256: str | None
     source_retrieved_at: str | None
     source_record: TableSourceRecord
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
