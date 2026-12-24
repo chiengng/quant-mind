@@ -181,7 +181,7 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldTopicCoverage,
     index_sec_greenwald_dossier,
 )
-from quantmind.preprocess.sec_greenwald_review_bundle import (\n    SecGreenwaldReviewBundle,\n    build_sec_greenwald_review_bundle,\n)\nfrom quantmind.preprocess.sec_greenwald_readiness import (
+from quantmind.preprocess.sec_greenwald_review_bundle import (\n    SecGreenwaldDimensionalReview,\n    SecGreenwaldReviewBundle,\n    build_sec_greenwald_review_bundle,\n)\nfrom quantmind.preprocess.sec_greenwald_readiness import (
     CriterionReadinessStatus,
     GreenwaldCriterion,
     SecGreenwaldCriterionReadiness,
@@ -342,7 +342,7 @@ __all__ = [
     "GreenwaldEvidenceKind",
     "GreenwaldResearchTopic",
     "SecGreenwaldComparisonCandidate",
-    "SecGreenwaldReviewBundle",\n    "build_sec_greenwald_review_bundle",\n    "SecGreenwaldDossier",
+    "SecGreenwaldDimensionalReview",\n    "SecGreenwaldReviewBundle",\n    "build_sec_greenwald_review_bundle",\n    "SecGreenwaldDossier",
     "SecGreenwaldEvidenceRecord",
     "SecGreenwaldFilingRef",
     "SecGreenwaldTopicCoverage",
