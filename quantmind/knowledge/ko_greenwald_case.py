@@ -204,6 +204,7 @@ def build_ko_greenwald_case() -> KoGreenwaldCase:
                 reported_value=D("13.762"),
                 unit="USD billions",
                 period=PERIOD,
+                reported_period="FY2025",
                 evidence_ids=["sec:fy2025-operating-income"],
                 selection_rationale=(
                     "FY2025 filed operating income is the base. Roll forward "
