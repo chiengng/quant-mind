@@ -9,6 +9,7 @@ import pytest
 
 from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    DEFAULT_METRIC_DEFINITIONS,
     SecGreenwaldMetricDefinition,
     map_sec_greenwald_metric_candidates,
 )
@@ -342,3 +343,33 @@ def test_empty_facts_are_unknown_coverage():
     review = map_sec_greenwald_metric_candidates(())
     assert review.candidates == ()
     assert any("unknown" in warning for warning in review.warnings)
+
+
+def test_extended_asset_and_claim_tags_are_exactly_registered():
+    definitions = {
+        (item.taxonomy, item.tag): item for item in DEFAULT_METRIC_DEFINITIONS
+    }
+    expected = {
+        ("us-gaap", "ShortTermInvestments"): "short_term_investments",
+        ("us-gaap", "OtherCurrentAssets"): "other_current_assets",
+        ("us-gaap", "DeferredIncomeTaxAssetsNet"): "deferred_tax_assets",
+        (
+            "us-gaap",
+            "OperatingLeaseLiabilityCurrent",
+        ): "operating_lease_liabilities_current",
+        (
+            "us-gaap",
+            "OperatingLeaseLiabilityNoncurrent",
+        ): "operating_lease_liabilities_noncurrent",
+        (
+            "us-gaap",
+            "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
+        ): "pension_obligations",
+        ("us-gaap", "MinorityInterest"): "noncontrolling_interests",
+        (
+            "us-gaap",
+            "PreferredStocksIncludingAdditionalPaidInCapital",
+        ): "preferred_stock_claims",
+    }
+    for key, metric in expected.items():
+        assert definitions[key].metric == metric
