@@ -88,17 +88,17 @@ from quantmind.preprocess.sec_dimensional_facts import (
     SecDimensionalMember,
     inventory_inline_dimensional_facts,
 )
-from quantmind.preprocess.sec_discrete_quarters import (
-    SecDiscreteQuarterCandidate,
-    SecDiscreteQuarterReview,
-    derive_sec_discrete_quarter_candidates,
-)
 from quantmind.preprocess.sec_dimensional_taxonomy import (
     DimensionAssessmentStatus,
     SecDimensionalTaxonomyAssessment,
     SecDimensionalTaxonomyMatch,
     SecDimensionalTaxonomyReview,
     assess_dimensional_facts_against_taxonomy,
+)
+from quantmind.preprocess.sec_discrete_quarters import (
+    SecDiscreteQuarterCandidate,
+    SecDiscreteQuarterReview,
+    derive_sec_discrete_quarter_candidates,
 )
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
