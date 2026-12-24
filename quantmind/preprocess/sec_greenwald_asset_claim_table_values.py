@@ -8,7 +8,6 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableCell,
-    SecFilingTableEvidence,
     SecFilingTableRow,
 )
 from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
