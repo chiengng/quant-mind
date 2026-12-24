@@ -795,4 +795,3 @@ def test_missing_capital_structure_risk_index_remains_unknown():
         "category-level coverage is unknown" in warning
         for warning in automated.warnings
     )
-
