@@ -8,11 +8,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
-    _share_count_unit,
     AssetValuation,
     AssetValueLine,
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
+    _share_count_unit,
 )
 
 
