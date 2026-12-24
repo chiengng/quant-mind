@@ -12,11 +12,14 @@ from quantmind.knowledge.greenwald import (
     AssetValueLine,
     EarningsAdjustment,
     EarningsPowerValuation,
+    GreenwaldAccountingAdjustment,
+    GreenwaldAccountingNormalization,
     GreenwaldAnalystAssumption,
     GreenwaldAssessment,
     GreenwaldDerivedValue,
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
+    GreenwaldNormalizedMetric,
 )
 
 
@@ -239,6 +242,152 @@ class GreenwaldAssessmentTests(unittest.TestCase):
                 description="Confirm asset condition.",
                 reason="Filing disclosures cannot establish condition.",
                 status="provided",
+            )
+
+
+class GreenwaldAccountingNormalizationTests(unittest.TestCase):
+    def test_normalized_metric_keeps_reported_value_and_adjustments_separate(
+        self,
+    ):
+        normalization = GreenwaldAccountingNormalization(
+            **_provenance(),
+            company="Example Co",
+            evidence=[
+                GreenwaldEvidenceReference(
+                    evidence_id="sec:operating-income",
+                    relationship="supports",
+                    interpretation="Reported FY2025 operating income.",
+                ),
+                GreenwaldEvidenceReference(
+                    evidence_id="sec:restructuring-charge",
+                    relationship="context",
+                    interpretation="Disclosed restructuring charge.",
+                ),
+            ],
+            assumptions=[
+                GreenwaldAnalystAssumption(
+                    name="Cyclical margin adjustment",
+                    value="5",
+                    unit="USD millions",
+                    rationale="Through-cycle analyst estimate.",
+                    as_of=datetime(2026, 12, 20, tzinfo=timezone.utc),
+                    source=SourceRef(
+                        kind="manual", uri="research://cycle-adjustment"
+                    ),
+                )
+            ],
+            metrics=[
+                GreenwaldNormalizedMetric(
+                    name="Operating earnings",
+                    reported_value=Decimal("100"),
+                    unit="USD millions",
+                    period="FY2025",
+                    evidence_ids=["sec:operating-income"],
+                    selection_rationale="Selected the issuer's filed annual statement.",
+                    adjustments=[
+                        GreenwaldAccountingAdjustment(
+                            description="Remove non-recurring restructuring charge",
+                            amount=Decimal("8"),
+                            unit="USD millions",
+                            period="FY2025",
+                            rationale="Disclosed as a separate restructuring charge.",
+                            evidence_ids=["sec:restructuring-charge"],
+                        ),
+                        GreenwaldAccountingAdjustment(
+                            description="Normalize cyclical margin",
+                            amount=Decimal("-5"),
+                            unit="USD millions",
+                            period="FY2025",
+                            rationale="Analyst through-cycle adjustment.",
+                            assumption_names=["Cyclical margin adjustment"],
+                        ),
+                    ],
+                )
+            ],
+            unresolved_comparison_ids=["comparison:duplicate-operating-income"],
+        )
+        metric = normalization.metrics[0]
+        self.assertEqual(metric.reported_value, Decimal("100"))
+        self.assertEqual(metric.normalized_value, Decimal("103"))
+        restored = GreenwaldAccountingNormalization.model_validate_json(
+            normalization.model_dump_json()
+        )
+        self.assertEqual(restored, normalization)
+
+    def test_adjustment_requires_evidence_or_assumption_provenance(self):
+        with self.assertRaises(ValidationError):
+            GreenwaldAccountingAdjustment(
+                description="Untraceable adjustment",
+                amount=Decimal("10"),
+                rationale="No supporting material.",
+            )
+
+    def test_normalization_rejects_unattached_adjustment_evidence(self):
+        with self.assertRaises(ValidationError):
+            GreenwaldAccountingNormalization(
+                **_provenance(),
+                company="Example Co",
+                evidence=[
+                    GreenwaldEvidenceReference(
+                        evidence_id="sec:operating-income",
+                        relationship="supports",
+                        interpretation="Reported operating income.",
+                    )
+                ],
+                metrics=[
+                    GreenwaldNormalizedMetric(
+                        name="Operating earnings",
+                        reported_value=Decimal("100"),
+                        unit="USD millions",
+                        period="FY2025",
+                        evidence_ids=["sec:operating-income"],
+                        selection_rationale="Selected filed annual statement.",
+                        adjustments=[
+                            GreenwaldAccountingAdjustment(
+                                description="Unsupported adjustment",
+                                amount=Decimal("10"),
+                                unit="USD millions",
+                                period="FY2025",
+                                rationale="Missing supporting evidence.",
+                                evidence_ids=["missing:evidence"],
+                            )
+                        ],
+                    )
+                ],
+            )
+
+    def test_adjustment_must_match_metric_unit_and_period(self):
+        with self.assertRaises(ValidationError):
+            GreenwaldAccountingNormalization(
+                **_provenance(),
+                company="Example Co",
+                evidence=[
+                    GreenwaldEvidenceReference(
+                        evidence_id="sec:operating-income",
+                        relationship="supports",
+                        interpretation="Reported operating income.",
+                    )
+                ],
+                metrics=[
+                    GreenwaldNormalizedMetric(
+                        name="Operating earnings",
+                        reported_value=Decimal("100"),
+                        unit="USD millions",
+                        period="FY2025",
+                        evidence_ids=["sec:operating-income"],
+                        selection_rationale="Selected filed annual statement.",
+                        adjustments=[
+                            GreenwaldAccountingAdjustment(
+                                description="Misaligned adjustment",
+                                amount=Decimal("10"),
+                                unit="USD",
+                                period="FY2024",
+                                rationale="Wrong unit and period.",
+                                evidence_ids=["sec:operating-income"],
+                            )
+                        ],
+                    )
+                ],
             )
 
 

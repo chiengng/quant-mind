@@ -269,3 +269,123 @@ class GreenwaldAssessment(FlattenKnowledge):
                 "or derived values"
             )
         return self
+
+
+class GreenwaldAccountingAdjustment(BaseModel):
+    """Signed normalization adjustment with explicit provenance."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    description: str = Field(min_length=1)
+    amount: Decimal
+    unit: str = Field(min_length=1)
+    period: str = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    evidence_ids: list[str] = Field(default_factory=list)
+    assumption_names: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_provenance(self) -> "GreenwaldAccountingAdjustment":
+        """Require evidence or an explicit analyst assumption for each adjustment."""
+        if not self.evidence_ids and not self.assumption_names:
+            raise ValueError(
+                "an adjustment requires evidence_ids or assumption_names"
+            )
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("adjustment evidence_ids must be unique")
+        if len(self.assumption_names) != len(set(self.assumption_names)):
+            raise ValueError("adjustment assumption_names must be unique")
+        return self
+
+
+class GreenwaldNormalizedMetric(BaseModel):
+    """One selected reported metric plus explicit signed normalization items."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str = Field(min_length=1)
+    reported_value: Decimal
+    unit: str = Field(min_length=1)
+    period: str = Field(min_length=1)
+    evidence_ids: list[str] = Field(min_length=1)
+    selection_rationale: str = Field(min_length=1)
+    adjustments: list[GreenwaldAccountingAdjustment] = Field(
+        default_factory=list
+    )
+
+    @property
+    def normalized_value(self) -> Decimal:
+        """Return reported value plus signed, explicitly documented adjustments."""
+        return self.reported_value + sum(
+            (item.amount for item in self.adjustments), Decimal("0")
+        )
+
+
+class GreenwaldAccountingNormalization(FlattenKnowledge):
+    """Auditable normalized accounting inputs for one issuer and period set.
+
+    This artifact records analyst selections and adjustments; it does not
+    choose authoritative SEC facts or resolve comparison candidates.
+    """
+
+    item_type: Literal["greenwald_accounting_normalization"] = (
+        "greenwald_accounting_normalization"
+    )
+
+    company: str = Field(min_length=1)
+    metrics: list[GreenwaldNormalizedMetric] = Field(min_length=1)
+    evidence: list[GreenwaldEvidenceReference] = Field(min_length=1)
+    assumptions: list[GreenwaldAnalystAssumption] = Field(default_factory=list)
+    unresolved_comparison_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_normalization_traceability(
+        self,
+    ) -> "GreenwaldAccountingNormalization":
+        """Validate all selections and adjustments against attached provenance."""
+        evidence_ids = {item.evidence_id for item in self.evidence}
+        assumption_names = {item.name for item in self.assumptions}
+        if len(evidence_ids) != len(self.evidence):
+            raise ValueError("evidence references must have unique evidence_id")
+        if len(assumption_names) != len(self.assumptions):
+            raise ValueError("analyst assumption names must be unique")
+        metric_keys = [
+            (item.name, item.period, item.unit) for item in self.metrics
+        ]
+        if len(metric_keys) != len(set(metric_keys)):
+            raise ValueError(
+                "normalized metric name/period/unit keys must be unique"
+            )
+        for metric in self.metrics:
+            missing = set(metric.evidence_ids) - evidence_ids
+            if missing:
+                raise ValueError(
+                    "metric references evidence not attached to the "
+                    f"normalization: {sorted(missing)}"
+                )
+            if len(metric.evidence_ids) != len(set(metric.evidence_ids)):
+                raise ValueError("metric evidence_ids must be unique")
+            for adjustment in metric.adjustments:
+                if (
+                    adjustment.unit != metric.unit
+                    or adjustment.period != metric.period
+                ):
+                    raise ValueError(
+                        "adjustment unit and period must match "
+                        "the normalized metric"
+                    )
+                missing_evidence = set(adjustment.evidence_ids) - evidence_ids
+                missing_assumptions = (
+                    set(adjustment.assumption_names) - assumption_names
+                )
+                if missing_evidence or missing_assumptions:
+                    raise ValueError(
+                        "adjustment references unattached provenance: "
+                        f"evidence={sorted(missing_evidence)}, "
+                        f"assumptions={sorted(missing_assumptions)}"
+                    )
+        if len(self.unresolved_comparison_ids) != len(
+            set(self.unresolved_comparison_ids)
+        ):
+            raise ValueError("unresolved_comparison_ids must be unique")
+        return self
