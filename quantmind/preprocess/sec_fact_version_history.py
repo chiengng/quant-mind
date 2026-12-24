@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact
 
@@ -116,7 +117,8 @@ def index_sec_fact_version_history(
     for key, items in grouped.items():
         accessions = {item.accession_number for item in items}
         values = tuple(sorted({item.value for item in items}))
-        if len(accessions) < 2 or len(values) < 2:
+        numeric_values = {Decimal(item.value) for item in items}
+        if len(accessions) < 2 or len(numeric_values) < 2:
             continue
         ordered = tuple(
             sorted(
