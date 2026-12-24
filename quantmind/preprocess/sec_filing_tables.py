@@ -395,14 +395,19 @@ def _html_tables(
                 column_span = _positive_span(cell.get("colspan"))
                 while any(
                     occupied_columns.get(column, -1) > row_index
-                    for column in range(column_cursor, column_cursor + column_span)
+                    for column in range(
+                        column_cursor, column_cursor + column_span
+                    )
                 ):
                     column_cursor += 1
                 column_start = column_cursor
                 if row_span > 1:
-                    for column in range(column_start, column_start + column_span):
+                    for column in range(
+                        column_start, column_start + column_span
+                    ):
                         occupied_columns[column] = max(
-                            occupied_columns.get(column, -1), row_index + row_span
+                            occupied_columns.get(column, -1),
+                            row_index + row_span,
                         )
                 text = _collapse(" ".join(cell.itertext()))
                 text_truncated = len(text) > max_cell_chars
