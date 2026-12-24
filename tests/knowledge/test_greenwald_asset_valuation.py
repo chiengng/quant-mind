@@ -131,7 +131,6 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must match the nested"):
             type(bridge).model_validate(payload)
 
-
     def test_bridge_period_must_match_nested_valuation(self):
         bridge = build_greenwald_asset_value_bridge(**_inputs())
         payload = bridge.model_dump()
