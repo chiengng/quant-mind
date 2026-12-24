@@ -424,6 +424,7 @@ def test_current_accrued_liabilities_has_exact_instant_mapping():
     assert definition.metric == "accrued_liabilities_current"
     assert definition.period_type == "instant"
 
+
 def test_custom_taxonomy_label_creates_discovery_only_metric_lead():
     source = fact(taxonomy="issuer", tag="NetSalesFromBeverages")
     qname = "{https://example.com/issuer}NetSalesFromBeverages"
