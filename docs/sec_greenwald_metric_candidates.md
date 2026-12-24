@@ -45,10 +45,10 @@ The explicit US-GAAP registry includes common candidates for:
 - Asset and liability evidence: cash, receivables, inventory, property/plant
   and equipment, goodwill, finite- and indefinite-lived intangibles, operating
   lease right-of-use assets, accounts payable, current liabilities, current
-  debt, long-term debt and stockholders' equity. The registry also includes short-term
-investments, other current assets, deferred tax assets, operating lease
-liabilities, pension obligations, noncontrolling interests and preferred
-stock claims.
+  debt, long-term debt and stockholders' equity. The registry also includes
+  short-term investments, other current assets, deferred tax assets, current
+  and noncurrent operating lease liabilities, pension obligations,
+  noncontrolling interests and preferred stock claims.
 - Shareholder claims and distributions: weighted-average diluted shares,
   common shares outstanding, common dividends paid and common share
   repurchases.
