@@ -174,6 +174,72 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         ):
             GreenwaldMarginOfSafetyAnalysis(**payload)
 
+    def test_subsequent_market_price_requires_explicit_opt_in(self):
+        valuation_cutoff = datetime(2026, 9, 30, tzinfo=timezone.utc)
+        valuation = _valuation(as_of=valuation_cutoff)
+        price = _price(as_of=datetime(2026, 12, 24, tzinfo=timezone.utc))
+        assumption = _margin_assumption(as_of=valuation_cutoff)
+
+        with self.assertRaisesRegex(ValueError, "allow_subsequent_market_price=True"):
+            build_greenwald_margin_of_safety_analysis(
+                valuation,
+                price,
+                reference_basis="earnings_power",
+                margin_of_safety_assumption=assumption,
+            )
+
+        result = build_greenwald_margin_of_safety_analysis(
+            valuation,
+            price,
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=assumption,
+            allow_subsequent_market_price=True,
+        )
+        self.assertEqual(result.as_of, valuation_cutoff)
+        self.assertEqual(result.market_price_as_of, price.as_of)
+
+    def test_subsequent_market_price_cannot_predate_valuation_cutoff(self):
+        valuation_cutoff = datetime(2026, 9, 30, tzinfo=timezone.utc)
+        with self.assertRaisesRegex(ValueError, "must not predate"):
+            build_greenwald_margin_of_safety_analysis(
+                _valuation(as_of=valuation_cutoff),
+                _price(as_of=datetime(2026, 9, 29, tzinfo=timezone.utc)),
+                reference_basis="earnings_power",
+                margin_of_safety_assumption=_margin_assumption(
+                    as_of=valuation_cutoff
+                ),
+                allow_subsequent_market_price=True,
+            )
+
+    def test_serialized_analysis_rejects_price_before_valuation_cutoff(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        payload = result.model_dump()
+        payload["market_price_as_of"] = datetime(
+            2026, 12, 23, tzinfo=timezone.utc
+        )
+        payload["as_of"] = datetime(2026, 12, 24, tzinfo=timezone.utc)
+        with self.assertRaisesRegex(
+            ValidationError, "must not predate valuation cutoff"
+        ):
+            GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+
+    def test_legacy_analysis_without_market_price_date_remains_readable(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        payload = result.model_dump()
+        payload.pop("market_price_as_of")
+        legacy = GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+        self.assertIsNone(legacy.market_price_as_of)
+
     def test_rejects_company_or_cutoff_mismatch(self):
         with self.assertRaisesRegex(ValueError, "company names must match"):
             build_greenwald_margin_of_safety_analysis(
