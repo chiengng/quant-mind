@@ -26,13 +26,52 @@ NarrativeUnusualItemCategory = Literal[
 _PATTERNS: tuple[
     tuple[NarrativeUnusualItemCategory, re.Pattern[str]], ...
 ] = (
-    ("impairment", re.compile(r"\b(goodwill|asset|long-lived|intangible)?\s*impairment\b", re.IGNORECASE)),
-    ("restructuring", re.compile(r"\b(restructuring|reorganization|severance|facility closure)\b", re.IGNORECASE)),
-    ("litigation_or_settlement", re.compile(r"\b(litigation|legal settlement|settlement (charge|expense|cost))\b", re.IGNORECASE)),
-    ("asset_disposal", re.compile(r"\b(gain|loss) on (sale|disposal)|\b(disposal|divestiture) of (business|asset|property)\b", re.IGNORECASE)),
-    ("debt_extinguishment", re.compile(r"\b(extinguishment|early retirement|repurchase) of (debt|notes|bonds)\b", re.IGNORECASE)),
-    ("acquisition_cost", re.compile(r"\b(acquisition|integration|transaction) (related )?(cost|expense)s?\b", re.IGNORECASE)),
-    ("discontinued_operations", re.compile(r"\bdiscontinued operations?\b", re.IGNORECASE)),
+    (
+        "impairment",
+        re.compile(
+            r"\\b(goodwill|asset|long-lived|intangible)?\\s*impairment\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "restructuring",
+        re.compile(
+            r"\\b(restructuring|reorganization|severance|facility closure)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "litigation_or_settlement",
+        re.compile(
+            r"\\b(litigation|legal settlement|settlement (charge|expense|cost))\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "asset_disposal",
+        re.compile(
+            r"\\b(gain|loss) on (sale|disposal)|\\b(disposal|divestiture) of (business|asset|property)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "debt_extinguishment",
+        re.compile(
+            r"\\b(extinguishment|early retirement|repurchase) of (debt|notes|bonds)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "acquisition_cost",
+        re.compile(
+            r"\\b(acquisition|integration|transaction) (related )?(cost|expense)s?\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "discontinued_operations",
+        re.compile(r"\\bdiscontinued operations?\\b", re.IGNORECASE),
+    ),
 )
 
 
@@ -58,7 +97,9 @@ class SecNarrativeUnusualItemReview:
     warnings: tuple[str, ...]
 
 
-def _excerpt(text: str, start: int, end: int, *, radius: int = 180) -> tuple[str, int, int]:
+def _excerpt(
+    text: str, start: int, end: int, *, radius: int = 180
+) -> tuple[str, int, int]:
     """Return a bounded source excerpt and its line offsets within the section."""
     excerpt_start = max(0, start - radius)
     excerpt_end = min(len(text), end + radius)
