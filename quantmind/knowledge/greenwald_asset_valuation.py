@@ -35,9 +35,13 @@ class GreenwaldAssetValueInput(BaseModel):
             raise ValueError("asset evidence_ids must be unique")
         changed = self.adjusted_value != self.reported_value
         if changed and not (self.adjustment_rationale or "").strip():
-            raise ValueError("asset adjustments require an adjustment_rationale")
+            raise ValueError(
+                "asset adjustments require an adjustment_rationale"
+            )
         if changed and not self.adjustment_assumption_name:
-            raise ValueError("asset adjustments require an adjustment_assumption_name")
+            raise ValueError(
+                "asset adjustments require an adjustment_assumption_name"
+            )
         if not changed and self.adjustment_assumption_name:
             raise ValueError(
                 "unchanged asset values must not bind an adjustment assumption"
