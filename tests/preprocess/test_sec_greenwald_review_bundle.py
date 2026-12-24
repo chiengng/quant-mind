@@ -5,9 +5,6 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
-from quantmind.preprocess.sec_greenwald_margins import (
-    build_sec_greenwald_margin_review,
-)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
@@ -107,19 +104,28 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         for warning in tax_review.warnings:
             self.assertIn(warning, bundle.warnings)
 
-    def test_preserves_reported_margin_review(self):
+    def test_assembles_ltm_and_valuation_input_reviews(self):
         metric_review = SecGreenwaldMetricCandidateReview(
             candidates=(),
             unmapped_facts=(),
             warnings=(),
         )
-        margin_review = build_sec_greenwald_margin_review(metric_review)
         bundle = build_sec_greenwald_review_bundle(
-            (fact(),), margin_review=margin_review
+            (fact(),), metric_candidates=metric_review
         )
-        self.assertIs(bundle.margin_review, margin_review)
-        for warning in margin_review.warnings:
-            self.assertIn(warning, bundle.warnings)
+
+        self.assertIsNotNone(bundle.ltm_candidates)
+        self.assertIsNotNone(bundle.valuation_inputs)
+        self.assertIs(bundle.valuation_inputs.ltm_review, bundle.ltm_candidates)
+        earnings_power = next(
+            item
+            for item in bundle.valuation_inputs.family_reviews
+            if item.family == "earnings_power"
+        )
+        self.assertEqual(earnings_power.ltm_candidate_count, 0)
+        self.assertTrue(
+            any("unknown, not zero" in item for item in bundle.warnings)
+        )
 
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
