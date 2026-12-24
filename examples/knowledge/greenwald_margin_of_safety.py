@@ -60,7 +60,9 @@ def main() -> None:
         allow_subsequent_market_price=True,
     )
     print(f"Valuation information cutoff: {result.as_of.isoformat()}")
-    print(f"Market-price observation date: {result.market_price_as_of.isoformat()}")
+    print(
+        f"Market-price observation date: {result.market_price_as_of.isoformat()}"
+    )
     print(f"Implied discount to EPV: {result.implied_discount_to_reference}")
 
 
