@@ -21,6 +21,7 @@ SecGreenwaldAssetClaimDimension = Literal[
     "receivables_quality",
     "inventory_quality",
     "property_plant_equipment",
+    "asset_reproduction_cost",
     "goodwill_and_intangibles",
     "lease_commitments",
     "debt_maturities",
@@ -76,6 +77,15 @@ _PATTERNS: tuple[
         re.compile(
             r"property[, ]+plant[, ]+and[, ]+equipment|\bPP&E\b|"
             r"accumulated depreciation|capital expenditures",
+            re.I,
+        ),
+    ),
+    (
+        "asset_reproduction_cost",
+        re.compile(
+            r"replacement cost|current replacement value|reproduction cost|"
+            r"cost to replace|replacement value|rebuild cost|"
+            r"reconstruction cost",
             re.I,
         ),
     ),
