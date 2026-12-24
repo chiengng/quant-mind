@@ -621,11 +621,11 @@ def normalize_sec_facts(
     Same-context conflicts are excluded from normalized output and remain
     available through :func:`compare_sec_fact_candidates`.
     """
-    return tuple(
-        (item.metric, item.selected_fact)
-        for item in compare_sec_fact_candidates(facts)
-        if item.selected_fact is not None
-    )
+    normalized: list[tuple[str, SecFact]] = []
+    for item in compare_sec_fact_candidates(facts):
+        if item.selected_fact is not None:
+            normalized.append((item.metric, item.selected_fact))
+    return tuple(normalized)
 
 
 def filter_sec_filings(
