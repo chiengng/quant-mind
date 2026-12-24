@@ -25,7 +25,7 @@ _UNIT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("USD", re.compile(r"\bUSD\b|\$", re.I)),
     ("EUR", re.compile(r"\bEUR\b|€", re.I)),
     ("GBP", re.compile(r"\bGBP\b|£", re.I)),
-    ("millions", re.compile(r"\bin\s+millions?\b", re.I)),
+    ("millions", re.compile(r"\bmillions?\b", re.I)),
     ("thousands", re.compile(r"\bin\s+thousands?\b", re.I)),
     ("percent", re.compile(r"%|\bpercent(?:age)?\b", re.I)),
 )
