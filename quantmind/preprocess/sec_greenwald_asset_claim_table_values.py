@@ -92,7 +92,9 @@ def _header_context(
 
 
 def _unit_signals(text: str) -> tuple[str, ...]:
-    return tuple(name for name, pattern in _UNIT_PATTERNS if pattern.search(text))
+    return tuple(
+        name for name, pattern in _UNIT_PATTERNS if pattern.search(text)
+    )
 
 
 def extract_sec_greenwald_asset_claim_table_values(
@@ -117,7 +119,9 @@ def extract_sec_greenwald_asset_claim_table_values(
                 header_context = _header_context(headers, cell.cell_index)
                 context_text = " ".join(header_context)
                 parsed = _parse_decimal(cell.text)
-                period_signals = tuple(dict.fromkeys(_PERIOD.findall(context_text)))
+                period_signals = tuple(
+                    dict.fromkeys(_PERIOD.findall(context_text))
+                )
                 unit_signals = _unit_signals(f"{context_text} {cell.text}")
                 local_warnings: list[str] = []
                 if not period_signals:
