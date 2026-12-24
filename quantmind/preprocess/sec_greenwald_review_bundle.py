@@ -111,7 +111,9 @@ class SecGreenwaldReviewBundle:
     segment_tables: tuple[SecGreenwaldSegmentTableReview, ...] | None
     segment_table_values: tuple[SecGreenwaldSegmentTableValueReview, ...] | None
     asset_claim_tables: tuple[SecGreenwaldAssetClaimTableReview, ...] | None
-    asset_claim_table_values: tuple[SecGreenwaldAssetClaimTableValueReview, ...] | None
+    asset_claim_table_values: (
+        tuple[SecGreenwaldAssetClaimTableValueReview, ...] | None
+    )
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
