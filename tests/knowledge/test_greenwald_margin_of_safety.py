@@ -137,6 +137,15 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         self.assertEqual(result.status, "not_assessed")
         self.assertIsNone(result.maximum_entry_price_per_share)
 
+    def test_currency_code_must_match_exactly(self):
+        with self.assertRaisesRegex(ValueError, "currency must match"):
+            build_greenwald_margin_of_safety_analysis(
+                _valuation(unit="USDX millions"),
+                _price(),
+                reference_basis="earnings_power",
+                margin_of_safety_assumption=_margin_assumption(),
+            )
+
     def test_rejects_company_or_cutoff_mismatch(self):
         with self.assertRaisesRegex(ValueError, "company names must match"):
             build_greenwald_margin_of_safety_analysis(
