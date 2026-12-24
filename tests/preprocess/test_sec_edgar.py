@@ -39,9 +39,7 @@ class SecEdgarParsingTests(unittest.TestCase):
     def test_submissions_enrich_issuer_with_sic_profile(self):
         from quantmind.preprocess.sec_edgar import SecIssuer
 
-        issuer = SecIssuer(
-            cik="0000320193", name="Apple Inc.", ticker="AAPL"
-        )
+        issuer = SecIssuer(cik="0000320193", name="Apple Inc.", ticker="AAPL")
         enriched = enrich_issuer_from_submissions(
             issuer,
             {
@@ -237,9 +235,9 @@ class SecFilingDocumentTests(unittest.IsolatedAsyncioTestCase):
                 }
             },
         }
-        route = respx.get(
-            SEC_SUBMISSIONS_URL.format(cik=cik)
-        ).mock(return_value=httpx.Response(200, json=payload))
+        route = respx.get(SEC_SUBMISSIONS_URL.format(cik=cik)).mock(
+            return_value=httpx.Response(200, json=payload)
+        )
         async with SecEdgarClient(
             user_agent="QuantMind test test@example.org"
         ) as client:
