@@ -34,6 +34,9 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
+from quantmind.preprocess.sec_greenwald_tax_rate import (
+    SecGreenwaldTaxRateReview,
+)
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
     index_sec_unusual_item_leads,
@@ -73,6 +76,7 @@ class SecGreenwaldReviewBundle:
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
+    tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
 
@@ -92,6 +96,7 @@ def build_sec_greenwald_review_bundle(
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
+    tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
@@ -177,6 +182,13 @@ def build_sec_greenwald_review_bundle(
     else:
         for segment_review in segment_disclosures:
             warnings.extend(segment_review.review.warnings)
+    if tax_rate_review is None:
+        warnings.append(
+            "Reported tax-rate review was not supplied; tax-rate coverage "
+            "is unknown."
+        )
+    else:
+        warnings.extend(tax_rate_review.warnings)
     if readiness is None:
         warnings.append(
             "Greenwald readiness report was not supplied; evidence sufficiency "
