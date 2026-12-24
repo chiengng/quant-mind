@@ -86,17 +86,16 @@ def _expanded_parts(value: str | None) -> tuple[str | None, str | None]:
     return None, lexical
 
 
-def _classify_axis(axis: str, expanded: str | None) -> SegmentAxisClassification:
+def _classify_axis(
+    axis: str, expanded: str | None
+) -> SegmentAxisClassification:
     namespace, local = _expanded_parts(expanded or axis)
-    is_us_gaap = (
-        namespace == "us-gaap"
-        or (namespace is not None and "fasb.org/us-gaap/" in namespace)
+    is_us_gaap = namespace == "us-gaap" or (
+        namespace is not None and "fasb.org/us-gaap/" in namespace
     )
     if not is_us_gaap or local is None:
         return "unclassified_dimension"
-    return _US_GAAP_AXIS_CLASSIFICATIONS.get(
-        local, "unclassified_dimension"
-    )
+    return _US_GAAP_AXIS_CLASSIFICATIONS.get(local, "unclassified_dimension")
 
 
 def assess_sec_greenwald_segment_disclosures(
@@ -133,9 +132,7 @@ def assess_sec_greenwald_segment_disclosures(
             dimension.location,
         )
         assessed_pairs.add(pair)
-        classification = _classify_axis(
-            dimension.axis, dimension.axis_expanded
-        )
+        classification = _classify_axis(dimension.axis, dimension.axis_expanded)
         local_warnings = list(assessment.warnings)
         unit_definition = (
             unit_by_id.get(observation.unit_ref)
