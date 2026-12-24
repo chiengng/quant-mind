@@ -174,6 +174,25 @@ Variable payments are also excluded.
             ("ix-footnote-1",),
         )
 
+
+    def test_missing_inline_xbrl_continuation_is_reported_as_incomplete(self):
+        raw = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+<body>
+<ix:footnote id="ix-footnote-2" continuedAt="missing-continuation">
+The first part of the footnote.
+</ix:footnote>
+</body>
+</html>"""
+        index = index_sec_filing_tables(filing_archive=_archive(raw))
+
+        self.assertEqual(index.footnote_count, 1)
+        self.assertTrue(
+            any("continuation" in warning for warning in index.warnings)
+        )
+        self.assertTrue(
+            any("incomplete" in warning for warning in index.footnotes[0].warnings)
+        )
+
     def test_malformed_html_cell_spans_default_to_one(self):
         raw = b'<html><body><table><tr><th rowspan="bad" colspan="0">Header</th></tr></table></body></html>'
         table = index_sec_filing_tables(filing_archive=_archive(raw)).tables[0]
