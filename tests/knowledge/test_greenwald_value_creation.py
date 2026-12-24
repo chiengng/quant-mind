@@ -102,4 +102,3 @@ class GreenwaldValueCreationTests(TestCase):
                     "economic_profit": result.economic_profit + Decimal("1"),
                 }
             )
-
