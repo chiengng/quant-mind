@@ -41,7 +41,7 @@ The report includes separate required and supporting source-family states. Sourc
 
 The report covers asset value, liabilities and claims, earnings power, maintenance and reinvestment, franchise quality, management and governance, and growth. Each criterion maps to relevant dossier topics and required and supporting SEC source families. The mappings are explicit and deterministic; they are coverage heuristics, not accounting rules.
 
-The dossier's evidence IDs, source locators, association status and original typed source records remain unchanged. Candidate ownership records are reported separately from issuer-linked evidence. The report also carries the coverage snapshot hash so a readiness assessment can be associated with the specific SEC source snapshot.
+The dossier's evidence IDs, source locators, association status and original typed source records remain unchanged. Candidate ownership records are reported separately from issuer-linked evidence. The report also carries the coverage snapshot hash so a readiness assessment can be associated with the specific SEC source snapshot. The automated-input summary separately counts table footnote definitions, resolved cell-to-footnote links, and unresolved cell references for segment and asset/claims tables. These are extraction/linkage diagnostics, not assertions that footnote disclosure is complete.
 
 ## Boundaries
 
