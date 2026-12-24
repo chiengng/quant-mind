@@ -61,6 +61,10 @@ from quantmind.knowledge.greenwald_evidence_review import (
     GreenwaldEvidenceReview,
     build_greenwald_evidence_review,
 )
+from quantmind.knowledge.greenwald_growth_fade import (
+    GreenwaldGrowthFadeValuation,
+    build_greenwald_growth_fade_valuation,
+)
 from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
     build_greenwald_franchise_value_analysis,
@@ -153,6 +157,8 @@ __all__ = [
     "GreenwaldDerivedValue",
     "GreenwaldEvidenceReference",
     "GreenwaldExternalRequirement",
+    "GreenwaldGrowthFadeValuation",
+    "build_greenwald_growth_fade_valuation",
     "GreenwaldMarginOfSafetyAnalysis",
     "GreenwaldMarketPriceObservation",
     "build_greenwald_margin_of_safety_analysis",
