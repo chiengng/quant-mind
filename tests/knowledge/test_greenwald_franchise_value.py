@@ -13,11 +13,11 @@ from quantmind.knowledge.greenwald import (
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
 )
-from quantmind.knowledge.greenwald_valuation import (
-    GreenwaldEarningsPowerBridge,
-)
 from quantmind.knowledge.greenwald_franchise_value import (
     build_greenwald_franchise_value_analysis,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
 )
 
 
