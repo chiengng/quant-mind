@@ -187,6 +187,7 @@ def test_extension_measure_is_not_classified_from_revenue_like_name():
     )
     assert review.candidates[0].measure_classification == "unclassified_measure"
 
+
 def test_custom_axis_label_is_preserved_as_discovery_evidence_only():
     fact, dimension = observation(
         axis="issuer:OperatingSegmentsAxis",
