@@ -155,7 +155,9 @@ def extract_sec_greenwald_segment_table_values(
                 period_signals = tuple(
                     dict.fromkeys(_PERIOD.findall(context_text))
                 )
-                unit_signals = _signals(_UNIT_PATTERNS, context_text)
+                unit_signals = _signals(
+                    _UNIT_PATTERNS, f"{context_text} {cell.text}"
+                )
                 if not period_signals:
                     local_warnings.append(
                         "No explicit period label was detected in this column header; "
