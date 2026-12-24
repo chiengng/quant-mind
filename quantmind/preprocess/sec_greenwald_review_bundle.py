@@ -22,6 +22,7 @@ from quantmind.preprocess.sec_discrete_quarters import (
     derive_sec_discrete_quarter_candidates,
 )
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
@@ -46,8 +47,6 @@ from quantmind.preprocess.sec_greenwald_segment_tables import (
     SecGreenwaldSegmentTableReview,
     discover_sec_greenwald_segment_tables,
 )
-from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
-
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     SecGreenwaldTaxRateReview,
 )
