@@ -25,8 +25,14 @@ from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    SecGreenwaldMetricCandidateReview,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureReview,
 )
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
@@ -45,6 +51,16 @@ class SecGreenwaldDimensionalReview:
 
 
 @dataclass(frozen=True, slots=True)
+class SecGreenwaldSegmentReview:
+    """One filing's segment candidates with original filing/source provenance."""
+
+    filing: SecFiling
+    inline_source: SecSource
+    taxonomy_sources: tuple[SecSource, ...]
+    review: SecGreenwaldSegmentDisclosureReview
+
+
+@dataclass(frozen=True, slots=True)
 class SecGreenwaldReviewBundle:
     """Issuer-scoped collection of independent SEC reviews and limitations."""
 
@@ -55,6 +71,8 @@ class SecGreenwaldReviewBundle:
     capex_reinvestment: SecCapexReinvestmentReview
     unusual_items: SecUnusualItemReview
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
+    metric_candidates: SecGreenwaldMetricCandidateReview | None
+    segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
 
@@ -72,13 +90,15 @@ def build_sec_greenwald_review_bundle(
     expected_cik: str | None = None,
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...]
     | None = None,
+    metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
+    segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
 
-    Facts must belong to one issuer. Optional review inputs are preserved as
-    supplied; an omitted dimensional assessment or readiness report is
-    explicitly identified as not supplied, not interpreted as an empty result.
+    Facts must belong to one issuer. Optional dimensional, metric, segment and
+    readiness reviews are preserved as supplied; omitted reviews are explicitly
+    identified as not supplied, not interpreted as empty or negative findings.
     All source facts and competing candidates remain available through the
     nested review objects. No metric is selected and no accounting adjustment
     or maintenance-capex estimate is inferred.
@@ -137,6 +157,26 @@ def build_sec_greenwald_review_bundle(
                     "no dimensional assessments. This is not evidence that "
                     "the issuer has no dimensional disclosures."
                 )
+    if metric_candidates is None:
+        warnings.append(
+            "Taxonomy-to-Greenwald metric candidate review was not supplied; "
+            "canonical metric mapping coverage is unknown."
+        )
+    else:
+        warnings.extend(metric_candidates.warnings)
+    if segment_disclosures is None:
+        warnings.append(
+            "Segment/business-mix disclosure review was not supplied; "
+            "segment evidence coverage is unknown."
+        )
+    elif not segment_disclosures:
+        warnings.append(
+            "No filing-level segment disclosure reviews were produced. This "
+            "is not evidence that the issuer has no segment disclosures."
+        )
+    else:
+        for segment_review in segment_disclosures:
+            warnings.extend(segment_review.review.warnings)
     if readiness is None:
         warnings.append(
             "Greenwald readiness report was not supplied; evidence sufficiency "
@@ -158,6 +198,8 @@ def build_sec_greenwald_review_bundle(
         capex_reinvestment=capex_reinvestment,
         unusual_items=unusual_items,
         dimensional_taxonomy=dimensional_taxonomy,
+        metric_candidates=metric_candidates,
+        segment_disclosures=segment_disclosures,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
     )
@@ -165,6 +207,7 @@ def build_sec_greenwald_review_bundle(
 
 __all__ = [
     "SecGreenwaldDimensionalReview",
+    "SecGreenwaldSegmentReview",
     "SecGreenwaldReviewBundle",
     "build_sec_greenwald_review_bundle",
 ]
