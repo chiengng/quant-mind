@@ -464,15 +464,6 @@ def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
 
 
 def test_readiness_counts_accession_scoped_table_footnotes_and_links():
-    from quantmind.preprocess.sec_filing_tables import (
-        SecFilingFootnoteEvidence,
-        SecFilingTableCell,
-        SecFilingTableEvidence,
-        SecFilingTableIndex,
-        SecFilingTableRow,
-    )
-    from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
-
     source = SecFilingNarrativeSection(
         accession_number="0000001234-26-000001",
         issuer_cik=ISSUER.cik,
@@ -535,7 +526,7 @@ def test_readiness_counts_accession_scoped_table_footnotes_and_links():
         section_id="notes",
         section_line_start=8,
         section_line_end=40,
-        caption="Operating lease liabilities",
+        caption="Operating lease liabilities by operating segment",
         summary=None,
         rows=(header, data),
         truncated=False,
