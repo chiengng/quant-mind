@@ -101,6 +101,7 @@ class GreenwaldValuationTests(unittest.TestCase):
             AssetValuation(
                 **_provenance(),
                 company="Example Co",
+                period="FY2025",
                 valuation_basis="liquidation",
                 business_viability="non_viable",
                 unit="USD millions",
