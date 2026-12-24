@@ -135,9 +135,7 @@ def _classify_measure(concept: str) -> SegmentMeasureClassification:
         return "unclassified_measure"
     if not is_us_gaap:
         return "unclassified_measure"
-    return _US_GAAP_MEASURE_CLASSIFICATIONS.get(
-        local, "other_us_gaap_measure"
-    )
+    return _US_GAAP_MEASURE_CLASSIFICATIONS.get(local, "other_us_gaap_measure")
 
 
 def assess_sec_greenwald_segment_disclosures(
