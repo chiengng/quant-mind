@@ -1,9 +1,11 @@
 """Offline tests for criterion-level Greenwald SEC evidence readiness."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
@@ -250,10 +252,18 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
         warnings=(),
     )
 
+    table_index = SecFilingTableIndex(
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        tables=(),
+        footnotes=(),
+        warnings=(),
+    )
     report = assess_sec_greenwald_readiness(
         dossier,
         metric_candidates=metric_review,
         segment_disclosures=(segment_review,),
+        segment_table_indexes=(table_index,),
     )
 
     automated = report.automated_inputs
@@ -265,6 +275,69 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
     assert automated.metric_group_count == 0
     assert automated.segment_candidate_count == 0
     assert automated.segment_filing_count == 1
+    assert automated.segment_table_index_count == 1
+    assert automated.segment_table_count == 0
+    assert automated.segment_table_candidate_count == 0
+    assert automated.segment_table_value_candidate_count == 0
+    assert any("unknown" in item for item in automated.warnings)
+
+
+
+def test_automated_readiness_counts_working_capital_and_owner_earnings_leads():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(),
+        coverage_report=_coverage(_asset_sources()),
+    )
+    source_fact = SecFact(
+        cik=ISSUER.cik,
+        taxonomy="us-gaap",
+        tag="Revenues",
+        label="Revenue",
+        value=Decimal("100"),
+        unit="USD",
+        start=date(2025, 1, 1),
+        end=date(2025, 12, 31),
+        accession_number="0000001234-26-000001",
+        form="10-K",
+        filed=date(2026, 2, 15),
+        fiscal_year=2025,
+        fiscal_period="FY",
+        frame="CY2025",
+    )
+    definition = SecGreenwaldMetricDefinition(
+        metric="revenue",
+        taxonomy="us-gaap",
+        tag="Revenues",
+        period_type="duration",
+        description="Review candidate.",
+        mapping_source="test mapping",
+    )
+    base = SecGreenwaldMetricCandidate(
+        fact=source_fact,
+        metric="revenue",
+        status="mapped",
+        mapping=definition,
+        taxonomy_concept_qnames=(),
+        taxonomy_source_urls=(),
+        company_facts_source=SOURCE,
+        warnings=(),
+    )
+    working_capital = replace(base, metric="accounts_receivable")
+    owner_earnings = replace(base, metric="operating_income")
+    review = SecGreenwaldMetricCandidateReview(
+        candidates=(base, working_capital, owner_earnings),
+        unmapped_facts=(),
+        warnings=(),
+    )
+
+    report = assess_sec_greenwald_readiness(
+        dossier, metric_candidates=review
+    )
+
+    assert report.automated_inputs is not None
+    assert report.automated_inputs.working_capital_candidate_count == 1
+    assert report.automated_inputs.owner_earnings_candidate_count == 1
 
 
 def test_readiness_surfaces_truncated_source_as_limited():
