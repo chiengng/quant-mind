@@ -11,16 +11,16 @@ from quantmind.preprocess.sec_greenwald_margins import (
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
+from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
 )
-from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
-from quantmind.preprocess.sec_greenwald_segment_tables import (
-    SecGreenwaldSegmentTableReview,
-)
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    SecGreenwaldSegmentTableReview,
 )
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     build_sec_greenwald_tax_rate_review,
@@ -171,8 +171,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_builds_segment_table_reviews_from_supplied_indexes(self):
         table_index = SecFilingTableIndex(
@@ -187,10 +185,15 @@ if __name__ == "__main__":
         )
 
         self.assertEqual(len(bundle.segment_tables), 1)
-        self.assertIsInstance(bundle.segment_tables[0], SecGreenwaldSegmentTableReview)
+        self.assertIsInstance(
+            bundle.segment_tables[0], SecGreenwaldSegmentTableReview
+        )
         self.assertEqual(bundle.segment_tables[0].table_count, 0)
         self.assertTrue(
-            any("unknown" in warning for warning in bundle.segment_tables[0].warnings)
+            any(
+                "unknown" in warning
+                for warning in bundle.segment_tables[0].warnings
+            )
         )
         self.assertIn("table index warning", bundle.warnings)
 
@@ -198,6 +201,11 @@ if __name__ == "__main__":
         bundle = build_sec_greenwald_review_bundle((fact(),))
         self.assertIsNone(bundle.segment_tables)
         self.assertTrue(
-            any("table-level business-mix coverage is unknown" in warning
-                for warning in bundle.warnings)
+            any(
+                "table-level business-mix coverage is unknown" in warning
+                for warning in bundle.warnings
+            )
         )
+
+if __name__ == "__main__":
+    unittest.main()
