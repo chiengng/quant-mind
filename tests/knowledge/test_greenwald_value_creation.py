@@ -24,7 +24,9 @@ def _assumption(name: str, value: str, unit: str) -> GreenwaldAnalystAssumption:
         unit=unit,
         rationale=f"Explicit analyst input: {name}.",
         as_of=AS_OF,
-        source=SourceRef(kind="manual", uri=f"research://value-creation/{name}"),
+        source=SourceRef(
+            kind="manual", uri=f"research://value-creation/{name}"
+        ),
     )
 
 
@@ -56,9 +58,7 @@ class GreenwaldValueCreationTests(unittest.TestCase):
 
     def test_negative_nopat_remains_negative(self):
         result = _build(
-            nopat_assumption=_assumption(
-                "nopat", "-20", "USD millions"
-            )
+            nopat_assumption=_assumption("nopat", "-20", "USD millions")
         )
 
         self.assertEqual(result.return_on_invested_capital, Decimal("-0.02"))
