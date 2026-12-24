@@ -426,9 +426,18 @@ async def collect_sec_greenwald_research(
     taxonomies_by_accession = {
         item.filing.accession_number: item.data for item in taxonomy.documents
     }
+    company_facts_source = next(
+        (
+            source
+            for source in financials.sources
+            if "companyfacts" in source.url.casefold()
+        ),
+        None,
+    )
     metric_candidates = map_sec_greenwald_metric_candidates(
         financials.facts,
         taxonomies_by_accession=taxonomies_by_accession,
+        company_facts_source=company_facts_source,
     )
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
