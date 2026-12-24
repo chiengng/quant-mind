@@ -62,6 +62,11 @@ from quantmind.preprocess.outline import (
     OutlineSignals,
     extract_outline_signals,
 )
+from quantmind.preprocess.sec_capex_reinvestment import (
+    SecCapexReinvestmentCandidate,
+    SecCapexReinvestmentReview,
+    assess_sec_capex_reinvestment,
+)
 from quantmind.preprocess.sec_calculations import (
     CALCULATION_ARCROLE,
     CALCULATION_ARCROLES,
