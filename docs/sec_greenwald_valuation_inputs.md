@@ -15,7 +15,7 @@ families used by a Greenwald-style valuation review.
 - Maintenance and reinvestment: operating cash flow, capital expenditures and
   depreciation/amortization.
 - Share count: weighted-average diluted shares and common shares outstanding.
-- Franchise quality: filing-level segment/business-mix review candidates.
+- Owner earnings: operating income, income tax expense, depreciation and\n  amortization, capital expenditures and operating cash flow as separate\n  evidence components.\n- Franchise quality: filing-level segment/business-mix review candidates.
 
 Each metric input points to indices in the original metric candidate review
 and its exact period/unit groups. Segment counts point to the filing-level
