@@ -2,7 +2,8 @@
 
 The bundle is a source-preserving hand-off: every specialist review remains
 available as its original typed object, with its source facts, conflicts and
-warnings intact. It does not choose canonical values or make valuation inputs.
+warnings intact. It assembles candidate valuation-input families but does not
+choose canonical values or make valuation decisions.
 """
 
 from __future__ import annotations
@@ -25,6 +26,10 @@ from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
 )
+from quantmind.preprocess.sec_greenwald_ltm import (
+    SecGreenwaldLtmReview,
+    build_sec_greenwald_ltm_candidates,
+)
 from quantmind.preprocess.sec_greenwald_margins import (
     SecGreenwaldMarginReview,
 )
@@ -39,6 +44,10 @@ from quantmind.preprocess.sec_greenwald_segment_disclosures import (
 )
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     SecGreenwaldTaxRateReview,
+)
+from quantmind.preprocess.sec_greenwald_valuation_inputs import (
+    SecGreenwaldValuationInputReview,
+    build_sec_greenwald_valuation_input_review,
 )
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
@@ -79,6 +88,8 @@ class SecGreenwaldReviewBundle:
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
     margin_review: SecGreenwaldMarginReview | None
+    ltm_candidates: SecGreenwaldLtmReview
+    valuation_inputs: SecGreenwaldValuationInputReview
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
     tax_rate_review: SecGreenwaldTaxRateReview | None
     readiness: SecGreenwaldReadinessReport | None
@@ -100,6 +111,8 @@ def build_sec_greenwald_review_bundle(
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
     margin_review: SecGreenwaldMarginReview | None = None,
+    ltm_candidates: SecGreenwaldLtmReview | None = None,
+    valuation_inputs: SecGreenwaldValuationInputReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
@@ -107,9 +120,9 @@ def build_sec_greenwald_review_bundle(
     """Build a consistent review bundle from supplied facts and reviews.
 
     Facts must belong to one issuer. Optional dimensional, metric, segment,
-    tax-rate and readiness reviews are preserved as supplied; omitted reviews
-    are explicitly identified as not supplied, not interpreted as empty or
-    negative findings.
+    tax-rate and readiness reviews are preserved as supplied. LTM and
+    valuation-input reviews are assembled from the supplied facts and
+    specialist evidence when not explicitly provided.
     All source facts and competing candidates remain available through the
     nested review objects. No metric is selected and no accounting adjustment
     or maintenance-capex estimate is inferred.
@@ -139,12 +152,29 @@ def build_sec_greenwald_review_bundle(
 
     version_history = index_sec_fact_version_history(facts)
     discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
+    if ltm_candidates is None:
+        ltm_candidates = build_sec_greenwald_ltm_candidates(
+            facts, discrete_quarters
+        )
+    if valuation_inputs is None:
+        segment_reviews = (
+            None
+            if segment_disclosures is None
+            else tuple(item.review for item in segment_disclosures)
+        )
+        valuation_inputs = build_sec_greenwald_valuation_input_review(
+            metric_candidates,
+            segment_disclosures=segment_reviews,
+            ltm_review=ltm_candidates,
+        )
     capex_reinvestment = assess_sec_capex_reinvestment(facts)
     unusual_items = index_sec_unusual_item_leads(facts)
 
     warnings = [
         *version_history.warnings,
         *discrete_quarters.warnings,
+        *ltm_candidates.warnings,
+        *valuation_inputs.warnings,
         *capex_reinvestment.warnings,
         *unusual_items.warnings,
     ]
@@ -224,6 +254,8 @@ def build_sec_greenwald_review_bundle(
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
         margin_review=margin_review,
+        ltm_candidates=ltm_candidates,
+        valuation_inputs=valuation_inputs,
         segment_disclosures=segment_disclosures,
         tax_rate_review=tax_rate_review,
         readiness=readiness,

@@ -10,6 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from quantmind.preprocess.sec_greenwald_ltm import (
+    SecGreenwaldLtmReview,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
@@ -53,6 +56,8 @@ class SecGreenwaldValuationFamilyReview:
     observed_metric_count: int
     missing_metrics: tuple[str, ...]
     segment_candidate_count: int
+    ltm_candidate_count: int
+    ltm_conflict_count: int
     warnings: tuple[str, ...]
 
 
@@ -67,6 +72,7 @@ class SecGreenwaldValuationInputReview:
     warnings: tuple[str, ...]
     unassigned_metrics: tuple[str, ...] = ()
     unassigned_candidate_indices: tuple[int, ...] = ()
+    ltm_review: SecGreenwaldLtmReview | None = None
 
 
 _EXPECTED_METRICS: dict[GreenwaldValuationInputFamily, tuple[str, ...]] = {
@@ -116,6 +122,7 @@ def build_sec_greenwald_valuation_input_review(
     segment_disclosures: (
         tuple[SecGreenwaldSegmentDisclosureReview, ...] | None
     ) = None,
+    ltm_review: SecGreenwaldLtmReview | None = None,
 ) -> SecGreenwaldValuationInputReview:
     """Group candidate indices by valuation purpose without choosing facts."""
     candidate_indices_by_metric: dict[str, list[int]] = {}
@@ -148,6 +155,14 @@ def build_sec_greenwald_valuation_input_review(
             ).add(candidate.status)
         for index, group in enumerate(metric_candidates.groups):
             group_indices_by_metric.setdefault(group.metric, []).append(index)
+
+    if ltm_review is None:
+        warnings.append(
+            "Rolling LTM review was not supplied; earnings-power period "
+            "coverage is unknown."
+        )
+    else:
+        warnings.extend(ltm_review.warnings)
 
     segment_candidate_count = 0
     segment_filing_count = 0
@@ -217,6 +232,30 @@ def build_sec_greenwald_valuation_input_review(
         family_segment_count = (
             segment_candidate_count if family == "franchise_quality" else 0
         )
+        family_ltm_candidate_count = (
+            len(ltm_review.candidates)
+            if family == "earnings_power" and ltm_review is not None
+            else 0
+        )
+        family_ltm_conflict_count = (
+            sum(
+                item.status == "conflicting_candidates"
+                for item in ltm_review.candidates
+            )
+            if family == "earnings_power" and ltm_review is not None
+            else 0
+        )
+        if family == "earnings_power" and ltm_review is not None:
+            if not ltm_review.candidates:
+                family_warnings.append(
+                    "No rolling LTM candidates were observed; earnings-power "
+                    "period coverage remains unknown, not zero."
+                )
+            if family_ltm_conflict_count:
+                family_warnings.append(
+                    "Rolling LTM candidate conflicts remain unresolved; "
+                    "no earnings-power amount was selected."
+                )
         if family == "franchise_quality" and segment_disclosures is None:
             family_warnings.append(
                 "Segment/business-mix evidence was not supplied; franchise "
@@ -245,6 +284,8 @@ def build_sec_greenwald_valuation_input_review(
                 ),
                 missing_metrics=tuple(missing_metrics),
                 segment_candidate_count=family_segment_count,
+                ltm_candidate_count=family_ltm_candidate_count,
+                ltm_conflict_count=family_ltm_conflict_count,
                 warnings=tuple(dict.fromkeys(family_warnings)),
             )
         )
@@ -271,6 +312,7 @@ def build_sec_greenwald_valuation_input_review(
         warnings=tuple(dict.fromkeys(warnings)),
         unassigned_metrics=unassigned_metrics,
         unassigned_candidate_indices=tuple(unassigned_candidate_indices),
+        ltm_review=ltm_review,
     )
 
 
