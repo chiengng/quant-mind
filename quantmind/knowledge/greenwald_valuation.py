@@ -80,9 +80,13 @@ def build_greenwald_earnings_power_bridge(
         )
     metric = matches[0]
 
-    if set(assumption_bindings) != _REQUIRED_ASSUMPTIONS:
+    if (
+        set(assumption_bindings) != _REQUIRED_ASSUMPTIONS
+        or len(set(assumption_bindings.values())) != len(assumption_bindings)
+    ):
         raise ValueError(
-            "assumption_bindings must name each required EPV input exactly once"
+            "assumption_bindings must map each required EPV input to "
+            "a distinct assumption"
         )
 
     assumptions = {item.name: item for item in normalization.assumptions}
