@@ -5,12 +5,18 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
-from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_filing_tables import (
+    SecFilingTableCell,
+    SecFilingTableEvidence,
+    SecFilingTableIndex,
+    SecFilingTableRow,
+)
 from quantmind.preprocess.sec_greenwald_dossier import (
     index_sec_greenwald_dossier,
 )
@@ -462,16 +468,6 @@ def test_cross_filer_ownership_candidate_is_not_issuer_linked_evidence():
 
 
 def test_readiness_counts_segment_and_asset_claim_table_dimensions():
-    from quantmind.preprocess.sec_filing_narratives import (
-        SecFilingNarrativeSection,
-    )
-    from quantmind.preprocess.sec_filing_tables import (
-        SecFilingTableEvidence,
-        SecFilingTableIndex,
-        SecFilingTableRow,
-        SecFilingTableCell,
-    )
-
     source = SecFilingNarrativeSection(
         accession_number="0000001234-26-000001",
         issuer_cik=ISSUER.cik,
