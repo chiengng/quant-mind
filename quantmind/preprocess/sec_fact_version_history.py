@@ -74,10 +74,15 @@ def index_sec_fact_version_history(
         accession = fact.accession_number
         filed = fact.filed
         if not accession or not filed:
+            missing = []
+            if not accession:
+                missing.append("accession number")
+            if not filed:
+                missing.append("filing date")
             warnings.append(
                 f"{fact.taxonomy}:{fact.tag} ending {fact.end.isoformat()} "
-                "omitted from version comparison because accession or filing "
-                "date is missing; source fact remains in the caller's input."
+                f"omitted from version comparison because {', '.join(missing)} "
+                "is missing; source fact remains in the caller's input."
             )
             continue
         version = SecFactVersion(
