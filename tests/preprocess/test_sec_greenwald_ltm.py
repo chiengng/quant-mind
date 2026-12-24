@@ -211,12 +211,8 @@ def test_different_units_do_not_combine():
         current_accession="0000001234-25-q2",
         unit="EUR",
     )
-    q3 = derived_quarter(
-        "Q3", value="30", current_accession="0000001234-25-q3"
-    )
-    q4 = derived_quarter(
-        "FY", value="40", current_accession="0000001234-25-fy"
-    )
+    q3 = derived_quarter("Q3", value="30", current_accession="0000001234-25-q3")
+    q4 = derived_quarter("FY", value="40", current_accession="0000001234-25-fy")
 
     result = build_sec_greenwald_ltm_candidates(
         (q1_fact(unit="USD"),), review(q2, q3, q4)
