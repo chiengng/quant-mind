@@ -38,12 +38,17 @@ def fact(
     )
 
 
-def taxonomy(*, tag: str = "Revenues", period_type: str = "duration"):
+def taxonomy(
+    *,
+    tag: str = "Revenues",
+    period_type: str | None = "duration",
+    namespace: str = "us-gaap",
+):
     return SimpleNamespace(
         concepts=(
             SimpleNamespace(
                 name=tag,
-                qname=f"us-gaap:{tag}",
+                qname=f"{namespace}:{tag}",
                 source_url="https://sec.example/taxonomy.xsd",
                 period_type=period_type,
             ),
@@ -70,11 +75,11 @@ def test_unmapped_custom_tag_is_preserved_without_label_inference():
     source = fact(taxonomy="example", tag="AdjustedSales")
     review = map_sec_greenwald_metric_candidates(
         (source,),
-        taxonomies_by_accession={"0001": taxonomy(tag="AdjustedSales")}
+        taxonomies_by_accession={\n            "0001": taxonomy(tag="AdjustedSales", namespace="example")\n        }
     )
     assert review.unmapped_facts == (source,)
     assert review.candidates[0].status == "unmapped"
-    assert review.candidates[0].metric is None
+    assert review.candidates[0].metric is None\n    assert review.candidates[0].taxonomy_concept_qnames == ("example:AdjustedSales",)
 
 
 def test_custom_tag_requires_an_explicit_mapping():
@@ -89,7 +94,7 @@ def test_custom_tag_requires_an_explicit_mapping():
     )
     review = map_sec_greenwald_metric_candidates(
         (source,),
-        taxonomies_by_accession={"0001": taxonomy(tag="AdjustedSales")},
+        taxonomies_by_accession={\n            "0001": taxonomy(tag="AdjustedSales", namespace="example")\n        },
         definitions=(definition,),
     )
     assert review.candidates[0].status == "mapped"
@@ -144,6 +149,16 @@ def test_fact_period_type_must_match_definition_and_taxonomy():
         taxonomies_by_accession={"0001": taxonomy(period_type="duration")}
     )
     assert review.candidates[0].status == "period_type_mismatch"
+
+
+def test_missing_taxonomy_period_type_is_provisional():
+    source = fact()
+    review = map_sec_greenwald_metric_candidates(
+        (source,),
+        taxonomies_by_accession={"0001": taxonomy(period_type=None)},
+    )
+    assert review.candidates[0].status == "period_type_unavailable"
+    assert "provisional" in review.candidates[0].warnings[0]
 
 
 def test_duplicate_registry_pair_is_rejected():
