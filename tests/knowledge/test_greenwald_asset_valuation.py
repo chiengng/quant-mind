@@ -78,6 +78,7 @@ def _inputs():
         "valuation_basis": "reproduction",
         "business_viability": "viable",
         "unit": "USD millions",
+        "period": "FY2025",
         "assets": assets,
         "total_liabilities": Decimal("60"),
         "total_liabilities_evidence_ids": ["sec:liabilities"],
@@ -100,6 +101,7 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(bridge.valuation.net_asset_value, Decimal("110"))
         self.assertEqual(bridge.valuation.value_per_share, Decimal("11"))
         self.assertEqual(bridge.diluted_shares_unit, "million shares")
+        self.assertEqual(bridge.period, "FY2025")
         self.assertEqual(
             bridge.evidence_ids,
             [
