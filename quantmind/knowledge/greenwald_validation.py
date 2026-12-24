@@ -98,6 +98,11 @@ def build_greenwald_validation_report(
     function never converts absent inputs to numeric zero or marks a criterion
     as satisfied merely because a calculation is available.
     """
+    criteria = tuple(item.criterion for item in readiness.criteria)
+    if len(criteria) != len(set(criteria)):
+        raise ValueError(
+            "readiness report contains duplicate Greenwald criteria"
+        )
     company = readiness.issuer_name
     artifacts = [
         item for item in (normalization, asset_value, earnings_power) if item
