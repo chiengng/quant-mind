@@ -118,7 +118,7 @@ def index_sec_narrative_unusual_item_leads(
     """
     leads: list[SecNarrativeUnusualItemLead] = []
     warnings: list[str] = [
-        "Narrative phrase matches are discovery leads only; they do not prove an item is non-recurring, non-cash, material, or eligible for an earnings adjustment."
+        "A narrative phrase match is a discovery lead only; it does not prove an item is non-recurring, non-cash, material, or eligible for an earnings adjustment."
     ]
     for section in sections:
         for category, pattern in _PATTERNS:
@@ -130,7 +130,7 @@ def index_sec_narrative_unusual_item_leads(
                 section.text, first.start(), first.end()
             )
             terms = tuple(
-                dict.fromkeys(match.group(0).casefold() for match in matches)
+                dict.fromkeys(match.group(0) for match in matches)
             )
             leads.append(
                 SecNarrativeUnusualItemLead(
