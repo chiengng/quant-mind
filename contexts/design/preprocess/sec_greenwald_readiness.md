@@ -48,3 +48,8 @@ Readiness does not issue requests, use flow collection scopes to infer complete 
 ## Validation
 
 Offline tests cover available evidence, empty source results, recognized truncation warnings, missing coverage reports and cross-filer ownership candidates. Flow tests verify that readiness is included in the unified research bundle.
+
+
+## Table dimension coverage
+
+Readiness includes sorted counts of discovered table candidates by the exact segment/business-mix and asset/claims dimensions matched by the indexers. A candidate may match multiple dimensions, so dimension counts are not mutually exclusive and must not be summed as unique tables. These are keyword-based review leads, not proof that a disclosure is complete or that a metric is available.
