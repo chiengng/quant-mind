@@ -124,7 +124,9 @@ def build_greenwald_franchise_value_analysis(
         franchise_value=franchise_value,
         franchise_value_per_share=franchise_per_share,
         evidence_ids=list(
-            dict.fromkeys(asset_value.evidence_ids + earnings_power.evidence_ids)
+            dict.fromkeys(
+                asset_value.evidence_ids + earnings_power.evidence_ids
+            )
         ),
         assumption_names=list(
             dict.fromkeys(
