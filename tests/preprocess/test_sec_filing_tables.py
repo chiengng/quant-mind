@@ -147,6 +147,34 @@ class SecFilingTablesTests(unittest.TestCase):
         self.assertIn("unamortized discount", footnote.text)
         self.assertIs(footnote.source_record, archive.documents[0].artifacts[0])
 
+
+    def test_extracts_inline_xbrl_footnotes_and_continuations(self):
+        raw = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+<body>
+<table id="lease-table">
+<tr><th>Lease liability</th><th>Amount</th></tr>
+<tr><td>Operating lease</td><td>100 <a href="#ix-footnote-1">1</a></td></tr>
+</table>
+<ix:footnote id="ix-footnote-1" continuedAt="ix-footnote-1-cont">
+The lease amount excludes short-term leases.
+</ix:footnote>
+<ix:continuation id="ix-footnote-1-cont">
+Variable payments are also excluded.
+</ix:continuation>
+</body>
+</html>"""
+        index = index_sec_filing_tables(filing_archive=_archive(raw))
+
+        self.assertEqual(index.footnote_count, 1)
+        footnote = index.footnotes[0]
+        self.assertEqual(footnote.footnote_id, "ix-footnote-1")
+        self.assertIn("short-term leases", footnote.text)
+        self.assertIn("Variable payments", footnote.text)
+        self.assertEqual(
+            index.tables[0].rows[1].cells[1].references,
+            ("ix-footnote-1",),
+        )
+
     def test_malformed_html_cell_spans_default_to_one(self):
         raw = b'<html><body><table><tr><th rowspan="bad" colspan="0">Header</th></tr></table></body></html>'
         table = index_sec_filing_tables(filing_archive=_archive(raw)).tables[0]
