@@ -15,6 +15,9 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
+from quantmind.preprocess.sec_greenwald_tax_rate import (
+    build_sec_greenwald_tax_rate_review,
+)
 
 
 def fact(cik: str = "1", tag: str = "GoodwillImpairmentLoss") -> SecFact:
@@ -86,6 +89,20 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertEqual(bundle.segment_disclosures, (segment_review,))
         self.assertIn("metric warning", bundle.warnings)
         self.assertIn("segment warning", bundle.warnings)
+
+    def test_preserves_reported_tax_rate_review(self):
+        metric_review = SecGreenwaldMetricCandidateReview(
+            candidates=(),
+            unmapped_facts=(),
+            warnings=(),
+        )
+        tax_review = build_sec_greenwald_tax_rate_review(metric_review)
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),), tax_rate_review=tax_review
+        )
+        self.assertIs(bundle.tax_rate_review, tax_review)
+        self.assertEqual(bundle.warnings, tax_review.warnings)
+
 
     def test_rejects_mixed_issuer_facts(self):
         with self.assertRaisesRegex(ValueError, "one issuer"):
