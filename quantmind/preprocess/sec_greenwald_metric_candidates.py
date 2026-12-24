@@ -721,20 +721,86 @@ def _group_metric_candidates(
 
 
 _DISCOVERY_LABEL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("revenue", re.compile(r"\\b(net sales|sales revenue|revenue from contracts|total revenue)\\b", re.IGNORECASE)),
-    ("operating_income", re.compile(r"\\b(operating income|income from operations|operating profit)\\b", re.IGNORECASE)),
-    ("net_income", re.compile(r"\\b(net income|profit for the period|profit or loss)\\b", re.IGNORECASE)),
-    ("operating_cash_flow", re.compile(r"\\b(net cash (provided by|used in) operating activities)\\b", re.IGNORECASE)),
-    ("capital_expenditures", re.compile(r"\\b(payments? to acquire|purchases? of) (property|property, plant|fixed assets|plant and equipment)\\b", re.IGNORECASE)),
-    ("depreciation_amortization", re.compile(r"\\b(depreciation|amortization|depreciation and amortization)\\b", re.IGNORECASE)),
-    ("cash_and_equivalents", re.compile(r"\\b(cash and cash equivalents|cash equivalents)\\b", re.IGNORECASE)),
+    (
+        "revenue",
+        re.compile(
+            r"\\b(net sales|sales revenue|revenue from contracts|total revenue)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "operating_income",
+        re.compile(
+            r"\\b(operating income|income from operations|operating profit)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "net_income",
+        re.compile(
+            r"\\b(net income|profit for the period|profit or loss)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "operating_cash_flow",
+        re.compile(
+            r"\\b(net cash (provided by|used in) operating activities)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "capital_expenditures",
+        re.compile(
+            r"\\b(payments? to acquire|purchases? of) (property|property, plant|fixed assets|plant and equipment)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "depreciation_amortization",
+        re.compile(
+            r"\\b(depreciation|amortization|depreciation and amortization)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "cash_and_equivalents",
+        re.compile(
+            r"\\b(cash and cash equivalents|cash equivalents)\\b",
+            re.IGNORECASE,
+        ),
+    ),
     ("total_assets", re.compile(r"\\btotal assets\\b", re.IGNORECASE)),
-    ("total_liabilities", re.compile(r"\\btotal liabilities\\b", re.IGNORECASE)),
-    ("long_term_debt", re.compile(r"\\b(long[- ]term debt|borrowings)\\b", re.IGNORECASE)),
+    (
+        "total_liabilities",
+        re.compile(r"\\btotal liabilities\\b", re.IGNORECASE),
+    ),
+    (
+        "long_term_debt",
+        re.compile(r"\\b(long[- ]term debt|borrowings)\\b", re.IGNORECASE),
+    ),
     ("inventory", re.compile(r"\\binventor(y|ies)\\b", re.IGNORECASE)),
-    ("accounts_receivable", re.compile(r"\\b(accounts? receivable|trade receivables)\\b", re.IGNORECASE)),
-    ("stockholders_equity", re.compile(r"\\b(stockholders'? equity|shareholders'? equity)\\b", re.IGNORECASE)),
-    ("income_tax_expense", re.compile(r"\\b(income tax expense|income tax benefit)\\b", re.IGNORECASE)),
+    (
+        "accounts_receivable",
+        re.compile(
+            r"\\b(accounts? receivable|trade receivables)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "stockholders_equity",
+        re.compile(
+            r"\\b(stockholders'? equity|shareholders'? equity)\\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "income_tax_expense",
+        re.compile(
+            r"\\b(income tax expense|income tax benefit)\\b",
+            re.IGNORECASE,
+        ),
+    ),
 )
 
 
@@ -753,7 +819,9 @@ def _taxonomy_metric_discovery_candidates(
         taxonomy = taxonomies_by_accession.get(fact.accession_number)
         if taxonomy is None:
             continue
-        concepts = tuple(item for item in taxonomy.concepts if item.name == fact.tag)
+        concepts = tuple(
+            item for item in taxonomy.concepts if item.name == fact.tag
+        )
         qnames = {item.qname for item in concepts}
         if len(qnames) != 1:
             continue
