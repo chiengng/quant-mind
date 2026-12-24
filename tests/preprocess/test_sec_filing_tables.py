@@ -174,7 +174,6 @@ Variable payments are also excluded.
             ("ix-footnote-1",),
         )
 
-
     def test_missing_inline_xbrl_continuation_is_reported_as_incomplete(self):
         raw = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
 <body>
@@ -190,13 +189,15 @@ The first part of the footnote.
             any("continuation" in warning for warning in index.warnings)
         )
         self.assertTrue(
-            any("incomplete" in warning for warning in index.footnotes[0].warnings)
+            any(
+                "incomplete" in warning
+                for warning in index.footnotes[0].warnings
+            )
         )
-
 
     def test_extracts_inline_xbrl_footnotes_from_narrative_html_fragments(self):
         section = _section(
-            '<table><tr><th>Debt</th><th>Amount</th></tr>'
+            "<table><tr><th>Debt</th><th>Amount</th></tr>"
             '<tr><td>Notes</td><td>100 <a href="#ix-note">1</a></td></tr></table>'
             '<ix:footnote xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" '
             'id="ix-note">Debt includes accrued interest.</ix:footnote>'
