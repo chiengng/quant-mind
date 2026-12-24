@@ -25,11 +25,11 @@ from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
 )
-from quantmind.preprocess.sec_greenwald_readiness import (
-    SecGreenwaldReadinessReport,
-)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
+)
+from quantmind.preprocess.sec_greenwald_readiness import (
+    SecGreenwaldReadinessReport,
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
