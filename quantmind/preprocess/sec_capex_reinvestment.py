@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from quantmind.preprocess.sec_edgar import SecFact
 
@@ -38,7 +39,7 @@ class SecCapexReinvestmentCandidate:
     absolute_capex: Decimal
     depreciation: Decimal
     capex_to_depreciation_ratio: Decimal | None
-    status: str
+    status: Literal["candidate", "conflict"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +61,9 @@ def assess_sec_capex_reinvestment(
     diagnostic ratio. No annualization, unit conversion, amendment selection,
     maintenance/growth split, or valuation adjustment is performed.
     """
-    grouped: dict[tuple[object, ...], dict[str, list[SecFact]]] = {}
+    grouped: dict[
+        tuple[str, str, date | None, date, str], dict[str, list[SecFact]]
+    ] = {}
     warnings: list[str] = []
     for fact in facts:
         if fact.taxonomy != "us-gaap":
