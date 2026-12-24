@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarketPriceObservation,
