@@ -8,12 +8,20 @@ remain separate observations.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecSource
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 
 MetricPeriodType = Literal["duration", "instant"]
+MetricGroupStatus = Literal[
+    "single_candidate",
+    "multiple_tags",
+    "multiple_accessions",
+    "multiple_tags_and_accessions",
+    "repeated_same_tag_same_accession",
+]
 MetricMappingStatus = Literal[
     "mapped",
     "unmapped",
@@ -55,12 +63,28 @@ class SecGreenwaldMetricCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class SecGreenwaldMetricCandidateGroup:
+    """Candidates sharing an exact metric, unit and reported period context."""
+
+    metric: str
+    unit: str
+    period_start: date | None
+    period_end: date
+    candidate_indices: tuple[int, ...]
+    tags: tuple[str, ...]
+    accessions: tuple[str, ...]
+    missing_accession_count: int
+    status: MetricGroupStatus
+
+
+@dataclass(frozen=True, slots=True)
 class SecGreenwaldMetricCandidateReview:
     """Source-preserving mapping review over supplied Company Facts."""
 
     candidates: tuple[SecGreenwaldMetricCandidate, ...]
     unmapped_facts: tuple[SecFact, ...]
     warnings: tuple[str, ...]
+    groups: tuple[SecGreenwaldMetricCandidateGroup, ...] = ()
 
 
 # This registry is intentionally conservative. A metric can have multiple
@@ -461,6 +485,111 @@ def _taxonomy_concepts(
     )
 
 
+def _group_metric_candidates(
+    candidates: tuple[SecGreenwaldMetricCandidate, ...],
+) -> tuple[
+    tuple[SecGreenwaldMetricCandidateGroup, ...],
+    tuple[str, ...],
+]:
+    grouped: dict[
+        tuple[str, str, date | None, date],
+        list[tuple[int, SecGreenwaldMetricCandidate]],
+    ] = {}
+    units_by_metric: dict[str, set[str]] = {}
+    periods_by_metric: dict[str, set[tuple[date | None, date]]] = {}
+    for index, candidate in enumerate(candidates):
+        if candidate.metric is None:
+            continue
+        fact = candidate.fact
+        key = (candidate.metric, fact.unit, fact.start, fact.end)
+        grouped.setdefault(key, []).append((index, candidate))
+        units_by_metric.setdefault(candidate.metric, set()).add(fact.unit)
+        periods_by_metric.setdefault(candidate.metric, set()).add(
+            (fact.start, fact.end)
+        )
+
+    groups: list[SecGreenwaldMetricCandidateGroup] = []
+    warnings: list[str] = []
+    ordered_keys = sorted(
+        grouped,
+        key=lambda item: (
+            item[0],
+            item[1],
+            item[2] is not None,
+            item[2] or date.min,
+            item[3],
+        ),
+    )
+    for metric, unit, period_start, period_end in ordered_keys:
+        members = grouped[(metric, unit, period_start, period_end)]
+        tags = tuple(sorted({item.fact.tag for _, item in members}))
+        accessions = tuple(
+            sorted(
+                {
+                    item.fact.accession_number
+                    for _, item in members
+                    if item.fact.accession_number is not None
+                }
+            )
+        )
+        missing_accession_count = sum(
+            item.fact.accession_number is None for _, item in members
+        )
+        if len(members) == 1:
+            status: MetricGroupStatus = "single_candidate"
+        elif len(tags) > 1 and len(accessions) > 1:
+            status = "multiple_tags_and_accessions"
+        elif len(tags) > 1:
+            status = "multiple_tags"
+        elif len(accessions) > 1:
+            status = "multiple_accessions"
+        else:
+            status = "repeated_same_tag_same_accession"
+        groups.append(
+            SecGreenwaldMetricCandidateGroup(
+                metric=metric,
+                unit=unit,
+                period_start=period_start,
+                period_end=period_end,
+                candidate_indices=tuple(index for index, _ in members),
+                tags=tags,
+                accessions=accessions,
+                missing_accession_count=missing_accession_count,
+                status=status,
+            )
+        )
+        if len(tags) > 1:
+            warnings.append(
+                f"Metric {metric!r} has multiple taxonomy tags in the same "
+                f"unit/period group ({', '.join(tags)}); candidates remain separate."
+            )
+        if len(accessions) > 1:
+            warnings.append(
+                f"Metric {metric!r} has multiple filing accessions in the same "
+                "unit/period group; no authoritative version was selected."
+            )
+        if missing_accession_count:
+            warnings.append(
+                f"Metric {metric!r} has {missing_accession_count} candidate(s) "
+                "without accession provenance in this unit/period group."
+            )
+
+    for metric in sorted(units_by_metric):
+        if len(units_by_metric[metric]) > 1:
+            warnings.append(
+                f"Metric {metric!r} appears in multiple exact units "
+                f"({', '.join(sorted(units_by_metric[metric]))}); groups remain "
+                "separate and no unit conversion was attempted."
+            )
+        if len(periods_by_metric[metric]) > 1:
+            warnings.append(
+                f"Metric {metric!r} appears in multiple reported periods; "
+                "groups remain separate and no annualization or period "
+                "alignment was attempted."
+            )
+    return tuple(groups), tuple(warnings)
+
+
 def map_sec_greenwald_metric_candidates(
     facts: tuple[SecFact, ...],
     *,
@@ -612,18 +741,24 @@ def map_sec_greenwald_metric_candidates(
             f"{len(unmapped)} fact observations have no explicit canonical "
             "metric mapping and remain available for manual review."
         )
+    candidate_tuple = tuple(candidates)
+    groups, group_warnings = _group_metric_candidates(candidate_tuple)
+    warnings.extend(group_warnings)
     return SecGreenwaldMetricCandidateReview(
-        candidates=tuple(candidates),
+        candidates=candidate_tuple,
         unmapped_facts=tuple(unmapped),
         warnings=tuple(dict.fromkeys(warnings)),
+        groups=groups,
     )
 
 
 __all__ = [
     "DEFAULT_METRIC_DEFINITIONS",
+    "MetricGroupStatus",
     "MetricMappingStatus",
     "MetricPeriodType",
     "SecGreenwaldMetricCandidate",
+    "SecGreenwaldMetricCandidateGroup",
     "SecGreenwaldMetricCandidateReview",
     "SecGreenwaldMetricDefinition",
     "map_sec_greenwald_metric_candidates",
