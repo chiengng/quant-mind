@@ -1,0 +1,303 @@
+"""Explicit, taxonomy-aware Greenwald metric mapping candidates.
+
+Mappings are exact taxonomy/tag declarations. The output is a review queue,
+not a canonical fact selector: competing tags, units, periods and accessions
+remain separate observations.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_taxonomy import TaxonomyData
+
+MetricPeriodType = Literal["duration", "instant"]
+MetricMappingStatus = Literal[
+    "mapped",
+    "unmapped",
+    "taxonomy_not_supplied",
+    "taxonomy_concept_not_found",
+    "taxonomy_concept_ambiguous",
+    "period_type_mismatch",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldMetricDefinition:
+    """An explicit canonical metric mapping for one exact taxonomy/tag pair."""
+
+    metric: str
+    taxonomy: str
+    tag: str
+    period_type: MetricPeriodType
+    description: str
+    mapping_source: str
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldMetricCandidate:
+    """One fact offered as a candidate for an explicitly mapped metric."""
+
+    fact: SecFact
+    metric: str | None
+    status: MetricMappingStatus
+    mapping: SecGreenwaldMetricDefinition | None
+    taxonomy_concept_qnames: tuple[str, ...]
+    taxonomy_source_urls: tuple[str, ...]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldMetricCandidateReview:
+    """Source-preserving mapping review over supplied Company Facts."""
+
+    candidates: tuple[SecGreenwaldMetricCandidate, ...]
+    unmapped_facts: tuple[SecFact, ...]
+    warnings: tuple[str, ...]
+
+
+# This registry is intentionally conservative. A metric can have multiple
+# exact standard tags; those remain competing candidates rather than a ranked
+# preference list. Custom taxonomy tags are never inferred from their labels.
+DEFAULT_METRIC_DEFINITIONS: tuple[SecGreenwaldMetricDefinition, ...] = (
+    SecGreenwaldMetricDefinition(
+        "revenue", "us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "duration", "Revenue from customer contracts, excluding assessed tax.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "revenue", "us-gaap", "Revenues", "duration",
+        "Revenue as reported under the legacy/general concept.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "revenue", "us-gaap", "SalesRevenueNet", "duration",
+        "Net sales revenue.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "cost_of_revenue", "us-gaap", "CostOfRevenue", "duration",
+        "Cost of revenue.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "cost_of_revenue", "us-gaap", "CostOfGoodsAndServicesSold", "duration",
+        "Cost of goods and services sold.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "gross_profit", "us-gaap", "GrossProfit", "duration",
+        "Gross profit.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "operating_income", "us-gaap", "OperatingIncomeLoss", "duration",
+        "Operating income or loss.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "net_income", "us-gaap", "NetIncomeLoss", "duration",
+        "Net income or loss.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "net_income", "us-gaap", "ProfitLoss", "duration",
+        "Profit or loss.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "operating_cash_flow", "us-gaap",
+        "NetCashProvidedByUsedInOperatingActivities", "duration",
+        "Net cash provided by or used in operating activities.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "capital_expenditures", "us-gaap",
+        "PaymentsToAcquirePropertyPlantAndEquipment", "duration",
+        "Payments to acquire property, plant and equipment.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "cash_and_equivalents", "us-gaap",
+        "CashAndCashEquivalentsAtCarryingValue", "instant",
+        "Cash and cash equivalents at carrying value.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "total_assets", "us-gaap", "Assets", "instant",
+        "Total assets.",
+        "US-GAAP exact concept mapping",
+    ),
+    SecGreenwaldMetricDefinition(
+        "total_liabilities", "us-gaap", "Liabilities", "instant",
+        "Total liabilities.",
+        "US-GAAP exact concept mapping",
+    ),
+)
+
+
+def _definition_index(
+    definitions: tuple[SecGreenwaldMetricDefinition, ...],
+) -> dict[tuple[str, str], SecGreenwaldMetricDefinition]:
+    index: dict[tuple[str, str], SecGreenwaldMetricDefinition] = {}
+    for definition in definitions:
+        key = (definition.taxonomy.casefold(), definition.tag)
+        if key in index:
+            raise ValueError(
+                "Metric definitions must not repeat an exact taxonomy/tag pair: "
+                f"{definition.taxonomy}:{definition.tag}"
+            )
+        if not definition.metric.strip() or not definition.mapping_source.strip():
+            raise ValueError("Metric and mapping_source must not be blank")
+        index[key] = definition
+    return index
+
+
+def _taxonomy_concepts(
+    fact: SecFact,
+    taxonomy: TaxonomyData | None,
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    if taxonomy is None:
+        return (), ()
+    concepts = tuple(
+        concept for concept in taxonomy.concepts if concept.name == fact.tag
+    )
+    return (
+        tuple(sorted({item.qname for item in concepts})),
+        tuple(sorted({item.source_url for item in concepts if item.source_url})),
+    )
+
+
+def map_sec_greenwald_metric_candidates(
+    facts: tuple[SecFact, ...],
+    *,
+    taxonomies_by_accession: dict[str, TaxonomyData] | None = None,
+    definitions: tuple[SecGreenwaldMetricDefinition, ...] = (
+        DEFAULT_METRIC_DEFINITIONS
+    ),
+) -> SecGreenwaldMetricCandidateReview:
+    """Map exact known concepts to review candidates without selecting facts.
+
+    Taxonomy validation is accession-scoped. A missing DTS, missing concept,
+    or ambiguous concept declaration remains an explicit status. Facts without
+    an exact registry entry are retained as unmapped, including custom tags.
+    """
+    definition_index = _definition_index(definitions)
+    taxonomies = taxonomies_by_accession or {}
+    candidates: list[SecGreenwaldMetricCandidate] = []
+    unmapped: list[SecFact] = []
+    warnings: list[str] = []
+
+    for fact in facts:
+        mapping = definition_index.get((fact.taxonomy.casefold(), fact.tag))
+        if mapping is None:
+            unmapped.append(fact)
+            candidates.append(
+                SecGreenwaldMetricCandidate(
+                    fact=fact,
+                    metric=None,
+                    status="unmapped",
+                    mapping=None,
+                    taxonomy_concept_qnames=(),
+                    taxonomy_source_urls=(),
+                    warnings=(
+                        "No explicit taxonomy/tag mapping exists. The fact is "
+                        "retained as unmapped; labels are not used to infer a metric.",
+                    ),
+                )
+            )
+            continue
+
+        taxonomy = (
+            taxonomies.get(fact.accession_number)
+            if fact.accession_number is not None
+            else None
+        )
+        if taxonomy is None:
+            status: MetricMappingStatus = "taxonomy_not_supplied"
+            qnames: tuple[str, ...] = ()
+            source_urls: tuple[str, ...] = ()
+            local_warnings = (
+                "No taxonomy DTS was supplied for this fact's exact accession; "
+                "the explicit registry mapping is provisional pending concept validation.",
+            )
+        else:
+            qnames, source_urls = _taxonomy_concepts(fact, taxonomy)
+            if not qnames:
+                status = "taxonomy_concept_not_found"
+                local_warnings = (
+                    "The exact tag was not found in the accession-matched taxonomy DTS.",
+                )
+            elif len(qnames) > 1:
+                status = "taxonomy_concept_ambiguous"
+                local_warnings = (
+                    "Multiple taxonomy concept QNames share this local tag; "
+                    "namespace resolution is required before validation.",
+                )
+            else:
+                concept = next(
+                    item for item in taxonomy.concepts if item.qname == qnames[0]
+                )
+                actual_period_type = (
+                    "instant" if fact.start is None else "duration"
+                )
+                if concept.period_type in {"instant", "duration"} and (
+                    concept.period_type != mapping.period_type
+                    or actual_period_type != mapping.period_type
+                ):
+                    status = "period_type_mismatch"
+                    local_warnings = (
+                        "Fact context duration does not agree with the explicit "
+                        "metric definition and taxonomy concept periodType.",
+                    )
+                else:
+                    status = "mapped"
+                    local_warnings = (
+                        ()
+                        if concept.period_type in {"instant", "duration"}
+                        else (
+                            "Taxonomy concept periodType is unavailable; "
+                            "mapping remains provisional.",
+                        )
+                    )
+        candidates.append(
+            SecGreenwaldMetricCandidate(
+                fact=fact,
+                metric=mapping.metric,
+                status=status,
+                mapping=mapping,
+                taxonomy_concept_qnames=qnames,
+                taxonomy_source_urls=source_urls,
+                warnings=local_warnings,
+            )
+        )
+        warnings.extend(local_warnings)
+
+    if not facts:
+        warnings.append(
+            "No Company Facts observations were supplied; mapping coverage is "
+            "unknown, not zero or evidence that metrics are absent."
+        )
+    if unmapped:
+        warnings.append(
+            f"{len(unmapped)} fact observations have no explicit canonical "
+            "metric mapping and remain available for manual review."
+        )
+    return SecGreenwaldMetricCandidateReview(
+        candidates=tuple(candidates),
+        unmapped_facts=tuple(unmapped),
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
+__all__ = [
+    "DEFAULT_METRIC_DEFINITIONS",
+    "MetricMappingStatus",
+    "MetricPeriodType",
+    "SecGreenwaldMetricCandidate",
+    "SecGreenwaldMetricCandidateReview",
+    "SecGreenwaldMetricDefinition",
+    "map_sec_greenwald_metric_candidates",
+]
