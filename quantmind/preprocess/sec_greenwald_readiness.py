@@ -379,7 +379,6 @@ def _automated_input_readiness(
         segment_candidate_count=segment_candidate_count,
         segment_filing_count=segment_filing_count,
         warnings=tuple(dict.fromkeys(warnings)),
-        automated_inputs=automated_inputs,
     )
 
 
