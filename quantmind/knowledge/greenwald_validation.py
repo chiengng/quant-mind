@@ -136,33 +136,47 @@ def build_greenwald_validation_report(
                 f"readiness company {company!r}"
             )
 
-    baseline_cutoffs = [
+    scenario_items = scenarios or []
+    all_cutoffs = [
         normalization.as_of if normalization else None,
         asset_value.valuation.as_of if asset_value else None,
         earnings_power.valuation.as_of if earnings_power else None,
+        franchise_value.as_of if franchise_value else None,
+        *(scenario.as_of for scenario in scenario_items),
+        margin_of_safety.as_of if margin_of_safety else None,
     ]
-    baseline_cutoffs = [value for value in baseline_cutoffs if value is not None]
-    if baseline_cutoffs and any(
-        value != baseline_cutoffs[0] for value in baseline_cutoffs[1:]
+    all_cutoffs = [value for value in all_cutoffs if value is not None]
+    if all_cutoffs and any(
+        value != all_cutoffs[0] for value in all_cutoffs[1:]
     ):
         raise ValueError("valuation artifacts must share one information cutoff")
 
     if franchise_value is not None:
         if franchise_value.company.casefold() != company.casefold():
             raise ValueError("franchise analysis company does not match readiness")
-        if baseline_cutoffs and franchise_value.as_of != baseline_cutoffs[0]:
-            raise ValueError("franchise analysis cutoff does not match valuation")
-    scenario_items = scenarios or []
     for scenario in scenario_items:
         if scenario.company.casefold() != company.casefold():
             raise ValueError("scenario company does not match readiness")
-        if baseline_cutoffs and scenario.as_of != baseline_cutoffs[0]:
-            raise ValueError("scenario cutoff does not match valuation")
     if margin_of_safety is not None:
         if margin_of_safety.company.casefold() != company.casefold():
             raise ValueError("margin-of-safety company does not match readiness")
-        if baseline_cutoffs and margin_of_safety.as_of != baseline_cutoffs[0]:
-            raise ValueError("margin-of-safety cutoff does not match valuation")
+
+    valuation_units = [
+        normalization.metrics[0].unit if normalization and normalization.metrics else None,
+        asset_value.unit if asset_value else None,
+        earnings_power.unit if earnings_power else None,
+        franchise_value.unit if franchise_value else None,
+        *(scenario.unit for scenario in scenario_items),
+    ]
+    valuation_units = [value for value in valuation_units if value is not None]
+    if valuation_units and any(
+        value != valuation_units[0] for value in valuation_units[1:]
+    ):
+        raise ValueError("valuation artifacts must share one unit")
+    if margin_of_safety is not None and valuation_units:
+        valuation_currency = valuation_units[0].split(maxsplit=1)[0]
+        if margin_of_safety.currency.casefold() != valuation_currency.casefold():
+            raise ValueError("market-price currency must match valuation unit")
 
     comparison_items = comparisons or []
     conflict_ids = {
@@ -202,7 +216,10 @@ def build_greenwald_validation_report(
                     for evidence_id in scenario.evidence_ids
                 )
                 + (
-                    tuple(margin_of_safety.valuation_evidence_ids)
+                    (
+                        tuple(margin_of_safety.valuation_evidence_ids)
+                        + (margin_of_safety.market_price_evidence_id,)
+                    )
                     if margin_of_safety
                     else ()
                 )
