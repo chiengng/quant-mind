@@ -12,18 +12,18 @@ from dataclasses import dataclass
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 
 _PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\\bmaintenance capital expenditures?\\b", re.IGNORECASE),
-    re.compile(r"\\bsustaining capital expenditures?\\b", re.IGNORECASE),
-    re.compile(r"\\bmaintenance capex\\b", re.IGNORECASE),
-    re.compile(r"\\bgrowth capex\\b", re.IGNORECASE),
-    re.compile(r"\\bexpansion capital expenditures?\\b", re.IGNORECASE),
-    re.compile(r"\\breplacement capital expenditures?\\b", re.IGNORECASE),
+    re.compile(r"\bmaintenance capital expenditures?\b", re.IGNORECASE),
+    re.compile(r"\bsustaining capital expenditures?\b", re.IGNORECASE),
+    re.compile(r"\bmaintenance capex\b", re.IGNORECASE),
+    re.compile(r"\bgrowth capex\b", re.IGNORECASE),
+    re.compile(r"\bexpansion capital expenditures?\b", re.IGNORECASE),
+    re.compile(r"\breplacement capital expenditures?\b", re.IGNORECASE),
     re.compile(
-        r"\\bcapital expenditures? for (?:capacity )?expansion\\b",
+        r"\bcapital expenditures? for (?:capacity )?expansion\b",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\\bcapital expenditures? to (?:maintain|sustain|expand|increase) capacity\\b",
+        r"\bcapital expenditures? to (?:maintain|sustain|expand|increase) capacity\b",
         re.IGNORECASE,
     ),
 )
@@ -75,8 +75,8 @@ def index_sec_capex_intent_narrative_leads(
         start = max(0, first.start() - 180)
         end = min(len(section.text), first.end() + 180)
         excerpt = section.text[start:end]
-        line_start = section.line_start + section.text[:start].count("\\n")
-        line_end = line_start + excerpt.count("\\n")
+        line_start = section.line_start + section.text[:start].count("\n")
+        line_end = line_start + excerpt.count("\n")
         terms = tuple(
             dict.fromkeys(
                 match.group(0)
