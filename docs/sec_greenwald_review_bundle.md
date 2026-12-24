@@ -6,8 +6,8 @@ the typed review objects for accession-aware fact versions, discrete-quarter
 arithmetic candidates, rolling LTM candidates, capex/depreciation diagnostics,
 exact-tag unusual-item leads, dimensional taxonomy assessments, exact
 taxonomy-to-metric candidates, reported margin and tax-rate diagnostics,
-filing-level segment/business-mix disclosure candidates, table-level segment/business-mix table leads and unaggregated row/cell value
-candidates, Greenwald valuation input families, and optional readiness.
+filing-level segment/business-mix disclosure candidates, table-level segment/business-mix table leads, unaggregated row/cell value candidates, asset/claims footnote
+table leads, Greenwald valuation input families, and optional readiness.
 
 The readiness report also carries an `automated_inputs` coverage summary:
 mapped, provisional and unmapped metric candidate counts; metric context group

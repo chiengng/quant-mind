@@ -191,6 +191,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.kwargs["metric_candidates"] is metric_review
     assert review_kwargs.kwargs["segment_disclosures"] == ()
     assert review_kwargs.kwargs["segment_table_indexes"] == (table_index,)
+    assert review_kwargs.kwargs["asset_claim_table_indexes"] == (table_index,)
     assert review_kwargs.kwargs["margin_review"] is margin_review
     tax_review = sync_mocks["build_sec_greenwald_tax_rate_review"].return_value
     assert review_kwargs.kwargs["tax_rate_review"] is tax_review
@@ -207,6 +208,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert readiness_kwargs["metric_candidates"] is metric_review
     assert readiness_kwargs["segment_disclosures"] == ()
     assert readiness_kwargs["segment_table_indexes"] == (table_index,)
+    assert readiness_kwargs["asset_claim_table_indexes"] == (table_index,)
 
     metric_kwargs = sync_mocks["map_sec_greenwald_metric_candidates"].call_args
     assert metric_kwargs.args == (financials.facts,)

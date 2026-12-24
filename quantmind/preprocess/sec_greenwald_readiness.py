@@ -17,6 +17,9 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceSourceCoverage,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
+    discover_sec_greenwald_asset_claim_tables,
+)
 from quantmind.preprocess.sec_greenwald_dossier import (
     GreenwaldResearchTopic,
     SecGreenwaldDossier,
@@ -91,7 +94,7 @@ class SecGreenwaldCriterionReadiness:
 
 @dataclass(frozen=True, slots=True)
 class SecGreenwaldAutomatedInputReadiness:
-    """Coverage counts for machine-generated metric and segment review leads."""
+    """Coverage counts for machine-generated metric, segment and asset/claims leads."""
 
     metric_candidate_count: int
     mapped_metric_candidate_count: int
@@ -106,6 +109,9 @@ class SecGreenwaldAutomatedInputReadiness:
     segment_table_value_candidate_count: int
     working_capital_candidate_count: int
     owner_earnings_candidate_count: int
+    asset_claim_table_index_count: int
+    asset_claim_table_count: int
+    asset_claim_table_candidate_count: int
     warnings: tuple[str, ...]
 
 
@@ -337,6 +343,7 @@ def _automated_input_readiness(
     metric_candidates: SecGreenwaldMetricCandidateReview | None,
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None,
+    asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None,
 ) -> SecGreenwaldAutomatedInputReadiness:
     warnings: list[str] = []
     if metric_candidates is None:
@@ -442,6 +449,28 @@ def _automated_input_readiness(
                 "is unknown, not evidence of absence."
             )
 
+    if asset_claim_table_indexes is None:
+        asset_claim_table_index_count = 0
+        asset_claim_table_count = 0
+        asset_claim_table_candidate_count = 0
+        warnings.append(
+            "Asset/claims table indexes were not supplied; table coverage is unknown."
+        )
+    else:
+        asset_claim_table_index_count = len(asset_claim_table_indexes)
+        asset_claim_reviews = tuple(
+            discover_sec_greenwald_asset_claim_tables(index)
+            for index in asset_claim_table_indexes
+        )
+        asset_claim_table_count = sum(
+            item.table_count for item in asset_claim_reviews
+        )
+        asset_claim_table_candidate_count = sum(
+            len(item.candidates) for item in asset_claim_reviews
+        )
+        for item in asset_claim_reviews:
+            warnings.extend(item.warnings)
+
     return SecGreenwaldAutomatedInputReadiness(
         metric_candidate_count=metric_candidate_count,
         mapped_metric_candidate_count=mapped_metric_candidate_count,
@@ -456,6 +485,9 @@ def _automated_input_readiness(
         segment_table_value_candidate_count=segment_table_value_candidate_count,
         working_capital_candidate_count=working_capital_candidate_count,
         owner_earnings_candidate_count=owner_earnings_candidate_count,
+        asset_claim_table_index_count=asset_claim_table_index_count,
+        asset_claim_table_count=asset_claim_table_count,
+        asset_claim_table_candidate_count=asset_claim_table_candidate_count,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
@@ -467,6 +499,7 @@ def assess_sec_greenwald_readiness(
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...]
     | None = None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
+    asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
@@ -545,7 +578,10 @@ def assess_sec_greenwald_readiness(
         )
 
     automated_inputs = _automated_input_readiness(
-        metric_candidates, segment_disclosures, segment_table_indexes
+        metric_candidates,
+        segment_disclosures,
+        segment_table_indexes,
+        asset_claim_table_indexes,
     )
     warnings = [*dossier.warnings, *automated_inputs.warnings]
     if coverage is None:

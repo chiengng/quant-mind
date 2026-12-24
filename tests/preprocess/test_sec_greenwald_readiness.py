@@ -264,6 +264,7 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
         metric_candidates=metric_review,
         segment_disclosures=(segment_review,),
         segment_table_indexes=(table_index,),
+        asset_claim_table_indexes=(table_index,),
     )
 
     automated = report.automated_inputs
@@ -279,6 +280,9 @@ def test_readiness_reports_automated_metric_and_segment_input_coverage():
     assert automated.segment_table_count == 0
     assert automated.segment_table_candidate_count == 0
     assert automated.segment_table_value_candidate_count == 0
+    assert automated.asset_claim_table_index_count == 1
+    assert automated.asset_claim_table_count == 0
+    assert automated.asset_claim_table_candidate_count == 0
     assert any("unknown" in item for item in automated.warnings)
 
 
