@@ -204,8 +204,12 @@ def test_metric_groups_are_isolated_by_issuer_cik():
         "0000000001",
         "0000000002",
     }
-    assert all(group.candidate_indices in {(0,), (1,)} for group in review.groups)
-    assert not any("multiple accessions" in warning for warning in review.warnings)
+    assert all(
+        group.candidate_indices in {(0,), (1,)} for group in review.groups
+    )
+    assert not any(
+        "multiple accessions" in warning for warning in review.warnings
+    )
 
 
 def test_multiple_accessions_remain_separate_versions():
