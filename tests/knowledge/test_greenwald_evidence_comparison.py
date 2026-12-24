@@ -3,6 +3,7 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import ValidationError
 
@@ -18,7 +19,7 @@ def _observation(
     start: date,
     end: date,
     *,
-    period_kind: str = "duration",
+    period_kind: Literal["instant", "duration"] = "duration",
     metric_name: str = "Operating income",
     unit: str = "USD millions",
 ):
