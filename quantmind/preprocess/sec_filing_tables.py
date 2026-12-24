@@ -853,6 +853,37 @@ def index_sec_filing_tables(
                         record=record,
                         issuer_name=issuer_name,
                     )
+                    if _HTML_TABLE.search(artifact.content):
+                        try:
+                            root = html.fromstring(
+                                artifact.content,
+                                parser=html.HTMLParser(
+                                    recover=True, no_network=True
+                                ),
+                            )
+                            html_footnotes = _html_footnotes(
+                                root,
+                                record=record,
+                                source_format="html_fragment",
+                                issuer_name=issuer_name,
+                                max_footnotes=max_footnotes - len(footnotes),
+                                referenced_ids=tuple(
+                                    dict.fromkeys(
+                                        reference
+                                        for table in local_tables
+                                        for row in table.rows
+                                        for cell in row.cells
+                                        for reference in cell.references
+                                    )
+                                ),
+                            )
+                            local_footnotes = (*local_footnotes, *html_footnotes)
+                        except (etree.ParserError, ValueError) as error:
+                            warnings.append(
+                                f"Unable to parse HTML footnotes in "
+                                f"{artifact.filing.accession_number} "
+                                f"{artifact.filename}: {error}"
+                            )
                 elif artifact.raw_content is None:
                     warnings.append(
                         f"{artifact.filing.accession_number} {artifact.filename}: "
