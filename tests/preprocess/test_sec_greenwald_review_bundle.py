@@ -207,8 +207,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             )
         )
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_segment_table_indexes_establish_issuer_when_facts_are_empty(self):
         table_index = SecFilingTableIndex(
@@ -235,3 +233,6 @@ if __name__ == "__main__":
             build_sec_greenwald_review_bundle(
                 (fact("1"),), segment_table_indexes=(table_index,)
             )
+
+if __name__ == "__main__":
+    unittest.main()
