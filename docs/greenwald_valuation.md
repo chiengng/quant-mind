@@ -76,7 +76,7 @@ This is a workflow, not an automatic conclusion:
    scenarios with sourced analyst assumptions and matching information
    cutoffs. Scenario outputs are deterministic sensitivities; they do not
    assign probabilities or choose a preferred case. See
-   [valuation scenarios](greenwald-valuation-scenarios.md).
+   [valuation scenarios](greenwald_valuation_scenarios.md).
 6. **Compare with a dated market observation.** Select an explicit NAV or EPV
    reference, calculate the implied discount and maximum entry price for a
    stated margin of safety, and preserve the price observation's date/source.
