@@ -21,7 +21,7 @@ SecUnusualItemCategory = Literal[
     "discontinued_operations",
 ]
 
-_TAG_CATEGORIES: dict[str, UnusualItemCategory] = {
+_TAG_CATEGORIES: dict[str, SecUnusualItemCategory] = {
     "GoodwillImpairmentLoss": "impairment",
     "AssetImpairmentCharges": "impairment",
     "RestructuringCharges": "restructuring",
