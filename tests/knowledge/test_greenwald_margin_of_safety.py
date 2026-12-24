@@ -146,7 +146,6 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
                 margin_of_safety_assumption=_margin_assumption(),
             )
 
-
     def test_margin_assumption_must_be_dimensionless(self):
         with self.assertRaisesRegex(
             ValueError, "assumption unit must be dimensionless"
