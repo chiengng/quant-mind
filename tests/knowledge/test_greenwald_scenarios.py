@@ -128,13 +128,10 @@ def _scenario(**overrides):
 
 
 class GreenwaldValuationScenarioTests(unittest.TestCase):
-
     def test_requires_matching_reporting_period(self):
         asset, epv = _inputs()
         mismatched = epv.model_copy(update={"period": "FY2024"})
-        with self.assertRaisesRegex(
-            ValueError, "reporting periods must match"
-        ):
+        with self.assertRaisesRegex(ValueError, "reporting periods must match"):
             build_greenwald_valuation_scenarios(
                 asset, mismatched, [_scenario()]
             )
