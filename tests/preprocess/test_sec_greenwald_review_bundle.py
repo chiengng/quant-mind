@@ -8,6 +8,7 @@ from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
 )
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
     SecGreenwaldMarginContext,
@@ -63,6 +64,44 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertIs(bundle.unusual_items.leads[0].fact, source)
         self.assertIsNone(bundle.dimensional_taxonomy)
         self.assertTrue(any("not supplied" in item for item in bundle.warnings))
+
+    def test_includes_narrative_capex_intent_discovery(self):
+        section = SecFilingNarrativeSection(
+            accession_number="0000000001-25-000001",
+            issuer_cik="1",
+            issuer_name="Example Corp",
+            form="10-K",
+            filing_date=date(2025, 2, 15),
+            report_date=date(2024, 12, 31),
+            primary_document="example-20241231.htm",
+            filename="example-20241231.htm",
+            is_primary=True,
+            content_type="text/html",
+            extraction_status="html_extracted",
+            section_order=4,
+            section_id="item-7",
+            heading="Management Discussion and Analysis",
+            heading_kind="sec_item",
+            heading_level=2,
+            heading_path=("Part II", "Item 7"),
+            line_start=100,
+            line_end=100,
+            text="Maintenance capital expenditures supported existing facilities.",
+            topics=("operating_performance",),
+            matched_terms=(),
+            source_url="https://www.sec.gov/Archives/edgar/data/1/example.htm",
+            source_sha256="a" * 64,
+            source_retrieved_at="2025-02-16T00:00:00Z",
+        )
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),), narrative_sections=(section,)
+        )
+
+        self.assertEqual(len(bundle.narrative_capex_intent.leads), 1)
+        self.assertIs(bundle.narrative_capex_intent.leads[0].section, section)
+        self.assertIn(
+            "do not establish", bundle.narrative_capex_intent.warnings[0]
+        )
 
     def test_preserves_metric_and_segment_review_objects_and_warnings(self):
         metric_review = SecGreenwaldMetricCandidateReview(
