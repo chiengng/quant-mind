@@ -1,0 +1,224 @@
+"""Conservative segment/business-mix evidence candidates from Inline XBRL.
+
+Dimension names are classified only through an exact, small US-GAAP axis
+registry. This module does not infer reportable segments, aggregate facts, or
+interpret business economics.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from quantmind.preprocess.sec_dimensional_facts import (
+    SecDimensionalFactInventory,
+    SecDimensionalFactObservation,
+)
+from quantmind.preprocess.sec_dimensional_taxonomy import (
+    SecDimensionalTaxonomyAssessment,
+    SecDimensionalTaxonomyReview,
+)
+from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
+
+SegmentAxisClassification = Literal[
+    "business_segment",
+    "product_or_service",
+    "geography",
+    "major_customer",
+    "unclassified_dimension",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldSegmentDisclosureCandidate:
+    """One fact/dimension observation offered for manual business-mix review."""
+
+    observation_index: int
+    observation: SecDimensionalFactObservation
+    axis_classification: SegmentAxisClassification
+    axis: str
+    axis_expanded: str | None
+    member: str
+    member_expanded: str | None
+    dimension_kind: str
+    dimension_location: str
+    taxonomy_assessment: SecDimensionalTaxonomyAssessment
+    unit_definition: InlineXbrlUnit | None
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldSegmentDisclosureReview:
+    """Unaggregated dimensional candidates and their coverage diagnostics."""
+
+    candidates: tuple[SecGreenwaldSegmentDisclosureCandidate, ...]
+    observation_count: int
+    dimension_count: int
+    warnings: tuple[str, ...]
+
+
+# Only exact standard axis local names under the US-GAAP namespace are
+# classified. Issuer extension axes remain unclassified, even if their labels
+# resemble segment terminology.
+_US_GAAP_AXIS_CLASSIFICATIONS: dict[str, SegmentAxisClassification] = {
+    "StatementBusinessSegmentsAxis": "business_segment",
+    "BusinessSegmentsAxis": "business_segment",
+    "OperatingSegmentsAxis": "business_segment",
+    "ProductOrServiceAxis": "product_or_service",
+    "GeographicalAreasAxis": "geography",
+    "GeographicAreaAxis": "geography",
+    "StatementGeographicalAxis": "geography",
+    "EntityWideGeographicAreaAxis": "geography",
+    "MajorCustomersAxis": "major_customer",
+}
+
+
+def _expanded_parts(value: str | None) -> tuple[str | None, str | None]:
+    if not value:
+        return None, None
+    lexical = value.strip()
+    if lexical.startswith("{") and "}" in lexical:
+        namespace, local = lexical[1:].split("}", 1)
+        return namespace, local
+    if ":" in lexical:
+        prefix, local = lexical.split(":", 1)
+        return prefix, local
+    return None, lexical
+
+
+def _classify_axis(
+    axis: str, expanded: str | None
+) -> SegmentAxisClassification:
+    namespace, local = _expanded_parts(expanded or axis)
+    is_us_gaap = namespace == "us-gaap" or (
+        namespace is not None and "fasb.org/us-gaap/" in namespace
+    )
+    if not is_us_gaap or local is None:
+        return "unclassified_dimension"
+    return _US_GAAP_AXIS_CLASSIFICATIONS.get(local, "unclassified_dimension")
+
+
+def assess_sec_greenwald_segment_disclosures(
+    inventory: SecDimensionalFactInventory,
+    taxonomy_review: SecDimensionalTaxonomyReview,
+    *,
+    units: tuple[InlineXbrlUnit, ...] = (),
+) -> SecGreenwaldSegmentDisclosureReview:
+    """Create review candidates from observed dimensional Inline XBRL facts.
+
+    One candidate is emitted per observed fact/dimension pair. The original
+    observation and complete taxonomy assessment remain attached. The unit
+    reference is resolved only to its original Inline XBRL unit definition;
+    no unit conversion, aggregation, annualization, or fact selection occurs.
+    """
+    unit_by_id = {unit.id: unit for unit in units}
+    candidates: list[SecGreenwaldSegmentDisclosureCandidate] = []
+    warnings = [*inventory.warnings, *taxonomy_review.warnings]
+    assessed_pairs: set[tuple[int, str, str, str]] = set()
+
+    for assessment in taxonomy_review.assessments:
+        if assessment.observation_index >= len(inventory.observations):
+            warnings.append(
+                "A taxonomy assessment refers to an observation index outside "
+                "the supplied dimensional inventory; it was not joined."
+            )
+            continue
+        observation = inventory.observations[assessment.observation_index]
+        dimension = assessment.dimension
+        pair = (
+            assessment.observation_index,
+            dimension.axis,
+            dimension.member,
+            dimension.location,
+        )
+        assessed_pairs.add(pair)
+        classification = _classify_axis(dimension.axis, dimension.axis_expanded)
+        local_warnings = list(assessment.warnings)
+        unit_definition = (
+            unit_by_id.get(observation.unit_ref)
+            if observation.unit_ref is not None
+            else None
+        )
+        if dimension.kind == "typed":
+            local_warnings.append(
+                "Typed dimension content is retained but not interpreted as a "
+                "named segment member."
+            )
+        if classification == "unclassified_dimension":
+            local_warnings.append(
+                "Axis is not in the exact US-GAAP segment/business-mix registry; "
+                "it remains an unclassified dimensional candidate."
+            )
+        if observation.is_nil:
+            local_warnings.append(
+                "The source fact is nil; no numeric value is available."
+            )
+        elif observation.value is None:
+            local_warnings.append(
+                "The source fact has no safely parsed Decimal value; raw value "
+                "and Inline XBRL provenance remain in the observation."
+            )
+        if observation.unit_ref and unit_definition is None:
+            local_warnings.append(
+                "The Inline XBRL unitRef could not be resolved in the supplied "
+                "filing unit inventory."
+            )
+        if assessment.status not in {
+            "explicit_member_found",
+            "typed_axis_found",
+        }:
+            local_warnings.append(
+                "Taxonomy membership is not fully validated; retain this row "
+                "as a review lead rather than a confirmed segment member."
+            )
+        candidates.append(
+            SecGreenwaldSegmentDisclosureCandidate(
+                observation_index=assessment.observation_index,
+                observation=observation,
+                axis_classification=classification,
+                axis=dimension.axis,
+                axis_expanded=dimension.axis_expanded,
+                member=dimension.member,
+                member_expanded=dimension.member_expanded,
+                dimension_kind=dimension.kind,
+                dimension_location=dimension.location,
+                taxonomy_assessment=assessment,
+                unit_definition=unit_definition,
+                warnings=tuple(dict.fromkeys(local_warnings)),
+            )
+        )
+
+    dimension_count = sum(
+        len(observation.dimensions) for observation in inventory.observations
+    )
+    if not inventory.observations:
+        warnings.append(
+            "No dimensional Inline XBRL observations were supplied. Segment "
+            "disclosure coverage is unknown, not evidence that segment "
+            "disclosures are absent."
+        )
+    if dimension_count and len(assessed_pairs) < dimension_count:
+        warnings.append(
+            f"{dimension_count - len(assessed_pairs)} dimensional observation(s) "
+            "have no matching taxonomy assessment; their membership and "
+            "classification remain unresolved."
+        )
+    if not candidates and inventory.observations:
+        warnings.append(
+            "No segment/business-mix candidates were produced from the supplied "
+            "taxonomy assessments; check inventory-to-assessment coverage."
+        )
+    return SecGreenwaldSegmentDisclosureReview(
+        candidates=tuple(candidates),
+        observation_count=len(inventory.observations),
+        dimension_count=dimension_count,
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
+__all__ = [
+    "SecGreenwaldSegmentDisclosureCandidate",
+    "SecGreenwaldSegmentDisclosureReview",
+    "SegmentAxisClassification",
+    "assess_sec_greenwald_segment_disclosures",
+]

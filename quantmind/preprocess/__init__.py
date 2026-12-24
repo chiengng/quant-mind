@@ -200,6 +200,12 @@ from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldReviewBundle,
     build_sec_greenwald_review_bundle,
 )
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureCandidate,
+    SecGreenwaldSegmentDisclosureReview,
+    SegmentAxisClassification,
+    assess_sec_greenwald_segment_disclosures,
+)
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
@@ -356,6 +362,10 @@ __all__ = [
     "GreenwaldResearchTopic",
     "SecGreenwaldComparisonCandidate",
     "SecGreenwaldDimensionalReview",
+    "SecGreenwaldSegmentDisclosureCandidate",
+    "SecGreenwaldSegmentDisclosureReview",
+    "SegmentAxisClassification",
+    "assess_sec_greenwald_segment_disclosures",
     "SecGreenwaldReviewBundle",
     "build_sec_greenwald_review_bundle",
     "SecGreenwaldDossier",
