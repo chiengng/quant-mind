@@ -177,7 +177,9 @@ def build_greenwald_validation_report(
         franchise_value.period if franchise_value else None,
         *(scenario.period for scenario in scenario_items),
     ]
-    valuation_periods = [value for value in valuation_periods if value is not None]
+    valuation_periods = [
+        value for value in valuation_periods if value is not None
+    ]
     if valuation_periods and any(
         value.strip().casefold() != valuation_periods[0].strip().casefold()
         for value in valuation_periods[1:]
@@ -254,7 +256,8 @@ def build_greenwald_validation_report(
     ]
     valuation_units = [value for value in valuation_units if value is not None]
     if valuation_units and any(
-        value != valuation_units[0] for value in valuation_units[1:]
+        value.strip().casefold() != valuation_units[0].strip().casefold()
+        for value in valuation_units[1:]
     ):
         raise ValueError("valuation artifacts must share one unit")
     if margin_of_safety is not None and valuation_units:
