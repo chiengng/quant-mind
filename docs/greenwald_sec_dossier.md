@@ -249,3 +249,13 @@ prove that the CUSIPs map to the issuer or that the manager is a beneficial
 owner. Schedule 13D/G hits are also cross-filer candidates until each original
 filing's subject issuer, security class and reporting-person disclosures are
 reviewed.
+
+### Dimensional fact inventory
+
+`inventory_inline_dimensional_facts` creates a source-preserving inventory of
+Inline XBRL facts whose contexts contain explicit or typed dimensions. It
+retains concept, context ID, unit reference, raw and parsed value, nil status,
+period and every axis/member pair. It does not decide which dimensions
+represent reportable segments, nor aggregate, reconcile or rank segment
+disclosures. This is a discovery and review aid; dimensional relationships,
+filing labels and segment reporting policies still require interpretation.
