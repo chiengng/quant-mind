@@ -99,6 +99,17 @@ underlying record.
   source family. These are comparison sets, not findings of conflict and not
   a selection of the correct value.
 
+
+The Company Facts collector also exposes `fact_candidate_sets` for standard
+US-GAAP metrics. Each set is scoped by canonical metric, unit, start/end period
+and accession. If candidate tags or duplicate observations disagree
+numerically, the set is marked `conflict`, no fact is selected, and the
+conflicting group is excluded from normalized metrics with a warning. A
+conflict-free group retains the preferred tag ordering. This is a conservative
+mechanical screen, not an adjudication of which filing disclosure is correct;
+custom taxonomy facts and dimensional contexts still require broader XBRL and
+filing-level review.
+
 Topic coverage has three states: evidence_available, candidate_only and
 no_indexed_evidence. The last state means that no matching record was present
 in the supplied collections. It does not mean that no relevant SEC filing
