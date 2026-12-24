@@ -1,8 +1,8 @@
 """Tests for explicit-assumption Greenwald value-creation factors."""
 
-import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
+from unittest import TestCase
 
 from pydantic import ValidationError
 
@@ -47,7 +47,7 @@ def _build(**overrides):
     return build_greenwald_value_creation_analysis(**values)
 
 
-class GreenwaldValueCreationTests(unittest.TestCase):
+class GreenwaldValueCreationTests(TestCase):
     def test_calculates_roic_spread_economic_profit_and_growth(self):
         result = _build()
 
@@ -103,6 +103,3 @@ class GreenwaldValueCreationTests(unittest.TestCase):
                 }
             )
 
-
-if __name__ == "__main__":
-    unittest.main()
