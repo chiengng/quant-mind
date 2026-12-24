@@ -24,7 +24,7 @@ If an archive artifact retains original HTML bytes, the parser uses them to reta
 
 ## Footnote and cross-reference evidence
 
-Explicit HTML elements marked with footnote/FTN IDs or classes and Markdown footnote definitions are indexed separately. HTML table-cell local links and Markdown footnote markers remain attached to their cells. Each footnote/table links to its original typed archive artifact or narrative section.
+Explicit HTML elements marked with footnote/FTN IDs or classes, Inline XBRL `ix:footnote` elements (including chained `ix:continuation` text), and Markdown footnote definitions are indexed separately. HTML table-cell local links and Markdown footnote markers remain attached to their cells. Each footnote/table links to its original typed archive artifact or narrative section.
 
 ## Bounds and limitations
 
