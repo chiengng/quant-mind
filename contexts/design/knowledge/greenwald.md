@@ -12,6 +12,7 @@
 - [Asset value](#asset-value)
 - [Earnings Power Value](#earnings-power-value)
 - [Evidence and assumptions](#evidence-and-assumptions)
+- [Value-creation factors](#value-creation-factors)
 - [Out of scope](#out-of-scope)
 
 ## Asset value
