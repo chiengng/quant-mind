@@ -124,9 +124,7 @@ def build_sec_greenwald_tax_rate_review(
 
     all_contexts = sorted(
         set(tax_by_context) | set(pretax_by_context),
-        key=lambda item: (
-            item[0], item[1], item[2], item[3], item[4]
-        ),
+        key=lambda item: (item[0], item[1], item[2], item[3], item[4]),
     )
     contexts: list[SecGreenwaldTaxRateContext] = []
     for key in all_contexts:
@@ -156,9 +154,7 @@ def build_sec_greenwald_tax_rate_review(
                     status: TaxRateObservationStatus = "non_positive_pretax"
                 else:
                     observed_rate = tax_value / pretax_value
-                    status = (
-                        "tax_benefit" if tax_value < 0 else "computed"
-                    )
+                    status = "tax_benefit" if tax_value < 0 else "computed"
                 observations.append(
                     SecGreenwaldTaxRateObservation(
                         cik=cik,
@@ -226,9 +222,7 @@ def build_sec_greenwald_tax_rate_review(
         contexts=tuple(contexts),
         warnings=tuple(dict.fromkeys(warnings)),
         unmatched_tax_candidate_indices=tuple(sorted(set(tax_unmatched))),
-        unmatched_pretax_candidate_indices=tuple(
-            sorted(set(pretax_unmatched))
-        ),
+        unmatched_pretax_candidate_indices=tuple(sorted(set(pretax_unmatched))),
     )
 
 
