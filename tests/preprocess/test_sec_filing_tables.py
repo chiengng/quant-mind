@@ -110,8 +110,11 @@ class SecFilingTablesTests(unittest.TestCase):
 <body>
 <table id="debt-maturities">
 <caption>Debt maturity schedule</caption>
-<thead><tr><th rowspan="2">Year</th><th colspan="2">Principal</th></tr></thead>
-<tbody><tr><td>2025</td><td>100 <a href="#ftn1">1</a></td></tr></tbody>
+<thead>
+<tr><th rowspan="2">Year</th><th colspan="2">Principal</th></tr>
+<tr><th>USD</th><th>Shares</th></tr>
+</thead>
+<tbody><tr><td>2025</td><td>100 <a href="#ftn1">1</a></td><td>200</td></tr></tbody>
 </table>
 <div id="ftn1" class="footnote">1 The amount excludes unamortized discount.</div>
 </body>
@@ -127,9 +130,14 @@ class SecFilingTablesTests(unittest.TestCase):
         self.assertEqual(table.caption, "Debt maturity schedule")
         self.assertEqual(table.rows[0].cells[0].cell_type, "header")
         self.assertEqual(table.rows[0].cells[0].row_span, 2)
+        self.assertEqual(table.rows[0].cells[0].column_start, 0)
         self.assertEqual(table.rows[0].cells[1].column_span, 2)
-        self.assertEqual(table.rows[1].cells[1].text, "100 1")
-        self.assertEqual(table.rows[1].cells[1].references, ("ftn1",))
+        self.assertEqual(table.rows[0].cells[1].column_start, 1)
+        self.assertEqual(table.rows[1].cells[0].column_start, 1)
+        self.assertEqual(table.rows[1].cells[1].column_start, 2)
+        self.assertEqual(table.rows[2].cells[1].text, "100 1")
+        self.assertEqual(table.rows[2].cells[1].column_start, 1)
+        self.assertEqual(table.rows[2].cells[1].references, ("ftn1",))
         self.assertIsNotNone(table.source_line_start)
         self.assertEqual(table.source_sha256, "a" * 64)
         self.assertIs(table.source_record, archive.documents[0].artifacts[0])
