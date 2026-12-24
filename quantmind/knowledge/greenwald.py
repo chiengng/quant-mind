@@ -53,7 +53,7 @@ class AssetValueLine(BaseModel):
 
 
 class AssetValuation(FlattenKnowledge):
-    """Asset-based valuation using explicit liquidation or reproduction values."""
+    """Asset-based valuation for one explicit reporting period and basis."""
 
     item_type: Literal["asset_valuation"] = "asset_valuation"
 
