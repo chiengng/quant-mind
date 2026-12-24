@@ -6,11 +6,17 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
+from quantmind.knowledge.greenwald import (
+    GreenwaldAnalystAssumption,
+    _share_count_unit,
+)
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
 )
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
+
+
+_DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
 
 
 class GreenwaldValuationScenario(BaseModel):
@@ -20,6 +26,7 @@ class GreenwaldValuationScenario(BaseModel):
 
     name: str = Field(min_length=1)
     rationale: str = Field(min_length=1)
+    unit: str = Field(min_length=1)
     normalized_earnings_multiplier: Decimal = Field(gt=0)
     normalized_tax_rate: Decimal = Field(ge=0, le=1)
     maintenance_capex_after_tax: Decimal = Field(ge=0)
@@ -45,7 +52,25 @@ class GreenwaldValuationScenario(BaseModel):
             raise ValueError(
                 "assumption_bindings must cover each scenario input exactly once"
             )
+        if not self.unit.strip():
+            raise ValueError("scenario monetary unit must not be blank")
+        dimensionless_fields = {
+            "normalized_earnings_multiplier",
+            "normalized_tax_rate",
+            "capitalization_rate",
+        }
         for field_name, assumption in self.assumption_bindings.items():
+            expected_units = (
+                _DIMENSIONLESS_UNITS
+                if field_name in dimensionless_fields
+                else {self.unit.strip().casefold()}
+            )
+            actual_unit = (assumption.unit or "").strip().casefold()
+            if actual_unit not in expected_units:
+                expected_label = " or ".join(sorted(expected_units))
+                raise ValueError(
+                    f"assumption for {field_name} must use unit {expected_label!r}"
+                )
             try:
                 assumption_value = Decimal(assumption.value)
             except InvalidOperation as exc:
@@ -72,6 +97,7 @@ class GreenwaldValuationScenarioResult(BaseModel):
     as_of: datetime
     period: str = Field(min_length=1)
     unit: str = Field(min_length=1)
+    diluted_shares_unit: str = Field(min_length=1)
     diluted_shares: Decimal = Field(gt=0)
     preferred_claims: Decimal = Field(ge=0)
     normalized_operating_earnings: Decimal
@@ -111,6 +137,12 @@ class GreenwaldValuationScenarioResult(BaseModel):
             assumption.name for assumption in self.assumption_bindings.values()
         ]:
             raise ValueError("assumption_names must match bound assumptions")
+        if self.diluted_shares_unit.strip().casefold() != _share_count_unit(self.unit):
+            raise ValueError(
+                "diluted_shares_unit must match the scale implied by result unit"
+            )
+        if not self.unit.strip():
+            raise ValueError("result monetary unit must not be blank")
         expected_values: dict[str, Decimal] = {}
         expected_fields = (
             "normalized_earnings_multiplier",
@@ -122,6 +154,20 @@ class GreenwaldValuationScenarioResult(BaseModel):
         )
         for field_name in expected_fields:
             assumption = self.assumption_bindings[field_name]
+            expected_units = (
+                _DIMENSIONLESS_UNITS
+                if field_name in {
+                    "normalized_earnings_multiplier",
+                    "normalized_tax_rate",
+                    "capitalization_rate",
+                }
+                else {self.unit.strip().casefold()}
+            )
+            if (assumption.unit or "").strip().casefold() not in expected_units:
+                expected_label = " or ".join(sorted(expected_units))
+                raise ValueError(
+                    f"assumption for {field_name} must use unit {expected_label!r}"
+                )
             if assumption.as_of != self.as_of:
                 raise ValueError(
                     f"assumption for {field_name} must match result cutoff"
@@ -192,8 +238,12 @@ def build_greenwald_valuation_scenarios(
         raise ValueError("asset value and EPV company names must match")
     if asset.as_of != epv.as_of:
         raise ValueError("asset value and EPV information cutoffs must match")
-    if asset_value.unit != earnings_power.unit:
+    if asset_value.unit.strip().casefold() != earnings_power.unit.strip().casefold():
         raise ValueError("asset value and EPV units must match")
+    if asset_value.diluted_shares_unit.strip().casefold() != _share_count_unit(
+        asset_value.unit
+    ):
+        raise ValueError("asset diluted share unit must match monetary unit scale")
     if asset.diluted_shares != epv.diluted_shares:
         raise ValueError("asset value and EPV diluted shares must match")
     names = [item.name for item in scenarios]
@@ -205,6 +255,8 @@ def build_greenwald_valuation_scenarios(
     )
     results: list[GreenwaldValuationScenarioResult] = []
     for scenario in scenarios:
+        if scenario.unit.strip().casefold() != asset_value.unit.strip().casefold():
+            raise ValueError("scenario unit must match asset value and EPV units")
         if any(
             assumption.as_of != asset.as_of
             for assumption in scenario.assumption_bindings.values()
@@ -235,6 +287,7 @@ def build_greenwald_valuation_scenarios(
                 as_of=asset.as_of,
                 period=earnings_power.period,
                 unit=asset_value.unit,
+                diluted_shares_unit=asset_value.diluted_shares_unit,
                 diluted_shares=asset.diluted_shares,
                 preferred_claims=asset.preferred_claims,
                 normalized_operating_earnings=normalized_earnings,
