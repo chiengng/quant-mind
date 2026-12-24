@@ -1,5 +1,6 @@
 """Tests for source-aware asset/claims table value candidates."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -120,8 +121,6 @@ def test_ambiguous_asset_claim_cell_is_retained_without_numeric_coercion():
         1, 1, "data", "123 estimate", None, 13, ("fn2",), False
     )
     altered = SecFilingTableRow(1, (row.cells[0], cell), False, 13)
-    from dataclasses import replace
-
     table = replace(table, rows=(table.rows[0], altered))
     review = extract_sec_greenwald_asset_claim_table_values(
         discover_sec_greenwald_asset_claim_tables(
