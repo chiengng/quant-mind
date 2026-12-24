@@ -43,13 +43,13 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
-from quantmind.preprocess.sec_greenwald_segment_tables import (
-    SecGreenwaldSegmentTableReview,
-    discover_sec_greenwald_segment_tables,
-)
 from quantmind.preprocess.sec_greenwald_segment_table_values import (
     SecGreenwaldSegmentTableValueReview,
     extract_sec_greenwald_segment_table_values,
+)
+from quantmind.preprocess.sec_greenwald_segment_tables import (
+    SecGreenwaldSegmentTableReview,
+    discover_sec_greenwald_segment_tables,
 )
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     SecGreenwaldTaxRateReview,
@@ -218,6 +218,15 @@ def build_sec_greenwald_review_bundle(
         warnings_segment_tables = tuple(
             warning for review in segment_tables for warning in review.warnings
         )
+    warnings_segment_values = (
+        ()
+        if segment_table_values is None
+        else tuple(
+            warning
+            for review in segment_table_values
+            for warning in review.warnings
+        )
+    )
     if valuation_inputs is None:
         segment_reviews = (
             None
@@ -240,6 +249,7 @@ def build_sec_greenwald_review_bundle(
         *capex_reinvestment.warnings,
         *unusual_items.warnings,
         *warnings_segment_tables,
+        *warnings_segment_values,
     ]
     if dimensional_taxonomy is None:
         warnings.append(
