@@ -14,7 +14,7 @@ Each scenario explicitly specifies:
 
 The calculation preserves the baseline evidence IDs and the scenario's
 assumption names. All baseline inputs must match on company, information
-cutoff, currency unit, diluted shares, reproduction basis and business
+cutoff, reporting period, currency unit, diluted shares, reproduction basis and business
 viability. Duplicate scenario names are rejected.
 
 The outputs are sensitivities, not forecasts or confidence intervals. The
