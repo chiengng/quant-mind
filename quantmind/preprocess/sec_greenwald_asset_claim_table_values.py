@@ -167,9 +167,14 @@ def extract_sec_greenwald_asset_claim_table_values(
                     local_warnings.append(
                         "No explicit unit signal was detected in the table caption, summary, column header or cell; raw cell text is retained."
                     )
-                resolved_ids = {footnote.footnote_id for footnote in review.footnotes if footnote.accession_number == table.accession_number}
+                resolved_ids = {
+                    footnote.footnote_id
+                    for footnote in review.footnotes
+                    if footnote.accession_number == table.accession_number
+                }
                 unresolved_references = tuple(
-                    reference for reference in cell.references
+                    reference
+                    for reference in cell.references
                     if reference not in resolved_ids
                 )
                 if unresolved_references:
