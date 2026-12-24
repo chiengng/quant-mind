@@ -73,6 +73,7 @@ class GreenwaldAssetValueBridge(BaseModel):
         "greenwald_asset_value_bridge"
     )
     unit: str = Field(min_length=1)
+    diluted_shares_unit: str = Field(min_length=1)
     valuation: AssetValuation
     evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(default_factory=list)
@@ -80,7 +81,15 @@ class GreenwaldAssetValueBridge(BaseModel):
 
     @model_validator(mode="after")
     def require_unique_lineage(self) -> "GreenwaldAssetValueBridge":
-        """Reject duplicated lineage references."""
+        """Reject duplicated lineage and invalid monetary/share units."""
+        if not self.unit.strip():
+            raise ValueError("asset valuation unit must not be blank")
+        expected_shares_unit = _share_count_unit(self.unit)
+        if self.diluted_shares_unit.strip().casefold() != expected_shares_unit:
+            raise ValueError(
+                f"diluted_shares_unit must be {expected_shares_unit!r} "
+                f"for monetary unit {self.unit!r}"
+            )
         for field_name in (
             "evidence_ids",
             "assumption_names",
@@ -120,14 +129,6 @@ def build_greenwald_asset_value_bridge(
     attached evidence. The function does not infer liquidation haircuts,
     reproduction costs, business viability or missing source values.
     """
-    if not unit.strip():
-        raise ValueError("asset valuation unit must not be blank")
-    expected_shares_unit = _share_count_unit(unit)
-    if diluted_shares_unit.strip().casefold() != expected_shares_unit:
-        raise ValueError(
-            f"diluted_shares_unit must be {expected_shares_unit!r} "
-            f"for monetary unit {unit!r}"
-        )
     if not assets:
         raise ValueError("at least one asset input is required")
     asset_names = [asset.name for asset in assets]
@@ -216,6 +217,7 @@ def build_greenwald_asset_value_bridge(
     )
     return GreenwaldAssetValueBridge(
         unit=unit,
+        diluted_shares_unit=diluted_shares_unit,
         valuation=valuation,
         evidence_ids=list(dict.fromkeys(evidence_ids)),
         assumption_names=list(dict.fromkeys(assumption_names)),
