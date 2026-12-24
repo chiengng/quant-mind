@@ -52,9 +52,7 @@ class TestKoGreenwaldCase(unittest.TestCase):
     def test_partial_reproduction_bridge_reconciles(self):
         case = build_ko_greenwald_case()
         bridge = case.partial_reproduction
-        self.assertEqual(
-            bridge.valuation.adjusted_asset_value, D("81.6246")
-        )
+        self.assertEqual(bridge.valuation.adjusted_asset_value, D("81.6246"))
         self.assertEqual(bridge.valuation.total_liabilities, D("68.417"))
         self.assertEqual(bridge.valuation.net_asset_value, D("13.2076"))
         self.assertIn("ppe-replacement-uplift", bridge.assumption_names)
