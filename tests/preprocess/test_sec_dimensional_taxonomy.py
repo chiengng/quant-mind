@@ -121,7 +121,9 @@ class SecDimensionalTaxonomyAssessmentTests(unittest.TestCase):
                       member_expanded="{https://example.com/issuer}AsiaMember"),
             taxonomy(complete=False),
         )
-        self.assertEqual(result.assessments[0].status, "member_not_found")
+        self.assertEqual(
+            result.assessments[0].status, "member_not_found_unresolved"
+        )
         self.assertTrue(
             any("incomplete" in warning for warning in result.assessments[0].warnings)
         )
