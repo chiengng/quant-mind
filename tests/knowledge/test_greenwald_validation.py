@@ -6,10 +6,17 @@ from decimal import Decimal
 
 from quantmind.knowledge.greenwald import (
     GreenwaldAccountingNormalization,
+    GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
 )
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
+)
+from quantmind.knowledge.greenwald_franchise_value import (
+    GreenwaldFranchiseValueAnalysis,
+)
+from quantmind.knowledge.greenwald_scenarios import (
+    GreenwaldValuationScenarioResult,
 )
 from quantmind.knowledge.greenwald_validation import (
     build_greenwald_validation_report,
@@ -20,10 +27,15 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 )
 
 
-def _readiness(*, evidence_count: int = 2, limitations: tuple[str, ...] = ()):
+def _readiness(
+    *,
+    evidence_count: int = 2,
+    limitations: tuple[str, ...] = (),
+    criterion: str = "earnings_power",
+):
     criterion = SecGreenwaldCriterionReadiness(
-        criterion="earnings_power",
-        topics=("earnings_power",),
+        criterion=criterion,
+        topics=(criterion,),
         status=(
             "no_indexed_evidence"
             if not evidence_count
@@ -133,6 +145,101 @@ class GreenwaldValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "duplicate Greenwald criteria"):
             build_greenwald_validation_report(duplicate)
+
+    def test_franchise_and_scenario_artifacts_support_franchise_review(self):
+        cutoff = datetime(2026, 12, 24, tzinfo=timezone.utc)
+        franchise = GreenwaldFranchiseValueAnalysis(
+            company="Example Co",
+            as_of=cutoff,
+            period="FY2025",
+            unit="USD millions",
+            diluted_shares=Decimal("10"),
+            preferred_claims=Decimal("0"),
+            reproduction_net_asset_value=Decimal("100"),
+            reproduction_value_per_share=Decimal("10"),
+            earnings_power_equity_value=Decimal("200"),
+            earnings_power_value_per_share=Decimal("20"),
+            franchise_value=Decimal("100"),
+            franchise_value_per_share=Decimal("10"),
+            evidence_ids=["sec:assets", "sec:income"],
+            assumption_names=["tax-rate"],
+        )
+        source = {"kind": "manual", "uri": "research://scenario"}
+        bindings = {
+            "normalized_earnings_multiplier": ("earnings-multiplier", "1"),
+            "normalized_tax_rate": ("tax-rate", "0.25"),
+            "maintenance_capex_after_tax": ("maintenance-capex", "5"),
+            "capitalization_rate": ("cap-rate", "0.1"),
+            "net_debt": ("net-debt", "10"),
+            "reproduction_nav_adjustment": ("nav-adjustment", "0"),
+        }
+        assumptions = {
+            key: GreenwaldAnalystAssumption(
+                name=name,
+                value=value,
+                rationale="Explicit scenario input.",
+                as_of=cutoff,
+                source=source,
+            )
+            for key, (name, value) in bindings.items()
+        }
+        scenario = GreenwaldValuationScenarioResult(
+            company="Example Co",
+            scenario_name="Base",
+            as_of=cutoff,
+            period="FY2025",
+            unit="USD millions",
+            diluted_shares=Decimal("10"),
+            preferred_claims=Decimal("0"),
+            normalized_operating_earnings=Decimal("100"),
+            sustainable_earnings=Decimal("70"),
+            earnings_power_enterprise_value=Decimal("700"),
+            earnings_power_equity_value=Decimal("690"),
+            earnings_power_value_per_share=Decimal("69"),
+            reproduction_net_asset_value=Decimal("100"),
+            reproduction_value_per_share=Decimal("10"),
+            franchise_value=Decimal("590"),
+            franchise_value_per_share=Decimal("59"),
+            evidence_ids=["sec:income"],
+            assumption_names=[item.name for item in assumptions.values()],
+            assumption_bindings=assumptions,
+        )
+        report = build_greenwald_validation_report(
+            _readiness(criterion="franchise_quality"),
+            franchise_value=franchise,
+            scenarios=[scenario],
+        )
+        criterion = report.by_criterion("franchise_quality")
+        self.assertEqual(criterion.status, "partially_supported")
+        self.assertEqual(
+            criterion.quantitative_artifacts,
+            ("franchise_value_analysis", "valuation_scenario_results"),
+        )
+        self.assertIn("sec:assets", criterion.evidence_ids)
+        self.assertIn("earnings-multiplier", criterion.assumption_names)
+
+    def test_franchise_cutoff_must_match_other_valuation_inputs(self):
+        franchise = GreenwaldFranchiseValueAnalysis(
+            company="Example Co",
+            as_of=datetime(2026, 12, 23, tzinfo=timezone.utc),
+            period="FY2025",
+            unit="USD millions",
+            diluted_shares=Decimal("10"),
+            preferred_claims=Decimal("0"),
+            reproduction_net_asset_value=Decimal("100"),
+            reproduction_value_per_share=Decimal("10"),
+            earnings_power_equity_value=Decimal("200"),
+            earnings_power_value_per_share=Decimal("20"),
+            franchise_value=Decimal("100"),
+            franchise_value_per_share=Decimal("10"),
+            evidence_ids=["sec:assets"],
+        )
+        with self.assertRaisesRegex(ValueError, "cutoff"):
+            build_greenwald_validation_report(
+                _readiness(),
+                normalization=self._normalization(),
+                franchise_value=franchise,
+            )
 
     def test_company_mismatch_is_rejected(self):
         normalization = self._normalization().model_copy(
