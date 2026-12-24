@@ -54,6 +54,24 @@ Multiple tags mapped to the same metric remain separate candidates. This
 registry is a starting point for review coverage, not a complete taxonomy
 mapping or a claim that the listed concepts are interchangeable.
 
+## Period and unit context groups
+
+The review also creates non-aggregating groups keyed by exact metric, exact
+unit string, period start and period end. Each group points back to the original
+candidate indices and records the tags and filing accessions represented.
+
+- Different units remain in separate groups; no currency or scale conversion
+  is attempted.
+- Different reported periods remain in separate groups; no annualization,
+  roll-forward or period alignment is attempted.
+- Multiple tags or filing accessions within a group are flagged as competing
+  candidates/versions. No authoritative concept or filing is selected.
+- Unmapped facts are retained in the unmapped queue and are not placed into a
+  canonical metric group.
+
+These groups establish context comparability boundaries, not accounting
+comparability or permission to aggregate the observations.
+
 ## Deliberate limitations
 
 The initial standard registry covers a small set of common income-statement,
