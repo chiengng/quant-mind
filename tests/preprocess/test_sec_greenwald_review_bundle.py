@@ -4,8 +4,13 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from quantmind.preprocess.sec_edgar import SecFact
-from quantmind.preprocess.sec_edgar import SecFiling, SecSource
+from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_greenwald_metric_candidates import (
+    SecGreenwaldMetricCandidateReview,
+)
+from quantmind.preprocess.sec_greenwald_segment_disclosures import (
+    SecGreenwaldSegmentDisclosureReview,
+)
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
@@ -43,7 +48,11 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertTrue(any("not supplied" in item for item in bundle.warnings))
 
     def test_preserves_metric_and_segment_review_objects_and_warnings(self):
-        metric_review = type("MetricReview", (), {"warnings": ("metric warning",)})()
+        metric_review = SecGreenwaldMetricCandidateReview(
+            candidates=(),
+            unmapped_facts=(),
+            warnings=("metric warning",),
+        )
         filing = SecFiling(
             cik="0000000001",
             accession_number="0000000001-25-000001",
@@ -61,7 +70,12 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             filing=filing,
             inline_source=inline_source,
             taxonomy_sources=(),
-            review=type("SegmentReview", (), {"warnings": ("segment warning",)})(),
+            review=SecGreenwaldSegmentDisclosureReview(
+                candidates=(),
+                observation_count=0,
+                dimension_count=0,
+                warnings=("segment warning",),
+            ),
         )
         bundle = build_sec_greenwald_review_bundle(
             (fact(),),
