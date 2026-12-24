@@ -458,6 +458,7 @@ async def collect_sec_greenwald_research(
         metric_candidates=metric_candidates,
         margin_review=margin_review,
         segment_disclosures=segment_reviews,
+        segment_table_indexes=(filing_tables,),
         tax_rate_review=tax_rate_review,
         readiness=readiness,
     )
