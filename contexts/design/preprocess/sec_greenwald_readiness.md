@@ -14,6 +14,7 @@
 - [Criterion source mapping](#criterion-source-mapping)
 - [Boundaries](#boundaries)
 - [Validation](#validation)
+- [Table dimension coverage](#table-dimension-coverage)
 
 ## Inputs and outputs
 
