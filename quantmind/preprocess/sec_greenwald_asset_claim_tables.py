@@ -188,7 +188,12 @@ def discover_sec_greenwald_asset_claim_tables(
         candidates=tuple(candidates),
         table_count=len(table_index.tables),
         warnings=tuple(dict.fromkeys(warnings)),
-        footnotes=table_index.footnotes,
+        footnotes=tuple(
+            footnote
+            for footnote in table_index.footnotes
+            if footnote.accession_number
+            in {candidate.table.accession_number for candidate in candidates}
+        ),
     )
 
 
