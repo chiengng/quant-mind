@@ -189,7 +189,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
 
 
-def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(monkeypatch):
+def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
+    monkeypatch,
+):
     inline_source = SimpleNamespace(url="https://sec.example/inline.htm")
     taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
     filing = SimpleNamespace(accession_number="0000000001-25-000001")
@@ -210,7 +212,9 @@ def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(monkeypatch)
         Mock(return_value=inventory),
     )
     matcher = Mock(return_value=assessment)
-    monkeypatch.setattr(flow, "assess_dimensional_facts_against_taxonomy", matcher)
+    monkeypatch.setattr(
+        flow, "assess_dimensional_facts_against_taxonomy", matcher
+    )
 
     reviews, warnings = flow._index_dimensional_taxonomy_reviews(
         SimpleNamespace(documents=(inline_document,)),
@@ -224,7 +228,6 @@ def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(monkeypatch)
     assert reviews[0].taxonomy_sources == (taxonomy_source,)
     assert reviews[0].review is assessment
     matcher.assert_called_once_with(inventory, taxonomy_document.data)
-
 
 
 @pytest.mark.asyncio
