@@ -99,8 +99,8 @@ def _header_rows(
     return tuple(
         row
         for row in table.table.rows
-        if row.is_header
-        or any(cell.cell_type == "header" for cell in row.cells)
+        if (nonempty := tuple(cell for cell in row.cells if cell.text.strip()))
+        and all(cell.cell_type == "header" for cell in nonempty)
     )
 
 
