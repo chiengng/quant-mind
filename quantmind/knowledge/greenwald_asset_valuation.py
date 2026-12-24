@@ -35,13 +35,9 @@ class GreenwaldAssetValueInput(BaseModel):
             raise ValueError("asset evidence_ids must be unique")
         changed = self.adjusted_value != self.reported_value
         if changed and not (self.adjustment_rationale or "").strip():
-            raise ValueError(
-                "asset adjustments require an adjustment_rationale"
-            )
+            raise ValueError("asset adjustments require an adjustment_rationale")
         if changed and not self.adjustment_assumption_name:
-            raise ValueError(
-                "asset adjustments require an adjustment_assumption_name"
-            )
+            raise ValueError("asset adjustments require an adjustment_assumption_name")
         if not changed and self.adjustment_assumption_name:
             raise ValueError(
                 "unchanged asset values must not bind an adjustment assumption"
@@ -69,8 +65,13 @@ class GreenwaldAssetValueBridge(BaseModel):
         """Reject duplicated lineage and invalid monetary/share units."""
         if not self.unit.strip():
             raise ValueError("asset valuation unit must not be blank")
-        if self.valuation.unit.strip().casefold() != self.unit.strip().casefold():
-            raise ValueError("bridge unit must match the nested asset valuation unit")
+        if (
+            self.valuation.unit.strip().casefold()
+            != self.unit.strip().casefold()
+        ):
+            raise ValueError(
+                "bridge unit must match the nested asset valuation unit"
+            )
         if (
             self.valuation.diluted_shares_unit.strip().casefold()
             != self.diluted_shares_unit.strip().casefold()
