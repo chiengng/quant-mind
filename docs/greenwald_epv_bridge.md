@@ -10,10 +10,15 @@ capitalization rate, net debt, and diluted shares. Each input must bind to an
 analyst assumption already attached to the normalization, and the assumption's
 numeric value must exactly match the calculation input.
 
-The returned bridge preserves the selected metric's period and unit, all
-evidence references used by the metric and its adjustments, all bound
-assumption names, and unresolved SEC comparison IDs. It copies the
-normalization's information cutoff and source into the EPV calculation.
+The returned bridge retains the selected `GreenwaldNormalizedMetric` as well
+as the calculation result. This preserves the mapping from the reported metric
+to its own evidence IDs, and from each signed adjustment to its evidence IDs
+and analyst-assumption names; aggregate bridge lineage remains available for
+convenient lookup. The bridge validates that this retained metric agrees with
+the nested EPV arithmetic. It also retains unresolved SEC comparison IDs and
+copies the normalization's information cutoff and source into the EPV
+calculation. The retained metric is optional when reading older serialized
+bridges, which predate per-adjustment lineage retention.
 
 This is a deterministic calculation adapter, not an accounting policy engine.
 It does not select between conflicting SEC facts, infer maintenance capex,
