@@ -11,7 +11,6 @@ from quantmind.knowledge.greenwald import (
     GreenwaldAccountingNormalization,
 )
 
-
 _REQUIRED_ASSUMPTIONS = {
     "normalized_tax_rate",
     "maintenance_capex_after_tax",
