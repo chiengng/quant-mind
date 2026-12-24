@@ -15,7 +15,6 @@ from quantmind.knowledge.greenwald_asset_valuation import (
 )
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
 
-
 _DIMENSIONLESS_UNITS = {"1", "ratio", "dimensionless"}
 
 
