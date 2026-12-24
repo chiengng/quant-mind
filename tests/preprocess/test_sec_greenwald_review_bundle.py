@@ -254,7 +254,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             )
 
 
-
     def test_preserves_capital_structure_risk_and_enforces_issuer_scope(self):
         risk = SecCapitalStructureRiskIndex(
             issuer_cik="1",
@@ -281,6 +280,7 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 (fact("1"),),
                 capital_structure_risk=other_issuer_risk,
             )
+
 
 if __name__ == "__main__":
     unittest.main()
