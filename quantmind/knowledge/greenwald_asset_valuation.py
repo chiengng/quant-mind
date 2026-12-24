@@ -8,27 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
+    _share_count_unit,
     AssetValuation,
     AssetValueLine,
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
 )
-
-
-def _share_count_unit(monetary_unit: str) -> str:
-    """Return the share-count scale paired with a monetary unit."""
-    normalized = monetary_unit.strip().casefold()
-    for suffix, share_unit in (
-        (" billions", "billion shares"),
-        (" billion", "billion shares"),
-        (" millions", "million shares"),
-        (" million", "million shares"),
-        (" thousands", "thousand shares"),
-        (" thousand", "thousand shares"),
-    ):
-        if normalized.endswith(suffix):
-            return share_unit
-    return "shares"
 
 
 class GreenwaldAssetValueInput(BaseModel):
@@ -210,6 +195,8 @@ def build_greenwald_asset_value_bridge(
         company=company,
         valuation_basis=valuation_basis,
         business_viability=business_viability,
+        unit=unit,
+        diluted_shares_unit=diluted_shares_unit,
         assets=asset_lines,
         total_liabilities=total_liabilities,
         preferred_claims=preferred_claims,
