@@ -4,13 +4,13 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_greenwald_margins import (
+    build_sec_greenwald_margin_review,
+)
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     MetricMappingStatus,
     SecGreenwaldMetricCandidate,
     SecGreenwaldMetricCandidateReview,
-)
-from quantmind.preprocess.sec_greenwald_margins import (
-    build_sec_greenwald_margin_review,
 )
 
 
