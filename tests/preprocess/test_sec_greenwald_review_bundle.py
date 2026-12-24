@@ -171,7 +171,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         )
 
 
-
     def test_builds_segment_table_reviews_from_supplied_indexes(self):
         table_index = SecFilingTableIndex(
             issuer_cik="1",
@@ -206,7 +205,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 for warning in bundle.warnings
             )
         )
-
 
     def test_segment_table_indexes_establish_issuer_when_facts_are_empty(self):
         table_index = SecFilingTableIndex(
