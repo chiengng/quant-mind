@@ -59,7 +59,8 @@ class GreenwaldEarningsPowerBridge(BaseModel):
                 metric.name != self.metric_name
                 or metric.period != self.period
                 or metric.unit != self.unit
-                or metric.reported_value != self.valuation.reported_operating_earnings
+                or metric.reported_value
+                != self.valuation.reported_operating_earnings
             ):
                 raise ValueError(
                     "normalized_metric must match the bridge and nested EPV basis"
@@ -72,9 +73,11 @@ class GreenwaldEarningsPowerBridge(BaseModel):
                 metric.adjustments, self.valuation.adjustments, strict=True
             ):
                 if (
-                    source_adjustment.description != valuation_adjustment.description
+                    source_adjustment.description
+                    != valuation_adjustment.description
                     or source_adjustment.amount != valuation_adjustment.amount
-                    or source_adjustment.rationale != valuation_adjustment.rationale
+                    or source_adjustment.rationale
+                    != valuation_adjustment.rationale
                 ):
                     raise ValueError(
                         "normalized_metric adjustments must match nested EPV adjustments"
