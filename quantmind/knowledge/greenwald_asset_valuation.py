@@ -128,7 +128,9 @@ class GreenwaldAssetValueBridge(BaseModel):
                     raise ValueError(
                         "asset_inputs must match the nested valuation asset lines"
                     )
-                if not set(asset_input.evidence_ids).issubset(self.evidence_ids):
+                if not set(asset_input.evidence_ids).issubset(
+                    self.evidence_ids
+                ):
                     raise ValueError(
                         "asset input evidence IDs must be included in bridge evidence_ids"
                     )
