@@ -54,6 +54,16 @@ class SecFactVersionHistoryTests(unittest.TestCase):
             ["0001-25-000001", "0001-26-000002"],
         )
 
+    def test_numeric_values_with_different_decimal_scales_are_equivalent(self):
+        history = index_sec_fact_version_history(
+            (
+                fact("100.0", "0001-25-000001", date(2026, 2, 1)),
+                fact("100.00", "0001-26-000002", date(2026, 8, 1)),
+            )
+        )
+        self.assertEqual(len(history.versions), 2)
+        self.assertEqual(history.revision_candidates, ())
+
     def test_same_accession_duplicates_are_not_restatements(self):
         history = index_sec_fact_version_history(
             (
