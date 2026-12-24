@@ -498,7 +498,14 @@ def test_readiness_counts_accession_scoped_table_footnotes_and_links():
                 0, 0, "header", "Maturity", None, 12, (), False
             ),
             SecFilingTableCell(
-                0, 1, "header", "Amount USD millions FY 2025", None, 12, (), False
+                0,
+                1,
+                "header",
+                "Amount USD millions FY 2025",
+                None,
+                12,
+                (),
+                False,
             ),
         ),
         True,
