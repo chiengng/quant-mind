@@ -29,6 +29,7 @@ def _inputs():
     as_of = datetime(2026, 12, 24, tzinfo=timezone.utc)
     asset = GreenwaldAssetValueBridge(
         unit="USD millions",
+        period="FY2025",
         diluted_shares_unit="million shares",
         valuation=AssetValuation(
             as_of=as_of,
@@ -36,6 +37,7 @@ def _inputs():
             company="Example Co",
             valuation_basis="reproduction",
             business_viability="viable",
+            period="FY2025",
             assets=[
                 AssetValueLine(
                     name="Property",
@@ -205,6 +207,15 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         invalid = scenario.model_copy(update={"assumption_bindings": bindings})
         with self.assertRaisesRegex(ValueError, "information cutoff"):
             build_greenwald_valuation_scenarios(asset, epv, [invalid])
+
+
+    def test_rejects_mismatched_asset_reporting_period(self):
+        asset, epv = _inputs()
+        invalid = epv.model_copy(update={"period": "FY2024"})
+        with self.assertRaisesRegex(
+            ValueError, "reporting periods must match"
+        ):
+            build_greenwald_valuation_scenarios(asset, invalid, [_scenario()])
 
     def test_rejects_mismatched_company(self):
         asset, epv = _inputs()
