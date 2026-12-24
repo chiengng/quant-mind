@@ -115,10 +115,7 @@ def _taxonomy_sources(
         relationship.source_url
         for relationship in taxonomy.relationships
         if relationship.source_url
-        and (
-            relationship.from_qname in names
-            or relationship.to_qname in names
-        )
+        and (relationship.from_qname in names or relationship.to_qname in names)
     )
     return tuple(sorted(sources))
 
@@ -148,7 +145,9 @@ def assess_dimensional_facts_against_taxonomy(
             for relationship_set in taxonomy.dimensional_relationship_sets:
                 for taxonomy_dimension in relationship_set.dimensions:
                     if taxonomy_dimension.qname in axis_tokens:
-                        axis_matches.append((relationship_set, taxonomy_dimension))
+                        axis_matches.append(
+                            (relationship_set, taxonomy_dimension)
+                        )
 
             matches: list[SecDimensionalTaxonomyMatch] = []
             member_tokens = _member_tokens(dimension)
@@ -194,7 +193,8 @@ def assess_dimensional_facts_against_taxonomy(
                 ]
                 if (
                     dimension.location in {"segment", "scenario"}
-                    and relationship_set.context_element in {"segment", "scenario"}
+                    and relationship_set.context_element
+                    in {"segment", "scenario"}
                     and dimension.location != relationship_set.context_element
                 ):
                     relationship_warnings.append(
