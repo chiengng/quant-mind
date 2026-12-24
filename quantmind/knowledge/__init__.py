@@ -84,13 +84,13 @@ from quantmind.knowledge.greenwald_validation import (
     GreenwaldValidationReport,
     build_greenwald_validation_report,
 )
-from quantmind.knowledge.greenwald_value_creation import (
-    GreenwaldValueCreationAnalysis,
-    build_greenwald_value_creation_analysis,
-)
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
     build_greenwald_earnings_power_bridge,
+)
+from quantmind.knowledge.greenwald_value_creation import (
+    GreenwaldValueCreationAnalysis,
+    build_greenwald_value_creation_analysis,
 )
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
