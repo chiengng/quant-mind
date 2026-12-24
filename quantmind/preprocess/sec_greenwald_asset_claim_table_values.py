@@ -90,11 +90,19 @@ def _header_context(
         for row in rows
         for cell in row.cells
         if (
-            (cell.column_start if cell.column_start is not None else cell.cell_index)
+            (
+                cell.column_start
+                if cell.column_start is not None
+                else cell.cell_index
+            )
             < column_end
             and column_start
             < (
-                (cell.column_start if cell.column_start is not None else cell.cell_index)
+                (
+                    cell.column_start
+                    if cell.column_start is not None
+                    else cell.cell_index
+                )
                 + cell.column_span
             )
             and cell.text.strip()
