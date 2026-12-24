@@ -1,0 +1,143 @@
+"""Aggregate SEC Greenwald review outputs without adjudicating accounting facts.
+
+The bundle is a source-preserving hand-off: every specialist review remains
+available as its original typed object, with its source facts, conflicts and
+warnings intact. It does not choose canonical values or make valuation inputs.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from quantmind.preprocess.sec_capex_reinvestment import (
+    SecCapexReinvestmentReview,
+    assess_sec_capex_reinvestment,
+)
+from quantmind.preprocess.sec_dimensional_taxonomy import (
+    SecDimensionalTaxonomyReview,
+)
+from quantmind.preprocess.sec_discrete_quarters import (
+    SecDiscreteQuarterReview,
+    derive_sec_discrete_quarter_candidates,
+)
+from quantmind.preprocess.sec_edgar import SecFact
+from quantmind.preprocess.sec_fact_version_history import (
+    SecFactVersionHistory,
+    index_sec_fact_version_history,
+)
+from quantmind.preprocess.sec_greenwald_readiness import (
+    SecGreenwaldReadinessReport,
+)
+from quantmind.preprocess.sec_unusual_items import (
+    SecUnusualItemReview,
+    index_sec_unusual_item_leads,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SecGreenwaldReviewBundle:
+    """Issuer-scoped collection of independent SEC reviews and limitations."""
+
+    issuer_cik: str | None
+    fact_count: int
+    fact_version_history: SecFactVersionHistory
+    discrete_quarters: SecDiscreteQuarterReview
+    capex_reinvestment: SecCapexReinvestmentReview
+    unusual_items: SecUnusualItemReview
+    dimensional_taxonomy: SecDimensionalTaxonomyReview | None
+    readiness: SecGreenwaldReadinessReport | None
+    warnings: tuple[str, ...]
+
+
+def _cik_key(value: str) -> str:
+    digits = value.strip()
+    if not digits.isdigit():
+        raise ValueError(f"Invalid SEC CIK: {value!r}")
+    return digits.zfill(10)
+
+
+def build_sec_greenwald_review_bundle(
+    facts: tuple[SecFact, ...],
+    *,
+    expected_cik: str | None = None,
+    dimensional_taxonomy: SecDimensionalTaxonomyReview | None = None,
+    readiness: SecGreenwaldReadinessReport | None = None,
+) -> SecGreenwaldReviewBundle:
+    """Build a consistent review bundle from supplied facts and reviews.
+
+    Facts must belong to one issuer. Optional review inputs are preserved as
+    supplied; an omitted dimensional assessment or readiness report is
+    explicitly identified as not supplied, not interpreted as an empty result.
+    All source facts and competing candidates remain available through the
+    nested review objects. No metric is selected and no accounting adjustment
+    or maintenance-capex estimate is inferred.
+    """
+    fact_ciks = {_cik_key(item.cik) for item in facts}
+    if len(fact_ciks) > 1:
+        raise ValueError("SEC Greenwald review bundle facts must belong to one issuer.")
+
+    issuer_cik = next(iter(fact_ciks), None)
+    if expected_cik is not None:
+        expected = _cik_key(expected_cik)
+        if issuer_cik is not None and issuer_cik != expected:
+            raise ValueError(
+                "SEC fact CIK does not match the expected issuer CIK."
+            )
+        issuer_cik = expected
+
+    if readiness is not None:
+        readiness_cik = _cik_key(readiness.issuer_cik)
+        if issuer_cik is not None and issuer_cik != readiness_cik:
+            raise ValueError(
+                "Greenwald readiness report CIK does not match the review bundle issuer."
+            )
+        issuer_cik = readiness_cik
+
+    version_history = index_sec_fact_version_history(facts)
+    discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
+    capex_reinvestment = assess_sec_capex_reinvestment(facts)
+    unusual_items = index_sec_unusual_item_leads(facts)
+
+    warnings = [
+        *version_history.warnings,
+        *discrete_quarters.warnings,
+        *capex_reinvestment.warnings,
+        *unusual_items.warnings,
+    ]
+    if dimensional_taxonomy is None:
+        warnings.append(
+            "Dimensional fact-to-taxonomy assessment was not supplied; "
+            "no conclusion about dimensional coverage or membership is available."
+        )
+    else:
+        warnings.extend(dimensional_taxonomy.warnings)
+    if readiness is None:
+        warnings.append(
+            "Greenwald readiness report was not supplied; evidence sufficiency "
+            "has not been assessed by this bundle."
+        )
+    else:
+        warnings.extend(readiness.warnings)
+    if not facts:
+        warnings.append(
+            "No SEC Company Facts observations were supplied. This is unknown "
+            "coverage, not evidence that the issuer has no relevant financial facts."
+        )
+
+    return SecGreenwaldReviewBundle(
+        issuer_cik=issuer_cik,
+        fact_count=len(facts),
+        fact_version_history=version_history,
+        discrete_quarters=discrete_quarters,
+        capex_reinvestment=capex_reinvestment,
+        unusual_items=unusual_items,
+        dimensional_taxonomy=dimensional_taxonomy,
+        readiness=readiness,
+        warnings=tuple(dict.fromkeys(warnings)),
+    )
+
+
+__all__ = [
+    "SecGreenwaldReviewBundle",
+    "build_sec_greenwald_review_bundle",
+]
