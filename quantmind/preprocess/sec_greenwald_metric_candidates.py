@@ -75,6 +75,8 @@ class SecGreenwaldMetricCandidateGroup:
     accessions: tuple[str, ...]
     missing_accession_count: int
     status: MetricGroupStatus
+    distinct_values: tuple[str, ...] = ()
+    same_tag_accession_value_conflict: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -607,6 +609,20 @@ def _group_metric_candidates(
         missing_accession_count = sum(
             item.fact.accession_number is None for _, item in members
         )
+        distinct_values = tuple(
+            sorted({str(item.fact.value) for _, item in members})
+        )
+        values_by_tag_accession: dict[tuple[str, str], set[Decimal]] = {}
+        for _, item in members:
+            accession = item.fact.accession_number
+            if accession is None:
+                continue
+            values_by_tag_accession.setdefault(
+                (item.fact.tag, accession), set()
+            ).add(item.fact.value)
+        same_tag_accession_value_conflict = any(
+            len(values) > 1 for values in values_by_tag_accession.values()
+        )
         if len(members) == 1:
             status: MetricGroupStatus = "single_candidate"
         elif len(tags) > 1 and len(accessions) > 1:
@@ -628,6 +644,10 @@ def _group_metric_candidates(
                 accessions=accessions,
                 missing_accession_count=missing_accession_count,
                 status=status,
+                distinct_values=distinct_values,
+                same_tag_accession_value_conflict=(
+                    same_tag_accession_value_conflict
+                ),
             )
         )
         if status == "repeated_same_tag_same_accession":
@@ -645,6 +665,12 @@ def _group_metric_candidates(
             warnings.append(
                 f"Metric {metric!r} has multiple filing accessions in the same "
                 "unit/period group; no authoritative version was selected."
+            )
+        if same_tag_accession_value_conflict:
+            warnings.append(
+                f"Metric {metric!r} has differing values for the same exact "
+                "tag and accession within one unit/period group; observations "
+                "remain separate and require source-context review."
             )
         if missing_accession_count:
             warnings.append(
