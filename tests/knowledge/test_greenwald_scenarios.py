@@ -9,9 +9,9 @@ from pydantic import ValidationError
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
     AssetValuation,
-    GreenwaldAnalystAssumption,
     AssetValueLine,
     EarningsPowerValuation,
+    GreenwaldAnalystAssumption,
 )
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
