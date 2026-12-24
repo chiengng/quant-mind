@@ -7,9 +7,11 @@ families used by a Greenwald-style valuation review.
 ## Families
 
 - Asset value: cash, inventory, receivables, PPE, goodwill, intangibles,
-  operating lease assets and total assets.
+  operating lease assets, short-term investments, other current assets, deferred
+tax assets and total assets.
 - Liabilities and claims: total/current liabilities, payables, current debt
-  and long-term debt.
+  long-term debt, operating lease liabilities, pension obligations,
+noncontrolling interests and preferred stock claims.
 - Earnings power: revenue, cost of revenue, gross profit, operating income,
   net income, pretax income, income tax expense and interest expense.
 - Maintenance and reinvestment: operating cash flow, capital expenditures and
