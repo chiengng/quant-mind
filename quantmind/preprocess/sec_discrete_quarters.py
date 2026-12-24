@@ -153,15 +153,17 @@ def derive_sec_discrete_quarter_candidates(
         discrete_value = current.value - prior.value
         period_key = (*key, current.end)
         conflict = len(amounts_by_period[period_key]) > 1
+        if current.start is None or current.fiscal_year is None:
+            continue
         candidates.append(
             SecDiscreteQuarterCandidate(
                 cik=str(cik),
                 taxonomy=str(taxonomy),
                 tag=str(tag),
                 unit=str(unit),
-                fiscal_year=int(fiscal_year),
+                fiscal_year=current.fiscal_year,
                 fiscal_period=str(period),
-                period_start=start,  # type: ignore[arg-type]
+                period_start=current.start,
                 period_end=current.end,
                 prior_period_end=prior.end,
                 current_ytd_value=current.value,
