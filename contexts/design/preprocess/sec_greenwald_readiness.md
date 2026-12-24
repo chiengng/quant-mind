@@ -53,3 +53,5 @@ Offline tests cover available evidence, empty source results, recognized truncat
 ## Table dimension coverage
 
 Readiness includes sorted counts of discovered table candidates by the exact segment/business-mix and asset/claims dimensions matched by the indexers. A candidate may match multiple dimensions, so dimension counts are not mutually exclusive and must not be summed as unique tables. These are keyword-based review leads, not proof that a disclosure is complete or that a metric is available.
+
+Dimension counts are counted per discovered table candidate. A single table may contribute to more than one dimension, and separate filings may contain repeated tables. Do not interpret these counts as unique disclosures or as proof of full filing coverage.
