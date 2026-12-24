@@ -160,7 +160,9 @@ def assess_sec_greenwald_segment_disclosures(
     if taxonomy_data is not None:
         for label in taxonomy_data.labels:
             if label.concept_qname:
-                labels_by_qname.setdefault(label.concept_qname, []).append(label)
+                labels_by_qname.setdefault(label.concept_qname, []).append(
+                    label
+                )
     candidates: list[SecGreenwaldSegmentDisclosureCandidate] = []
     warnings = [*inventory.warnings, *taxonomy_review.warnings]
     assessed_pairs: set[tuple[int, str, str, str]] = set()
