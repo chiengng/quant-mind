@@ -188,13 +188,10 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "share unit must match"):
             build_greenwald_franchise_value_analysis(invalid, _earnings_power())
 
-
     def test_rejects_mismatched_asset_reporting_period(self):
         asset = _asset_value()
         epv = _earnings_power().model_copy(update={"period": "FY2024"})
-        with self.assertRaisesRegex(
-            ValueError, "reporting periods must match"
-        ):
+        with self.assertRaisesRegex(ValueError, "reporting periods must match"):
             build_greenwald_franchise_value_analysis(asset, epv)
 
     def test_rejects_unit_or_share_basis_mismatch(self):
