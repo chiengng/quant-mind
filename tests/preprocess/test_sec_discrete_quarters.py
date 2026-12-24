@@ -96,11 +96,16 @@ class SecDiscreteQuarterTests(unittest.TestCase):
         )
         result = derive_sec_discrete_quarter_candidates((q2, q3, fy))
         self.assertEqual(
-            [\n                (item.fiscal_period, item.discrete_value)\n                for item in result.candidates\n            ],
+            [
+                (item.fiscal_period, item.discrete_value)
+                for item in result.candidates
+            ],
             [("FY", Decimal("160")), ("Q3", Decimal("130"))],
         )
 
-    def test_different_issuers_units_tags_or_period_starts_do_not_pair(self):
+    def test_different_issuers_units_tags_or_period_starts_do_not_pair(
+        self,
+    ):
         q1 = fact(
             value="100",
             end=date(2024, 3, 31),
@@ -121,7 +126,9 @@ class SecDiscreteQuarterTests(unittest.TestCase):
         result = derive_sec_discrete_quarter_candidates((q1, q2))
         self.assertEqual(result.candidates, ())
 
-    def test_later_filed_prior_amendment_is_not_used(self):
+    def test_later_filed_prior_amendment_is_not_used(
+        self,
+    ):
         q1 = fact(
             value="100",
             end=date(2024, 3, 31),
@@ -146,9 +153,7 @@ class SecDiscreteQuarterTests(unittest.TestCase):
             fiscal_period="Q1",
             form="10-Q/A",
         )
-        result = derive_sec_discrete_quarter_candidates(
-            (q1, q2, q1_amended)
-        )
+        result = derive_sec_discrete_quarter_candidates((q1, q2, q1_amended))
         self.assertEqual(len(result.candidates), 1)
         self.assertEqual(result.candidates[0].discrete_value, Decimal("160"))
         self.assertEqual(result.candidates[0].status, "candidate")
@@ -178,9 +183,7 @@ class SecDiscreteQuarterTests(unittest.TestCase):
             fiscal_period="Q2",
             form="10-Q/A",
         )
-        result = derive_sec_discrete_quarter_candidates(
-            (q1, q2, q2_amended)
-        )
+        result = derive_sec_discrete_quarter_candidates((q1, q2, q2_amended))
         self.assertEqual(len(result.candidates), 2)
         self.assertTrue(
             all(
