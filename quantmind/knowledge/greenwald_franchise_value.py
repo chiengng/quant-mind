@@ -45,9 +45,8 @@ class GreenwaldFranchiseValueAnalysis(BaseModel):
         """Keep total and per-share franchise values arithmetically aligned."""
         if not self.unit.strip():
             raise ValueError("franchise valuation unit must not be blank")
-        if (
-            self.diluted_shares_unit.strip().casefold()
-            != _share_count_unit(self.unit)
+        if self.diluted_shares_unit.strip().casefold() != _share_count_unit(
+            self.unit
         ):
             raise ValueError(
                 "diluted_shares_unit must match the scale implied by franchise unit"
