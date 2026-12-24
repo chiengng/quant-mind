@@ -22,7 +22,7 @@ Each asset line records a reported amount and a user-supplied adjusted amount. A
 
 ## Earnings Power Value
 
-EPV is a no-growth capitalization of sustainable earnings. The model starts with reported operating earnings, applies individually signed and explained normalization adjustments, applies an explicit normalized tax rate, deducts after-tax maintenance capital expenditure, and capitalizes the result at an explicit rate. Net debt is then deducted to derive equity value and diluted per-share value.
+EPV is a no-growth capitalization of sustainable earnings. Every normalization adjustment must use the same reporting period and unit as its parent metric; cross-period or cross-unit adjustments must be explicitly normalized before inclusion. The model starts with reported operating earnings, applies individually signed and explained normalization adjustments, applies an explicit normalized tax rate, deducts after-tax maintenance capital expenditure, and capitalizes the result at an explicit rate. Net debt is then deducted to derive equity value and diluted per-share value.
 
 Maintenance capex is named and supplied after tax so the model does not quietly assume a tax shield. A negative sustainable earnings result remains negative; the model does not clamp values or invent a floor.
 
