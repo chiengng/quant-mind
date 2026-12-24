@@ -82,10 +82,11 @@ class GreenwaldGrowthFadeValuation(BaseModel):
             raise ValueError(
                 "growth/fade cutoff and source must match the EPV bridge"
             )
-        if len(self.projected_sustainable_earnings) != len(
-            self.annual_growth_assumptions
-        ) or len(self.discounted_annual_earnings) != len(
-            self.annual_growth_assumptions
+        if (
+            len(self.projected_sustainable_earnings)
+            != len(self.annual_growth_assumptions)
+            or len(self.discounted_annual_earnings)
+            != len(self.annual_growth_assumptions)
         ):
             raise ValueError("each growth year must have one projection and PV")
 
@@ -105,7 +106,9 @@ class GreenwaldGrowthFadeValuation(BaseModel):
             self.discount_rate_assumption,
         ):
             if (assumption.unit or "").strip().casefold() not in _DIMENSIONLESS_UNITS:
-                raise ValueError("terminal growth and discount rates must be dimensionless")
+                raise ValueError(
+                    "terminal growth and discount rates must be dimensionless"
+                )
             if assumption.as_of != valuation.as_of:
                 raise ValueError("all growth/fade assumptions must match the EPV cutoff")
 
@@ -153,10 +156,22 @@ class GreenwaldGrowthFadeValuation(BaseModel):
         value_per_share = equity_value / valuation.diluted_shares
 
         expected = (
-            ("projected_sustainable_earnings", self.projected_sustainable_earnings, projected),
-            ("discounted_annual_earnings", self.discounted_annual_earnings, discounted),
+            (
+                "projected_sustainable_earnings",
+                self.projected_sustainable_earnings,
+                projected,
+            ),
+            (
+                "discounted_annual_earnings",
+                self.discounted_annual_earnings,
+                discounted,
+            ),
             ("terminal_value", self.terminal_value, expected_terminal),
-            ("discounted_terminal_value", self.discounted_terminal_value, discounted_terminal),
+            (
+                "discounted_terminal_value",
+                self.discounted_terminal_value,
+                discounted_terminal,
+            ),
             ("enterprise_value", self.enterprise_value, enterprise_value),
             ("equity_value", self.equity_value, equity_value),
             ("value_per_share", self.value_per_share, value_per_share),
@@ -188,11 +203,17 @@ def build_greenwald_growth_fade_valuation(
     valuation = bridge.valuation
     if not annual_growth_assumptions:
         raise ValueError("at least one annual growth assumption is required")
-    growth_rates = [_assumption_decimal(item) for item in annual_growth_assumptions]
+    growth_rates = [
+        _assumption_decimal(item) for item in annual_growth_assumptions
+    ]
     terminal_growth = _assumption_decimal(terminal_growth_assumption)
     discount_rate = _assumption_decimal(discount_rate_assumption)
     preferred_claims = _assumption_decimal(preferred_claims_assumption)
-    if terminal_growth <= -_ONE or discount_rate <= terminal_growth or discount_rate <= _ZERO:
+    if (
+        terminal_growth <= -_ONE
+        or discount_rate <= terminal_growth
+        or discount_rate <= _ZERO
+    ):
         raise ValueError("discount rate must be positive and exceed terminal growth")
     if preferred_claims < _ZERO:
         raise ValueError("preferred claims must not be negative")
@@ -207,7 +228,9 @@ def build_greenwald_growth_fade_valuation(
         projected.append(prior)
         discounted.append(_present_value(prior, discount_rate, year))
     terminal_value = (
-        projected[-1] * (_ONE + terminal_growth) / (discount_rate - terminal_growth)
+        projected[-1]
+        * (_ONE + terminal_growth)
+        / (discount_rate - terminal_growth)
     )
     discounted_terminal = _present_value(
         terminal_value, discount_rate, len(projected)
