@@ -206,6 +206,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "assess_sec_greenwald_readiness"
     ].call_args.kwargs
     assert readiness_kwargs["metric_candidates"] is metric_review
+    assert readiness_kwargs["capital_structure_risk"] is risk_index
     assert readiness_kwargs["segment_disclosures"] == ()
     assert readiness_kwargs["segment_table_indexes"] == (table_index,)
     assert readiness_kwargs["asset_claim_table_indexes"] == (table_index,)
