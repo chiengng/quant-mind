@@ -423,3 +423,66 @@ def test_current_accrued_liabilities_has_exact_instant_mapping():
     definition = definitions[("us-gaap", "AccruedLiabilitiesCurrent")]
     assert definition.metric == "accrued_liabilities_current"
     assert definition.period_type == "instant"
+
+
+def test_custom_taxonomy_label_creates_discovery_only_metric_lead():
+    source = fact(taxonomy="issuer", tag="NetSalesFromBeverages")
+    qname = "{https://example.com/issuer}NetSalesFromBeverages"
+    dts = SimpleNamespace(
+        concepts=(
+            SimpleNamespace(
+                name="NetSalesFromBeverages",
+                qname=qname,
+                source_url="https://sec.example/issuer.xsd",
+                period_type="duration",
+            ),
+        ),
+        labels=(
+            SimpleNamespace(
+                concept_qname=qname,
+                language="en",
+                text="Net sales revenue from beverages",
+                source_url="https://sec.example/issuer-labels.xml",
+            ),
+        ),
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": dts}
+    )
+    assert review.candidates[0].status == "unmapped"
+    assert review.candidates[0].metric is None
+    assert review.unmapped_facts == (source,)
+    assert len(review.discovery_candidates) == 1
+    lead = review.discovery_candidates[0]
+    assert lead.fact is source
+    assert lead.proposed_metric == "revenue"
+    assert lead.taxonomy_concept_qname == qname
+    assert lead.taxonomy_label == "Net sales revenue from beverages"
+    assert lead.period_type == "duration"
+    assert "not an explicit mapping" in lead.warning
+
+
+def test_custom_taxonomy_metric_discovery_rejects_ambiguous_concepts_and_labels():
+    source = fact(taxonomy="issuer", tag="AmbiguousSales")
+    dts = SimpleNamespace(
+        concepts=(
+            SimpleNamespace(
+                name="AmbiguousSales", qname="{urn:a}AmbiguousSales"
+            ),
+            SimpleNamespace(
+                name="AmbiguousSales", qname="{urn:b}AmbiguousSales"
+            ),
+        ),
+        labels=(
+            SimpleNamespace(
+                concept_qname="{urn:a}AmbiguousSales",
+                language="en",
+                text="Net sales revenue",
+                source_url="https://sec.example/labels.xml",
+            ),
+        ),
+    )
+    review = map_sec_greenwald_metric_candidates(
+        (source,), taxonomies_by_accession={"0001": dts}
+    )
+    assert review.discovery_candidates == ()
