@@ -40,6 +40,11 @@ from quantmind.knowledge.greenwald import (
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
 )
+from quantmind.knowledge.greenwald_evidence_comparison import (
+    GreenwaldEvidenceComparison,
+    GreenwaldEvidenceObservation,
+    compare_greenwald_evidence,
+)
 from quantmind.knowledge.news import News
 from quantmind.knowledge.paper import (
     ArtifactLocator,
