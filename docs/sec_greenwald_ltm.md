@@ -26,3 +26,10 @@ multiple LTM windows are not ranked. Units are not converted, partial periods
 are not annualized, and fiscal periods are not inferred from calendar dates.
 Missing Q1 or incomplete quarter sequences mean LTM coverage is unknown, not
 zero or evidence that the issuer has no LTM results.
+
+
+The rolling LTM builder is intended for duration-based flow metrics. It does
+not sum instant balance-sheet observations, derive balance-sheet averages, or
+infer fiscal calendars. The resulting LTM amount remains a candidate for
+subsequent metric mapping and analyst review; it is not automatically used as
+earnings power or owner earnings.
