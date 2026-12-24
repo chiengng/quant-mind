@@ -2,7 +2,8 @@
 
 The bundle is a source-preserving hand-off: every specialist review remains
 available as its original typed object, with its source facts, conflicts and
-warnings intact. It does not choose canonical values or make valuation inputs.
+warnings intact. It assembles candidate valuation-input families but does not
+choose canonical values or make valuation decisions.
 """
 
 from __future__ import annotations
