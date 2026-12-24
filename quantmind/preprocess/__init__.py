@@ -95,6 +95,11 @@ from quantmind.preprocess.sec_dimensional_taxonomy import (
     SecDimensionalTaxonomyReview,
     assess_dimensional_facts_against_taxonomy,
 )
+from quantmind.preprocess.sec_discrete_quarters import (
+    SecDiscreteQuarterCandidate,
+    SecDiscreteQuarterReview,
+    derive_sec_discrete_quarter_candidates,
+)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -320,6 +325,9 @@ __all__ = [
     "RawFeed",
     "RawNewsDocument",
     "RawPaper",
+    "SecDiscreteQuarterCandidate",
+    "SecDiscreteQuarterReview",
+    "derive_sec_discrete_quarter_candidates",
     "SecDimensionalFactInventory",
     "SecDimensionalFactObservation",
     "SecDimensionalMember",

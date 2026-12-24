@@ -304,3 +304,28 @@ resolution and incomplete DTS relationships can prevent a match. The output
 does not label a dimension as a business segment, geography, product, or
 operating unit; it does not aggregate facts, decide reportability, or infer
 business mix. Those remain analyst-reviewed.
+
+
+### Discrete-quarter arithmetic candidates
+
+`derive_sec_discrete_quarter_candidates` creates arithmetic review candidates
+from adjacent year-to-date Company Facts periods: Q2 YTD less Q1 YTD, Q3 YTD
+less Q2 YTD, and FY less Q3 YTD. Pairing requires an exact issuer, taxonomy,
+concept tag, unit, fiscal year and period-start match, expected duration
+bands, compatible 10-Q/10-K filing forms, and increasing filing dates.
+
+Every eligible accession pairing is retained with both original `SecFact`
+records, filing accessions, filing dates, YTD amounts and the derived amount.
+If different eligible pairings produce different amounts, all are marked
+`conflicting_candidates`; no filing version is selected. Q1 is not derived
+because it is already the first reported quarter. Instant facts, irregular
+duration bands, missing provenance, mismatched starts, units, tags, issuers or
+fiscal years are not subtracted.
+
+These are arithmetic candidates, not verified discrete-quarter disclosures.
+The function does not convert currencies or units, infer fiscal periods from
+calendar dates, resolve amendments, or determine whether the issuer's
+comparative YTD disclosures are accounting-comparable. A missing candidate is
+not evidence that quarterly results were not reported. Review original filing
+facts and amendments before using a derived amount in earnings-power
+normalization or valuation.
