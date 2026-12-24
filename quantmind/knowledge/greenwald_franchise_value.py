@@ -27,6 +27,7 @@ class GreenwaldFranchiseValueAnalysis(BaseModel):
     period: str = Field(min_length=1)
     unit: str = Field(min_length=1)
     diluted_shares: Decimal = Field(gt=0)
+    preferred_claims: Decimal = Field(ge=0)
     reproduction_net_asset_value: Decimal
     reproduction_value_per_share: Decimal
     earnings_power_equity_value: Decimal
@@ -104,8 +105,8 @@ def build_greenwald_franchise_value_analysis(
 
     reproduction_nav = asset.net_asset_value
     reproduction_per_share = asset.value_per_share
-    epv_equity_value = epv.equity_value
-    epv_per_share = epv.value_per_share
+    epv_equity_value = epv.equity_value - asset.preferred_claims
+    epv_per_share = epv_equity_value / asset.diluted_shares
     franchise_value = epv_equity_value - reproduction_nav
     franchise_per_share = epv_per_share - reproduction_per_share
 
@@ -115,6 +116,7 @@ def build_greenwald_franchise_value_analysis(
         period=earnings_power.period,
         unit=asset_value.unit,
         diluted_shares=asset.diluted_shares,
+        preferred_claims=asset.preferred_claims,
         reproduction_net_asset_value=reproduction_nav,
         reproduction_value_per_share=reproduction_per_share,
         earnings_power_equity_value=epv_equity_value,
