@@ -80,10 +80,9 @@ def build_greenwald_earnings_power_bridge(
         )
     metric = matches[0]
 
-    if (
-        set(assumption_bindings) != _REQUIRED_ASSUMPTIONS
-        or len(set(assumption_bindings.values())) != len(assumption_bindings)
-    ):
+    if set(assumption_bindings) != _REQUIRED_ASSUMPTIONS or len(
+        set(assumption_bindings.values())
+    ) != len(assumption_bindings):
         raise ValueError(
             "assumption_bindings must map each required EPV input to "
             "each required EPV input exactly once and a distinct assumption"
