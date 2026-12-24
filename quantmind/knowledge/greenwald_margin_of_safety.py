@@ -43,23 +43,36 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
     required_margin_of_safety: Decimal = Field(ge=0, le=1)
     maximum_entry_price_per_share: Decimal | None
     implied_discount_to_reference: Decimal | None
-    status: Literal["meets_threshold", "does_not_meet_threshold", "not_assessed"]
+    status: Literal[
+        "meets_threshold", "does_not_meet_threshold", "not_assessed"
+    ]
     market_price_evidence_id: str = Field(min_length=1)
     valuation_evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(min_length=1)
     margin_of_safety_assumption: GreenwaldAnalystAssumption
 
     @model_validator(mode="after")
-    def validate_comparison_arithmetic(self) -> "GreenwaldMarginOfSafetyAnalysis":
+    def validate_comparison_arithmetic(
+        self,
+    ) -> "GreenwaldMarginOfSafetyAnalysis":
         """Prevent directly constructed outputs from contradicting their inputs."""
         if len(self.assumption_names) != len(set(self.assumption_names)):
             raise ValueError("assumption_names must be unique")
-        if Decimal(self.margin_of_safety_assumption.value) != self.required_margin_of_safety:
-            raise ValueError("margin-of-safety assumption value must match required margin")
+        if (
+            Decimal(self.margin_of_safety_assumption.value)
+            != self.required_margin_of_safety
+        ):
+            raise ValueError(
+                "margin-of-safety assumption value must match required margin"
+            )
         if self.margin_of_safety_assumption.name not in self.assumption_names:
-            raise ValueError("margin-of-safety assumption name must be retained")
+            raise ValueError(
+                "margin-of-safety assumption name must be retained"
+            )
         if self.margin_of_safety_assumption.as_of != self.as_of:
-            raise ValueError("margin-of-safety assumption cutoff must match analysis")
+            raise ValueError(
+                "margin-of-safety assumption cutoff must match analysis"
+            )
         if self.reference_value_per_share <= 0:
             if (
                 self.status != "not_assessed"
@@ -83,11 +96,17 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
             else "does_not_meet_threshold"
         )
         if self.maximum_entry_price_per_share != expected_maximum:
-            raise ValueError("maximum entry price does not match required margin")
+            raise ValueError(
+                "maximum entry price does not match required margin"
+            )
         if self.implied_discount_to_reference != expected_discount:
-            raise ValueError("implied discount does not match market/reference values")
+            raise ValueError(
+                "implied discount does not match market/reference values"
+            )
         if self.status != expected_status:
-            raise ValueError("status does not match the margin-of-safety threshold")
+            raise ValueError(
+                "status does not match the margin-of-safety threshold"
+            )
         return self
 
 
@@ -105,16 +124,24 @@ def build_greenwald_margin_of_safety_analysis(
     than turned into an entry-price threshold. No recommendation is inferred.
     """
     if valuation.company.casefold() != market_price.company.casefold():
-        raise ValueError("valuation and market-price company names must match")
+        raise ValueError(
+            "valuation and market-price company names must match"
+        )
     if valuation.as_of != market_price.as_of:
-        raise ValueError("valuation and market-price information cutoffs must match")
+        raise ValueError(
+            "valuation and market-price information cutoffs must match"
+        )
     if not valuation.unit.startswith(market_price.currency):
         raise ValueError("market-price currency must match valuation currency")
     required_margin_of_safety = Decimal(margin_of_safety_assumption.value)
     if not Decimal("0") <= required_margin_of_safety <= Decimal("1"):
-        raise ValueError("required margin of safety must be between zero and one")
+        raise ValueError(
+            "required margin of safety must be between zero and one"
+        )
     if margin_of_safety_assumption.as_of != valuation.as_of:
-        raise ValueError("margin-of-safety assumption cutoff must match valuation")
+        raise ValueError(
+            "margin-of-safety assumption cutoff must match valuation"
+        )
 
     reference_value = (
         valuation.reproduction_value_per_share
