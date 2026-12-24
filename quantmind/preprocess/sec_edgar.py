@@ -178,6 +178,66 @@ class SecFact:
 
 
 @dataclass(frozen=True, slots=True)
+class SecFactPeriod:
+    """Calendar-duration classification for one SEC fact context."""
+
+    start: date | None
+    end: date
+    duration_days: int | None
+    kind: Literal[
+        "instant",
+        "quarter_length",
+        "half_year_length",
+        "nine_month_length",
+        "annual_length",
+        "other_duration",
+    ]
+    classification_basis: Literal["calendar_day_count"] = "calendar_day_count"
+
+
+def classify_sec_fact_period(fact: SecFact) -> SecFactPeriod:
+    """Classify a fact by its reported calendar span, without inferring a fiscal quarter.
+
+    SEC Company Facts uses no start date for instant facts. Duration bands are
+    deliberately broad to accommodate 52/53-week fiscal calendars. The result
+    describes length only: it does not assert that a three-month YTD fact is a
+    discrete quarter or that two issuers share fiscal calendars.
+    """
+    if fact.start is None:
+        return SecFactPeriod(
+            start=None,
+            end=fact.end,
+            duration_days=None,
+            kind="instant",
+        )
+    duration_days = (fact.end - fact.start).days + 1
+    if duration_days <= 0:
+        kind: Literal[
+            "quarter_length",
+            "half_year_length",
+            "nine_month_length",
+            "annual_length",
+            "other_duration",
+        ] = "other_duration"
+    elif 70 <= duration_days <= 110:
+        kind = "quarter_length"
+    elif 150 <= duration_days <= 210:
+        kind = "half_year_length"
+    elif 240 <= duration_days <= 305:
+        kind = "nine_month_length"
+    elif 330 <= duration_days <= 400:
+        kind = "annual_length"
+    else:
+        kind = "other_duration"
+    return SecFactPeriod(
+        start=fact.start,
+        end=fact.end,
+        duration_days=duration_days,
+        kind=kind,
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class SecFactCandidateSet:
     """Canonical metric candidates sharing one issuer, unit, period and accession."""
 
