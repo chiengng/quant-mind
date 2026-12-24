@@ -48,3 +48,8 @@ Asset/claims cell candidates retain the table caption and summary separately fro
 ## Footnote resolution
 
 Each value candidate carries footnote evidence whose exact footnote ID appears in the cell's original references and whose accession matches the table's filing. Other reference IDs remain untouched on the original cell; footnotes from other accessions are never attached. Footnote text is linked as source evidence only and is not interpreted.
+
+
+## Unresolved footnote references
+
+Each value candidate separately lists reference IDs that were present on its source cell but did not resolve to a footnote definition within the same filing accession. These are explicit extraction/linkage warnings, not evidence that the underlying disclosure is absent. The raw cell references remain preserved and reviewers should inspect the original filing.
