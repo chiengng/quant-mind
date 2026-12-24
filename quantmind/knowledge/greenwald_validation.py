@@ -136,7 +136,7 @@ def build_greenwald_validation_report(
         "asset_value": tuple(dict.fromkeys(asset_evidence)),
         "liabilities_and_claims": tuple(
             dict.fromkeys(
-                (asset_value.evidence_ids if asset_value else ())
+                (tuple(asset_value.evidence_ids) if asset_value else ())
                 + (tuple(normalization_evidence) if normalization else ())
             )
         ),
