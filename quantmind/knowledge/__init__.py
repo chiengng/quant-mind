@@ -61,6 +61,11 @@ from quantmind.knowledge.greenwald_franchise_value import (
     GreenwaldFranchiseValueAnalysis,
     build_greenwald_franchise_value_analysis,
 )
+from quantmind.knowledge.greenwald_scenarios import (
+    GreenwaldValuationScenario,
+    GreenwaldValuationScenarioResult,
+    build_greenwald_valuation_scenarios,
+)
 from quantmind.knowledge.greenwald_valuation import (
     GreenwaldEarningsPowerBridge,
     build_greenwald_earnings_power_bridge,
@@ -128,6 +133,9 @@ __all__ = [
     "GreenwaldDerivedValue",
     "GreenwaldEvidenceReference",
     "GreenwaldExternalRequirement",
+    "GreenwaldValuationScenario",
+    "GreenwaldValuationScenarioResult",
+    "build_greenwald_valuation_scenarios",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
