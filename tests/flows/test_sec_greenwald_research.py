@@ -48,8 +48,16 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     native = SimpleNamespace(
         documents=(), sources=(), warnings=("native warning",)
     )
+    taxonomy_document = SimpleNamespace(
+        filing=SimpleNamespace(accession_number="0000000001-25-000001"),
+        data=object(),
+        source=object(),
+        taxonomy_sources=(),
+    )
     taxonomy = SimpleNamespace(
-        documents=(), sources=(), warnings=("taxonomy warning",)
+        documents=(taxonomy_document,),
+        sources=(),
+        warnings=("taxonomy warning",),
     )
     ownership = SimpleNamespace(
         hits=(), sources=(), warnings=("ownership warning",)
@@ -71,6 +79,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     coverage = SimpleNamespace(warnings=("coverage warning",))
     dossier = SimpleNamespace(warnings=("dossier warning",))
     readiness = object()
+    metric_review = SimpleNamespace(candidates=())
     review_bundle = SimpleNamespace(warnings=())
 
     async_mocks = {
@@ -96,6 +105,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_evidence_coverage": Mock(return_value=coverage),
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
         "assess_sec_greenwald_readiness": Mock(return_value=readiness),
+        "map_sec_greenwald_metric_candidates": Mock(return_value=metric_review),
         "build_sec_greenwald_review_bundle": Mock(return_value=review_bundle),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
@@ -171,9 +181,15 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.args == ((),)
     assert review_kwargs.kwargs["expected_cik"] == issuer.cik
     assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
-    assert review_kwargs.kwargs["metric_candidates"].candidates == ()
+    assert review_kwargs.kwargs["metric_candidates"] is metric_review
     assert review_kwargs.kwargs["segment_disclosures"] == ()
     assert review_kwargs.kwargs["readiness"] is readiness
+    metric_kwargs = sync_mocks["map_sec_greenwald_metric_candidates"].call_args
+    assert metric_kwargs.args == (financials.facts,)
+    assert metric_kwargs.kwargs["taxonomies_by_accession"] == {
+        "0000000001-25-000001": taxonomy_document.data
+    }
+    assert metric_kwargs.kwargs["company_facts_source"] is None
     coverage_kwargs = sync_mocks["index_sec_evidence_coverage"].call_args.kwargs
     assert coverage_kwargs["ownership_search"] is ownership
     assert coverage_kwargs["ownership_documents"] is ownership_documents
