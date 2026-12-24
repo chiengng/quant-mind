@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald_franchise_value import (
@@ -46,6 +46,41 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
     market_price_evidence_id: str = Field(min_length=1)
     valuation_evidence_ids: list[str] = Field(min_length=1)
     assumption_names: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_comparison_arithmetic(self) -> "GreenwaldMarginOfSafetyAnalysis":
+        """Prevent directly constructed outputs from contradicting their inputs."""
+        if len(self.assumption_names) != len(set(self.assumption_names)):
+            raise ValueError("assumption_names must be unique")
+        if self.reference_value_per_share <= 0:
+            if (
+                self.status != "not_assessed"
+                or self.maximum_entry_price_per_share is not None
+                or self.implied_discount_to_reference is not None
+            ):
+                raise ValueError(
+                    "non-positive reference values must be not_assessed "
+                    "without derived thresholds"
+                )
+            return self
+        expected_maximum = self.reference_value_per_share * (
+            Decimal("1") - self.required_margin_of_safety
+        )
+        expected_discount = Decimal("1") - (
+            self.market_price_per_share / self.reference_value_per_share
+        )
+        expected_status = (
+            "meets_threshold"
+            if self.market_price_per_share <= expected_maximum
+            else "does_not_meet_threshold"
+        )
+        if self.maximum_entry_price_per_share != expected_maximum:
+            raise ValueError("maximum entry price does not match required margin")
+        if self.implied_discount_to_reference != expected_discount:
+            raise ValueError("implied discount does not match market/reference values")
+        if self.status != expected_status:
+            raise ValueError("status does not match the margin-of-safety threshold")
+        return self
 
 
 def build_greenwald_margin_of_safety_analysis(
