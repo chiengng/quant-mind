@@ -34,6 +34,9 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
+from quantmind.preprocess.sec_greenwald_valuation_inputs import (
+    SecGreenwaldValuationInputReview,
+)
 from quantmind.preprocess.sec_unusual_items import (
     SecUnusualItemReview,
     index_sec_unusual_item_leads,
@@ -73,6 +76,7 @@ class SecGreenwaldReviewBundle:
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None
+    valuation_inputs: SecGreenwaldValuationInputReview | None
     readiness: SecGreenwaldReadinessReport | None
     warnings: tuple[str, ...]
 
@@ -92,13 +96,15 @@ def build_sec_greenwald_review_bundle(
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentReview, ...] | None = None,
+    valuation_inputs: SecGreenwaldValuationInputReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
 ) -> SecGreenwaldReviewBundle:
     """Build a consistent review bundle from supplied facts and reviews.
 
-    Facts must belong to one issuer. Optional dimensional, metric, segment and
-    readiness reviews are preserved as supplied; omitted reviews are explicitly
-    identified as not supplied, not interpreted as empty or negative findings.
+    Facts must belong to one issuer. Optional dimensional, metric, segment,
+    valuation-input and readiness reviews are preserved as supplied; omitted
+    reviews are explicitly identified as not supplied, not interpreted as
+    empty or negative findings.
     All source facts and competing candidates remain available through the
     nested review objects. No metric is selected and no accounting adjustment
     or maintenance-capex estimate is inferred.
@@ -177,6 +183,13 @@ def build_sec_greenwald_review_bundle(
     else:
         for segment_review in segment_disclosures:
             warnings.extend(segment_review.review.warnings)
+    if valuation_inputs is None:
+        warnings.append(
+            "Greenwald valuation input candidate review was not supplied; "
+            "valuation input assembly coverage is unknown."
+        )
+    else:
+        warnings.extend(valuation_inputs.warnings)
     if readiness is None:
         warnings.append(
             "Greenwald readiness report was not supplied; evidence sufficiency "
@@ -200,6 +213,7 @@ def build_sec_greenwald_review_bundle(
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
         segment_disclosures=segment_disclosures,
+        valuation_inputs=valuation_inputs,
         readiness=readiness,
         warnings=tuple(dict.fromkeys(warnings)),
     )
