@@ -20,6 +20,7 @@ from quantmind.knowledge.greenwald import (
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
     GreenwaldNormalizedMetric,
+    _share_count_unit,
 )
 
 
@@ -115,6 +116,14 @@ class GreenwaldValuationTests(unittest.TestCase):
                 total_liabilities=Decimal("0"),
                 diluted_shares=Decimal("10"),
             )
+
+    def test_share_count_unit_rejects_unsupported_monetary_unit(self):
+        self.assertEqual(_share_count_unit("USD"), "shares")
+        self.assertEqual(_share_count_unit("USD millions"), "million shares")
+        with self.assertRaisesRegex(
+            ValueError, "three-letter currency code"
+        ):
+            _share_count_unit("USD k")
 
     def test_epv_normalizes_earnings_and_deducts_maintenance_capex(self):
         value = EarningsPowerValuation(
