@@ -59,7 +59,7 @@ def make_table():
                 None,
                 12,
                 (),
-                False
+                False,
             ),
         ),
         is_header=True,
