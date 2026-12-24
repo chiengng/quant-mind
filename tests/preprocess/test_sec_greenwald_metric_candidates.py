@@ -189,6 +189,25 @@ def test_different_periods_remain_separate_and_are_not_annualized():
     assert any("multiple reported periods" in item for item in review.warnings)
 
 
+def test_metric_groups_are_isolated_by_issuer_cik():
+    first = fact()
+    second = replace(first, cik="0000000002", accession_number="0002")
+    review = map_sec_greenwald_metric_candidates(
+        (first, second),
+        taxonomies_by_accession={
+            "0001": taxonomy(),
+            "0002": taxonomy(),
+        },
+    )
+    assert len(review.groups) == 2
+    assert {group.cik for group in review.groups} == {
+        "0000000001",
+        "0000000002",
+    }
+    assert all(group.candidate_indices in {(0,), (1,)} for group in review.groups)
+    assert not any("multiple accessions" in warning for warning in review.warnings)
+
+
 def test_multiple_accessions_remain_separate_versions():
     first = fact(tag="Revenues")
     second = replace(first, accession_number="0002")
