@@ -105,6 +105,75 @@ def _section(
 
 
 class SecFilingTablesTests(unittest.TestCase):
+    def test_extracts_inline_xbrl_footnotes_and_continuations(self):
+        raw = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+<body>
+<table id="lease-table">
+<tr><th>Lease liability</th><th>Amount</th></tr>
+<tr><td>Operating lease</td><td>100 <a href="#ix-footnote-1">1</a></td></tr>
+</table>
+<ix:footnote id="ix-footnote-1" continuedAt="ix-footnote-1-cont">
+The lease amount excludes short-term leases.
+</ix:footnote>
+<ix:continuation id="ix-footnote-1-cont">
+Variable payments are also excluded.
+</ix:continuation>
+</body>
+</html>"""
+        index = index_sec_filing_tables(filing_archive=_archive(raw))
+
+        self.assertEqual(index.footnote_count, 1)
+        footnote = index.footnotes[0]
+        self.assertEqual(footnote.footnote_id, "ix-footnote-1")
+        self.assertIn("short-term leases", footnote.text)
+        self.assertIn("Variable payments", footnote.text)
+        self.assertEqual(
+            index.tables[0].rows[1].cells[1].references,
+            ("ix-footnote-1",),
+        )
+
+    def test_missing_inline_xbrl_continuation_is_reported_as_incomplete(self):
+        raw = b"""<html xmlns:ix="http://www.xbrl.org/2013/inlineXBRL">
+<body>
+<ix:footnote id="ix-footnote-2" continuedAt="missing-continuation">
+The first part of the footnote.
+</ix:footnote>
+</body>
+</html>"""
+        index = index_sec_filing_tables(filing_archive=_archive(raw))
+
+        self.assertEqual(index.footnote_count, 1)
+        self.assertTrue(
+            any("continuation" in warning for warning in index.warnings)
+        )
+        self.assertTrue(
+            any(
+                "incomplete" in warning
+                for warning in index.footnotes[0].warnings
+            )
+        )
+
+    def test_extracts_inline_xbrl_footnotes_from_narrative_html_fragments(self):
+        section = _section(
+            "<table><tr><th>Debt</th><th>Amount</th></tr>"
+            '<tr><td>Notes</td><td>100 <a href="#ix-note">1</a></td></tr></table>'
+            '<ix:footnote xmlns:ix="http://www.xbrl.org/2013/inlineXBRL" '
+            'id="ix-note">Debt includes accrued interest.</ix:footnote>'
+        )
+        index = index_sec_filing_tables(
+            filing_narratives=SecFilingNarrativeIndex(
+                "0000000123", "Example Corp", 1, (section,), ()
+            )
+        )
+
+        self.assertEqual(index.footnote_count, 1)
+        self.assertEqual(index.footnotes[0].footnote_id, "ix-note")
+        self.assertIn("accrued interest", index.footnotes[0].text)
+        self.assertEqual(
+            index.footnotes[0].source_line_start,
+            section.line_start,
+        )
+
     def test_extracts_original_html_tables_cells_locators_and_footnotes(self):
         raw = b"""<html>
 <body>
