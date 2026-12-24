@@ -157,6 +157,20 @@ def build_sec_greenwald_review_bundle(
             )
         issuer_cik = readiness_cik
 
+    if segment_table_indexes is not None:
+        table_ciks = {_cik_key(item.issuer_cik) for item in segment_table_indexes}
+        if len(table_ciks) > 1:
+            raise ValueError(
+                "SEC Greenwald segment table indexes must belong to one issuer."
+            )
+        table_cik = next(iter(table_ciks), None)
+        if issuer_cik is not None and table_cik is not None and issuer_cik != table_cik:
+            raise ValueError(
+                "SEC segment table index CIK does not match the review bundle issuer."
+            )
+        if issuer_cik is None and table_cik is not None:
+            issuer_cik = table_cik
+
     version_history = index_sec_fact_version_history(facts)
     discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
     if ltm_candidates is None:
