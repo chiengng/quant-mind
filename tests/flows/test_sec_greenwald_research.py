@@ -171,6 +171,8 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.args == ((),)
     assert review_kwargs.kwargs["expected_cik"] == issuer.cik
     assert review_kwargs.kwargs["dimensional_taxonomy"] == ()
+    assert review_kwargs.kwargs["metric_candidates"].candidates == ()
+    assert review_kwargs.kwargs["segment_disclosures"] == ()
     assert review_kwargs.kwargs["readiness"] is readiness
     coverage_kwargs = sync_mocks["index_sec_evidence_coverage"].call_args.kwargs
     assert coverage_kwargs["ownership_search"] is ownership
@@ -196,7 +198,7 @@ def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
     taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
     filing = SimpleNamespace(accession_number="0000000001-25-000001")
     inline_document = SimpleNamespace(
-        filing=filing, data=object(), source=inline_source
+        filing=filing, data=SimpleNamespace(units=()), source=inline_source
     )
     taxonomy_document = SimpleNamespace(
         filing=filing,
@@ -215,19 +217,30 @@ def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
     monkeypatch.setattr(
         flow, "assess_dimensional_facts_against_taxonomy", matcher
     )
+    segment_assessment = SimpleNamespace(warnings=(), candidates=())
+    segment_matcher = Mock(return_value=segment_assessment)
+    monkeypatch.setattr(
+        flow, "assess_sec_greenwald_segment_disclosures", segment_matcher
+    )
 
-    reviews, warnings = flow._index_dimensional_taxonomy_reviews(
+    reviews, segment_reviews, warnings = flow._index_dimensional_taxonomy_reviews(
         SimpleNamespace(documents=(inline_document,)),
         SimpleNamespace(documents=(taxonomy_document,)),
     )
 
     assert warnings == ()
     assert len(reviews) == 1
+    assert len(segment_reviews) == 1
+    assert segment_reviews[0].filing is filing
+    assert segment_reviews[0].inline_source is inline_source
+    assert segment_reviews[0].taxonomy_sources == (taxonomy_source,)
+    assert segment_reviews[0].review is segment_assessment
     assert reviews[0].filing is filing
     assert reviews[0].inline_source is inline_source
     assert reviews[0].taxonomy_sources == (taxonomy_source,)
     assert reviews[0].review is assessment
     matcher.assert_called_once_with(inventory, taxonomy_document.data)
+    segment_matcher.assert_called_once_with(inventory, assessment, units=())
 
 
 @pytest.mark.asyncio
