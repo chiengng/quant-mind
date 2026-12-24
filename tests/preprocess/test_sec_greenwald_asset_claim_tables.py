@@ -109,6 +109,18 @@ def test_one_table_can_surface_multiple_asset_claim_dimensions():
     )
 
 
+def test_replacement_cost_table_is_discovered_without_valuing_the_asset():
+    table = make_table("Current replacement cost of property and equipment")
+    review = discover_sec_greenwald_asset_claim_tables(
+        SecFilingTableIndex("1234", "Example Issuer", (table,), (), ())
+    )
+
+    candidate = review.candidates[0]
+    assert candidate.table is table
+    assert candidate.dimensions == ("asset_reproduction_cost",)
+    assert any("review leads only" in item for item in candidate.warnings)
+
+
 def test_truncated_asset_claim_table_is_flagged():
     table = make_table("Defined benefit pension obligations", truncated=True)
     review = discover_sec_greenwald_asset_claim_tables(
