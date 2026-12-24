@@ -144,10 +144,11 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
             result.evidence_ids, ["sec:assets", "sec:claims", "sec:earnings"]
         )
 
-
     def test_result_rejects_normalized_earnings_multiplier_mismatch(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
         payload = result.model_dump()
         payload["normalized_operating_earnings"] = Decimal("101")
         with self.assertRaisesRegex(
