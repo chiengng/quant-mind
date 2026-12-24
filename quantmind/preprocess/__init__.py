@@ -186,11 +186,6 @@ from quantmind.preprocess.sec_greenwald_dossier import (
     SecGreenwaldTopicCoverage,
     index_sec_greenwald_dossier,
 )
-from quantmind.preprocess.sec_greenwald_review_bundle import (
-    SecGreenwaldDimensionalReview,
-    SecGreenwaldReviewBundle,
-    build_sec_greenwald_review_bundle,
-)
 from quantmind.preprocess.sec_greenwald_readiness import (
     CriterionReadinessStatus,
     GreenwaldCriterion,
@@ -199,6 +194,11 @@ from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldSourceReadiness,
     SourceReadinessStatus,
     assess_sec_greenwald_readiness,
+)
+from quantmind.preprocess.sec_greenwald_review_bundle import (
+    SecGreenwaldDimensionalReview,
+    SecGreenwaldReviewBundle,
+    build_sec_greenwald_review_bundle,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
