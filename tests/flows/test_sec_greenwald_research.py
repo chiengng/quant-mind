@@ -109,6 +109,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "build_sec_greenwald_tax_rate_review": Mock(
             return_value=SimpleNamespace(warnings=("tax warning",))
         ),
+        "build_sec_greenwald_margin_review": Mock(
+            return_value=SimpleNamespace(warnings=("margin warning",))
+        ),
         "build_sec_greenwald_review_bundle": Mock(return_value=review_bundle),
     }
     for name, mock in (*async_mocks.items(), *sync_mocks.items()):
@@ -180,6 +183,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
         ("123456789",), cfg=config_values["form13f_cfg"]
     )
+    margin_review = sync_mocks["build_sec_greenwald_margin_review"].return_value
     review_kwargs = sync_mocks["build_sec_greenwald_review_bundle"].call_args
     assert review_kwargs.args == ((),)
     assert review_kwargs.kwargs["expected_cik"] == issuer.cik
@@ -190,6 +194,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert review_kwargs.kwargs["tax_rate_review"] is tax_review
     assert review_kwargs.kwargs["readiness"] is readiness
     sync_mocks["build_sec_greenwald_tax_rate_review"].assert_called_once_with(
+        metric_review
+    )
+    sync_mocks["build_sec_greenwald_margin_review"].assert_called_once_with(
         metric_review
     )
     readiness_kwargs = sync_mocks[
