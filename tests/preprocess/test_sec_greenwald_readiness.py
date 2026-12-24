@@ -5,12 +5,12 @@ from datetime import date
 from decimal import Decimal
 
 from quantmind.preprocess.sec_edgar import SecFact, SecIssuer, SecSource
-from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
+from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableCell,
     SecFilingTableEvidence,
