@@ -207,6 +207,7 @@ from quantmind.preprocess.sec_greenwald_readiness import (
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldDimensionalReview,
     SecGreenwaldReviewBundle,
+    SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
@@ -378,6 +379,7 @@ __all__ = [
     "SecGreenwaldMetricDefinition",
     "map_sec_greenwald_metric_candidates",
     "SecGreenwaldDimensionalReview",
+    "SecGreenwaldSegmentReview",
     "SecGreenwaldSegmentDisclosureCandidate",
     "SecGreenwaldSegmentDisclosureReview",
     "SegmentAxisClassification",
