@@ -77,6 +77,8 @@ class SecGreenwaldMetricCandidateGroup:
     accessions: tuple[str, ...]
     missing_accession_count: int
     status: MetricGroupStatus
+    distinct_values: tuple[str, ...] = ()
+    same_tag_accession_value_conflict: bool = False
 
 
 @dataclass(frozen=True, slots=True)
