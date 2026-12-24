@@ -17,6 +17,9 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceSourceCoverage,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
+    discover_sec_greenwald_asset_claim_tables,
+)
 from quantmind.preprocess.sec_greenwald_dossier import (
     GreenwaldResearchTopic,
     SecGreenwaldDossier,
@@ -33,9 +36,6 @@ from quantmind.preprocess.sec_greenwald_segment_table_values import (
 )
 from quantmind.preprocess.sec_greenwald_segment_tables import (
     discover_sec_greenwald_segment_tables,
-)
-from quantmind.preprocess.sec_greenwald_asset_claim_tables import (
-    discover_sec_greenwald_asset_claim_tables,
 )
 
 GreenwaldCriterion = Literal[
@@ -94,7 +94,7 @@ class SecGreenwaldCriterionReadiness:
 
 @dataclass(frozen=True, slots=True)
 class SecGreenwaldAutomatedInputReadiness:
-    """Coverage counts for machine-generated metric and segment review leads."""
+    """Coverage counts for machine-generated metric, segment and asset/claims leads."""
 
     metric_candidate_count: int
     mapped_metric_candidate_count: int
