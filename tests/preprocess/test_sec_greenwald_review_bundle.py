@@ -253,7 +253,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 (fact("1"),), segment_table_indexes=(table_index,)
             )
 
-
     def test_preserves_capital_structure_risk_and_enforces_issuer_scope(self):
         risk = SecCapitalStructureRiskIndex(
             issuer_cik="1",
