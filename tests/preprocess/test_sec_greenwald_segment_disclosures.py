@@ -13,7 +13,7 @@ from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     assess_sec_greenwald_segment_disclosures,
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
-from quantmind.preprocess.sec_taxonomy import TaxonomyLabel
+from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyLabel
 
 
 def observation(
@@ -202,7 +202,14 @@ def test_custom_axis_label_is_preserved_as_discovery_evidence_only():
         text="Operating segments",
         source_url="https://sec.example/issuer-labels.xml",
     )
-    taxonomy = type("Taxonomy", (), {"labels": (label,)})()
+    taxonomy = TaxonomyData(
+        schema_urls=(),
+        concepts=(),
+        relationships=(),
+        labels=(label,),
+        warnings=(),
+        dimensional_relationship_sets=(),
+    )
     review = assess_sec_greenwald_segment_disclosures(
         inventory,
         review_for(fact, dimension),
@@ -218,4 +225,3 @@ def test_custom_axis_label_is_preserved_as_discovery_evidence_only():
         "descriptive discovery evidence only" in warning
         for warning in candidate.warnings
     )
-
