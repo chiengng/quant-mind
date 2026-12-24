@@ -271,3 +271,19 @@ distinguish a discrete quarter from a year-to-date duration, infer a fiscal
 calendar, or establish comparability across issuers. Downstream calculations
 must still match exact periods and inspect the filing's fiscal-year/period
 metadata before deriving or comparing quarterly values.
+
+### SEC fact version history and revision candidates
+
+`index_sec_fact_version_history` preserves Company Facts observations with
+their accession, filing date, form, concept, unit, and exact reporting period.
+It groups only observations with the same issuer, taxonomy, tag, unit, start
+and end dates, then flags changed values across distinct filing accessions as
+revision candidates. Same-accession disagreements remain separate observations
+and are not classified as cross-filing revisions. Observations missing an
+accession or filing date are excluded from temporal comparison with an explicit
+warning; they are not assigned a synthetic filing order.
+
+A revision candidate is a mechanical value-change signal, not a conclusion
+that the issuer formally restated its accounts. The index does not select an
+authoritative filing, infer materiality, or distinguish a restatement from a
+comparative recast. Those determinations remain analyst-reviewed.
