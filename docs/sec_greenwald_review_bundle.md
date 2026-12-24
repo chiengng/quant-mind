@@ -8,6 +8,11 @@ leads, optional dimensional taxonomy assessments, and optional Greenwald
 readiness, exact taxonomy-to-metric candidates, and filing-level segment/business-mix
 disclosure candidates.
 
+The readiness report also carries an `automated_inputs` coverage summary:
+mapped, provisional and unmapped metric candidate counts; metric context group
+count; segment candidate count; and filing review count. These are review
+coverage indicators, not issuer evidence counts or valuation approvals.
+
 The bundle validates that supplied Company Facts observations belong to one
 CIK and checks any supplied readiness report against that issuer. It does not
 choose a canonical fact, resolve filing amendments, adjudicate accounting
