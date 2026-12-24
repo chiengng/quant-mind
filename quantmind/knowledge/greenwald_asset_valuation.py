@@ -1,0 +1,189 @@
+"""Evidence-linked bridge from explicit asset inputs into Greenwald NAV."""
+
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from quantmind.knowledge._base import SourceRef
+from quantmind.knowledge.greenwald import (
+    AssetValuation,
+    AssetValueLine,
+    GreenwaldAnalystAssumption,
+    GreenwaldEvidenceReference,
+)
+
+
+class GreenwaldAssetValueInput(BaseModel):
+    """One asset input with source evidence and optional valuation assumption."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str = Field(min_length=1)
+    reported_value: Decimal = Field(ge=0)
+    adjusted_value: Decimal = Field(ge=0)
+    adjustment_rationale: str | None = None
+    evidence_ids: list[str] = Field(min_length=1)
+    adjustment_assumption_name: str | None = None
+
+    @model_validator(mode="after")
+    def validate_adjustment_provenance(self) -> "GreenwaldAssetValueInput":
+        """Require a rationale and named assumption for non-reported values."""
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("asset evidence_ids must be unique")
+        changed = self.adjusted_value != self.reported_value
+        if changed and not (self.adjustment_rationale or "").strip():
+            raise ValueError("asset adjustments require an adjustment_rationale")
+        if changed and not self.adjustment_assumption_name:
+            raise ValueError(
+                "asset adjustments require an adjustment_assumption_name"
+            )
+        if not changed and self.adjustment_assumption_name:
+            raise ValueError(
+                "unchanged asset values must not bind an adjustment assumption"
+            )
+        return self
+
+
+class GreenwaldAssetValueBridge(BaseModel):
+    """Asset valuation plus all source and assumption lineage."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    item_type: Literal["greenwald_asset_value_bridge"] = (
+        "greenwald_asset_value_bridge"
+    )
+    unit: str = Field(min_length=1)
+    valuation: AssetValuation
+    evidence_ids: list[str] = Field(min_length=1)
+    assumption_names: list[str] = Field(default_factory=list)
+    unresolved_comparison_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_unique_lineage(self) -> "GreenwaldAssetValueBridge":
+        """Reject duplicated lineage references."""
+        for field_name in (
+            "evidence_ids",
+            "assumption_names",
+            "unresolved_comparison_ids",
+        ):
+            values = getattr(self, field_name)
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field_name} must be unique")
+        return self
+
+
+def build_greenwald_asset_value_bridge(
+    *,
+    as_of: datetime,
+    source: SourceRef,
+    company: str,
+    valuation_basis: Literal["liquidation", "reproduction"],
+    business_viability: Literal["viable", "non_viable", "uncertain"],
+    unit: str,
+    assets: list[GreenwaldAssetValueInput],
+    total_liabilities: Decimal,
+    total_liabilities_evidence_ids: list[str],
+    preferred_claims: Decimal,
+    preferred_claims_evidence_ids: list[str],
+    diluted_shares: Decimal,
+    diluted_shares_evidence_ids: list[str],
+    evidence: list[GreenwaldEvidenceReference],
+    assumptions: list[GreenwaldAnalystAssumption],
+    unresolved_comparison_ids: list[str] | None = None,
+) -> GreenwaldAssetValueBridge:
+    """Build NAV from explicit asset marks and attached evidence/assumptions.
+
+    Each asset must cite source evidence. A changed asset mark must additionally
+    bind to an attached numeric analyst assumption equal to the signed
+    adjustment. Liabilities, preferred claims and diluted shares must cite
+    attached evidence. The function does not infer liquidation haircuts,
+    reproduction costs, business viability or missing source values.
+    """
+    if not assets:
+        raise ValueError("at least one asset input is required")
+    evidence_by_id = {item.evidence_id: item for item in evidence}
+    if len(evidence_by_id) != len(evidence):
+        raise ValueError("evidence references must have unique evidence_id")
+    assumptions_by_name = {item.name: item for item in assumptions}
+    if len(assumptions_by_name) != len(assumptions):
+        raise ValueError("analyst assumptions must have unique names")
+
+    evidence_ids: list[str] = []
+    assumption_names: list[str] = []
+
+    def require_evidence(ids: list[str], field_name: str) -> None:
+        if not ids:
+            raise ValueError(f"{field_name} requires at least one evidence ID")
+        missing = set(ids) - set(evidence_by_id)
+        if missing:
+            raise ValueError(
+                f"{field_name} references unattached evidence: {sorted(missing)}"
+            )
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"{field_name} evidence IDs must be unique")
+        evidence_ids.extend(ids)
+
+    asset_lines: list[AssetValueLine] = []
+    for asset in assets:
+        require_evidence(asset.evidence_ids, f"asset {asset.name!r}")
+        changed = asset.adjusted_value != asset.reported_value
+        if changed:
+            name = asset.adjustment_assumption_name
+            assumption = assumptions_by_name.get(name or "")
+            if assumption is None:
+                raise ValueError(
+                    f"asset adjustment assumption {name!r} is not attached"
+                )
+            try:
+                recorded_amount = Decimal(assumption.value)
+            except (InvalidOperation, ValueError) as exc:
+                raise ValueError(
+                    f"asset adjustment assumption {name!r} must be numeric"
+                ) from exc
+            adjustment = asset.adjusted_value - asset.reported_value
+            if recorded_amount != adjustment:
+                raise ValueError(
+                    f"asset adjustment assumption {name!r} does not match "
+                    f"the signed adjustment for {asset.name!r}"
+                )
+            if assumption.unit and assumption.unit != unit:
+                raise ValueError(
+                    f"asset adjustment assumption {name!r} must use unit {unit!r}"
+                )
+            assumption_names.append(name or "")
+        asset_lines.append(
+            AssetValueLine(
+                name=asset.name,
+                reported_value=asset.reported_value,
+                adjusted_value=asset.adjusted_value,
+                adjustment_rationale=asset.adjustment_rationale,
+            )
+        )
+
+    require_evidence(total_liabilities_evidence_ids, "total_liabilities")
+    if preferred_claims > 0:
+        require_evidence(preferred_claims_evidence_ids, "preferred_claims")
+    elif preferred_claims_evidence_ids:
+        require_evidence(preferred_claims_evidence_ids, "preferred_claims")
+    require_evidence(diluted_shares_evidence_ids, "diluted_shares")
+
+    valuation = AssetValuation(
+        as_of=as_of,
+        source=source,
+        company=company,
+        valuation_basis=valuation_basis,
+        business_viability=business_viability,
+        assets=asset_lines,
+        total_liabilities=total_liabilities,
+        preferred_claims=preferred_claims,
+        diluted_shares=diluted_shares,
+    )
+    return GreenwaldAssetValueBridge(
+        unit=unit,
+        valuation=valuation,
+        evidence_ids=list(dict.fromkeys(evidence_ids)),
+        assumption_names=list(dict.fromkeys(assumption_names)),
+        unresolved_comparison_ids=unresolved_comparison_ids or [],
+    )
