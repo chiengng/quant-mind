@@ -7,22 +7,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from quantmind.knowledge._base import SourceRef
-def _share_count_unit(monetary_unit: str) -> str:
-    """Return the share-count scale paired with a monetary unit."""
-    normalized = monetary_unit.strip().casefold()
-    for suffix, share_unit in (
-        (" billions", "billion shares"),
-        (" billion", "billion shares"),
-        (" millions", "million shares"),
-        (" million", "million shares"),
-        (" thousands", "thousand shares"),
-        (" thousand", "thousand shares"),
-    ):
-        if normalized.endswith(suffix):
-            return share_unit
-    return "shares"
-
-
 from quantmind.knowledge.greenwald import (
     AssetValuation,
     AssetValueLine,
@@ -45,7 +29,6 @@ def _share_count_unit(monetary_unit: str) -> str:
         if normalized.endswith(suffix):
             return share_unit
     return "shares"
-
 
 
 class GreenwaldAssetValueInput(BaseModel):
