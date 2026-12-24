@@ -287,3 +287,20 @@ A revision candidate is a mechanical value-change signal, not a conclusion
 that the issuer formally restated its accounts. The index does not select an
 authoritative filing, infer materiality, or distinguish a restatement from a
 comparative recast. Those determinations remain analyst-reviewed.
+
+### Dimensional fact and taxonomy assessment
+
+`assess_dimensional_facts_against_taxonomy` compares the expanded or lexical
+QName of each Inline XBRL dimension with the filing's parsed dimensional
+relationship sets. For explicit dimensions it checks whether the member appears
+in the taxonomy domain-member tree and retains the member's `usable` flag.
+Typed dimensions are matched structurally but their typed content is not
+interpreted. The assessment retains the fact context, exact period, matching
+primary items, hypercubes, roles, completeness flags, warnings, and available
+taxonomy source URLs.
+
+A missing axis/member is not automatically an accounting error: QName
+resolution and incomplete DTS relationships can prevent a match. The output
+does not label a dimension as a business segment, geography, product, or
+operating unit; it does not aggregate facts, decide reportability, or infer
+business mix. Those remain analyst-reviewed.

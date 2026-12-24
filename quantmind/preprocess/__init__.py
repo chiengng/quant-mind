@@ -88,6 +88,13 @@ from quantmind.preprocess.sec_dimensional_facts import (
     SecDimensionalMember,
     inventory_inline_dimensional_facts,
 )
+from quantmind.preprocess.sec_dimensional_taxonomy import (
+    DimensionAssessmentStatus,
+    SecDimensionalTaxonomyAssessment,
+    SecDimensionalTaxonomyMatch,
+    SecDimensionalTaxonomyReview,
+    assess_dimensional_facts_against_taxonomy,
+)
 from quantmind.preprocess.sec_edgar import (
     SecEdgarClient,
     SecFact,
@@ -317,6 +324,11 @@ __all__ = [
     "SecDimensionalFactObservation",
     "SecDimensionalMember",
     "inventory_inline_dimensional_facts",
+    "DimensionAssessmentStatus",
+    "SecDimensionalTaxonomyAssessment",
+    "SecDimensionalTaxonomyMatch",
+    "SecDimensionalTaxonomyReview",
+    "assess_dimensional_facts_against_taxonomy",
     "SecEdgarClient",
     "GreenwaldAssociationStatus",
     "GreenwaldEvidenceKind",
