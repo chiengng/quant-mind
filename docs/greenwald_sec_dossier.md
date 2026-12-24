@@ -364,4 +364,3 @@ contains words such as "operating segments" or "geography". Labels do not
 establish reportable-segment status, economic meaning, aggregation eligibility,
 or a business archetype. Typed dimensions and unresolved taxonomy membership
 remain subject to the existing warnings and analyst review.
-
