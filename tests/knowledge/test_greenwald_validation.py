@@ -153,6 +153,7 @@ class GreenwaldValidationTests(unittest.TestCase):
             as_of=cutoff,
             period="FY2025",
             unit="USD millions",
+            diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
             preferred_claims=Decimal("0"),
             reproduction_net_asset_value=Decimal("100"),
