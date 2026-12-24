@@ -242,16 +242,14 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         ):
             values["assumption_bindings"][field]["unit"] = "USD thousands"
         scenario = GreenwaldValuationScenario(**values)
-        with self.assertRaisesRegex(
-            ValueError, "scenario unit must match"
-        ):
+        with self.assertRaisesRegex(ValueError, "scenario unit must match"):
             build_greenwald_valuation_scenarios(asset, epv, [scenario])
 
     def test_result_rejects_assumption_unit_tampering(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(
-            asset, epv, [_scenario()]
-        )[0]
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
         payload = result.model_dump()
         payload["assumption_bindings"]["capitalization_rate"]["unit"] = (
             "USD millions"
@@ -261,10 +259,10 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
 
     def test_result_records_share_count_unit(self):
         asset, epv = _inputs()
-        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
-        self.assertEqual(
-            result.diluted_shares_unit, "million shares"
-        )
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        self.assertEqual(result.diluted_shares_unit, "million shares")
 
     def test_rejects_mismatched_company(self):
         asset, epv = _inputs()
