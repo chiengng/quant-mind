@@ -93,6 +93,7 @@ class SecFilingTableEvidence:
     source_sha256: str | None
     source_retrieved_at: str | None
     source_record: TableSourceRecord
+    warnings: tuple[str, ...] = ()
 
     @property
     def row_count(self) -> int:
@@ -280,23 +281,74 @@ def _html_footnotes(
     max_footnotes: int,
     referenced_ids: tuple[str, ...] = (),
 ) -> tuple[SecFilingFootnoteEvidence, ...]:
+    if max_footnotes <= 0:
+        return ()
     accession, cik, _, form, filed, report, filename = _metadata(record)
     source_url, source_sha, retrieved = _source_values(record)
     result: list[SecFilingFootnoteEvidence] = []
-    for element in root.xpath("self::*[@id or @class] | .//*[@id or @class]"):
+    elements = root.xpath("self::*[@id or @class] | .//*[@id or @class]")
+    elements_by_id = {
+        str(element.get("id")): element
+        for element in elements
+        if element.get("id")
+    }
+    for element in elements:
         element_id = str(element.get("id") or "")
         class_name = str(element.get("class") or "")
         marker = f"{element_id} {class_name}"
+        tag = str(element.tag)
+        normalized_tag = tag.casefold()
+        is_inline_xbrl_footnote = normalized_tag == "ix:footnote" or (
+            tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
+            and tag.rsplit("}", 1)[-1].casefold() == "footnote"
+        )
+        is_inline_xbrl_continuation = normalized_tag == "ix:continuation" or (
+            tag.startswith("{http://www.xbrl.org/2013/inlineXBRL}")
+            and tag.rsplit("}", 1)[-1].casefold() == "continuation"
+        )
+        if is_inline_xbrl_continuation:
+            continue
         if (
-            not _FOOTNOTE_MARKER.search(marker)
+            not is_inline_xbrl_footnote
+            and not _FOOTNOTE_MARKER.search(marker)
             and element_id not in referenced_ids
         ):
             continue
-        text = _collapse(" ".join(element.itertext()))
+        text_parts = [_collapse(" ".join(element.itertext()))]
+        line_start = element.sourceline
+        line_end = line_start
+        continuation_id = element.get("continuedAt") or element.get("continuedat")
+        seen_ids = {element_id} if element_id else set()
+        local_warnings: list[str] = []
+        while continuation_id:
+            continuation_key = str(continuation_id)
+            if continuation_key in seen_ids:
+                local_warnings.append(
+                    "Inline XBRL footnote continuation contains a cycle; "
+                    "the extracted text may be incomplete."
+                )
+                break
+            seen_ids.add(continuation_key)
+            continuation = elements_by_id.get(continuation_key)
+            if continuation is None:
+                local_warnings.append(
+                    f"Inline XBRL footnote continuation {continuation_key!r} "
+                    "was not found in the same filing artifact; extracted "
+                    "footnote text may be incomplete."
+                )
+                break
+            continuation_text = _collapse(" ".join(continuation.itertext()))
+            if continuation_text:
+                text_parts.append(continuation_text)
+            line_end = continuation.sourceline or line_end
+            continuation_id = (
+                continuation.get("continuedAt")
+                or continuation.get("continuedat")
+            )
+        text = " ".join(part for part in text_parts if part)
         if not text:
             continue
         footnote_id = element_id or f"footnote-line-{element.sourceline or 0}"
-        line = element.sourceline
         result.append(
             SecFilingFootnoteEvidence(
                 footnote_id=footnote_id,
@@ -310,8 +362,10 @@ def _html_footnotes(
                 source_format=source_format,
                 text=text,
                 element_id=element_id or None,
-                source_line_start=(line + line_offset) if line else None,
-                source_line_end=(line + line_offset) if line else None,
+                source_line_start=(line_start + line_offset)
+                if line_start
+                else None,
+                source_line_end=(line_end + line_offset) if line_end else None,
                 section_id=(
                     record.section_id
                     if isinstance(record, SecFilingNarrativeSection)
@@ -331,6 +385,7 @@ def _html_footnotes(
                 source_sha256=source_sha,
                 source_retrieved_at=retrieved,
                 source_record=record,
+                warnings=tuple(local_warnings),
             )
         )
         if len(result) >= max_footnotes:
@@ -974,6 +1029,11 @@ def index_sec_filing_tables(
                         ),
                     )
                     local_footnotes = (*local_footnotes, *html_footnotes)
+                    warnings.extend(
+                        warning
+                        for footnote in html_footnotes
+                        for warning in footnote.warnings
+                    )
                 except (etree.ParserError, ValueError) as error:
                     warnings.append(
                         f"Unable to parse HTML footnotes in "
