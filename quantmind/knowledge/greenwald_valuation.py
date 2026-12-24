@@ -140,17 +140,18 @@ def build_greenwald_earnings_power_bridge(
 
         expected_unit = (
             _DIMENSIONLESS_UNITS
-            if input_name
-            in {"normalized_tax_rate", "capitalization_rate"}
+            if input_name in {"normalized_tax_rate", "capitalization_rate"}
             else (
                 {_share_count_unit(metric.unit)}
                 if input_name == "diluted_shares"
                 else {metric.unit}
             )
         )
-        if assumption.unit is None or assumption.unit.strip().casefold() not in {
-            unit.casefold() for unit in expected_unit
-        }:
+        if (
+            assumption.unit is None
+            or assumption.unit.strip().casefold()
+            not in {unit.casefold() for unit in expected_unit}
+        ):
             expected_label = " or ".join(sorted(expected_unit))
             raise ValueError(
                 f"assumption {assumption_name!r} for {input_name} must use "
