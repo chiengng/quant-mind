@@ -317,7 +317,9 @@ def _html_footnotes(
         text_parts = [_collapse(" ".join(element.itertext()))]
         line_start = element.sourceline
         line_end = line_start
-        continuation_id = element.get("continuedAt") or element.get("continuedat")
+        continuation_id = (
+            element.get("continuedAt") or element.get("continuedat")
+        )
         seen_ids = {element_id} if element_id else set()
         local_warnings: list[str] = []
         while continuation_id:
@@ -938,6 +940,11 @@ def index_sec_filing_tables(
                             local_footnotes = (
                                 *local_footnotes,
                                 *html_footnotes,
+                            )
+                            warnings.extend(
+                                warning
+                                for footnote in html_footnotes
+                                for warning in footnote.warnings
                             )
                         except (etree.ParserError, ValueError) as error:
                             warnings.append(
