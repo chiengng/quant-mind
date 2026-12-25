@@ -312,7 +312,6 @@ def test_dossier_rejects_mixed_issuer_financial_records_inside_matching_index():
         )
 
 
-
 def test_dossier_rejects_mixed_issuer_narrative_record_inside_matching_index():
     index = _narrative_index()
     mismatched_section = replace(index.sections[0], issuer_cik="0000009999")
