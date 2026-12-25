@@ -45,6 +45,14 @@ class GreenwaldEarningsPowerBridge(BaseModel):
     unresolved_comparison_ids: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
+    def validate_identity_fields(self) -> "GreenwaldEarningsPowerBridge":
+        """Reject whitespace-only metric, period and unit identifiers."""
+        for field_name in ("metric_name", "period", "unit"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"{field_name} must not be blank")
+        return self
+
+    @model_validator(mode="after")
     def require_unique_lineage(self) -> "GreenwaldEarningsPowerBridge":
         """Prevent duplicate lineage references in the bridge artifact."""
         for field_name in (
