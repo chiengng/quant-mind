@@ -1,4 +1,5 @@
-"""Assemble reviewed SEC research and valuation artifacts into a Greenwald case."""
+"""Assemble reviewed SEC research and valuation artifacts into a Greenwald case.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +13,9 @@ from quantmind.knowledge.greenwald import (
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
 )
-from quantmind.knowledge.greenwald_asset_valuation import GreenwaldAssetValueBridge
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+)
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
 )
@@ -98,7 +101,8 @@ def assemble_greenwald_research_case(
         raise ValueError("source_family_states must be unique")
     if set(scope_names) != set(state_names):
         raise ValueError(
-            "source_family_states must cover exactly the SEC bundle source scopes"
+            "source_family_states must cover exactly the "
+            "SEC bundle source scopes"
         )
 
     states_by_name = {
