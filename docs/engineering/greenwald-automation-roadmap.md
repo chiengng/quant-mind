@@ -1,9 +1,9 @@
 # Greenwald automation implementation roadmap
 
 Status snapshot: 2026-12-25
-Latest completed implementation: PR #289 (bundle-to-report integration), merge commit 28c8564f8ca93450eab103c44e8bc54c3af472dd.
+Latest completed implementation: PR #291 (SEC-case assembly-to-report integration), merge commit 6319837742950aefc6e2ac96b8888646bfdcf3eb.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-Current master after bundle-to-report integration: 28c8564f8ca93450eab103c44e8bc54c3af472dd
+Current master after assembly-to-report integration: 6319837742950aefc6e2ac96b8888646bfdcf3eb
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
 
 This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
@@ -70,7 +70,7 @@ PR #267 verified exact-head CI, PR-title and SEC E2E checks. The workflow suppor
 
 PR #283 completed deterministic Markdown rendering from the verified typed case bundle. It preserves issuer/cutoff/period/units, source provenance and collection states, evidence and assumptions, validation findings, unresolved states, market observations and typed artifact lineage without calculations or accounting judgments. Tested head `681cdc118aa66db20554eb1933839a4a2bb2b613`; merge commit `1fbb6e8fee6d2ef7db9672fb2405df738151c8d4`.
 
-PR #284 completed the verified report CLI (tested head `b107d66fb74f2b265dbfb92b7efef911a1cbecf8`; merge commit `8b14d8ad17d6d7d41db8047e98280d55e1d8ad84`). PR #288 completed duplicate assumption-name rejection (tested head `f83600862d296f89ea0aebc9939510bf8d64a8fd`; merge commit `4cd6451aa8c480ba7893c013ef3495cb998535c`). PR #289 completed the bundle-to-report integration test (tested head `5856bea9c3da4ac54e006d09ee261a6696d1a59d`; merge commit `28c8564f8ca93450eab103c44e8bc54c3af472dd`), proving not-collected source counts remain unknown through the real CLI. G-AUTO-13 extends this integration from case assembly through archive export and report generation (PR #291, pending checks). The task register records exact branch ownership and check outcomes.
+PR #284 completed the verified report CLI (tested head `b107d66fb74f2b265dbfb92b7efef911a1cbecf8`; merge commit `8b14d8ad17d6d7d41db8047e98280d55e1d8ad84`). PR #288 completed duplicate assumption-name rejection (tested head `f83600862d296f89ea0aebc9939510bf8d64a8fd`; merge commit `4cd6451aa8c480ba7893c013ef3495cb998535c`). PR #289 completed the bundle-to-report integration test (tested head `5856bea9c3da4ac54e006d09ee261a6696d1a59d`; merge commit `28c8564f8ca93450eab103c44e8bc54c3af472dd`), proving not-collected source counts remain unknown through the real CLI. PR #291 completed full SEC-case assembly-to-report integration (tested head `2167eef5bd9c688dae8d7ba608c714a7e0ab0276`; merge commit `6319837742950aefc6e2ac96b8888646bfdcf3eb`). The offline integration test proves source warnings and source URLs survive, a collected zero remains zero, and not-collected records remain unknown. The task register records exact branch ownership and check outcomes.
 
 ### 8. Documentation and agent coordination
 Keep this roadmap, task register and handover current. Update status only with a commit, PR, test result or explicit blocker. Keep implementation details in canonical component docs rather than duplicating contracts here.
