@@ -77,6 +77,11 @@ from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseSourceFamily,
     GreenwaldResearchCase,
 )
+from quantmind.knowledge.greenwald_case_bundle import (
+    GreenwaldCaseBundleArchive,
+    export_greenwald_case_bundle,
+    load_greenwald_case_bundle,
+)
 from quantmind.knowledge.greenwald_reverse_valuation import (
     GreenwaldReverseValuationResult,
     build_greenwald_reverse_valuation,
@@ -188,6 +193,9 @@ __all__ = [
     "GreenwaldCaseMarketObservation",
     "GreenwaldCaseSourceFamily",
     "GreenwaldResearchCase",
+    "GreenwaldCaseBundleArchive",
+    "export_greenwald_case_bundle",
+    "load_greenwald_case_bundle",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
