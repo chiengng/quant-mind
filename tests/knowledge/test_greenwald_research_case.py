@@ -74,6 +74,7 @@ def _case(**overrides):
         "information_cutoff": cutoff,
         "valuation_date": date(2026, 1, 6),
         "reporting_period": "FY2025",
+        "period_type": "fiscal_year",
         "currency": "USD",
         "monetary_unit": "USD millions",
         "share_unit": "million shares",
@@ -169,14 +170,15 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
             )
 
     def test_rejects_artifact_from_another_issuer_or_cutoff(self):
-        with self.assertRaisesRegex(ValidationError, "issuer_cik"):
-            GreenwaldCaseArtifactReference(
-                artifact_type="asset_value",
-                artifact_id="wrong-issuer",
-                content_sha256="c" * 64,
-                issuer_cik="0000000999",
-                information_cutoff=date(2025, 12, 31),
-            )
+        wrong_issuer = GreenwaldCaseArtifactReference(
+            artifact_type="asset_value",
+            artifact_id="wrong-issuer",
+            content_sha256="c" * 64,
+            issuer_cik="0000000999",
+            information_cutoff=date(2025, 12, 31),
+        )
+        with self.assertRaisesRegex(ValidationError, "does not match case issuer"):
+            _case(artifacts=(wrong_issuer,))
 
         with self.assertRaisesRegex(ValidationError, "does not match case cutoff"):
             _case(
