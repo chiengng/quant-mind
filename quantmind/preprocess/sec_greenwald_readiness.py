@@ -20,6 +20,9 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceSourceCoverage,
 )
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
+from quantmind.preprocess.sec_fact_version_history import (
+    SecFactVersionHistory,
+)
 from quantmind.preprocess.sec_greenwald_asset_claim_table_values import (
     extract_sec_greenwald_asset_claim_table_values,
 )
@@ -106,6 +109,10 @@ class SecGreenwaldAutomatedInputReadiness:
     mapped_metric_candidate_count: int
     provisional_metric_candidate_count: int
     unmapped_metric_candidate_count: int
+    fact_version_count: int
+    amended_fact_version_count: int
+    fact_revision_candidate_count: int
+    same_accession_fact_conflict_count: int
     metric_group_count: int
     same_accession_metric_conflict_group_count: int
     segment_candidate_count: int
@@ -363,8 +370,40 @@ def _automated_input_readiness(
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None,
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None,
+    fact_version_history: SecFactVersionHistory | None,
 ) -> SecGreenwaldAutomatedInputReadiness:
     warnings: list[str] = []
+    if fact_version_history is None:
+        fact_version_count = 0
+        amended_fact_version_count = 0
+        fact_revision_candidate_count = 0
+        same_accession_fact_conflict_count = 0
+        warnings.append(
+            "Accession-scoped fact version history was not supplied; "
+            "amendment and revision-conflict coverage is unknown."
+        )
+    else:
+        fact_version_count = len(fact_version_history.versions)
+        amended_fact_version_count = sum(
+            item.is_amendment for item in fact_version_history.versions
+        )
+        fact_revision_candidate_count = len(
+            fact_version_history.revision_candidates
+        )
+        same_accession_fact_conflict_count = len(
+            fact_version_history.same_accession_conflicts
+        )
+        warnings.extend(fact_version_history.warnings)
+        if fact_revision_candidate_count:
+            warnings.append(
+                "Accession-scoped fact revisions were detected; no filing "
+                "version is preferred or selected."
+            )
+        if same_accession_fact_conflict_count:
+            warnings.append(
+                "Same-accession fact value conflicts were detected; the "
+                "competing observations remain unresolved."
+            )
     if metric_candidates is None:
         metric_candidate_count = 0
         mapped_metric_candidate_count = 0
@@ -573,6 +612,10 @@ def _automated_input_readiness(
         warnings.extend(capital_structure_risk.warnings)
 
     return SecGreenwaldAutomatedInputReadiness(
+        fact_version_count=fact_version_count,
+        amended_fact_version_count=amended_fact_version_count,
+        fact_revision_candidate_count=fact_revision_candidate_count,
+        same_accession_fact_conflict_count=same_accession_fact_conflict_count,
         metric_candidate_count=metric_candidate_count,
         mapped_metric_candidate_count=mapped_metric_candidate_count,
         provisional_metric_candidate_count=provisional_metric_candidate_count,
@@ -626,6 +669,7 @@ def assess_sec_greenwald_readiness(
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
+    fact_version_history: SecFactVersionHistory | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
@@ -709,6 +753,7 @@ def assess_sec_greenwald_readiness(
         segment_table_indexes,
         asset_claim_table_indexes,
         capital_structure_risk,
+        fact_version_history,
     )
     warnings = [*dossier.warnings, *automated_inputs.warnings]
     if coverage is None:
