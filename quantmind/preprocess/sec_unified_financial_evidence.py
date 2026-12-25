@@ -74,6 +74,7 @@ class SecFinancialEvidence:
     source_record: SecFinancialSourceRecord
     context: SecFinancialContext | None = None
     unit_definition: SecFinancialUnit | None = None
+    period_forever: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -441,6 +442,9 @@ def _index_inline(
                     source_record=fact,
                     context=context,
                     unit_definition=unit,
+                    period_forever=(
+                        context.period_forever if context else None
+                    ),
                 )
             )
         if missing_context_refs:
@@ -523,6 +527,9 @@ def _index_native(
                     source_record=fact,
                     context=context,
                     unit_definition=unit,
+                    period_forever=(
+                        context.period_forever if context else None
+                    ),
                 )
             )
         if missing_context_refs:
