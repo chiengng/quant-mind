@@ -126,8 +126,9 @@ class GreenwaldValuationScenarioResult(BaseModel):
     @model_validator(mode="after")
     def validate_lineage(self) -> "GreenwaldValuationScenarioResult":
         """Keep all scenario lineage references unique."""
-        if not self.scenario_name.strip():
-            raise ValueError("scenario_name must not be blank")
+        for field_name in ("company", "scenario_name", "period", "unit"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"{field_name} must not be blank")
         for field_name in ("evidence_ids", "assumption_names"):
             values = getattr(self, field_name)
             if any(not value.strip() for value in values):
