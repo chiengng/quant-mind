@@ -27,6 +27,12 @@ class GreenwaldEvidenceObservation(BaseModel):
     dimension_identity: tuple[tuple[str, str], ...] | None = None
 
     @model_validator(mode="after")
+    def validate_finite_value(self) -> "GreenwaldEvidenceObservation":
+        if not self.value.is_finite():
+            raise ValueError("value must be finite")
+        return self
+
+    @model_validator(mode="after")
     def validate_identity_fields(self) -> "GreenwaldEvidenceObservation":
         for field_name in (
             "evidence_id",
@@ -137,6 +143,14 @@ class GreenwaldEvidenceComparison(BaseModel):
     value_delta: Decimal | None = None
     percentage_change: Decimal | None = None
     explanation: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_finite_changes(self) -> "GreenwaldEvidenceComparison":
+        for field_name in ("value_delta", "percentage_change"):
+            value = getattr(self, field_name)
+            if value is not None and not value.is_finite():
+                raise ValueError(f"{field_name} must be finite")
+        return self
 
 
 def compare_greenwald_evidence(
