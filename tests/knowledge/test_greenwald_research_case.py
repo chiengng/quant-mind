@@ -37,7 +37,9 @@ def _case(**overrides):
         unit="USD millions",
         rationale="Requires independent asset appraisal.",
         as_of=datetime(2026, 1, 5, tzinfo=timezone.utc),
-        source=SourceRef(kind="manual", uri="research://assumptions/replacement-cost"),
+        source=SourceRef(
+            kind="manual", uri="research://assumptions/replacement-cost"
+        ),
     )
     report = GreenwaldValidationReport(
         company="Example Co",
@@ -114,7 +116,9 @@ def _case(**overrides):
                 source=SourceRef(
                     kind="http",
                     uri="https://market.example.invalid/quote",
-                    fetched_at=datetime(2026, 1, 7, 15, 31, tzinfo=timezone.utc),
+                    fetched_at=datetime(
+                        2026, 1, 7, 15, 31, tzinfo=timezone.utc
+                    ),
                     content_hash="e" * 64,
                 ),
                 source_sha256="e" * 64,
@@ -147,11 +151,13 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
     def test_unknown_is_not_zero_and_uncollected_is_not_zero(self):
         case = _case()
         collected = next(
-            item for item in case.source_families
+            item
+            for item in case.source_families
             if item.source_family == "company_facts"
         )
         uncollected = next(
-            item for item in case.source_families
+            item
+            for item in case.source_families
             if item.source_family == "ownership_search"
         )
         unknown = case.unresolved_items[0]
@@ -160,9 +166,7 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
         self.assertIsNone(uncollected.records_collected)
         self.assertEqual(unknown.status, "unknown")
 
-        with self.assertRaisesRegex(
-            ValidationError, "must remain unknown"
-        ):
+        with self.assertRaisesRegex(ValidationError, "must remain unknown"):
             GreenwaldCaseSourceFamily(
                 source_family="ownership_search",
                 status="not_collected",
@@ -177,10 +181,14 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
             issuer_cik="0000000999",
             information_cutoff=date(2025, 12, 31),
         )
-        with self.assertRaisesRegex(ValidationError, "does not match case issuer"):
+        with self.assertRaisesRegex(
+            ValidationError, "does not match case issuer"
+        ):
             _case(artifacts=(wrong_issuer,))
 
-        with self.assertRaisesRegex(ValidationError, "does not match case cutoff"):
+        with self.assertRaisesRegex(
+            ValidationError, "does not match case cutoff"
+        ):
             _case(
                 artifacts=(
                     GreenwaldCaseArtifactReference(
