@@ -660,7 +660,9 @@ def _automated_input_readiness(
         )
     else:
         narrative_unusual_item_lead_count = len(narrative_unusual_items.leads)
-        narrative_unusual_item_section_count = narrative_unusual_items.section_count
+        narrative_unusual_item_section_count = (
+            narrative_unusual_items.section_count
+        )
         warnings.extend(narrative_unusual_items.warnings)
 
     if narrative_capex_intent is None:
@@ -672,7 +674,9 @@ def _automated_input_readiness(
         )
     else:
         narrative_capex_intent_lead_count = len(narrative_capex_intent.leads)
-        narrative_capex_intent_section_count = narrative_capex_intent.section_count
+        narrative_capex_intent_section_count = (
+            narrative_capex_intent.section_count
+        )
         warnings.extend(narrative_capex_intent.warnings)
 
     return SecGreenwaldAutomatedInputReadiness(
