@@ -243,17 +243,16 @@ def _dimension_identity_from_inline(
         return None
     if not context.dimensions:
         return ()
-    if any(
-        item.kind != "explicit"
-        or not item.axis_expanded
-        or not item.member_expanded
-        for item in context.dimensions
-    ):
-        return None
-    return tuple(
-        (item.axis_expanded, item.member_expanded)
-        for item in context.dimensions
-    )
+    identity: list[tuple[str, str]] = []
+    for item in context.dimensions:
+        if (
+            item.kind != "explicit"
+            or item.axis_expanded is None
+            or item.member_expanded is None
+        ):
+            return None
+        identity.append((item.axis_expanded, item.member_expanded))
+    return tuple(identity)
 
 
 def _dimension_identity_from_instance(
@@ -264,16 +263,16 @@ def _dimension_identity_from_instance(
         return None
     if not context.dimensions:
         return ()
-    if any(
-        item.kind != "explicit" or not item.axis_expanded or not item.member_expanded
-        for item in context.dimensions
-    ):
-        return None
-    return tuple(
-        (item.axis_expanded, item.member_expanded)
-        for item in context.dimensions
-        if item.axis_expanded is not None and item.member_expanded is not None
-    )
+    identity: list[tuple[str, str]] = []
+    for item in context.dimensions:
+        if (
+            item.kind != "explicit"
+            or item.axis_expanded is None
+            or item.member_expanded is None
+        ):
+            return None
+        identity.append((item.axis_expanded, item.member_expanded))
+    return tuple(identity)
 
 
 def _issuer_identity(
