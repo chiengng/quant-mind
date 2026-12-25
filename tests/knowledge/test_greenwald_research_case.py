@@ -230,6 +230,23 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
                 )
             )
 
+    def test_rejects_duplicate_assumption_names(self):
+        duplicate = GreenwaldAnalystAssumption(
+            name="Replacement cost",
+            value="Unknown",
+            unit="USD millions",
+            rationale="Second assumption with an ambiguous identifier.",
+            as_of=datetime(2026, 1, 5, tzinfo=timezone.utc),
+            source=SourceRef(
+                kind="manual",
+                uri="research://assumptions/replacement-cost-second",
+            ),
+        )
+        with self.assertRaisesRegex(
+            ValidationError, "assumption names must be unique"
+        ):
+            _case(assumptions=(_case().assumptions[0], duplicate))
+
     def test_validation_report_must_resolve_evidence_and_assumptions(self):
         with self.assertRaisesRegex(
             ValidationError, "evidence IDs must be present"
