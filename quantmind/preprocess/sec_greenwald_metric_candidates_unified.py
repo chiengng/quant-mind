@@ -96,13 +96,25 @@ def _taxonomy_concepts(
     )
 
 
-def _period_type(evidence: SecFinancialEvidence) -> str | None:
+def _period_type(
+    evidence: SecFinancialEvidence,
+    taxonomy_period_type: str | None,
+) -> str | None:
     if evidence.period_forever is True:
         return None
     if evidence.period_instant is not None:
         return "instant"
     if evidence.period_start is not None and evidence.period_end is not None:
         return "duration"
+    # Notes extraction preserves a period-end date but does not currently
+    # carry an explicit instant field. Taxonomy periodType is the authority
+    # for interpreting an end-only observation as an instant.
+    if (
+        evidence.period_start is None
+        and evidence.period_end is not None
+        and taxonomy_period_type == "instant"
+    ):
+        return "instant"
     return None
 
 
@@ -177,7 +189,7 @@ def map_sec_unified_greenwald_metric_candidates(
                 namespace_status = _mapping_namespace_status(
                     mapping, concept.qname
                 )
-                actual_period = _period_type(evidence)
+                actual_period = _period_type(evidence, concept.period_type)
                 if namespace_status is not None:
                     status = namespace_status
                     local_warnings.append(
