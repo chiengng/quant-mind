@@ -17,9 +17,9 @@ class GreenwaldEvidenceObservation(BaseModel):
     metric_name: str = Field(min_length=1)
     value: Decimal
     unit: str = Field(min_length=1)
-    period_kind: Literal["instant", "duration"]
-    period_start: date
-    period_end: date
+    period_kind: Literal["instant", "duration", "forever"]
+    period_start: date | None
+    period_end: date | None
     source_family: str = Field(min_length=1)
     accession: str | None = None
     filed_at: datetime | None = None
@@ -28,15 +28,25 @@ class GreenwaldEvidenceObservation(BaseModel):
     @model_validator(mode="after")
     def validate_period(self) -> "GreenwaldEvidenceObservation":
         """Ensure reporting period boundaries agree with period kind."""
-        if self.period_end < self.period_start:
-            raise ValueError("period_end must not precede period_start")
-        if (
-            self.period_kind == "instant"
-            and self.period_start != self.period_end
-        ):
-            raise ValueError(
-                "instant observations require identical period dates"
-            )
+        if self.period_kind == "forever":
+            if self.period_start is not None or self.period_end is not None:
+                raise ValueError(
+                    "forever observations must not have start or end dates"
+                )
+        else:
+            if self.period_start is None or self.period_end is None:
+                raise ValueError(
+                    "instant and duration observations require start and end dates"
+                )
+            if self.period_end < self.period_start:
+                raise ValueError("period_end must not precede period_start")
+            if (
+                self.period_kind == "instant"
+                and self.period_start != self.period_end
+            ):
+                raise ValueError(
+                    "instant observations require identical period dates"
+                )
         dimension_axes: set[str] = set()
         for axis, member, _label in self.dimensions:
             normalized_axis = axis.strip()
@@ -102,10 +112,12 @@ def compare_greenwald_evidence(
         ):
             continue
 
-        same_period = (
-            left.period_kind == right.period_kind
-            and left.period_start == right.period_start
-            and left.period_end == right.period_end
+        same_period = left.period_kind == right.period_kind and (
+            left.period_kind == "forever"
+            or (
+                left.period_start == right.period_start
+                and left.period_end == right.period_end
+            )
         )
         delta = right.value - left.value
         percentage_change = (
@@ -128,14 +140,21 @@ def compare_greenwald_evidence(
         elif left.period_kind != right.period_kind:
             status = "not_comparable"
             explanation = (
-                "Instant and duration observations cannot be compared "
-                "without an explicit transformation."
+                "Different XBRL period kinds cannot be compared without an "
+                "explicit transformation."
             )
             delta = None
             percentage_change = None
-        elif left.period_kind == "duration" and not (
-            left.period_end < right.period_start
-            or right.period_end < left.period_start
+        elif (
+            left.period_kind == "duration"
+            and left.period_start is not None
+            and left.period_end is not None
+            and right.period_start is not None
+            and right.period_end is not None
+            and not (
+                left.period_end < right.period_start
+                or right.period_end < left.period_start
+            )
         ):
             status = "not_comparable"
             explanation = (
