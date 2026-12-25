@@ -1,9 +1,9 @@
 # Greenwald automation implementation roadmap
 
 Status snapshot: 2026-12-25
-Latest completed implementation: PR #283 (deterministic case report), merge commit 1fbb6e8fee6d2ef7db9672fb2405df738151c8d4.
+Latest completed implementation: PR #289 (bundle-to-report integration), merge commit 28c8564f8ca93450eab103c44e8bc54c3af472dd.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-Current master after case-manifest implementation: 9ba578d55645f580dd552e56a9fe2fb42c0fe674
+Current master after bundle-to-report integration: 28c8564f8ca93450eab103c44e8bc54c3af472dd
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
 
 This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
