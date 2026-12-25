@@ -350,6 +350,32 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
         )
         self.assertEqual(restored, normalization)
 
+    def test_normalized_metric_requires_supporting_evidence(self):
+        with self.assertRaisesRegex(
+            ValidationError, "requires at least one supporting evidence"
+        ):
+            GreenwaldAccountingNormalization(
+                **_provenance(),
+                company="Example Co",
+                evidence=[
+                    GreenwaldEvidenceReference(
+                        evidence_id="sec:wrong-period",
+                        relationship="contradicts",
+                        interpretation="Conflicting period candidate.",
+                    )
+                ],
+                metrics=[
+                    GreenwaldNormalizedMetric(
+                        name="Operating earnings",
+                        reported_value=Decimal("100"),
+                        unit="USD millions",
+                        period="FY2025",
+                        evidence_ids=["sec:wrong-period"],
+                        selection_rationale="Selected metric.",
+                    )
+                ],
+            )
+
     def test_normalization_rejects_assumption_cutoff_mismatch(self):
         with self.assertRaisesRegex(
             ValueError, "must match normalization cutoff"

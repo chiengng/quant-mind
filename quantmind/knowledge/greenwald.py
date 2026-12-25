@@ -436,6 +436,14 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
                 )
             if len(metric.evidence_ids) != len(set(metric.evidence_ids)):
                 raise ValueError("metric evidence_ids must be unique")
+            if not any(
+                item.evidence_id in metric.evidence_ids
+                and item.relationship == "supports"
+                for item in self.evidence
+            ):
+                raise ValueError(
+                    "normalized metric requires at least one supporting evidence reference"
+                )
             for adjustment in metric.adjustments:
                 if (
                     adjustment.unit != metric.unit
