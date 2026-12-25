@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import greenwald, greenwald_validation, _base
+from . import _base, greenwald, greenwald_validation
 
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -31,6 +31,12 @@ class GreenwaldCaseSourceFamily(BaseModel):
     records_collected: int | None = Field(default=None, ge=0)
     source_hashes: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    forms: tuple[str, ...] = ()
+    start_date: date | None = None
+    end_date: date | None = None
+    record_limit: int | None = Field(default=None, ge=0)
+    source_urls: tuple[str, ...] = ()
+    auto_discovered: bool = False
 
     @model_validator(mode="after")
     def validate_collection_state(self) -> "GreenwaldCaseSourceFamily":
@@ -39,7 +45,8 @@ class GreenwaldCaseSourceFamily(BaseModel):
         if self.status in {"collected", "partial"}:
             if self.records_collected is None:
                 raise ValueError(
-                    "records_collected is required for collected source families"
+                    "records_collected is required for collected "
+                    "source families"
                 )
         elif self.records_collected is not None:
             raise ValueError(
@@ -54,6 +61,20 @@ class GreenwaldCaseSourceFamily(BaseModel):
             )
         if len(self.source_hashes) != len(set(self.source_hashes)):
             raise ValueError("source_hashes must be unique")
+        if any(not value.strip() for value in self.forms):
+            raise ValueError("forms must not contain blank values")
+        if len(self.forms) != len(set(self.forms)):
+            raise ValueError("forms must be unique")
+        if (
+            self.start_date
+            and self.end_date
+            and self.start_date > self.end_date
+        ):
+            raise ValueError("source start_date must not follow end_date")
+        if any(not value.strip() for value in self.source_urls):
+            raise ValueError("source_urls must not contain blank values")
+        if len(self.source_urls) != len(set(self.source_urls)):
+            raise ValueError("source_urls must be unique")
         if any(not warning.strip() for warning in self.warnings):
             raise ValueError("source warnings must not be blank")
         return self
@@ -179,7 +200,7 @@ class GreenwaldResearchCase(BaseModel):
         extra="forbid", frozen=True, arbitrary_types_allowed=True
     )
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.1"] = "1.1"
     case_id: str = Field(min_length=1)
     created_at: datetime
     issuer_cik: str
@@ -259,7 +280,8 @@ class GreenwaldResearchCase(BaseModel):
         for requirement in self.external_requirements:
             if not set(requirement.evidence_ids).issubset(evidence_ids):
                 raise ValueError(
-                    "external requirement evidence IDs must be present in case evidence"
+                    "external requirement evidence IDs must be "
+                    "present in case evidence"
                 )
         for issue in self.unresolved_items:
             if (
@@ -272,7 +294,8 @@ class GreenwaldResearchCase(BaseModel):
                 )
             if not set(issue.evidence_ids).issubset(evidence_ids):
                 raise ValueError(
-                    f"unresolved issue {issue.issue_id!r} references unknown evidence"
+                    f"unresolved issue {issue.issue_id!r} references "
+                    "unknown evidence"
                 )
 
         for assumption in self.assumptions:
@@ -299,7 +322,8 @@ class GreenwaldResearchCase(BaseModel):
             }
             if not report_evidence_ids.issubset(evidence_ids):
                 raise ValueError(
-                    "validation report evidence IDs must be present in case evidence"
+                    "validation report evidence IDs must be "
+                    "present in case evidence"
                 )
             assumption_names = {item.name for item in self.assumptions}
             report_assumptions = {
@@ -315,7 +339,7 @@ class GreenwaldResearchCase(BaseModel):
         return self
 
     def canonical_json(self) -> str:
-        """Return deterministic JSON; Decimal and dates use Pydantic JSON encoding."""
+        """Return deterministic JSON with Pydantic's exact Decimal/date encoding."""
         return json.dumps(
             self.model_dump(mode="json"),
             sort_keys=True,
