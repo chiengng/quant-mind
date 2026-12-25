@@ -5,9 +5,9 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from quantmind.knowledge import (
-    GreenwaldCaseBundleArtifact,
-    GreenwaldCaseBundleArchive,
     GreenwaldCaseArtifactReference,
+    GreenwaldCaseBundleArchive,
+    GreenwaldCaseBundleArtifact,
     GreenwaldCaseIssue,
     GreenwaldCaseMarketObservation,
     GreenwaldCaseSourceFamily,
