@@ -65,6 +65,8 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
         f"- Monetary unit: {case.monetary_unit}",
         f"- Share unit: {case.share_unit}",
         f"- Manifest SHA-256: `{case.content_sha256}`",
+        f"- Source snapshot SHA-256: `{case.source_snapshot_sha256}`",
+        f"- Source manifest SHA-256: `{case.source_manifest_sha256}`",
         f"- Bundle format: `{archive.bundle_format_version}`",
         "",
         "> This report reproduces supplied evidence, assumptions, validation states "
