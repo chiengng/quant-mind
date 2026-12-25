@@ -169,16 +169,16 @@ def map_sec_unified_greenwald_metric_candidates(
         )
         qnames, source_urls = _taxonomy_concepts(evidence, taxonomy)
         if mapping is None and taxonomy is not None and len(qnames) == 1:
-            concept_qname = qnames[0]
+            concept_qname = next(iter(qnames), None)
             concept = next(
                 (
                     item
                     for item in taxonomy.concepts
-                    if item.qname == concept_qname
+                    if concept_qname is not None and item.qname == concept_qname
                 ),
                 None,
             )
-            if concept is not None:
+            if concept is not None and concept_qname is not None:
                 for label in taxonomy.labels:
                     if (
                         label.concept_qname != concept_qname
