@@ -366,22 +366,38 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
 
     def test_evidence_ids_do_not_depend_on_source_fact_order(self):
         original = _company_facts()
-        second = replace(original.facts[0], tag="Liabilities", label="Liabilities",
-                         value=Decimal("400"))
+        second = replace(
+            original.facts[0],
+            tag="Liabilities",
+            label="Liabilities",
+            value=Decimal("400"),
+        )
         forward = SecFinancials(
-            issuer=original.issuer, filings=original.filings,
-            facts=(original.facts[0], second), normalized=(),
-            sources=original.sources, warnings=(),
+            issuer=original.issuer,
+            filings=original.filings,
+            facts=(original.facts[0], second),
+            normalized=(),
+            sources=original.sources,
+            warnings=(),
         )
         reversed_order = SecFinancials(
-            issuer=original.issuer, filings=original.filings,
-            facts=(second, original.facts[0]), normalized=(),
-            sources=original.sources, warnings=(),
+            issuer=original.issuer,
+            filings=original.filings,
+            facts=(second, original.facts[0]),
+            normalized=(),
+            sources=original.sources,
+            warnings=(),
         )
         first_index = index_sec_financial_evidence(company_facts=forward)
-        second_index = index_sec_financial_evidence(company_facts=reversed_order)
-        first_ids = {item.raw_value: item.evidence_id for item in first_index.evidence}
-        second_ids = {item.raw_value: item.evidence_id for item in second_index.evidence}
+        second_index = index_sec_financial_evidence(
+            company_facts=reversed_order
+        )
+        first_ids = {
+            item.raw_value: item.evidence_id for item in first_index.evidence
+        }
+        second_ids = {
+            item.raw_value: item.evidence_id for item in second_index.evidence
+        }
         self.assertEqual(first_ids, second_ids)
 
     def test_rejects_mixed_issuer_sources(self):
