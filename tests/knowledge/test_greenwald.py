@@ -486,6 +486,109 @@ class GreenwaldAssessmentTests(unittest.TestCase):
 
 
 class GreenwaldAccountingNormalizationTests(unittest.TestCase):
+    def test_adjustment_rejects_blank_fields_and_lineage(self):
+        base = {
+            "description": "Adjustment",
+            "amount": Decimal("1"),
+            "unit": "USD millions",
+            "period": "FY2025",
+            "rationale": "Explicit adjustment.",
+            "evidence_ids": ["sec:adjustment"],
+        }
+        cases = [
+            ("description", "  ", "adjustment description must not be blank"),
+            ("unit", "  ", "adjustment unit must not be blank"),
+            ("period", "  ", "adjustment period must not be blank"),
+            ("rationale", "  ", "adjustment rationale must not be blank"),
+            (
+                "evidence_ids",
+                ["  "],
+                "adjustment evidence_ids must not contain blank values",
+            ),
+            (
+                "assumption_names",
+                ["  "],
+                "adjustment assumption_names must not contain blank values",
+            ),
+        ]
+        for field_name, value, message in cases:
+            with self.subTest(field_name=field_name):
+                with self.assertRaisesRegex(ValidationError, message):
+                    GreenwaldAccountingAdjustment(
+                        **{**base, field_name: value}
+                    )
+
+    def test_normalized_metric_rejects_blank_identity_and_lineage(self):
+        base = {
+            "name": "Operating earnings",
+            "reported_value": Decimal("100"),
+            "unit": "USD millions",
+            "period": "FY2025",
+            "evidence_ids": ["sec:operating-income"],
+            "selection_rationale": "Selected filed annual statement.",
+        }
+        cases = [
+            ("name", "  ", "normalized metric name must not be blank"),
+            ("unit", "  ", "normalized metric unit must not be blank"),
+            ("period", "  ", "normalized metric period must not be blank"),
+            (
+                "selection_rationale",
+                "  ",
+                "normalized metric selection_rationale must not be blank",
+            ),
+            (
+                "evidence_ids",
+                ["  "],
+                "metric evidence_ids must not contain blank values",
+            ),
+            (
+                "evidence_ids",
+                ["sec:operating-income", "sec:operating-income"],
+                "metric evidence_ids must be unique",
+            ),
+        ]
+        for field_name, value, message in cases:
+            with self.subTest(field_name=field_name, value=value):
+                with self.assertRaisesRegex(ValidationError, message):
+                    GreenwaldNormalizedMetric(**{**base, field_name: value})
+
+    def test_normalization_rejects_blank_company_and_unresolved_ids(self):
+        evidence = [
+            GreenwaldEvidenceReference(
+                evidence_id="sec:operating-income",
+                relationship="supports",
+                interpretation="Reported operating income.",
+            )
+        ]
+        metric = [
+            GreenwaldNormalizedMetric(
+                name="Operating earnings",
+                reported_value=Decimal("100"),
+                unit="USD millions",
+                period="FY2025",
+                evidence_ids=["sec:operating-income"],
+                selection_rationale="Selected filed annual statement.",
+            )
+        ]
+        for company, unresolved in (
+            ("  ", []),
+            ("Example Co", ["  "]),
+        ):
+            with self.subTest(company=company, unresolved=unresolved):
+                with self.assertRaisesRegex(
+                    ValidationError,
+                    "normalization company must not be blank"
+                    if not company.strip()
+                    else "unresolved_comparison_ids must not contain blank values",
+                ):
+                    GreenwaldAccountingNormalization(
+                        **_provenance(),
+                        company=company,
+                        evidence=evidence,
+                        metrics=metric,
+                        unresolved_comparison_ids=unresolved,
+                    )
+
     def test_normalized_metric_keeps_reported_value_and_adjustments_separate(
         self,
     ):
