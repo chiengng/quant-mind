@@ -303,7 +303,9 @@ def test_dossier_rejects_mixed_issuer_financial_records_inside_matching_index():
     mismatched_record = replace(index.evidence[0], issuer_cik="0000009999")
     mismatched_index = replace(index, evidence=(mismatched_record,))
 
-    with pytest.raises(ValueError, match="financial evidence records.*same issuer CIK"):
+    with pytest.raises(
+        ValueError, match="financial evidence records.*same issuer CIK"
+    ):
         index_sec_greenwald_dossier(
             issuer=ISSUER,
             financial_evidence=mismatched_index,
