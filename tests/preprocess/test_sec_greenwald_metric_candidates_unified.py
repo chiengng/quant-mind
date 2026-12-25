@@ -74,7 +74,9 @@ def _evidence(
         unit="USD",
         period_start=start,
         period_end=end,
-        period_instant=None if start else end,
+        period_instant=(
+            end if start is None and source_kind == "company_facts" else None
+        ),
         context_ref="ctx1",
         unit_ref="unit1",
         decimals="0",
@@ -161,7 +163,8 @@ def test_custom_mapping_requires_explicit_namespace_and_exact_concept():
         namespace_uri="https://issuer.example/taxonomy",
     )
     taxonomy = _taxonomy(
-        qname="{https://issuer.example/taxonomy}AdjustedRevenue"
+        name="AdjustedRevenue",
+        qname="{https://issuer.example/taxonomy}AdjustedRevenue",
     )
     review = map_sec_unified_greenwald_metric_candidates(
         _index(evidence),
