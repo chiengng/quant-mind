@@ -25,7 +25,9 @@ class GreenwaldCaseBundleArchive(BaseModel):
     @model_validator(mode="after")
     def validate_case_hash(self) -> "GreenwaldCaseBundleArchive":
         if self.case_sha256 != self.case.content_sha256:
-            raise ValueError("case_sha256 does not match canonical case content")
+            raise ValueError(
+                "case_sha256 does not match canonical case content"
+            )
         return self
 
     def canonical_json(self) -> str:
