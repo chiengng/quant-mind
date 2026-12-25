@@ -85,7 +85,9 @@ class SecFinancialStatementNotesParserTests(unittest.TestCase):
         tables, _, _ = self.parse()
 
         text_table = next(table for table in tables if table.name == "txt")
-        self.assertEqual(len(text_table.rows[0].get("value") or ""), len(text_value))
+        self.assertEqual(
+            len(text_table.rows[0].get("value") or ""), len(text_value)
+        )
 
     def test_accepts_tsv_member_names(self):
         self.archive = _dataset_zip(".tsv")
