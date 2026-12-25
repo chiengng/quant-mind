@@ -18,7 +18,7 @@ Read this before starting work. This file is intentionally short and points to c
 - At baseline there were no open PRs/issues. Current work is tracked in PR #266 (roadmap/task register) and PR #267 (bounded unified Greenwald SEC E2E).
 - PR #231 and #232 are merged. PR #264 and #265 are closed without merge; their non-finite Decimal checks duplicated existing Pydantic behavior.
 - Core SEC collectors, unified Greenwald flow, evidence indexes, valuation primitives and offline tests exist.
-- The full live SEC E2E script previously exercised individual SEC collectors/dataset discovery. PR #267 adds a bounded full unified-flow run; its exact-head checks must pass before this gap is considered closed.
+- The full live SEC E2E script previously exercised individual SEC collectors/dataset discovery. PR #267 adds a bounded full unified-flow run. Its first attempt exposed an incomplete current-period DERA ZIP (missing SUB); the script now uses completed month/quarter bounds. Check the task register for the exact current head and rerun status before treating the gap as closed.
 - Cross-artifact validation already exists in quantmind/knowledge/greenwald_validation.py with tests; audit integration rather than rebuilding the validator.
 - The KO case example is issuer-specific and hard-coded; do not treat it as a generic manifest or copy its issuer inputs.
 - LocalKnowledgeLibrary currently persists canonical BaseKnowledge and paper artifacts, not a complete Greenwald research bundle.
