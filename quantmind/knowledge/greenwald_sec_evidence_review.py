@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
+    GreenwaldEvidenceObservation,
     compare_greenwald_evidence,
 )
 from quantmind.knowledge.greenwald_sec_evidence_adapter import (
@@ -21,9 +22,6 @@ from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecUnifiedFinancialEvidenceIndex,
-)
-from quantmind.knowledge.greenwald_evidence_comparison import (
-    GreenwaldEvidenceObservation,
 )
 
 
@@ -50,12 +48,16 @@ def review_sec_unified_evidence_for_greenwald(
     values, units and period/dimension context enter pairwise comparisons.
     Conflicts remain review findings; no source is ranked or selected.
     """
-    kwargs = {"taxonomies_by_accession": taxonomies_by_accession}
-    if definitions is not None:
-        kwargs["definitions"] = definitions
-    metric_review = map_sec_unified_greenwald_metric_candidates(
-        index, **kwargs
-    )
+    if definitions is None:
+        metric_review = map_sec_unified_greenwald_metric_candidates(
+            index, taxonomies_by_accession=taxonomies_by_accession
+        )
+    else:
+        metric_review = map_sec_unified_greenwald_metric_candidates(
+            index,
+            taxonomies_by_accession=taxonomies_by_accession,
+            definitions=definitions,
+        )
     adapted = adapt_sec_metric_candidates_for_greenwald_comparison(
         metric_review
     )
