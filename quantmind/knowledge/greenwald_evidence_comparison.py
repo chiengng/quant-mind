@@ -50,6 +50,15 @@ class GreenwaldEvidenceObservation(BaseModel):
         return self
 
 
+def _dimension_context(
+    dimensions: tuple[tuple[str, str, str], ...],
+) -> tuple[tuple[str, str], ...]:
+    """Return dimensional identity, excluding display labels."""
+    return tuple(
+        sorted((axis.strip(), member.strip()) for axis, member, _ in dimensions)
+    )
+
+
 class GreenwaldEvidenceComparison(BaseModel):
     """Pairwise evidence comparison with conflict and period change separated."""
 
@@ -88,7 +97,8 @@ def compare_greenwald_evidence(
         if (
             left.metric_name != right.metric_name
             or left.unit != right.unit
-            or tuple(sorted(left.dimensions)) != tuple(sorted(right.dimensions))
+            or _dimension_context(left.dimensions)
+            != _dimension_context(right.dimensions)
         ):
             continue
 
