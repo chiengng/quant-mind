@@ -310,6 +310,47 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "must use unit"):
             type(result).model_validate(payload)
 
+    def test_scenario_rejects_blank_name_and_rationale(self):
+        for field_name in ("name", "rationale"):
+            with self.subTest(field_name=field_name):
+                with self.assertRaisesRegex(ValidationError, "must not be blank"):
+                    _scenario(**{field_name: "  "})
+
+    def test_scenario_rejects_blank_assumption_name(self):
+        values = _scenario().model_dump()
+        values["assumption_bindings"]["normalized_tax_rate"]["name"] = "  "
+        with self.assertRaisesRegex(ValidationError, "nonblank name"):
+            GreenwaldValuationScenario.model_validate(values)
+
+    def test_result_rejects_blank_and_duplicate_lineage(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
+        for field_name in ("evidence_ids", "assumption_names"):
+            with self.subTest(field_name=field_name, invalid="blank"):
+                payload = result.model_dump()
+                payload[field_name] = list(payload[field_name]) + ["  "]
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must not contain blank values"
+                ):
+                    type(result).model_validate(payload)
+            with self.subTest(field_name=field_name, invalid="duplicate"):
+                payload = result.model_dump()
+                payload[field_name] = list(payload[field_name]) + [
+                    payload[field_name][0]
+                ]
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must be unique"
+                ):
+                    type(result).model_validate(payload)
+
+    def test_result_rejects_blank_scenario_name(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[0]
+        payload = result.model_dump()
+        payload["scenario_name"] = "  "
+        with self.assertRaisesRegex(ValidationError, "scenario_name must not be blank"):
+            type(result).model_validate(payload)
+
     def test_result_records_share_count_unit(self):
         asset, epv = _inputs()
         result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
