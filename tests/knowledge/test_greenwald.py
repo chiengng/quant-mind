@@ -127,7 +127,9 @@ class GreenwaldValuationTests(unittest.TestCase):
                 evidence_ids=["sec:expense"],
             )
 
-        with self.assertRaisesRegex(ValidationError, "reported_value must be finite"):
+        with self.assertRaisesRegex(
+            ValidationError, "reported_value must be finite"
+        ):
             GreenwaldNormalizedMetric(
                 name="Operating earnings",
                 reported_value=Decimal("NaN"),
