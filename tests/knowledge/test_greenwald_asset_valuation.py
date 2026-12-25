@@ -121,6 +121,21 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(restored, bridge)
         self.assertEqual(restored.diluted_shares_unit, "million shares")
 
+    def test_serialized_bridge_rejects_blank_lineage_values(self):
+        bridge = build_greenwald_asset_value_bridge(**_inputs())
+        for field_name in (
+            "evidence_ids",
+            "assumption_names",
+            "unresolved_comparison_ids",
+        ):
+            with self.subTest(field_name=field_name):
+                payload = bridge.model_dump()
+                payload[field_name] = list(payload[field_name]) + ["  "]
+                with self.assertRaisesRegex(
+                    ValueError, f"{field_name} must not contain blank values"
+                ):
+                    type(bridge).model_validate(payload)
+
     def test_adjusted_asset_values_require_per_asset_input_lineage(self):
         bridge = build_greenwald_asset_value_bridge(**_inputs())
         payload = bridge.model_dump()
