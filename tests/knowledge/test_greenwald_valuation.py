@@ -189,6 +189,21 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
         ):
             type(bridge).model_validate(payload)
 
+    def test_serialized_bridge_rejects_blank_lineage_values(self):
+        bridge = self._build()
+        for field_name in (
+            "evidence_ids",
+            "assumption_names",
+            "unresolved_comparison_ids",
+        ):
+            with self.subTest(field_name=field_name):
+                payload = bridge.model_dump()
+                payload[field_name] = list(payload[field_name]) + ["  "]
+                with self.assertRaisesRegex(
+                    ValueError, f"{field_name} must not contain blank values"
+                ):
+                    type(bridge).model_validate(payload)
+
     def test_bridge_reads_older_artifacts_without_optional_lineage(self):
         payload = self._build().model_dump()
         payload.pop("normalized_metric")

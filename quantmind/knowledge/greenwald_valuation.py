@@ -53,6 +53,8 @@ class GreenwaldEarningsPowerBridge(BaseModel):
             "unresolved_comparison_ids",
         ):
             values = getattr(self, field_name)
+            if any(not value.strip() for value in values):
+                raise ValueError(f"{field_name} must not contain blank values")
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
         if self.assumption_bindings is not None:
