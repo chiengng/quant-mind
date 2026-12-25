@@ -194,7 +194,11 @@ def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
             for expanded in expanded_values
             if (token := _unit_measure_token(expanded))
         )
-        return tuple(sorted(result)) if len(result) == len(lexical_values) else None
+        return (
+            tuple(sorted(result))
+            if len(result) == len(lexical_values)
+            else None
+        )
 
     top = tokens(numerator, numerator_expanded)
     bottom = tokens(denominator, denominator_expanded)
