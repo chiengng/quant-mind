@@ -50,7 +50,9 @@ class SecUnifiedGreenwaldMetricCandidateReview:
 
     candidates: tuple[SecUnifiedGreenwaldMetricCandidate, ...]
     warnings: tuple[str, ...]
-    discovery_candidates: tuple[SecUnifiedGreenwaldMetricDiscoveryCandidate, ...] = ()
+    discovery_candidates: tuple[
+        SecUnifiedGreenwaldMetricDiscoveryCandidate, ...
+    ] = ()
 
 
 def _local_name(concept: str) -> str:
@@ -201,7 +203,8 @@ def map_sec_unified_greenwald_metric_candidates(
                                 taxonomy_label_source_url=label.source_url,
                                 period_type=(
                                     concept.period_type
-                                    if concept.period_type in {"instant", "duration"}
+                                    if concept.period_type
+                                    in {"instant", "duration"}
                                     else None
                                 ),
                                 warning=(
