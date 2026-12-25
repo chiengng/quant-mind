@@ -306,6 +306,15 @@ class GreenwaldAssessment(FlattenKnowledge):
     @model_validator(mode="after")
     def validate_evidence_traceability(self) -> "GreenwaldAssessment":
         """Ensure calculations only cite evidence attached to this assessment."""
+        if not self.company.strip():
+            raise ValueError("assessment company must not be blank")
+        if not self.summary.strip():
+            raise ValueError("assessment summary must not be blank")
+        if any(not item.strip() for item in self.limitations):
+            raise ValueError("assessment limitations must not contain blank values")
+        assumption_names = [item.name for item in self.assumptions]
+        if len(assumption_names) != len(set(assumption_names)):
+            raise ValueError("assessment assumption names must be unique")
         evidence_ids = {item.evidence_id for item in self.evidence}
         if len(evidence_ids) != len(self.evidence):
             raise ValueError("evidence references must have unique evidence_id")
