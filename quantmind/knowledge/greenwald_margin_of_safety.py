@@ -29,6 +29,8 @@ class GreenwaldMarketPriceObservation(BaseModel):
 
     @model_validator(mode="after")
     def validate_evidence_id(self) -> "GreenwaldMarketPriceObservation":
+        if not self.company.strip():
+            raise ValueError("market-price company must not be blank")
         if not self.evidence_id.strip():
             raise ValueError("market-price evidence_id must not be blank")
         return self
@@ -66,6 +68,8 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
         self,
     ) -> "GreenwaldMarginOfSafetyAnalysis":
         """Prevent directly constructed outputs from contradicting their inputs."""
+        if not self.company.strip():
+            raise ValueError("margin-of-safety company must not be blank")
         for field_name in ("valuation_evidence_ids", "assumption_names"):
             values = getattr(self, field_name)
             if any(not value.strip() for value in values):
