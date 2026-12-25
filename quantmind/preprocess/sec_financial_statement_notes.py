@@ -10,9 +10,9 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
-from threading import Lock
 from dataclasses import dataclass
 from datetime import date
+from threading import Lock
 from typing import BinaryIO, Callable
 
 from quantmind.preprocess.sec_edgar import SecIssuer, SecSource
