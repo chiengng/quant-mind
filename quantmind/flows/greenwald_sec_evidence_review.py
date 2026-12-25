@@ -1,4 +1,5 @@
 """End-to-end review of unified SEC evidence for Greenwald metrics."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -62,7 +63,9 @@ def review_sec_unified_evidence_for_greenwald(
         metric_review
     )
     comparisons = compare_greenwald_evidence(list(adapted.observations))
-    warnings = tuple(dict.fromkeys((*metric_review.warnings, *adapted.warnings)))
+    warnings = tuple(
+        dict.fromkeys((*metric_review.warnings, *adapted.warnings))
+    )
     return SecGreenwaldEvidenceReview(
         metric_review=metric_review,
         observations=adapted.observations,
