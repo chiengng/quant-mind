@@ -373,6 +373,17 @@ class GreenwaldAccountingAdjustment(BaseModel):
     @model_validator(mode="after")
     def require_provenance(self) -> "GreenwaldAccountingAdjustment":
         """Require evidence or an explicit analyst assumption for each adjustment."""
+        for field_name in ("description", "unit", "period", "rationale"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(
+                    f"adjustment {field_name} must not be blank"
+                )
+        for field_name in ("evidence_ids", "assumption_names"):
+            values = getattr(self, field_name)
+            if any(not value.strip() for value in values):
+                raise ValueError(
+                    f"adjustment {field_name} must not contain blank values"
+                )
         if not self.evidence_ids and not self.assumption_names:
             raise ValueError(
                 "an adjustment requires evidence_ids or assumption_names"
@@ -405,6 +416,13 @@ class GreenwaldNormalizedMetric(BaseModel):
     @model_validator(mode="after")
     def require_comparable_adjustments(self) -> "GreenwaldNormalizedMetric":
         """Keep adjustments on the target basis and retain the base period."""
+        for field_name in ("name", "unit", "period", "selection_rationale"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"normalized metric {field_name} must not be blank")
+        if any(not value.strip() for value in self.evidence_ids):
+            raise ValueError("metric evidence_ids must not contain blank values")
+        if len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("metric evidence_ids must be unique")
         if (
             self.reported_period is not None
             and not self.reported_period.strip()
@@ -451,6 +469,12 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
         self,
     ) -> "GreenwaldAccountingNormalization":
         """Validate all selections and adjustments against attached provenance."""
+        if not self.company.strip():
+            raise ValueError("normalization company must not be blank")
+        if any(not value.strip() for value in self.unresolved_comparison_ids):
+            raise ValueError(
+                "unresolved_comparison_ids must not contain blank values"
+            )
         evidence_ids = {item.evidence_id for item in self.evidence}
         assumptions_by_name = {item.name: item for item in self.assumptions}
         assumption_names = set(assumptions_by_name)
