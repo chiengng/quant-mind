@@ -236,7 +236,9 @@ class GreenwaldAnalystAssumption(BaseModel):
     source: SourceRef
 
     @model_validator(mode="after")
-    def require_nonblank_assumption_fields(self) -> "GreenwaldAnalystAssumption":
+    def require_nonblank_assumption_fields(
+        self,
+    ) -> "GreenwaldAnalystAssumption":
         for field_name in ("name", "value", "rationale", "unit"):
             value = getattr(self, field_name)
             if value is not None and not value.strip():
