@@ -13,7 +13,10 @@ from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
 
 def _currency_code(unit: str) -> str:
     """Read the leading ISO currency token from a monetary unit label."""
-    return unit.split(maxsplit=1)[0].upper()
+    tokens = unit.split()
+    if not tokens:
+        raise ValueError("EPV monetary unit must include a currency code")
+    return tokens[0].upper()
 
 
 class GreenwaldReverseValuationResult(BaseModel):
