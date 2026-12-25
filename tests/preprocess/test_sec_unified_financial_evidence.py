@@ -364,6 +364,50 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             index.evidence[1].evidence_id,
         )
 
+
+    def test_native_xbrl_evidence_ids_do_not_depend_on_fact_order(self):
+        original = _native()
+        document = original.documents[0]
+        second = replace(
+            document.data.facts[0],
+            fact_key="fact-2",
+            id="nf2",
+            raw_value="2000",
+            decimal_value=Decimal("2000"),
+        )
+        facts = (document.data.facts[0], second)
+        forward = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, facts=facts),
+                ),
+            ),
+        )
+        reversed_order = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, facts=tuple(reversed(facts))),
+                ),
+            ),
+        )
+
+        first_index = index_sec_financial_evidence(native_xbrl=forward)
+        second_index = index_sec_financial_evidence(native_xbrl=reversed_order)
+        first_ids = {
+            item.source_record.fact_key: item.evidence_id
+            for item in first_index.evidence
+        }
+        second_ids = {
+            item.source_record.fact_key: item.evidence_id
+            for item in second_index.evidence
+        }
+        self.assertEqual(first_ids, second_ids)
+
+
     def test_evidence_ids_do_not_depend_on_source_fact_order(self):
         original = _company_facts()
         second = replace(
