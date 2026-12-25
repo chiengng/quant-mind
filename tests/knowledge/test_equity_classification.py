@@ -2,7 +2,6 @@
 
 import datetime
 import unittest
-from decimal import Decimal
 
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
