@@ -72,7 +72,7 @@ PR #283 completed deterministic Markdown rendering from the verified typed case 
 
 G-AUTO-10 adds the CLI to verify the archive and optional expected case hash before writing deterministic Markdown to stdout or atomically to a file (PR #284, pending exact-head checks). G-AUTO-11 adds rejection of duplicate assumption names because report/artifact lineage resolves assumptions by name (PR #286, pending CI after retargeting to master). G-AUTO-12 adds a real export-to-CLI integration test proving not-collected source counts remain unknown (PR #287, pending checks). The task register records exact branch ownership and check outcomes.
 
-### 7. Documentation and agent coordination
+### 8. Documentation and agent coordination
 Keep this roadmap, task register and handover current. Update status only with a commit, PR, test result or explicit blocker. Keep implementation details in canonical component docs rather than duplicating contracts here.
 
 ## Parallelization rules
