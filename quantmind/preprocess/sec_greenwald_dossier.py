@@ -24,7 +24,11 @@ from quantmind.preprocess.sec_edgar import (
     SecIssuer,
     SecSource,
 )
-from quantmind.preprocess.sec_evidence_coverage import SecEvidenceCoverageReport
+from quantmind.preprocess.sec_evidence_coverage import (
+    SecEvidenceCoverageReport,
+    SecEvidenceRefreshDiff,
+    compare_sec_evidence_coverage,
+)
 from quantmind.preprocess.sec_filing_narratives import (
     NarrativeTopic,
     SecFilingNarrativeIndex,
@@ -192,6 +196,7 @@ class SecGreenwaldDossier:
     filing_history: tuple[SecGreenwaldFilingRef, ...]
     comparison_candidates: tuple[SecGreenwaldComparisonCandidate, ...]
     coverage_report: SecEvidenceCoverageReport | None
+    coverage_refresh_diff: SecEvidenceRefreshDiff | None
     warnings: tuple[str, ...]
 
     @property
@@ -1377,6 +1382,7 @@ def index_sec_greenwald_dossier(
     insider_transactions: SecInsiderTransactionsCollection | None = None,
     form13f: SecForm13FCollection | None = None,
     coverage_report: SecEvidenceCoverageReport | None = None,
+    previous_coverage_report: SecEvidenceCoverageReport | None = None,
 ) -> SecGreenwaldDossier:
     """Assemble selected issuer SEC sources into one navigable evidence dossier.
 
@@ -1396,6 +1402,7 @@ def index_sec_greenwald_dossier(
         insider_transactions,
         form13f,
         coverage_report,
+        previous_coverage_report,
     )
     if all(item is None for item in inputs):
         raise ValueError("at least one SEC evidence input must be provided")
@@ -1433,6 +1440,10 @@ def index_sec_greenwald_dossier(
     if coverage_report is not None:
         issuer_candidates.append(
             (coverage_report.issuer_cik, coverage_report.issuer_name)
+        )
+    if previous_coverage_report is not None:
+        issuer_candidates.append(
+            (previous_coverage_report.issuer_cik, previous_coverage_report.issuer_name)
         )
     _validate_issuer(issuer, issuer_candidates)
 
@@ -1498,6 +1509,17 @@ def index_sec_greenwald_dossier(
             )
     if coverage_report is not None:
         warnings.extend(coverage_report.warnings)
+    coverage_refresh_diff = None
+    if previous_coverage_report is not None and coverage_report is not None:
+        coverage_refresh_diff = compare_sec_evidence_coverage(
+            previous_coverage_report, coverage_report
+        )
+        warnings.extend(coverage_refresh_diff.warnings)
+    elif previous_coverage_report is not None:
+        warnings.append(
+            "A previous SEC coverage snapshot was supplied without a current "
+            "snapshot; refresh changes are unknown and were not inferred."
+        )
 
     record_tuple = tuple(records)
     if not record_tuple:
@@ -1514,6 +1536,7 @@ def index_sec_greenwald_dossier(
         filing_history=_filing_history(record_tuple),
         comparison_candidates=_comparison_candidates(record_tuple),
         coverage_report=coverage_report,
+        coverage_refresh_diff=coverage_refresh_diff,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
