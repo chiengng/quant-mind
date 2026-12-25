@@ -20,9 +20,6 @@ from quantmind.preprocess.sec_capex_intent_narrative import (
 from quantmind.preprocess.sec_capex_reinvestment import (
     SecCapexReinvestmentReview,
 )
-from quantmind.preprocess.sec_narrative_unusual_items import (
-    SecNarrativeUnusualItemReview,
-)
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
