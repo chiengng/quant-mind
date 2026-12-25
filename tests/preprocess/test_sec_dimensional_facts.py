@@ -124,7 +124,6 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
         self.assertTrue(inventory.observations[0].is_nil)
         self.assertIsNone(inventory.observations[0].value)
 
-
     def test_inventory_warns_for_unresolved_fact_unit(self):
         context = InlineXbrlContext(
             id="dimension-context",
@@ -177,7 +176,6 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
                 for warning in inventory.warnings
             )
         )
-
 
     def test_inventory_warns_for_unresolved_fact_context(self):
         fact = InlineXbrlFact(
