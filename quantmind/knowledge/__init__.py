@@ -54,8 +54,10 @@ from quantmind.knowledge.greenwald_asset_valuation import (
 )
 from quantmind.knowledge.greenwald_case_bundle import (
     GreenwaldCaseBundleArchive,
+    GreenwaldCaseBundleArtifact,
     export_greenwald_case_bundle,
     load_greenwald_case_bundle,
+    load_greenwald_case_bundle_archive,
 )
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
@@ -194,8 +196,10 @@ __all__ = [
     "GreenwaldCaseSourceFamily",
     "GreenwaldResearchCase",
     "GreenwaldCaseBundleArchive",
+    "GreenwaldCaseBundleArtifact",
     "export_greenwald_case_bundle",
     "load_greenwald_case_bundle",
+    "load_greenwald_case_bundle_archive",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
