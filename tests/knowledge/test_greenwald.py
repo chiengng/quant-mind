@@ -671,8 +671,10 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
                 )
             ],
         )
-        self.assertEqual(normalization.metrics[0].adjustments[0].evidence_ids,
-                         ["sec:restructuring"])
+        self.assertEqual(
+            normalization.metrics[0].adjustments[0].evidence_ids,
+            ["sec:restructuring"],
+        )
 
     def test_adjustment_must_match_metric_unit_and_period(self):
         with self.assertRaises(ValidationError):
