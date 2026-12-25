@@ -11,13 +11,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ._base import SourceRef
 from .greenwald import (
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
 )
 from .greenwald_validation import GreenwaldValidationReport
-from ._base import SourceRef
 
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -173,8 +173,6 @@ class GreenwaldCaseMarketObservation(BaseModel):
             raise ValueError(
                 "market observation timestamp must be timezone-aware"
             )
-        if not self.price.is_finite():
-            raise ValueError("market observation price must be finite")
         if not _SHA256_PATTERN.fullmatch(self.source_sha256):
             raise ValueError("source_sha256 must be a lowercase SHA-256 value")
         return self
