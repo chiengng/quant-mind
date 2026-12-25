@@ -43,8 +43,11 @@ class GreenwaldFranchiseValueAnalysis(BaseModel):
     @model_validator(mode="after")
     def validate_value_relationships(self) -> "GreenwaldFranchiseValueAnalysis":
         """Keep total and per-share franchise values arithmetically aligned."""
-        if not self.unit.strip():
-            raise ValueError("franchise valuation unit must not be blank")
+        for field_name in ("company", "period", "unit"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(
+                    f"franchise valuation {field_name} must not be blank"
+                )
         if self.diluted_shares_unit.strip().casefold() != _share_count_unit(
             self.unit
         ):

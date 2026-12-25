@@ -150,6 +150,20 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
                 ):
                     GreenwaldFranchiseValueAnalysis.model_validate(payload)
 
+    def test_result_rejects_blank_company_and_period(self):
+        analysis = build_greenwald_franchise_value_analysis(
+            _asset_value(), _earnings_power()
+        )
+        for field_name in ("company", "period"):
+            with self.subTest(field_name=field_name):
+                payload = analysis.model_dump()
+                payload[field_name] = "  "
+                with self.assertRaisesRegex(
+                    ValueError,
+                    f"franchise valuation {field_name} must not be blank",
+                ):
+                    GreenwaldFranchiseValueAnalysis.model_validate(payload)
+
     def test_requires_reproduction_basis(self):
         asset = _asset_value()
         invalid = asset.model_copy(
