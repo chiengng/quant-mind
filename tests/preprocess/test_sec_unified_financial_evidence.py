@@ -369,7 +369,6 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             )
         )
 
-
     def test_keeps_duplicate_source_observations_and_accession_lookup(self):
         original = _company_facts()
         facts = SecFinancials(
