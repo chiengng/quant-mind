@@ -122,6 +122,23 @@ class GreenwaldValidationTests(unittest.TestCase):
             ],
         )
 
+    def test_blank_readiness_issuer_identity_is_rejected(self):
+        readiness = _readiness()
+        for issuer_cik, issuer_name, message in (
+            ("  ", "Example Co", "readiness issuer CIK must not be blank"),
+            ("0000000001", "  ", "readiness issuer name must not be blank"),
+        ):
+            invalid = SecGreenwaldReadinessReport(
+                issuer_cik=issuer_cik,
+                issuer_name=issuer_name,
+                criteria=readiness.criteria,
+                coverage_snapshot_sha256=None,
+                warnings=(),
+            )
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError, message):
+                    build_greenwald_validation_report(invalid)
+
     def test_available_sec_evidence_is_only_partially_supportive(self):
         report = build_greenwald_validation_report(
             _readiness(), normalization=self._normalization()
