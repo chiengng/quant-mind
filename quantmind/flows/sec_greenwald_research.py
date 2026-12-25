@@ -51,6 +51,7 @@ from quantmind.preprocess.sec_capital_structure_risk import (
 )
 from quantmind.preprocess.sec_dimensional_facts import (
     inventory_inline_dimensional_facts,
+    inventory_native_dimensional_facts,
 )
 from quantmind.preprocess.sec_dimensional_taxonomy import (
     assess_dimensional_facts_against_taxonomy,
@@ -199,22 +200,25 @@ def _require_dataset_date_bounds(
 def _index_dimensional_taxonomy_reviews(
     inline_xbrl: SecInlineXbrlCollection,
     taxonomy: SecTaxonomyCollection,
+    native_xbrl: SecXbrlInstanceCollection | None = None,
 ) -> tuple[
     tuple[SecGreenwaldDimensionalReview, ...],
     tuple[SecGreenwaldSegmentReview, ...],
     tuple[str, ...],
 ]:
-    """Assess each Inline XBRL filing against its own accession's taxonomy."""
+    """Assess Inline and native XBRL filings against their accession taxonomy."""
     taxonomy_by_accession = {
         item.filing.accession_number: item for item in taxonomy.documents
     }
     reviews: list[SecGreenwaldDimensionalReview] = []
     segment_reviews: list[SecGreenwaldSegmentReview] = []
     warnings: list[str] = []
-    if not inline_xbrl.documents:
+    native_documents = native_xbrl.documents if native_xbrl is not None else ()
+    if not inline_xbrl.documents and not native_documents:
         warnings.append(
-            "No Inline XBRL filing documents were available for dimensional "
-            "review. This is not evidence that the issuer has no dimensional disclosures."
+            "No Inline or native XBRL filing documents were available for "
+            "dimensional review. This is not evidence that the issuer has no "
+            "dimensional disclosures."
         )
     for inline_document in inline_xbrl.documents:
         taxonomy_document = taxonomy_by_accession.get(
@@ -271,6 +275,49 @@ def _index_dimensional_taxonomy_reviews(
                 "context coverage; this is not evidence that dimensional "
                 "disclosures are absent."
             )
+
+    for native_document in native_documents:
+        taxonomy_document = taxonomy_by_accession.get(
+            native_document.filing.accession_number
+        )
+        if taxonomy_document is None:
+            warnings.append(
+                f"No parsed taxonomy DTS matched native XBRL accession "
+                f"{native_document.filing.accession_number}; dimensional "
+                "membership remains unresolved for this filing."
+            )
+            continue
+        inventory = inventory_native_dimensional_facts(native_document.data)
+        review = assess_dimensional_facts_against_taxonomy(
+            inventory, taxonomy_document.data
+        )
+        taxonomy_sources = {
+            source.url: source
+            for source in (
+                taxonomy_document.source,
+                *taxonomy_document.taxonomy_sources,
+            )
+        }
+        ordered_taxonomy_sources = tuple(
+            taxonomy_sources[key] for key in sorted(taxonomy_sources)
+        )
+        reviews.append(
+            SecGreenwaldDimensionalReview(
+                filing=native_document.filing,
+                inline_source=None,
+                taxonomy_sources=ordered_taxonomy_sources,
+                review=review,
+                native_source=native_document.source,
+            )
+        )
+        if not inventory.observations:
+            warnings.append(
+                f"Native XBRL accession {native_document.filing.accession_number} "
+                "yielded no dimensional fact observations. Check filing and "
+                "context coverage; this is not evidence that dimensional "
+                "disclosures are absent."
+            )
+
     return (
         tuple(reviews),
         tuple(segment_reviews),
@@ -455,7 +502,9 @@ async def collect_sec_greenwald_research(
         dimensional_reviews,
         segment_reviews,
         dimensional_warnings,
-    ) = _index_dimensional_taxonomy_reviews(inline_xbrl, taxonomy)
+    ) = _index_dimensional_taxonomy_reviews(
+        inline_xbrl, taxonomy, native_xbrl
+    )
     taxonomies_by_accession = {
         item.filing.accession_number: item.data for item in taxonomy.documents
     }

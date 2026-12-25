@@ -295,6 +295,49 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
 
 
+
+def test_native_dimensional_reviews_use_matching_accession_taxonomy(monkeypatch):
+    native_source = SimpleNamespace(url="https://sec.example/instance.xml")
+    taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
+    filing = SimpleNamespace(accession_number="0000000001-25-000002")
+    native_document = SimpleNamespace(
+        filing=filing, data=SimpleNamespace(), source=native_source
+    )
+    taxonomy_document = SimpleNamespace(
+        filing=filing,
+        data=object(),
+        source=taxonomy_source,
+        taxonomy_sources=(),
+    )
+    inventory = SimpleNamespace(observations=(object(),), warnings=())
+    assessment = SimpleNamespace(assessments=(object(),), warnings=())
+    monkeypatch.setattr(
+        flow,
+        "inventory_native_dimensional_facts",
+        Mock(return_value=inventory),
+    )
+    matcher = Mock(return_value=assessment)
+    monkeypatch.setattr(
+        flow, "assess_dimensional_facts_against_taxonomy", matcher
+    )
+
+    reviews, segment_reviews, warnings = flow._index_dimensional_taxonomy_reviews(
+        SimpleNamespace(documents=()),
+        SimpleNamespace(documents=(taxonomy_document,)),
+        SimpleNamespace(documents=(native_document,)),
+    )
+
+    assert warnings == ()
+    assert segment_reviews == ()
+    assert len(reviews) == 1
+    assert reviews[0].filing is filing
+    assert reviews[0].inline_source is None
+    assert reviews[0].native_source is native_source
+    assert reviews[0].taxonomy_sources == (taxonomy_source,)
+    assert reviews[0].review is assessment
+    matcher.assert_called_once_with(inventory, taxonomy_document.data)
+
+
 def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
     monkeypatch,
 ):
