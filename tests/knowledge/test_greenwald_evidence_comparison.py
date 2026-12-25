@@ -275,8 +275,6 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 date(2025, 12, 31),
                 period_kind="instant",
             )
-
-
     def test_expanded_dimension_identity_matches_different_prefixes(self):
         identity = (
             (
@@ -289,7 +287,9 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             "100",
             date(2025, 1, 1),
             date(2025, 12, 31),
-            dimensions=(("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),),
+            dimensions=(
+                ("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),
+            ),
         ).model_copy(update={"dimension_identity": identity})
         right = _observation(
             "prefix-b",
