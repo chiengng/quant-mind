@@ -311,7 +311,7 @@ def _index_company_facts(
                 unit=fact.unit,
                 period_start=_iso(fact.start),
                 period_end=_iso(fact.end),
-                period_instant=None,
+                period_instant=_iso(fact.end) if fact.start is None else None,
                 context_ref=None,
                 unit_ref=None,
                 decimals=None,
