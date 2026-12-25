@@ -473,9 +473,7 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         self.assertIs(bundle.fact_version_history, version_history)
         self.assertIs(bundle.capex_reinvestment, capex_review)
         self.assertIs(bundle.unusual_items, unusual_review)
-        self.assertIs(
-            bundle.narrative_unusual_items, narrative_unusual_review
-        )
+        self.assertIs(bundle.narrative_unusual_items, narrative_unusual_review)
         self.assertIs(bundle.narrative_capex_intent, narrative_capex_review)
         for warning in (
             "capex",
@@ -488,9 +486,7 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
     def test_rejects_supplied_specialist_review_from_another_issuer(self):
         foreign_fact = fact("2")
         unusual_review = SecUnusualItemReview(
-            leads=(
-                type("Lead", (), {"fact": foreign_fact})(),
-            ),
+            leads=(type("Lead", (), {"fact": foreign_fact})(),),
             warnings=(),
         )
         with self.assertRaisesRegex(ValueError, "unusual-item review CIK"):
