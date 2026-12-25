@@ -194,3 +194,17 @@ def test_review_pipeline_keeps_forever_context_out_of_duration_metric_comparison
     assert review.observations == ()
     assert review.comparisons == ()
     assert review.exclusions[0].evidence_id == "inline:forever"
+
+
+def test_empty_unified_index_reports_unknown_coverage_not_zero():
+    index = SecUnifiedFinancialEvidenceIndex(
+        issuer_cik="0000000123",
+        issuer_name="Example Corp",
+        evidence=(),
+        warnings=(),
+    )
+    review = review_sec_unified_evidence_for_greenwald(index)
+    assert review.metric_review.candidates == ()
+    assert review.observations == ()
+    assert review.comparisons == ()
+    assert any("unknown, not zero" in warning for warning in review.warnings)
