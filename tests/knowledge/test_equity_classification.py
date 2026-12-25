@@ -65,7 +65,6 @@ class EquityClassificationTests(unittest.TestCase):
         self.assertEqual(result.archetype, "real_estate")
         self.assertNotEqual(result.archetype, "reit_candidate")
 
-
     def test_segment_mix_is_attached_as_context_without_overriding_sic_archetype(
         self,
     ):
