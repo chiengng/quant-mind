@@ -25,7 +25,7 @@ class GreenwaldMarketPriceObservation(BaseModel):
     price_per_share: Decimal = Field(gt=0)
     currency: str = Field(pattern=r"^[A-Za-z]{3}$")
     source: SourceRef
-    evidence_id: str = Field(min_length=1)
+    evidence_id: str
 
     @model_validator(mode="after")
     def validate_evidence_id(self) -> "GreenwaldMarketPriceObservation":
