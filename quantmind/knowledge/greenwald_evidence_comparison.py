@@ -37,6 +37,18 @@ class GreenwaldEvidenceObservation(BaseModel):
             raise ValueError(
                 "instant observations require identical period dates"
             )
+        dimension_axes: set[str] = set()
+        for axis, member, _label in self.dimensions:
+            normalized_axis = axis.strip()
+            if not normalized_axis or not member.strip():
+                raise ValueError(
+                    "dimension axes and members must not be blank"
+                )
+            if normalized_axis in dimension_axes:
+                raise ValueError(
+                    "dimension contexts must contain at most one member per axis"
+                )
+            dimension_axes.add(normalized_axis)
         return self
 
 
