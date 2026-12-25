@@ -201,7 +201,7 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
         with self.assertRaisesRegex(
             ValidationError, "evidence IDs must be present"
         ):
-            _case(evidence=())
+            _case(evidence=(), unresolved_items=())
 
         with self.assertRaisesRegex(
             ValidationError, "assumption names must be present"
@@ -216,7 +216,7 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
             _case(created_at=datetime(2026, 1, 6))
 
     def test_market_observation_rejects_non_finite_price(self):
-        with self.assertRaisesRegex(ValidationError, "price must be finite"):
+        with self.assertRaisesRegex(ValidationError, "finite number"):
             GreenwaldCaseMarketObservation(
                 price=Decimal("NaN"),
                 currency="USD",
