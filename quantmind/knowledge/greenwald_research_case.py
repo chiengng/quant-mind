@@ -100,7 +100,9 @@ class GreenwaldCaseArtifactReference(BaseModel):
         if self.currency is not None and not _CURRENCY_PATTERN.fullmatch(
             self.currency
         ):
-            raise ValueError("artifact currency must be a three-letter uppercase code")
+            raise ValueError(
+                "artifact currency must be a three-letter uppercase code"
+            )
         return self
 
 
@@ -150,9 +152,16 @@ class GreenwaldCaseMarketObservation(BaseModel):
     @model_validator(mode="after")
     def validate_market_observation(self) -> "GreenwaldCaseMarketObservation":
         if not _CURRENCY_PATTERN.fullmatch(self.currency):
-            raise ValueError("market observation currency must be a three-letter code")
-        if self.observed_at.tzinfo is None or self.observed_at.utcoffset() is None:
-            raise ValueError("market observation timestamp must be timezone-aware")
+            raise ValueError(
+                "market observation currency must be a three-letter code"
+            )
+        if (
+            self.observed_at.tzinfo is None
+            or self.observed_at.utcoffset() is None
+        ):
+            raise ValueError(
+                "market observation timestamp must be timezone-aware"
+            )
         if not self.price.is_finite():
             raise ValueError("market observation price must be finite")
         if not _SHA256_PATTERN.fullmatch(self.source_sha256):
@@ -163,7 +172,9 @@ class GreenwaldCaseMarketObservation(BaseModel):
 class GreenwaldResearchCase(BaseModel):
     """Versioned manifest tying a reviewed issuer case to immutable evidence."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True, arbitrary_types_allowed=True)
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, arbitrary_types_allowed=True
+    )
 
     schema_version: Literal["1.0"] = "1.0"
     case_id: str = Field(min_length=1)
@@ -203,11 +214,16 @@ class GreenwaldResearchCase(BaseModel):
             raise ValueError("reporting_period must not be blank")
         if not self.monetary_unit.strip() or not self.share_unit.strip():
             raise ValueError("monetary_unit and share_unit must not be blank")
-        if self.created_at.tzinfo is None or self.created_at.utcoffset() is None:
+        if (
+            self.created_at.tzinfo is None
+            or self.created_at.utcoffset() is None
+        ):
             raise ValueError("created_at must be timezone-aware")
         for field_name in ("source_snapshot_sha256", "source_manifest_sha256"):
             if not _SHA256_PATTERN.fullmatch(getattr(self, field_name)):
-                raise ValueError(f"{field_name} must be a lowercase SHA-256 value")
+                raise ValueError(
+                    f"{field_name} must be a lowercase SHA-256 value"
+                )
 
         source_names = [item.source_family for item in self.source_families]
         if len(source_names) != len(set(source_names)):
@@ -223,7 +239,9 @@ class GreenwaldResearchCase(BaseModel):
 
         for artifact in self.artifacts:
             if artifact.issuer_cik != self.issuer_cik:
-                raise ValueError("artifact issuer_cik does not match case issuer")
+                raise ValueError(
+                    "artifact issuer_cik does not match case issuer"
+                )
             if artifact.information_cutoff != self.information_cutoff:
                 raise ValueError(
                     "artifact information_cutoff does not match case cutoff"
@@ -255,11 +273,18 @@ class GreenwaldResearchCase(BaseModel):
                 assumption.as_of.tzinfo is None
                 or assumption.as_of.utcoffset() is None
             ):
-                raise ValueError("assumption as_of timestamps must be timezone-aware")
+                raise ValueError(
+                    "assumption as_of timestamps must be timezone-aware"
+                )
 
         if self.validation_report is not None:
-            if self.validation_report.company.casefold() != self.issuer_name.casefold():
-                raise ValueError("validation report company does not match case issuer")
+            if (
+                self.validation_report.company.casefold()
+                != self.issuer_name.casefold()
+            ):
+                raise ValueError(
+                    "validation report company does not match case issuer"
+                )
             report_evidence_ids = {
                 evidence_id
                 for criterion in self.validation_report.criteria
