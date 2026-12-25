@@ -4,7 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from quantmind.knowledge.greenwald_segment_mix import (\n    GreenwaldSegmentMixAnalysis,\n)
+from quantmind.knowledge.greenwald_segment_mix import (
+    GreenwaldSegmentMixAnalysis,
+)
 
 EquityArchetype = Literal[
     "bank",
