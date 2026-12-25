@@ -191,7 +191,9 @@ class GreenwaldCaseBundleArchive(BaseModel):
                 reference.share_unit is not None
                 and reference.share_unit != self.case.share_unit
             ):
-                raise ValueError("bundle artifact share unit does not match case")
+                raise ValueError(
+                    "bundle artifact share unit does not match case"
+                )
             if artifact.artifact_type != reference.artifact_type:
                 raise ValueError(
                     "bundle artifact type does not match manifest reference"
