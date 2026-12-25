@@ -351,7 +351,9 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
         self.assertEqual(restored, normalization)
 
     def test_normalization_rejects_assumption_cutoff_mismatch(self):
-        with self.assertRaisesRegex(ValueError, "must match normalization cutoff"):
+        with self.assertRaisesRegex(
+            ValueError, "must match normalization cutoff"
+        ):
             GreenwaldAccountingNormalization(
                 **_provenance(),
                 company="Example Co",
