@@ -3,6 +3,10 @@ from decimal import Decimal
 
 import pytest
 
+from quantmind.preprocess.sec_evidence_coverage import (
+    SecEvidenceArtifactFingerprint,
+    SecEvidenceCoverageReport,
+)
 from quantmind.preprocess.sec_edgar import (
     SecFact,
     SecFiling,
@@ -531,3 +535,100 @@ def test_downloaded_13d_primary_and_search_hit_exhibit_are_distinct_candidates()
     assert ownership.status == "candidate_only"
     assert ownership.evidence_count == 0
     assert ownership.candidate_count == 3
+
+
+def test_dossier_compares_coverage_snapshots_without_calling_missing_data_deleted():
+    previous = SecEvidenceCoverageReport(
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        requested_forms=("10-K",),
+        requested_start_date=None,
+        requested_end_date=None,
+        observed_forms=("10-K",),
+        requested_forms_not_observed=(),
+        filing_accessions=("0000001234-25-000001",),
+        amendment_accessions=(),
+        out_of_scope_accessions=(),
+        sources=(),
+        artifacts=(
+            SecEvidenceArtifactFingerprint(
+                source_kind="filing_archive",
+                source_key="filing:annual",
+                accession_number="0000001234-25-000001",
+                filename="annual.htm",
+                url="https://sec.example/annual.htm",
+                sha256="a" * 64,
+                retrieved_at="2026-12-20T10:00:00Z",
+            ),
+        ),
+        warnings=(),
+        snapshot_sha256="b" * 64,
+    )
+    current = SecEvidenceCoverageReport(
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        requested_forms=("10-K",),
+        requested_start_date=None,
+        requested_end_date=None,
+        observed_forms=("10-K",),
+        requested_forms_not_observed=(),
+        filing_accessions=("0000001234-26-000001",),
+        amendment_accessions=(),
+        out_of_scope_accessions=(),
+        sources=(),
+        artifacts=(
+            SecEvidenceArtifactFingerprint(
+                source_kind="filing_archive",
+                source_key="filing:annual",
+                accession_number="0000001234-25-000001",
+                filename="annual.htm",
+                url="https://sec.example/annual.htm",
+                sha256="c" * 64,
+                retrieved_at="2026-12-25T10:00:00Z",
+            ),
+        ),
+        warnings=(),
+        snapshot_sha256="d" * 64,
+    )
+
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        coverage_report=current,
+        previous_coverage_report=previous,
+    )
+
+    diff = dossier.coverage_refresh_diff
+    assert diff is not None
+    assert diff.newly_observed_accessions == ("0000001234-26-000001",)
+    assert diff.no_longer_observed_accessions == ("0000001234-25-000001",)
+    assert len(diff.changed_artifacts) == 1
+    assert diff.changed_artifacts[0].previous_sha256 == "a" * 64
+    assert diff.changed_artifacts[0].current_sha256 == "c" * 64
+    assert any("must not be interpreted as deleted" in item for item in diff.warnings)
+
+
+def test_dossier_does_not_infer_refresh_changes_without_current_coverage():
+    previous = SecEvidenceCoverageReport(
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        requested_forms=("10-K",),
+        requested_start_date=None,
+        requested_end_date=None,
+        observed_forms=(),
+        requested_forms_not_observed=("10-K",),
+        filing_accessions=(),
+        amendment_accessions=(),
+        out_of_scope_accessions=(),
+        sources=(),
+        artifacts=(),
+        warnings=(),
+        snapshot_sha256="e" * 64,
+    )
+
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        previous_coverage_report=previous,
+    )
+
+    assert dossier.coverage_refresh_diff is None
+    assert any("refresh changes are unknown" in item for item in dossier.warnings)
