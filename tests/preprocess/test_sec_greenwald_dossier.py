@@ -274,6 +274,14 @@ def test_empty_ownership_search_is_a_collection_gap_not_a_zero_ownership_finding
     assert any("No 13D/G candidates" in warning for warning in dossier.warnings)
 
 
+def test_dossier_rejects_blank_issuer_name():
+    with pytest.raises(ValueError, match="issuer name must not be blank"):
+        index_sec_greenwald_dossier(
+            issuer=SecIssuer("0000001234", "  "),
+            financial_evidence=_financial_index(),
+        )
+
+
 def test_dossier_rejects_issuer_scoped_inputs_with_different_cik():
     mismatched = SecUnifiedFinancialEvidenceIndex(
         issuer_cik="0000009999",

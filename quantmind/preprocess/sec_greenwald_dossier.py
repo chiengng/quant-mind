@@ -1408,6 +1408,8 @@ def index_sec_greenwald_dossier(
         raise ValueError("at least one SEC evidence input must be provided")
     if not issuer.cik.strip().isdigit():
         raise ValueError("issuer CIK must contain only digits")
+    if not issuer.name.strip():
+        raise ValueError("issuer name must not be blank")
 
     issuer_candidates: list[tuple[str, str]] = []
     if financial_evidence is not None:
