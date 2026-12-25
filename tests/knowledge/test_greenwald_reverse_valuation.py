@@ -71,18 +71,14 @@ class GreenwaldReverseValuationTests(unittest.TestCase):
 
     def test_rejects_market_price_currency_mismatch(self):
         with self.assertRaisesRegex(ValueError, "currency must match EPV"):
-            build_greenwald_reverse_valuation(
-                _bridge(), _price(currency="EUR")
-            )
+            build_greenwald_reverse_valuation(_bridge(), _price(currency="EUR"))
 
     def test_serialized_result_rejects_market_price_currency_mismatch(self):
         result = build_greenwald_reverse_valuation(_bridge(), _price())
         payload = result.model_dump()
         payload["market_price"]["currency"] = "EUR"
 
-        with self.assertRaisesRegex(
-            ValidationError, "currency must match EPV"
-        ):
+        with self.assertRaisesRegex(ValidationError, "currency must match EPV"):
             GreenwaldReverseValuationResult.model_validate(payload)
 
 
