@@ -5,12 +5,19 @@ from decimal import Decimal
 
 from quantmind.preprocess.sec_dimensional_facts import (
     inventory_inline_dimensional_facts,
+    inventory_native_dimensional_facts,
 )
 from quantmind.preprocess.sec_inline_xbrl import (
     InlineXbrlContext,
     InlineXbrlData,
     InlineXbrlDimension,
     InlineXbrlFact,
+)
+from quantmind.preprocess.sec_xbrl_instance import (
+    XbrlInstanceContext,
+    XbrlInstanceData,
+    XbrlInstanceDimension,
+    XbrlInstanceFact,
 )
 
 
@@ -75,6 +82,83 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
         self.assertEqual(
             inventory.dimension_axes,
             ("us-gaap:StatementBusinessSegmentsAxis",),
+        )
+
+    def test_native_inventory_preserves_dimensional_fact_context(self):
+        context = XbrlInstanceContext(
+            id="native-segment-context",
+            entity_scheme="http://www.sec.gov/CIK",
+            entity_identifier="0000000001",
+            period_start="2026-01-01",
+            period_end="2026-09-30",
+            period_instant=None,
+            period_forever=False,
+            dimensions=(
+                XbrlInstanceDimension(
+                    axis="us-gaap:StatementBusinessSegmentsAxis",
+                    axis_expanded="{http://fasb.org/us-gaap/2026}StatementBusinessSegmentsAxis",
+                    member="issuer:NorthAmericaMember",
+                    member_expanded="{https://example.com/issuer}NorthAmericaMember",
+                    kind="explicit",
+                    location="segment",
+                    member_xml=None,
+                    attributes=(),
+                ),
+            ),
+            additional_content=(),
+            segment_xml=None,
+            scenario_xml=None,
+            attributes=(),
+            serialized_xml="<context/>",
+        )
+        fact = XbrlInstanceFact(
+            fact_key="fact-1",
+            id="native-fact",
+            concept_qname="us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            context_ref="native-segment-context",
+            unit_ref="missing-unit",
+            raw_value="125.0",
+            decimal_value=Decimal("125.0"),
+            decimals="0",
+            precision=None,
+            is_nil=False,
+            language=None,
+            fraction_numerator=None,
+            fraction_denominator=None,
+            parent_tuple_key=None,
+            attributes=(),
+            serialized_xml="<fact/>",
+        )
+        inventory = inventory_native_dimensional_facts(
+            XbrlInstanceData(
+                namespace="http://www.xbrl.org/2003/instance",
+                namespace_bindings=(),
+                root_attributes=(),
+                contexts=(context,),
+                units=(),
+                facts=(fact,),
+                tuples=(),
+                dts_references=(),
+                footnotes=(),
+                footnote_locators=(),
+                footnote_relationships=(),
+                warnings=(),
+            )
+        )
+        observation = inventory.observations[0]
+        self.assertEqual(observation.concept, fact.concept_qname)
+        self.assertEqual(observation.context_ref, context.id)
+        self.assertEqual(observation.value, Decimal("125.0"))
+        self.assertFalse(observation.hidden)
+        self.assertEqual(
+            observation.dimensions[0].axis_expanded,
+            "{http://fasb.org/us-gaap/2026}StatementBusinessSegmentsAxis",
+        )
+        self.assertTrue(
+            any(
+                "unit comparability is unknown" in warning
+                for warning in inventory.warnings
+            )
         )
 
     def test_inventory_preserves_forever_period_context(self):
