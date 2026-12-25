@@ -10,10 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from quantmind.knowledge.greenwald_sec_evidence_review import (
-    SecGreenwaldEvidenceReview,
-    review_sec_unified_evidence_for_greenwald,
-)
 from quantmind.configs.sec_edgar import (
     SecFilingArchiveCfg,
     SecFinancialsCfg,
@@ -40,6 +36,10 @@ from quantmind.flows.sec_edgar import (
 from quantmind.flows.sec_ownership_search import (
     collect_sec_beneficial_ownership_documents,
     search_sec_beneficial_ownership,
+)
+from quantmind.knowledge.greenwald_sec_evidence_review import (
+    SecGreenwaldEvidenceReview,
+    review_sec_unified_evidence_for_greenwald,
 )
 from quantmind.preprocess.sec_capex_intent_narrative import (
     SecCapexIntentNarrativeReview,
