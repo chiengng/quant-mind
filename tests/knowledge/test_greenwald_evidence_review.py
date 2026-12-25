@@ -114,6 +114,36 @@ class GreenwaldEvidenceReviewTests(unittest.TestCase):
                 ],
             )
 
+    def test_deserialized_review_rejects_tampered_comparison(self):
+        review = build_greenwald_evidence_review(
+            _normalization(),
+            [
+                _observation("fact:fy25", "100", 2025),
+                _observation("filing:fy25", "95", 2025),
+            ],
+        )
+        payload = review.model_dump()
+        payload["comparisons"][0]["status"] = "consistent"
+        with self.assertRaisesRegex(
+            ValueError, "comparisons must match the attached observations"
+        ):
+            type(review).model_validate(payload)
+
+    def test_deserialized_review_rejects_omitted_comparison(self):
+        review = build_greenwald_evidence_review(
+            _normalization(),
+            [
+                _observation("fact:fy25", "100", 2025),
+                _observation("filing:fy25", "95", 2025),
+            ],
+        )
+        payload = review.model_dump()
+        payload["comparisons"] = []
+        with self.assertRaisesRegex(
+            ValueError, "comparisons must match the attached observations"
+        ):
+            type(review).model_validate(payload)
+
     def test_review_round_trips(self):
         review = build_greenwald_evidence_review(
             _normalization(),
