@@ -1,4 +1,5 @@
 """End-to-end unified SEC evidence to Greenwald review tests."""
+
 from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
@@ -167,7 +168,10 @@ def test_review_pipeline_exposes_custom_taxonomy_label_leads_without_mapping():
     )
     assert review.metric_review.candidates[0].status == "unmapped"
     assert review.metric_review.candidates[0].metric is None
-    assert review.metric_review.discovery_candidates[0].proposed_metric == "revenue"
+    assert (
+        review.metric_review.discovery_candidates[0].proposed_metric
+        == "revenue"
+    )
     assert review.observations == ()
     assert review.comparisons == ()
     assert review.exclusions[0].evidence_id == "inline:custom"
@@ -190,7 +194,9 @@ def test_review_pipeline_keeps_forever_context_out_of_duration_metric_comparison
         index,
         taxonomies_by_accession={evidence.accession_number: _taxonomy()},
     )
-    assert review.metric_review.candidates[0].status == "period_type_unavailable"
+    assert (
+        review.metric_review.candidates[0].status == "period_type_unavailable"
+    )
     assert review.observations == ()
     assert review.comparisons == ()
     assert review.exclusions[0].evidence_id == "inline:forever"
