@@ -780,6 +780,7 @@ def _table_records(
     records: list[SecGreenwaldEvidenceRecord] = []
     ordinal = 0
     for item in index.tables:
+        _validate_issuer(issuer, [(item.issuer_cik, item.issuer_name)])
         ordinal += 1
         raw_text = "\n".join(
             " | ".join(cell.text for cell in row.cells) for row in item.rows
@@ -816,6 +817,7 @@ def _table_records(
             )
         )
     for item in index.footnotes:
+        _validate_issuer(issuer, [(item.issuer_cik, item.issuer_name)])
         ordinal += 1
         records.append(
             _make_record(
