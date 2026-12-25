@@ -11,6 +11,11 @@ from quantmind.knowledge.greenwald_margin_of_safety import (
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
 
 
+def _currency_code(unit: str) -> str:
+    """Read the leading ISO currency token from a monetary unit label."""
+    return unit.split(maxsplit=1)[0].upper()
+
+
 class GreenwaldReverseValuationResult(BaseModel):
     """Price-implied earnings hurdle under one existing no-growth EPV basis.
 
@@ -43,6 +48,10 @@ class GreenwaldReverseValuationResult(BaseModel):
             raise ValueError("market-price company must match EPV company")
         if self.market_price.as_of < valuation.as_of:
             raise ValueError("market price must not predate the EPV cutoff")
+        if self.market_price.currency.upper() != _currency_code(
+            self.earnings_power.unit
+        ):
+            raise ValueError("market-price currency must match EPV currency")
         if valuation.normalized_operating_earnings <= 0:
             raise ValueError(
                 "base normalized operating earnings must be positive"
@@ -126,6 +135,8 @@ def build_greenwald_reverse_valuation(
         raise ValueError("market-price company must match EPV company")
     if market_price.as_of < valuation.as_of:
         raise ValueError("market price must not predate the EPV cutoff")
+    if market_price.currency.upper() != _currency_code(earnings_power.unit):
+        raise ValueError("market-price currency must match EPV currency")
     if valuation.normalized_operating_earnings <= 0:
         raise ValueError("base normalized operating earnings must be positive")
     if valuation.normalized_tax_rate >= 1:
