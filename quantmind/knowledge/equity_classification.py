@@ -102,7 +102,7 @@ def _profile(
     )
 
 
-def classify_equity_from_sic(
+def _classify_equity_from_sic(
     sic_code: str | int,
     issuer_name: str,
     *,
