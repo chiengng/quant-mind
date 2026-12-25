@@ -877,7 +877,6 @@ def test_missing_fact_version_history_is_reported_as_unknown():
     )
 
 
-
 def test_readiness_counts_capex_and_unusual_item_review_leads():
     report = assess_sec_greenwald_readiness(
         index_sec_greenwald_dossier(
@@ -926,6 +925,13 @@ def test_missing_capex_and_unusual_item_reviews_remain_unknown():
     assert automated.unusual_item_fact_lead_count == 0
     assert automated.narrative_unusual_item_lead_count == 0
     assert automated.narrative_capex_intent_lead_count == 0
-    assert any("candidate coverage is unknown" in item for item in automated.warnings)
-    assert any("fact-lead coverage is unknown" in item for item in automated.warnings)
-    assert any("lead and section coverage is unknown" in item for item in automated.warnings)
+    assert any(
+        "candidate coverage is unknown" in item for item in automated.warnings
+    )
+    assert any(
+        "fact-lead coverage is unknown" in item for item in automated.warnings
+    )
+    assert any(
+        "lead and section coverage is unknown" in item
+        for item in automated.warnings
+    )
