@@ -1443,7 +1443,10 @@ def index_sec_greenwald_dossier(
         )
     if previous_coverage_report is not None:
         issuer_candidates.append(
-            (previous_coverage_report.issuer_cik, previous_coverage_report.issuer_name)
+            (
+                previous_coverage_report.issuer_cik,
+                previous_coverage_report.issuer_name,
+            )
         )
     _validate_issuer(issuer, issuer_candidates)
 
