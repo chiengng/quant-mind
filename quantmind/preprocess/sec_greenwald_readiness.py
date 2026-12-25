@@ -11,6 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from quantmind.preprocess.sec_capital_structure_risk import (
+    SecCapitalStructureRiskIndex,
+)
 from quantmind.preprocess.sec_capex_intent_narrative import (
     SecCapexIntentNarrativeReview,
 )
@@ -21,9 +24,6 @@ from quantmind.preprocess.sec_narrative_unusual_items import (
     SecNarrativeUnusualItemReview,
 )
 from quantmind.preprocess.sec_unusual_items import SecUnusualItemReview
-from quantmind.preprocess.sec_capital_structure_risk import (
-    SecCapitalStructureRiskIndex,
-)
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
