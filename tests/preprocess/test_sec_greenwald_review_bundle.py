@@ -55,6 +55,45 @@ def fact(cik: str = "1", tag: str = "GoodwillImpairmentLoss") -> SecFact:
 
 
 class SecGreenwaldReviewBundleTests(unittest.TestCase):
+    def test_bundle_retains_original_and_amended_fact_versions(self):
+        original = fact()
+        amended = SecFact(
+            cik=original.cik,
+            taxonomy=original.taxonomy,
+            tag=original.tag,
+            label=original.label,
+            value=Decimal("12"),
+            unit=original.unit,
+            start=original.start,
+            end=original.end,
+            accession_number="0001-amended",
+            form="10-K/A",
+            filed=date(2025, 5, 15),
+            fiscal_year=original.fiscal_year,
+            fiscal_period=original.fiscal_period,
+            frame=original.frame,
+        )
+
+        bundle = build_sec_greenwald_review_bundle((original, amended))
+
+        self.assertEqual(len(bundle.fact_version_history.versions), 2)
+        versions = bundle.fact_version_history.versions
+        self.assertEqual(
+            [item.accession_number for item in versions],
+            ["0001", "0001-amended"],
+        )
+        self.assertEqual([item.form for item in versions], ["10-K", "10-K/A"])
+        self.assertEqual(
+            [item.is_amendment for item in versions], [False, True]
+        )
+        self.assertEqual(
+            len(bundle.fact_version_history.revision_candidates), 1
+        )
+        self.assertEqual(
+            bundle.fact_version_history.revision_candidates[0].distinct_values,
+            ("10", "12"),
+        )
+
     def test_builds_independent_reviews_and_preserves_original_fact(self):
         source = fact()
         bundle = build_sec_greenwald_review_bundle((source,))
