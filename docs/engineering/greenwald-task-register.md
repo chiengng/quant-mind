@@ -31,7 +31,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 
 ## Active work claims
 
-G-AUTO-03 case-assembly integration is merged in PR #275. G-AUTO-05 portable export/replay is active on feat/greenwald-case-bundle-export-v2.
+G-AUTO-03 case-assembly integration is Done (PR #275 merged). G-AUTO-05 portable export/replay is active on feat/greenwald-case-bundle-export-v2.
 
 | G-AUTO-03 | Current implementation session | feat/greenwald-case-assembly-v2 | aeb5d027d331ff9ff04106af1444df56a28150e3 | quantmind/flows/greenwald_case_assembly.py; quantmind/flows/__init__.py; quantmind/knowledge/greenwald_research_case.py; quantmind/knowledge/greenwald_validation.py; tests/flows/test_greenwald_case_assembly.py; tests/knowledge/test_greenwald_research_case.py; docs/engineering/greenwald-task-register.md | 2026-12-25 | Rebased after PR #273 merged; integrate validator with explicit source scopes and reviewed case inputs; no issuer selection or accounting judgments |
 
