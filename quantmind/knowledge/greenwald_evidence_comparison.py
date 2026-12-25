@@ -41,9 +41,7 @@ class GreenwaldEvidenceObservation(BaseModel):
         for axis, member, _label in self.dimensions:
             normalized_axis = axis.strip()
             if not normalized_axis or not member.strip():
-                raise ValueError(
-                    "dimension axes and members must not be blank"
-                )
+                raise ValueError("dimension axes and members must not be blank")
             if normalized_axis in dimension_axes:
                 raise ValueError(
                     "dimension contexts must contain at most one member per axis"
