@@ -32,6 +32,11 @@ class SecFactVersion:
     fiscal_period: str | None
     frame: str | None
 
+    @property
+    def is_amendment(self) -> bool:
+        """Whether the source filing form is an SEC amendment form."""
+        return bool(self.form and self.form.upper().endswith("/A"))
+
 
 @dataclass(frozen=True, slots=True)
 class SecFactRevisionCandidate:
