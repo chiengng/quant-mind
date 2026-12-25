@@ -123,9 +123,13 @@ def _find_table_members(
                 f"SEC data-set ZIP contains encrypted member: {member.filename!r}"
             )
         short_name = parts[-1].lower()
-        if short_name not in {f"{name}.txt" for name in _DATA_TABLES}:
+        if short_name not in {
+            f"{name}.{extension}"
+            for name in _DATA_TABLES
+            for extension in ("txt", "tsv")
+        }:
             continue
-        table = short_name[:-4]
+        table = short_name.rsplit(".", 1)[0]
         if table in selected:
             raise ValueError(
                 f"SEC data-set ZIP contains multiple {table.upper()} tables"
