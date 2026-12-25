@@ -141,6 +141,8 @@ def _inline() -> SecInlineXbrlCollection:
                 member="ex:IndustrialMember",
                 kind="explicit",
                 location="segment",
+                axis_expanded="{http://fasb.org/us-gaap/2026}StatementBusinessSegmentsAxis",
+                member_expanded="{https://example.com/issuer}IndustrialMember",
             ),
         ),
     )
@@ -204,9 +206,9 @@ def _native() -> SecXbrlInstanceCollection:
         dimensions=(
             XbrlInstanceDimension(
                 axis="ex:ProductAxis",
-                axis_expanded=None,
+                axis_expanded="{https://example.com/issuer}ProductAxis",
                 member="ex:HardwareMember",
-                member_expanded=None,
+                member_expanded="{https://example.com/issuer}HardwareMember",
                 kind="explicit",
                 location="segment",
                 member_xml=None,
@@ -335,6 +337,13 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
                 "explicit",
             ),
         )
+        self.assertEqual(
+            inline.dimension_identity,
+            ((
+                "{http://fasb.org/us-gaap/2026}StatementBusinessSegmentsAxis",
+                "{https://example.com/issuer}IndustrialMember",
+            ),),
+        )
         self.assertIsInstance(inline.source_record, InlineXbrlFact)
         self.assertIsInstance(inline.context, InlineXbrlContext)
         self.assertIsInstance(inline.unit_definition, InlineXbrlUnit)
@@ -345,9 +354,56 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertFalse(native.period_forever)
         self.assertEqual(native.unit, "USD")
         self.assertEqual(native.dimensions[0][1], "ex:HardwareMember")
+        self.assertEqual(
+            native.dimension_identity,
+            ((
+                "{https://example.com/issuer}ProductAxis",
+                "{https://example.com/issuer}HardwareMember",
+            ),),
+        )
         self.assertIsInstance(native.source_record, XbrlInstanceFact)
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
+
+
+    def test_unresolved_dimensions_do_not_get_canonical_identity(self):
+        original = _inline()
+        document = original.documents[0]
+        dimension = replace(
+            document.data.contexts[0].dimensions[0], member_expanded=None
+        )
+        context = replace(document.data.contexts[0], dimensions=(dimension,))
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, contexts=(context,)),
+                ),
+            ),
+        )
+        evidence = index_sec_financial_evidence(
+            inline_xbrl=collection
+        ).by_source_kind("inline_xbrl")[0]
+        self.assertIsNone(evidence.dimension_identity)
+
+    def test_context_without_dimensions_has_known_empty_identity(self):
+        original = _inline()
+        document = original.documents[0]
+        context = replace(document.data.contexts[0], dimensions=())
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, contexts=(context,)),
+                ),
+            ),
+        )
+        evidence = index_sec_financial_evidence(
+            inline_xbrl=collection
+        ).by_source_kind("inline_xbrl")[0]
+        self.assertEqual(evidence.dimension_identity, ())
 
     def test_forever_period_is_preserved_in_unified_evidence(self):
         original = _inline()

@@ -75,6 +75,7 @@ class SecFinancialEvidence:
     context: SecFinancialContext | None = None
     unit_definition: SecFinancialUnit | None = None
     period_forever: bool | None = None
+    dimension_identity: tuple[tuple[str, str], ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,6 +232,47 @@ def _dimensions_from_instance(
         return ()
     return tuple(
         (item.axis, item.member, item.kind) for item in context.dimensions
+    )
+
+
+
+def _dimension_identity_from_inline(
+    context: InlineXbrlContext | None,
+) -> tuple[tuple[str, str], ...] | None:
+    """Return expanded dimension QNames only when every axis/member resolves."""
+    if context is None:
+        return None
+    if not context.dimensions:
+        return ()
+    if any(
+        item.kind != "explicit" or not item.axis_expanded or not item.member_expanded
+        for item in context.dimensions
+    ):
+        return None
+    return tuple(
+        (item.axis_expanded, item.member_expanded)
+        for item in context.dimensions
+        if item.axis_expanded is not None and item.member_expanded is not None
+    )
+
+
+def _dimension_identity_from_instance(
+    context: XbrlInstanceContext | None,
+) -> tuple[tuple[str, str], ...] | None:
+    """Return expanded dimension QNames only when every axis/member resolves."""
+    if context is None:
+        return None
+    if not context.dimensions:
+        return ()
+    if any(
+        item.kind != "explicit" or not item.axis_expanded or not item.member_expanded
+        for item in context.dimensions
+    ):
+        return None
+    return tuple(
+        (item.axis_expanded, item.member_expanded)
+        for item in context.dimensions
+        if item.axis_expanded is not None and item.member_expanded is not None
     )
 
 
@@ -445,6 +487,7 @@ def _index_inline(
                     period_forever=(
                         context.period_forever if context else None
                     ),
+                    dimension_identity=_dimension_identity_from_instance(context),                    dimension_identity=_dimension_identity_from_inline(context),
                 )
             )
         if missing_context_refs:
