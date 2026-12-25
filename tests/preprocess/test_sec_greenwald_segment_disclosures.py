@@ -14,6 +14,7 @@ from quantmind.preprocess.sec_greenwald_segment_disclosures import (
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
 from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyLabel
+from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceUnit
 
 
 def observation(
@@ -226,3 +227,27 @@ def test_custom_axis_label_is_preserved_as_discovery_evidence_only():
         "descriptive discovery evidence only" in warning
         for warning in candidate.warnings
     )
+
+
+def test_native_xbrl_unit_definition_is_retained_without_conversion():
+    fact, dimension = observation(value=125)
+    inventory = SecDimensionalFactInventory((fact,), (dimension.axis,), ())
+    unit = XbrlInstanceUnit(
+        id="USD",
+        measures=("iso4217:USD",),
+        measures_expanded=("{http://www.xbrl.org/2003/iso4217}USD",),
+        numerator=(),
+        numerator_expanded=(),
+        denominator=(),
+        denominator_expanded=(),
+        attributes=(),
+        serialized_xml="<unit id='USD'/>",
+    )
+    review = assess_sec_greenwald_segment_disclosures(
+        inventory, review_for(fact, dimension), units=(unit,)
+    )
+    candidate = review.candidates[0]
+    assert candidate.unit_definition is unit
+    assert candidate.observation is fact
+    assert candidate.observation.value == 125
+    assert candidate.warnings == ()

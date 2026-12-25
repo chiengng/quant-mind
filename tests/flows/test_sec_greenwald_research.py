@@ -302,7 +302,7 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(
     taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
     filing = SimpleNamespace(accession_number="0000000001-25-000002")
     native_document = SimpleNamespace(
-        filing=filing, data=SimpleNamespace(), source=native_source
+        filing=filing, data=SimpleNamespace(units=()), source=native_source
     )
     taxonomy_document = SimpleNamespace(
         filing=filing,
@@ -321,6 +321,11 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(
     monkeypatch.setattr(
         flow, "assess_dimensional_facts_against_taxonomy", matcher
     )
+    segment_assessment = SimpleNamespace(warnings=(), candidates=())
+    segment_matcher = Mock(return_value=segment_assessment)
+    monkeypatch.setattr(
+        flow, "assess_sec_greenwald_segment_disclosures", segment_matcher
+    )
 
     reviews, segment_reviews, warnings = (
         flow._index_dimensional_taxonomy_reviews(
@@ -331,7 +336,11 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(
     )
 
     assert warnings == ()
-    assert segment_reviews == ()
+    assert len(segment_reviews) == 1
+    assert segment_reviews[0].filing is filing
+    assert segment_reviews[0].inline_source is None
+    assert segment_reviews[0].native_source is native_source
+    assert segment_reviews[0].review is segment_assessment
     assert len(reviews) == 1
     assert reviews[0].filing is filing
     assert reviews[0].inline_source is None
@@ -339,6 +348,9 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(
     assert reviews[0].taxonomy_sources == (taxonomy_source,)
     assert reviews[0].review is assessment
     matcher.assert_called_once_with(inventory, taxonomy_document.data)
+    segment_matcher.assert_called_once_with(
+        inventory, assessment, units=(), taxonomy_data=taxonomy_document.data
+    )
 
 
 def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(
