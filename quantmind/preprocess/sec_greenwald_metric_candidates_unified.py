@@ -165,37 +165,46 @@ def map_sec_unified_greenwald_metric_candidates(
             )
         else:
             concept = next(
-                item for item in taxonomy.concepts if item.qname == qnames[0]
+                (item for item in taxonomy.concepts if item.qname in qnames),
+                None,
             )
-            namespace_status = _mapping_namespace_status(mapping, concept.qname)
-            actual_period = _period_type(evidence)
-            if namespace_status is not None:
-                status = namespace_status
+            if concept is None:
+                status = "taxonomy_concept_not_found"
                 local_warnings.append(
-                    "The taxonomy concept namespace does not verify the explicit mapping."
-                )
-            elif actual_period is None:
-                status = "period_type_unavailable"
-                local_warnings.append(
-                    "A resolved instant or duration context is required; forever "
-                    "or unresolved periods are not assigned a metric period type."
-                )
-            elif (
-                concept.period_type not in {"instant", "duration"}
-                or concept.period_type != mapping.period_type
-                or actual_period != mapping.period_type
-            ):
-                status = (
-                    "period_type_unavailable"
-                    if concept.period_type not in {"instant", "duration"}
-                    else "period_type_mismatch"
-                )
-                local_warnings.append(
-                    "Fact context period type does not agree with the explicit "
-                    "metric definition and taxonomy concept periodType."
+                    "The matched taxonomy QName has no corresponding concept record."
                 )
             else:
-                status = "mapped"
+                namespace_status = _mapping_namespace_status(
+                    mapping, concept.qname
+                )
+                actual_period = _period_type(evidence)
+                if namespace_status is not None:
+                    status = namespace_status
+                    local_warnings.append(
+                        "The taxonomy concept namespace does not verify the explicit mapping."
+                    )
+                elif actual_period is None:
+                    status = "period_type_unavailable"
+                    local_warnings.append(
+                        "A resolved instant or duration context is required; forever "
+                        "or unresolved periods are not assigned a metric period type."
+                    )
+                elif (
+                    concept.period_type not in {"instant", "duration"}
+                    or concept.period_type != mapping.period_type
+                    or actual_period != mapping.period_type
+                ):
+                    status = (
+                        "period_type_unavailable"
+                        if concept.period_type not in {"instant", "duration"}
+                        else "period_type_mismatch"
+                    )
+                    local_warnings.append(
+                        "Fact context period type does not agree with the explicit "
+                        "metric definition and taxonomy concept periodType."
+                    )
+                else:
+                    status = "mapped"
 
         candidates.append(
             SecUnifiedGreenwaldMetricCandidate(
