@@ -405,7 +405,9 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
             status="consistent",
             explanation="The same-period observations agree.",
         )
-        with self.assertRaisesRegex(TypeError, "must be GreenwaldAssetValueBridge"):
+        with self.assertRaisesRegex(
+            TypeError, "must be GreenwaldAssetValueBridge"
+        ):
             GreenwaldCaseBundleArtifact.from_model(
                 artifact_type="asset_value",
                 artifact_id="asset:cash",
