@@ -297,6 +297,10 @@ class GreenwaldResearchCase(BaseModel):
                     "unknown evidence"
                 )
 
+        assumption_names = [item.name for item in self.assumptions]
+        if len(assumption_names) != len(set(assumption_names)):
+            raise ValueError("assumption names must be unique")
+
         for assumption in self.assumptions:
             if (
                 assumption.as_of.tzinfo is None
