@@ -15,11 +15,11 @@ Read this before starting work. This file is intentionally short and points to c
 
 - Default branch: master
 - Baseline commit at plan creation: 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-- Current master after roadmap merge: e0af65ba65621611faa463e4a073d0cce9ce3201
-- At baseline there were no open PRs/issues. PR #266 (roadmap/task register) merged as e0af65ba65621611faa463e4a073d0cce9ce3201. PR #267 (bounded unified Greenwald SEC E2E) remains open.
+- Current master after full-flow E2E merge: 0fab8612e885ffdfa1287f776e102123567307bd
+- At baseline there were no open PRs/issues. PR #266 (roadmap/task register) merged as e0af65ba65621611faa463e4a073d0cce9ce3201. PR #267 (bounded unified Greenwald SEC E2E) merged as 0fab8612e885ffdfa1287f776e102123567307bd.
 - PR #231 and #232 are merged. PR #264 and #265 are closed without merge; their non-finite Decimal checks duplicated existing Pydantic behavior.
 - Core SEC collectors, unified Greenwald flow, evidence indexes, valuation primitives and offline tests exist.
-- The full live SEC E2E script previously exercised individual SEC collectors/dataset discovery. PR #267 adds a bounded full unified-flow run. Its first attempt exposed an archive-format compatibility gap: SEC Notes ZIP tables use .tsv names, while the parser accepted only .txt. PR #267 adds .tsv support and regression coverage. Its next run exposed a >131072-character SEC TXT field; a bounded 10 MB parser limit and regression test are now added. Current head c8b32b9a1167e21c9ff53b3237f5f701cc187851 is under CI/E2E; import ordering from the previous CI failure has been corrected. Refresh PR-title verification after the head stabilizes. Check the task register before acting.
+- The full live SEC E2E script previously exercised individual SEC collectors/dataset discovery. PR #267 adds a bounded full unified-flow run. Its first attempt exposed an archive-format compatibility gap: SEC Notes ZIP tables use .tsv names, while the parser accepted only .txt. PR #267 merged after exact-head CI, PR-title and SEC EDGAR E2E passed. The live unified flow verified 9 scoped source families, 67 source records with hashes, 7676 dossier records, 659 unified observations and 2497 comparisons. It exposed and fixed .tsv member support and a bounded 10 MB CSV field size for long TXT blocks. The AAPL issuer is only the existing SEC smoke fixture; no valuation inputs were created. Check the task register before acting.
 - Cross-artifact validation already exists in quantmind/knowledge/greenwald_validation.py with tests; audit integration rather than rebuilding the validator.
 - The KO case example is issuer-specific and hard-coded; do not treat it as a generic manifest or copy its issuer inputs.
 - LocalKnowledgeLibrary currently persists canonical BaseKnowledge and paper artifacts, not a complete Greenwald research bundle.
