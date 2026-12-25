@@ -1,4 +1,5 @@
 """Greenwald metric candidates across the unified SEC evidence index."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -89,7 +90,9 @@ def _taxonomy_concepts(
     )
     return (
         tuple(sorted({item.qname for item in concepts})),
-        tuple(sorted({item.source_url for item in concepts if item.source_url})),
+        tuple(
+            sorted({item.source_url for item in concepts if item.source_url})
+        ),
     )
 
 
@@ -118,9 +121,13 @@ def map_sec_unified_greenwald_metric_candidates(
     note concepts are resolved by exact local name only when unambiguous.
     Unresolved contexts, units and dimensions remain on the source evidence.
     """
-    definition_keys = [(item.taxonomy.casefold(), item.tag) for item in definitions]
+    definition_keys = [
+        (item.taxonomy.casefold(), item.tag) for item in definitions
+    ]
     if len(definition_keys) != len(set(definition_keys)):
-        raise ValueError("Metric definitions must not repeat an exact taxonomy/tag pair")
+        raise ValueError(
+            "Metric definitions must not repeat an exact taxonomy/tag pair"
+        )
     taxonomies = taxonomies_by_accession or {}
     candidates: list[SecUnifiedGreenwaldMetricCandidate] = []
     warnings = list(index.warnings)
@@ -157,7 +164,9 @@ def map_sec_unified_greenwald_metric_candidates(
                 "Multiple taxonomy QNames match this local concept name."
             )
         else:
-            concept = next(item for item in taxonomy.concepts if item.qname == qnames[0])
+            concept = next(
+                item for item in taxonomy.concepts if item.qname == qnames[0]
+            )
             namespace_status = _mapping_namespace_status(mapping, concept.qname)
             actual_period = _period_type(evidence)
             if namespace_status is not None:
