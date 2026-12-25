@@ -15,6 +15,7 @@ from quantmind.knowledge.greenwald import (
 )
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
+    GreenwaldAssetValueInput,
 )
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenario,
@@ -57,6 +58,22 @@ def _inputs():
             diluted_shares_unit="million shares",
             diluted_shares=Decimal("10"),
         ),
+        asset_inputs=[
+            GreenwaldAssetValueInput(
+                name="Property",
+                reported_value=Decimal("100"),
+                adjusted_value=Decimal("120"),
+                adjustment_rationale="Replacement cost estimate.",
+                evidence_ids=["sec:assets"],
+                adjustment_assumption_name="replacement_cost",
+            ),
+            GreenwaldAssetValueInput(
+                name="Cash",
+                reported_value=Decimal("30"),
+                adjusted_value=Decimal("30"),
+                evidence_ids=["sec:assets"],
+            ),
+        ],
         evidence_ids=["sec:assets", "sec:claims"],
         assumption_names=["replacement_cost"],
     )
