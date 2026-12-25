@@ -68,6 +68,55 @@ def _price(**overrides):
 
 
 class GreenwaldMarginOfSafetyTests(unittest.TestCase):
+    def test_market_price_rejects_blank_evidence_id(self):
+        for evidence_id in ("", "  "):
+            with self.subTest(evidence_id=evidence_id):
+                with self.assertRaisesRegex(
+                    ValidationError,
+                    "market-price evidence_id must not be blank",
+                ):
+                    _price(evidence_id=evidence_id)
+
+    def test_serialized_analysis_rejects_blank_and_duplicate_lineage(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        for field_name in ("valuation_evidence_ids", "assumption_names"):
+            with self.subTest(field_name=field_name, invalid="blank"):
+                payload = result.model_dump()
+                payload[field_name] = list(payload[field_name]) + ["  "]
+                with self.assertRaisesRegex(
+                    ValidationError,
+                    f"{field_name} must not contain blank values",
+                ):
+                    GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+            with self.subTest(field_name=field_name, invalid="duplicate"):
+                payload = result.model_dump()
+                payload[field_name] = list(payload[field_name]) + [
+                    payload[field_name][0]
+                ]
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must be unique"
+                ):
+                    GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+
+    def test_serialized_analysis_rejects_blank_market_price_evidence_id(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        payload = result.model_dump()
+        payload["market_price_evidence_id"] = "  "
+        with self.assertRaisesRegex(
+            ValidationError, "market_price_evidence_id must not be blank"
+        ):
+            GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+
     def test_computes_maximum_entry_and_discount(self):
         result = build_greenwald_margin_of_safety_analysis(
             _valuation(),
