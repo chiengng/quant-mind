@@ -38,7 +38,13 @@ def _bridge():
             diluted_shares=Decimal("10"),
         ),
         evidence_ids=["sec:operating-earnings"],
-        assumption_names=["tax", "maintenance", "cap_rate", "net_debt", "shares"],
+        assumption_names=[
+            "tax",
+            "maintenance",
+            "cap_rate",
+            "net_debt",
+            "shares",
+        ],
     )
 
 
