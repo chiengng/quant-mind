@@ -11,13 +11,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from quantmind.knowledge.greenwald import (
+from ._base import SourceRef
+from .greenwald import (
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
     GreenwaldExternalRequirement,
 )
-from quantmind.knowledge._base import SourceRef
-from quantmind.knowledge.greenwald_validation import GreenwaldValidationReport
+from .greenwald_validation import GreenwaldValidationReport
 
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
