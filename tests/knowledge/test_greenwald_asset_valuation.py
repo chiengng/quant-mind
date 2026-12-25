@@ -95,6 +95,44 @@ def _inputs():
 
 
 class GreenwaldAssetValueBridgeTests(unittest.TestCase):
+    def test_asset_input_rejects_blank_names_and_lineage(self):
+        base = {
+            "name": "Cash",
+            "reported_value": Decimal("40"),
+            "adjusted_value": Decimal("40"),
+            "evidence_ids": ["sec:cash"],
+        }
+        cases = [
+            ("name", "  ", "asset input name must not be blank"),
+            (
+                "evidence_ids",
+                ["  "],
+                "asset evidence_ids must not contain blank",
+            ),
+            (
+                "adjustment_assumption_name",
+                "  ",
+                "asset adjustment assumption name must not be blank",
+            ),
+        ]
+        for field_name, value, message in cases:
+            with self.subTest(field_name=field_name):
+                with self.assertRaisesRegex(ValueError, message):
+                    GreenwaldAssetValueInput(**{**base, field_name: value})
+
+    def test_adjusted_asset_rejects_blank_assumption_binding(self):
+        with self.assertRaisesRegex(
+            ValueError, "asset adjustment assumption name must not be blank"
+        ):
+            GreenwaldAssetValueInput(
+                name="Property and equipment",
+                reported_value=Decimal("100"),
+                adjusted_value=Decimal("135"),
+                adjustment_rationale="Independent estimate.",
+                evidence_ids=["sec:ppe"],
+                adjustment_assumption_name="  ",
+            )
+
     def test_builds_nav_and_preserves_lineage(self):
         bridge = build_greenwald_asset_value_bridge(**_inputs())
         self.assertEqual(bridge.valuation.adjusted_asset_value, Decimal("175"))
