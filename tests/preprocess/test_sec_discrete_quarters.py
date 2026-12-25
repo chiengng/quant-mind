@@ -237,10 +237,6 @@ class SecDiscreteQuarterTests(unittest.TestCase):
         self.assertEqual(result.candidates, ())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_53_week_445_fiscal_calendar_derives_quarters_without_calendar_year_assumptions(self):
         # A retail-style 53-week fiscal year: 2023-10-01 through 2024-10-05.
         q1 = fact(value="80", start=date(2023, 10, 1), end=date(2023, 12, 30),
@@ -289,3 +285,7 @@ if __name__ == "__main__":
                     fiscal_period="FY", form="10-K")
         result = derive_sec_discrete_quarter_candidates((stub,))
         self.assertEqual(result.candidates, ())
+
+
+if __name__ == "__main__":
+    unittest.main()
