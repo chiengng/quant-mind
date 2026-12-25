@@ -542,6 +542,52 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
                 ],
             )
 
+    def test_adjustment_assumption_unit_must_match_adjustment(self):
+        with self.assertRaisesRegex(ValidationError, "must use unit"):
+            GreenwaldAccountingNormalization(
+                **_provenance(),
+                company="Example Co",
+                evidence=[
+                    GreenwaldEvidenceReference(
+                        evidence_id="sec:operating-income",
+                        relationship="supports",
+                        interpretation="Reported operating income.",
+                    )
+                ],
+                assumptions=[
+                    GreenwaldAnalystAssumption(
+                        name="Cyclical margin adjustment",
+                        value="5",
+                        unit="USD thousands",
+                        rationale="Through-cycle analyst estimate.",
+                        as_of=datetime(2026, 12, 20, tzinfo=timezone.utc),
+                        source=SourceRef(
+                            kind="manual", uri="research://cycle-adjustment"
+                        ),
+                    )
+                ],
+                metrics=[
+                    GreenwaldNormalizedMetric(
+                        name="Operating earnings",
+                        reported_value=Decimal("100"),
+                        unit="USD millions",
+                        period="FY2025",
+                        evidence_ids=["sec:operating-income"],
+                        selection_rationale="Selected the filed annual statement.",
+                        adjustments=[
+                            GreenwaldAccountingAdjustment(
+                                description="Normalize cyclical margin",
+                                amount=Decimal("-5"),
+                                unit="USD millions",
+                                period="FY2025",
+                                rationale="Analyst through-cycle adjustment.",
+                                assumption_names=["Cyclical margin adjustment"],
+                            )
+                        ],
+                    )
+                ],
+            )
+
     def test_adjustment_must_match_metric_unit_and_period(self):
         with self.assertRaises(ValidationError):
             GreenwaldAccountingNormalization(
