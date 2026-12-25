@@ -468,6 +468,15 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
                         f"evidence={sorted(missing_evidence)}, "
                         f"assumptions={sorted(missing_assumptions)}"
                     )
+                if adjustment.evidence_ids and not any(
+                    item.evidence_id in adjustment.evidence_ids
+                    and item.relationship == "supports"
+                    for item in self.evidence
+                ):
+                    raise ValueError(
+                        "adjustment evidence requires at least one supporting "
+                        "evidence reference"
+                    )
                 for assumption_name in adjustment.assumption_names:
                     assumption = assumptions_by_name[assumption_name]
                     if (
