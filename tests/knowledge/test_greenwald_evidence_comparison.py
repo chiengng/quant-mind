@@ -299,19 +299,30 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 dimensions=((" ", "us-gaap:WaterMember", "Water"),),
             )
 
-
     def test_expanded_dimension_identity_matches_different_prefixes(self):
         left = _observation(
-            "prefix-a", "100", date(2025, 1, 1), date(2025, 12, 31),
-            dimensions=(("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),),
-        ).model_copy(update={
-            "dimension_identity": (
-                ("{http://fasb.org/us-gaap/2026}SegmentsAxis",
-                 "{https://example.com/issuer}NorthMember"),
-            )
-        })
+            "prefix-a",
+            "100",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+            dimensions=(
+                ("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),
+            ),
+        ).model_copy(
+            update={
+                "dimension_identity": (
+                    (
+                        "{http://fasb.org/us-gaap/2026}SegmentsAxis",
+                        "{https://example.com/issuer}NorthMember",
+                    ),
+                )
+            }
+        )
         right = _observation(
-            "prefix-b", "95", date(2025, 1, 1), date(2025, 12, 31),
+            "prefix-b",
+            "95",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
             dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "Northern"),),
         ).model_copy(update={
             "dimension_identity": (
@@ -326,11 +337,19 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
 
     def test_lexical_and_expanded_dimension_identity_are_not_mixed(self):
         lexical = _observation(
-            "lexical", "100", date(2025, 1, 1), date(2025, 12, 31),
-            dimensions=(("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),),
+            "lexical",
+            "100",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
+            dimensions=(
+                ("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),
+            ),
         )
         expanded = _observation(
-            "expanded", "95", date(2025, 1, 1), date(2025, 12, 31),
+            "expanded",
+            "95",
+            date(2025, 1, 1),
+            date(2025, 12, 31),
             dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "North"),),
         ).model_copy(update={
             "dimension_identity": (
