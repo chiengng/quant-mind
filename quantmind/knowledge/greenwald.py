@@ -470,11 +470,11 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
                     )
                 if adjustment.evidence_ids and not any(
                     item.evidence_id in adjustment.evidence_ids
-                    and item.relationship == "supports"
+                    and item.relationship != "context"
                     for item in self.evidence
                 ):
                     raise ValueError(
-                        "adjustment evidence requires at least one supporting "
+                        "adjustment evidence requires at least one substantive "
                         "evidence reference"
                     )
                 for assumption_name in adjustment.assumption_names:
