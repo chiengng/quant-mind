@@ -196,8 +196,8 @@ class SecGreenwaldDossier:
     filing_history: tuple[SecGreenwaldFilingRef, ...]
     comparison_candidates: tuple[SecGreenwaldComparisonCandidate, ...]
     coverage_report: SecEvidenceCoverageReport | None
-    coverage_refresh_diff: SecEvidenceRefreshDiff | None
     warnings: tuple[str, ...]
+    coverage_refresh_diff: SecEvidenceRefreshDiff | None = None
 
     @property
     def evidence_count(self) -> int:
