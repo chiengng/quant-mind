@@ -588,6 +588,51 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
                 ],
             )
 
+    def test_adjustment_evidence_requires_supporting_relationship(self):
+        for relationship in ("contradicts", "context"):
+            with self.subTest(relationship=relationship):
+                with self.assertRaisesRegex(
+                    ValidationError,
+                    "adjustment evidence requires at least one supporting",
+                ):
+                    GreenwaldAccountingNormalization(
+                        **_provenance(),
+                        company="Example Co",
+                        evidence=[
+                            GreenwaldEvidenceReference(
+                                evidence_id="sec:operating-income",
+                                relationship="supports",
+                                interpretation="Reported operating income.",
+                            ),
+                            GreenwaldEvidenceReference(
+                                evidence_id="sec:restructuring",
+                                relationship=relationship,
+                                interpretation="Restructuring disclosure.",
+                            ),
+                        ],
+                        assumptions=[],
+                        metrics=[
+                            GreenwaldNormalizedMetric(
+                                name="Operating earnings",
+                                reported_value=Decimal("100"),
+                                unit="USD millions",
+                                period="FY2025",
+                                evidence_ids=["sec:operating-income"],
+                                selection_rationale="Selected the filed annual statement.",
+                                adjustments=[
+                                    GreenwaldAccountingAdjustment(
+                                        description="Remove restructuring charge",
+                                        amount=Decimal("8"),
+                                        unit="USD millions",
+                                        period="FY2025",
+                                        rationale="Separately disclosed charge.",
+                                        evidence_ids=["sec:restructuring"],
+                                    )
+                                ],
+                            )
+                        ],
+                    )
+
     def test_adjustment_must_match_metric_unit_and_period(self):
         with self.assertRaises(ValidationError):
             GreenwaldAccountingNormalization(
