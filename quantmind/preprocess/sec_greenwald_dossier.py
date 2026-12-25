@@ -691,6 +691,12 @@ def _financial_records(
 ) -> list[SecGreenwaldEvidenceRecord]:
     records = []
     for ordinal, item in enumerate(index.evidence, start=1):
+        if _cik_key(item.issuer_cik) != _cik_key(issuer.cik):
+            raise ValueError(
+                "financial evidence records must refer to the same issuer CIK; "
+                f"expected {issuer.cik!r} ({issuer.name}), received "
+                f"{item.issuer_cik!r} ({item.issuer_name})"
+            )
         source_url, source_hash, retrieved_at = _source_values(item.source)
         records.append(
             _make_record(
