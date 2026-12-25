@@ -62,6 +62,8 @@ def inventory_inline_dimensional_facts(
     observations: list[SecDimensionalFactObservation] = []
     warnings = list(data.warnings)
     missing_context_refs: set[str] = set()
+    unit_ids = {unit.id for unit in data.units}
+    missing_unit_refs: set[str] = set()
 
     for fact in data.facts:
         if not fact.context_ref:
@@ -70,6 +72,8 @@ def inventory_inline_dimensional_facts(
         if context is None:
             missing_context_refs.add(fact.context_ref)
             continue
+        if fact.unit_ref and fact.unit_ref not in unit_ids:
+            missing_unit_refs.add(fact.unit_ref)
         if not context.dimensions:
             continue
         observations.append(
@@ -105,6 +109,12 @@ def inventory_inline_dimensional_facts(
             f"{len(missing_context_refs)} fact context reference(s) could not "
             "be resolved; those facts were not included in the dimensional "
             "inventory."
+        )
+    if missing_unit_refs:
+        warnings.append(
+            f"{len(missing_unit_refs)} fact unit reference(s) could not "
+            "be resolved; original unit references were retained and unit "
+            "comparability is unknown for those facts."
         )
     axes = tuple(
         sorted(
