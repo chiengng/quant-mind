@@ -83,6 +83,8 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
                 f" to {item.end_date.isoformat() if item.end_date else 'unknown'}"
             ),
             item.record_limit,
+            item.source_hashes,
+            item.source_urls,
             item.auto_discovered,
         )
         for item in case.source_families
@@ -96,6 +98,8 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
                 "Forms",
                 "Date range",
                 "Limit",
+                "Source hashes",
+                "Source URLs",
                 "Auto-discovered",
             ),
             source_rows,
@@ -239,7 +243,11 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
 
     lines.extend(["", "## Typed calculation and review artifacts", ""])
     if archive.artifacts:
+        references_by_id = {
+            reference.artifact_id: reference for reference in case.artifacts
+        }
         for artifact in archive.artifacts:
+            reference = references_by_id[artifact.artifact_id]
             payload = artifact.model_payload()
             payload_data = payload.model_dump(mode="json")
             evidence_ids = set(getattr(payload, "evidence_ids", ()))
@@ -266,6 +274,11 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
                     f"### {artifact.artifact_type}: {artifact.artifact_id}",
                     "",
                     f"- Content SHA-256: `{artifact.content_sha256}`",
+                    f"- Information cutoff: {_cell(reference.information_cutoff)}",
+                    f"- Reporting period: {_cell(reference.reporting_period)}",
+                    f"- Currency: {_cell(reference.currency)}",
+                    f"- Unit: {_cell(reference.unit)}",
+                    f"- Share unit: {_cell(reference.share_unit)}",
                     f"- Evidence IDs: {_cell(tuple(sorted(evidence_ids)))}",
                     f"- Assumption names: {_cell(tuple(sorted(assumption_names)))}",
                     "",
@@ -288,6 +301,7 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
                 item.artifact_id,
                 item.artifact_type,
                 item.content_sha256,
+                item.information_cutoff,
                 item.reporting_period,
                 item.currency,
                 item.unit,
@@ -301,6 +315,7 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
                     "Artifact ID",
                     "Type",
                     "SHA-256",
+                    "Information cutoff",
                     "Period",
                     "Currency",
                     "Unit",
