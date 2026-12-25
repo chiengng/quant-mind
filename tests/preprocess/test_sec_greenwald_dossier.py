@@ -312,6 +312,18 @@ def test_dossier_rejects_mixed_issuer_financial_records_inside_matching_index():
         )
 
 
+def test_dossier_rejects_mixed_issuer_narrative_record_inside_matching_index():
+    index = _narrative_index()
+    mismatched_section = replace(index.sections[0], issuer_cik="0000009999")
+    mismatched_index = replace(index, sections=(mismatched_section,))
+
+    with pytest.raises(ValueError, match="same issuer CIK"):
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            filing_narratives=mismatched_index,
+        )
+
+
 def test_insider_and_13f_dataset_association_limits_remain_explicit():
     submission = SecDatasetRow(
         (

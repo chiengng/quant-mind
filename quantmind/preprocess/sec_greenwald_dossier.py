@@ -735,6 +735,7 @@ def _narrative_records(
 ) -> list[SecGreenwaldEvidenceRecord]:
     records = []
     for ordinal, item in enumerate(index.sections, start=1):
+        _validate_issuer(issuer, [(item.issuer_cik, item.issuer_name)])
         topics: tuple[GreenwaldResearchTopic, ...] = tuple(
             mapped_topic
             for narrative_topic in item.topics
@@ -851,6 +852,7 @@ def _risk_records(
 ) -> list[SecGreenwaldEvidenceRecord]:
     records = []
     for ordinal, item in enumerate(index.leads, start=1):
+        _validate_issuer(issuer, [(item.issuer_cik, item.issuer_name)])
         source_url = item.source_url
         topics = _RISK_TOPIC_MAP.get(item.category, ("financial_risk",))
         records.append(
