@@ -25,11 +25,11 @@ from quantmind.knowledge.greenwald_franchise_value import (
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenarioResult,
 )
-from quantmind.knowledge.greenwald_valuation import (
-    GreenwaldEarningsPowerBridge,
-)
 from quantmind.knowledge.greenwald_validation import (
     build_greenwald_validation_report,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
 )
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldCriterionReadiness,
