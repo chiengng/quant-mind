@@ -163,7 +163,8 @@ class GreenwaldCaseBundleArchive(BaseModel):
             raise ValueError("bundle artifact IDs must be unique")
         if set(artifact_ids) != set(typed_references):
             raise ValueError(
-                "typed artifact payloads must cover exactly the typed manifest references"
+                "typed artifact payloads must cover exactly the "
+                "typed manifest references"
             )
 
         evidence_ids = {item.evidence_id for item in self.case.evidence}
@@ -171,40 +172,61 @@ class GreenwaldCaseBundleArchive(BaseModel):
         for artifact in self.artifacts:
             reference = typed_references[artifact.artifact_id]
             if artifact.artifact_type != reference.artifact_type:
-                raise ValueError("bundle artifact type does not match manifest reference")
+                raise ValueError(
+                    "bundle artifact type does not match manifest reference"
+                )
             if artifact.content_sha256 != reference.content_sha256:
-                raise ValueError("bundle artifact hash does not match manifest reference")
+                raise ValueError(
+                    "bundle artifact hash does not match manifest reference"
+                )
             payload = artifact.model_payload()
             company = getattr(payload, "company", None)
-            if company is not None and company.casefold() != self.case.issuer_name.casefold():
+            if (
+                company is not None
+                and company.casefold() != self.case.issuer_name.casefold()
+            ):
                 raise ValueError("bundle artifact company does not match case issuer")
             issuer_cik = getattr(payload, "issuer_cik", None)
             if issuer_cik is not None and issuer_cik != self.case.issuer_cik:
-                raise ValueError("bundle artifact issuer CIK does not match case issuer")
+                raise ValueError(
+                    "bundle artifact issuer CIK does not match case issuer"
+                )
             period = getattr(payload, "period", None)
             if (
                 period is not None
                 and reference.reporting_period is not None
                 and period != reference.reporting_period
             ):
-                raise ValueError("bundle artifact period does not match manifest reference")
+                raise ValueError(
+                    "bundle artifact period does not match manifest reference"
+                )
             unit = getattr(payload, "unit", None)
-            if unit is not None and reference.unit is not None and unit != reference.unit:
-                raise ValueError("bundle artifact unit does not match manifest reference")
+            if (
+                unit is not None
+                and reference.unit is not None
+                and unit != reference.unit
+            ):
+                raise ValueError(
+                    "bundle artifact unit does not match manifest reference"
+                )
             currency = getattr(payload, "currency", None)
             if (
                 currency is not None
                 and reference.currency is not None
                 and currency != reference.currency
             ):
-                raise ValueError("bundle artifact currency does not match manifest reference")
+                raise ValueError(
+                    "bundle artifact currency does not match manifest reference"
+                )
             share_unit = getattr(payload, "diluted_shares_unit", None)
             if (
                 share_unit is not None
                 and reference.share_unit is not None
                 and share_unit != reference.share_unit
             ):
-                raise ValueError("bundle artifact share unit does not match manifest reference")
+                raise ValueError(
+                    "bundle artifact share unit does not match manifest reference"
+                )
             artifact_evidence_ids = set(getattr(payload, "evidence_ids", ()))
             for field_name in ("left_evidence_id", "right_evidence_id"):
                 value = getattr(payload, field_name, None)
@@ -214,7 +236,9 @@ class GreenwaldCaseBundleArchive(BaseModel):
                 raise ValueError("bundle artifact references evidence absent from case")
             artifact_assumptions = set(getattr(payload, "assumption_names", ()))
             if not artifact_assumptions.issubset(assumption_names):
-                raise ValueError("bundle artifact references assumptions absent from case")
+                raise ValueError(
+                    "bundle artifact references assumptions absent from case"
+                )
         return self
 
     def canonical_json(self) -> str:
