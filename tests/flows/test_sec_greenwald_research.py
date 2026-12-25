@@ -302,7 +302,7 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(
     taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
     filing = SimpleNamespace(accession_number="0000000001-25-000002")
     native_document = SimpleNamespace(
-        filing=filing, data=SimpleNamespace(), source=native_source
+        filing=filing, data=SimpleNamespace(units=()), source=native_source
     )
     taxonomy_document = SimpleNamespace(
         filing=filing,
