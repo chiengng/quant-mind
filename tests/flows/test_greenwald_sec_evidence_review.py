@@ -1,4 +1,5 @@
 """End-to-end unified SEC evidence to Greenwald review tests."""
+from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -121,11 +122,9 @@ def test_review_pipeline_exposes_custom_taxonomy_label_leads_without_mapping():
         "inline_xbrl",
         "100",
     )
-    evidence = evidence.__class__(
-        **{
-            **evidence.__dict__,
-            "concept": "{https://issuer.example/taxonomy}AdjustedRevenue",
-        }
+    evidence = replace(
+        evidence,
+        concept="{https://issuer.example/taxonomy}AdjustedRevenue",
     )
     taxonomy = TaxonomyData(
         schema_urls=("https://example.test/issuer.xsd",),
