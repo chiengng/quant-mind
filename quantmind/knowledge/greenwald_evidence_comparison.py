@@ -145,9 +145,16 @@ def compare_greenwald_evidence(
             )
             delta = None
             percentage_change = None
-        elif left.period_kind == "duration" and not (
-            left.period_end < right.period_start
-            or right.period_end < left.period_start
+        elif (
+            left.period_kind == "duration"
+            and left.period_start is not None
+            and left.period_end is not None
+            and right.period_start is not None
+            and right.period_end is not None
+            and not (
+                left.period_end < right.period_start
+                or right.period_end < left.period_start
+            )
         ):
             status = "not_comparable"
             explanation = (
