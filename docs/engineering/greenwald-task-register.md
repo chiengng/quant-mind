@@ -32,7 +32,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 
 ## Active work claims
 
-No implementation task is currently claimed. G-AUTO-01, G-AUTO-02, G-AUTO-03, G-AUTO-05, G-AUTO-06, G-AUTO-07 and G-AUTO-08 are Done. G-AUTO-04 remains blocked pending provider/scope approval.
+G-AUTO-09 deterministic case report rendering is active on feat/greenwald-case-report-v2. G-AUTO-04 remains blocked pending provider/scope approval. Completed tasks: G-AUTO-01, G-AUTO-02, G-AUTO-03, G-AUTO-05, G-AUTO-06, G-AUTO-07 and G-AUTO-08.
 
 
 - PR #275 merged case assembly as 65b1019be1bbc2119c792058d4511d0fa4ca9ad2 from tested head f73dde93581bb5a93607c6d0689a1af784fab05b; exact-head CI, PR-title and bounded SEC EDGAR E2E passed.
