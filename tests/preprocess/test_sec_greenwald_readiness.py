@@ -33,11 +33,11 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
 )
-from quantmind.preprocess.sec_greenwald_readiness import (
-    assess_sec_greenwald_readiness,
-)
 from quantmind.preprocess.sec_fact_version_history import (
     index_sec_fact_version_history,
+)
+from quantmind.preprocess.sec_greenwald_readiness import (
+    assess_sec_greenwald_readiness,
 )
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
