@@ -23,7 +23,7 @@ class GreenwaldMarketPriceObservation(BaseModel):
     company: str = Field(min_length=1)
     as_of: datetime
     price_per_share: Decimal = Field(gt=0)
-    currency: str = Field(min_length=3, max_length=3)
+    currency: str = Field(pattern=r"^[A-Za-z]{3}$")
     source: SourceRef
     evidence_id: str = Field(min_length=1)
 
@@ -41,7 +41,7 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
     # Optional for backwards compatibility; None means the legacy same-cutoff case.
     market_price_as_of: datetime | None = None
     reference_basis: Literal["reproduction", "earnings_power"]
-    currency: str = Field(min_length=3, max_length=3)
+    currency: str = Field(pattern=r"^[A-Za-z]{3}$")
     market_price_per_share: Decimal = Field(gt=0)
     reference_value_per_share: Decimal
     required_margin_of_safety: Decimal = Field(ge=0, le=1)
