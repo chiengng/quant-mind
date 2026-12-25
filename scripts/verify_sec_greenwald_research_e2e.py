@@ -27,7 +27,9 @@ def _assert_source_hashes(name: str, sources: tuple[object, ...]) -> int:
         url = getattr(source, "url", None)
         sha256 = getattr(source, "sha256", None)
         if url and not re.fullmatch(r"[0-9a-f]{64}", str(sha256 or "")):
-            raise AssertionError(f"{name} source is missing a valid SHA-256: {url}")
+            raise AssertionError(
+                f"{name} source is missing a valid SHA-256: {url}"
+            )
     return len(sources)
 
 
@@ -143,15 +145,25 @@ async def main() -> int:
 
     cik = bundle.issuer.cik.zfill(10)
     if bundle.financials.issuer.cik.zfill(10) != cik:
-        raise AssertionError("Company Facts issuer does not match bundle issuer")
+        raise AssertionError(
+            "Company Facts issuer does not match bundle issuer"
+        )
     if bundle.dossier.issuer_cik.zfill(10) != cik:
-        raise AssertionError("Greenwald dossier issuer does not match bundle issuer")
+        raise AssertionError(
+            "Greenwald dossier issuer does not match bundle issuer"
+        )
     if bundle.readiness.issuer_cik.zfill(10) != cik:
-        raise AssertionError("Readiness report issuer does not match bundle issuer")
+        raise AssertionError(
+            "Readiness report issuer does not match bundle issuer"
+        )
     if bundle.review_bundle.issuer_cik != cik:
-        raise AssertionError("Review bundle issuer does not match bundle issuer")
+        raise AssertionError(
+            "Review bundle issuer does not match bundle issuer"
+        )
     if bundle.coverage_report.issuer_cik.zfill(10) != cik:
-        raise AssertionError("Coverage report issuer does not match bundle issuer")
+        raise AssertionError(
+            "Coverage report issuer does not match bundle issuer"
+        )
 
     expected_families = {
         "company_facts_and_submissions",
@@ -175,25 +187,36 @@ async def main() -> int:
             raise AssertionError(
                 f"{scope.source_family} has a negative collection count"
             )
-        if scope.record_limit is not None and scope.records_collected > scope.record_limit:
+        if (
+            scope.record_limit is not None
+            and scope.records_collected > scope.record_limit
+        ):
             raise AssertionError(
                 f"{scope.source_family} exceeded its configured record limit"
             )
 
-    if not re.fullmatch(r"[0-9a-f]{64}", bundle.coverage_report.snapshot_sha256):
+    if not re.fullmatch(
+        r"[0-9a-f]{64}", bundle.coverage_report.snapshot_sha256
+    ):
         raise AssertionError("Coverage snapshot is missing a valid SHA-256")
     if bundle.dossier.coverage_report is None:
         raise AssertionError("Dossier does not retain its coverage report")
     if bundle.dossier.coverage_report.snapshot_sha256 != (
         bundle.coverage_report.snapshot_sha256
     ):
-        raise AssertionError("Dossier and coverage snapshot hashes do not match")
+        raise AssertionError(
+            "Dossier and coverage snapshot hashes do not match"
+        )
     if bundle.readiness.coverage_snapshot_sha256 != (
         bundle.coverage_report.snapshot_sha256
     ):
-        raise AssertionError("Readiness and coverage snapshot hashes do not match")
+        raise AssertionError(
+            "Readiness and coverage snapshot hashes do not match"
+        )
     if bundle.review_bundle.readiness != bundle.readiness:
-        raise AssertionError("Review bundle does not retain the final readiness report")
+        raise AssertionError(
+            "Review bundle does not retain the final readiness report"
+        )
 
     source_groups = (
         ("company facts", bundle.financials.sources),
