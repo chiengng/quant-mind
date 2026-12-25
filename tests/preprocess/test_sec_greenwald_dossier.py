@@ -326,11 +326,7 @@ def test_dossier_rejects_mixed_issuer_narrative_record_inside_matching_index():
         index_sec_greenwald_dossier(
             issuer=ISSUER,
             filing_narratives=mismatched_index,
-        )
-
-
-
-def _table_index(*, table_cik: str, footnote_cik: str) -> SecFilingTableIndex:
+        )\n\n\ndef _table_index(*, table_cik: str, footnote_cik: str) -> SecFilingTableIndex:
     source_record = _narrative_index().sections[0]
     table = SecFilingTableEvidence(
         table_id="table-1",
@@ -403,6 +399,7 @@ def test_dossier_rejects_mixed_issuer_table_and_footnote_records(
                 table_cik=table_cik, footnote_cik=footnote_cik
             ),
         )
+
 
 def test_insider_and_13f_dataset_association_limits_remain_explicit():
     submission = SecDatasetRow(
