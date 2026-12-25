@@ -54,7 +54,9 @@ def _dimension_context(
     dimensions: tuple[tuple[str, str, str], ...],
 ) -> tuple[tuple[str, str], ...]:
     """Return dimensional identity, excluding display labels."""
-    return tuple(sorted((axis.strip(), member.strip()) for axis, member, _ in dimensions))
+    return tuple(
+        sorted((axis.strip(), member.strip()) for axis, member, _ in dimensions)
+    )
 
 
 class GreenwaldEvidenceComparison(BaseModel):
