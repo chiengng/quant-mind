@@ -104,7 +104,11 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         }
         cases = [
             ("name", "  ", "asset input name must not be blank"),
-            ("evidence_ids", ["  "], "asset evidence_ids must not contain blank"),
+            (
+                "evidence_ids",
+                ["  "],
+                "asset evidence_ids must not contain blank",
+            ),
             (
                 "adjustment_assumption_name",
                 "  ",
