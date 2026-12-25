@@ -59,7 +59,6 @@ class SecDimensionalTaxonomyAssessment:
     period_start: str | None
     period_end: str | None
     period_instant: str | None
-    period_forever: bool
     dimension: SecDimensionalMember
     status: DimensionAssessmentStatus
     matches: tuple[SecDimensionalTaxonomyMatch, ...]

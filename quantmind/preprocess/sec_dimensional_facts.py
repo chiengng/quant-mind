@@ -36,7 +36,6 @@ class SecDimensionalFactObservation:
     period_start: str | None
     period_end: str | None
     period_instant: str | None
-    period_forever: bool
     dimensions: tuple[SecDimensionalMember, ...]
     period_forever: bool = False
 
