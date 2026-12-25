@@ -189,6 +189,13 @@ class GreenwaldEvidenceReference(BaseModel):
     relationship: Literal["supports", "contradicts", "context"]
     interpretation: str = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def require_nonblank_reference(self) -> "GreenwaldEvidenceReference":
+        for field_name in ("evidence_id", "interpretation"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"{field_name} must not be blank")
+        return self
+
 
 class GreenwaldDerivedValue(BaseModel):
     """A reproducible calculation linked to its underlying dossier evidence."""
@@ -205,6 +212,12 @@ class GreenwaldDerivedValue(BaseModel):
     @model_validator(mode="after")
     def require_unique_inputs(self) -> "GreenwaldDerivedValue":
         """Reject duplicate source references in a derived calculation."""
+        for field_name in ("name", "unit", "formula", "period"):
+            value = getattr(self, field_name)
+            if value is not None and not value.strip():
+                raise ValueError(f"{field_name} must not be blank")
+        if any(not value.strip() for value in self.input_evidence_ids):
+            raise ValueError("input_evidence_ids must not contain blank values")
         if len(self.input_evidence_ids) != len(set(self.input_evidence_ids)):
             raise ValueError("input_evidence_ids must be unique")
         return self
@@ -222,6 +235,14 @@ class GreenwaldAnalystAssumption(BaseModel):
     as_of: datetime
     source: SourceRef
 
+    @model_validator(mode="after")
+    def require_nonblank_assumption_fields(self) -> "GreenwaldAnalystAssumption":
+        for field_name in ("name", "value", "rationale", "unit"):
+            value = getattr(self, field_name)
+            if value is not None and not value.strip():
+                raise ValueError(f"{field_name} must not be blank")
+        return self
+
 
 class GreenwaldExternalRequirement(BaseModel):
     """An external research requirement and its resolution state."""
@@ -236,6 +257,11 @@ class GreenwaldExternalRequirement(BaseModel):
     @model_validator(mode="after")
     def require_evidence_when_provided(self) -> "GreenwaldExternalRequirement":
         """Require traceable evidence before marking a requirement provided."""
+        for field_name in ("description", "reason"):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"{field_name} must not be blank")
+        if any(not value.strip() for value in self.evidence_ids):
+            raise ValueError("evidence_ids must not contain blank values")
         if self.status == "provided" and not self.evidence_ids:
             raise ValueError(
                 "evidence_ids are required when status is 'provided'"
