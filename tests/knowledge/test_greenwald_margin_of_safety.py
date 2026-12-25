@@ -77,6 +77,26 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
                 ):
                     _price(evidence_id=evidence_id)
 
+    def test_market_price_rejects_blank_company(self):
+        with self.assertRaisesRegex(
+            ValidationError, "market-price company must not be blank"
+        ):
+            _price(company="  ")
+
+    def test_serialized_analysis_rejects_blank_company(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        payload = result.model_dump()
+        payload["company"] = "  "
+        with self.assertRaisesRegex(
+            ValidationError, "margin-of-safety company must not be blank"
+        ):
+            GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+
     def test_serialized_analysis_rejects_blank_and_duplicate_lineage(self):
         result = build_greenwald_margin_of_safety_analysis(
             _valuation(),
