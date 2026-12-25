@@ -147,7 +147,9 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
             source = Path(directory) / "case.json"
             export_greenwald_case_bundle(case, source)
             with self.assertRaisesRegex(ValueError, "expected SHA-256"):
-                load_greenwald_case_bundle(source, expected_case_sha256="0" * 64)
+                load_greenwald_case_bundle(
+                    source, expected_case_sha256="0" * 64
+                )
 
 
 if __name__ == "__main__":
