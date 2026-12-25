@@ -107,6 +107,86 @@ class GreenwaldValuationTests(unittest.TestCase):
                 evidence_ids=["  "],
             )
 
+    def test_accounting_and_valuation_decimals_reject_non_finite_values(self):
+        with self.assertRaisesRegex(ValidationError, "value must be finite"):
+            GreenwaldDerivedValue(
+                name="EBIT",
+                value=Decimal("NaN"),
+                unit="USD millions",
+                formula="reported value",
+                input_evidence_ids=["sec:ebit"],
+            )
+
+        with self.assertRaisesRegex(ValidationError, "amount must be finite"):
+            GreenwaldAccountingAdjustment(
+                description="Adjustment",
+                amount=Decimal("Infinity"),
+                unit="USD millions",
+                period="FY2025",
+                rationale="Explicitly sourced adjustment.",
+                evidence_ids=["sec:expense"],
+            )
+
+        with self.assertRaisesRegex(ValidationError, "reported_value must be finite"):
+            GreenwaldNormalizedMetric(
+                name="Operating earnings",
+                reported_value=Decimal("NaN"),
+                unit="USD millions",
+                period="FY2025",
+                evidence_ids=["sec:operating-income"],
+                selection_rationale="Selected the filed annual statement.",
+            )
+
+        with self.assertRaisesRegex(ValidationError, "amount must be finite"):
+            EarningsAdjustment(
+                description="Adjustment",
+                amount=Decimal("Infinity"),
+                rationale="Explicitly documented.",
+            )
+
+        with self.assertRaisesRegex(
+            ValidationError, "reported_operating_earnings must be finite"
+        ):
+            EarningsPowerValuation(
+                **_provenance(),
+                company="Example Co",
+                reported_operating_earnings=Decimal("Infinity"),
+                normalized_tax_rate=Decimal("0.25"),
+                maintenance_capex_after_tax=Decimal("10"),
+                capitalization_rate=Decimal("0.10"),
+                net_debt=Decimal("0"),
+                diluted_shares=Decimal("10"),
+            )
+
+        with self.assertRaises(ValidationError):
+            AssetValueLine(
+                name="Cash",
+                reported_value=Decimal("Infinity"),
+                adjusted_value=Decimal("Infinity"),
+            )
+
+        with self.assertRaisesRegex(
+            ValidationError, "total_liabilities must be finite"
+        ):
+            AssetValuation(
+                **_provenance(),
+                company="Example Co",
+                period="FY2025",
+                valuation_basis="liquidation",
+                business_viability="viable",
+                unit="USD millions",
+                diluted_shares_unit="million shares",
+                assets=[
+                    AssetValueLine(
+                        name="Cash",
+                        reported_value=Decimal("10"),
+                        adjusted_value=Decimal("10"),
+                    )
+                ],
+                total_liabilities=Decimal("Infinity"),
+                diluted_shares=Decimal("1"),
+            )
+
     def test_asset_and_earnings_valuations_reject_blank_company(self):
         asset_values = {
             **_provenance(),
