@@ -375,9 +375,7 @@ class GreenwaldAccountingAdjustment(BaseModel):
         """Require evidence or an explicit analyst assumption for each adjustment."""
         for field_name in ("description", "unit", "period", "rationale"):
             if not getattr(self, field_name).strip():
-                raise ValueError(
-                    f"adjustment {field_name} must not be blank"
-                )
+                raise ValueError(f"adjustment {field_name} must not be blank")
         for field_name in ("evidence_ids", "assumption_names"):
             values = getattr(self, field_name)
             if any(not value.strip() for value in values):
@@ -418,9 +416,13 @@ class GreenwaldNormalizedMetric(BaseModel):
         """Keep adjustments on the target basis and retain the base period."""
         for field_name in ("name", "unit", "period", "selection_rationale"):
             if not getattr(self, field_name).strip():
-                raise ValueError(f"normalized metric {field_name} must not be blank")
+                raise ValueError(
+                    f"normalized metric {field_name} must not be blank"
+                )
         if any(not value.strip() for value in self.evidence_ids):
-            raise ValueError("metric evidence_ids must not contain blank values")
+            raise ValueError(
+                "metric evidence_ids must not contain blank values"
+            )
         if len(self.evidence_ids) != len(set(self.evidence_ids)):
             raise ValueError("metric evidence_ids must be unique")
         if (
