@@ -239,6 +239,29 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 period_kind="instant",
             )
 
+    def test_duplicate_dimension_axes_are_rejected(self):
+        with self.assertRaisesRegex(ValidationError, "one member per axis"):
+            _observation(
+                "duplicate-axis",
+                "100",
+                date(2025, 1, 1),
+                date(2025, 12, 31),
+                dimensions=(
+                    ("us-gaap:ProductAxis", "us-gaap:WaterMember", "Water"),
+                    ("us-gaap:ProductAxis", "us-gaap:CoffeeMember", "Coffee"),
+                ),
+            )
+
+    def test_blank_dimension_axis_or_member_is_rejected(self):
+        with self.assertRaisesRegex(ValidationError, "must not be blank"):
+            _observation(
+                "blank-axis",
+                "100",
+                date(2025, 1, 1),
+                date(2025, 12, 31),
+                dimensions=((" ", "us-gaap:WaterMember", "Water"),),
+            )
+
     def test_duplicate_evidence_ids_are_rejected(self):
         observation = _observation(
             "same",
