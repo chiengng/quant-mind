@@ -17,14 +17,14 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceArtifactFingerprint,
     SecEvidenceCoverageReport,
 )
+from quantmind.preprocess.sec_filing_narratives import (
+    SecFilingNarrativeIndex,
+    SecFilingNarrativeSection,
+)
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingFootnoteEvidence,
     SecFilingTableEvidence,
     SecFilingTableIndex,
-)
-from quantmind.preprocess.sec_filing_narratives import (
-    SecFilingNarrativeIndex,
-    SecFilingNarrativeSection,
 )
 from quantmind.preprocess.sec_financial_statement_notes import SecDatasetRow
 from quantmind.preprocess.sec_greenwald_dossier import (
