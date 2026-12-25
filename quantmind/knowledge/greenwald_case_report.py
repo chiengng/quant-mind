@@ -34,8 +34,7 @@ def _table(headers: tuple[str, ...], rows: list[tuple[Any, ...]]) -> list[str]:
         "| " + " | ".join("---" for _ in headers) + " |",
     ]
     lines.extend(
-        "| " + " | ".join(_cell(value) for value in row) + " |"
-        for row in rows
+        "| " + " | ".join(_cell(value) for value in row) + " |" for row in rows
     )
     return lines
 
@@ -117,7 +116,9 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
     ]
     if evidence_rows:
         lines.extend(
-            _table(("Evidence ID", "Relationship", "Interpretation"), evidence_rows)
+            _table(
+                ("Evidence ID", "Relationship", "Interpretation"), evidence_rows
+            )
         )
     else:
         lines.append("No evidence references supplied.")
@@ -217,7 +218,13 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
     if issue_rows:
         lines.extend(
             _table(
-                ("Issue ID", "State", "Description", "Source family", "Evidence IDs"),
+                (
+                    "Issue ID",
+                    "State",
+                    "Description",
+                    "Source family",
+                    "Evidence IDs",
+                ),
                 issue_rows,
             )
         )
@@ -238,7 +245,13 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
     if market_rows:
         lines.extend(
             _table(
-                ("Observed at", "Price", "Currency", "Source URI", "Source SHA-256"),
+                (
+                    "Observed at",
+                    "Price",
+                    "Currency",
+                    "Source URI",
+                    "Source SHA-256",
+                ),
                 market_rows,
             )
         )
