@@ -91,9 +91,10 @@ class SecGreenwaldDimensionalReview:
     """One filing's dimensional review with its filing and taxonomy sources."""
 
     filing: SecFiling
-    inline_source: SecSource
+    inline_source: SecSource | None
     taxonomy_sources: tuple[SecSource, ...]
     review: SecDimensionalTaxonomyReview
+    native_source: SecSource | None = None
 
 
 @dataclass(frozen=True, slots=True)
