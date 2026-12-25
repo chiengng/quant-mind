@@ -561,6 +561,7 @@ async def collect_sec_greenwald_research(
     readiness = assess_sec_greenwald_readiness(
         dossier,
         metric_candidates=metric_candidates,
+        unified_metric_candidates=unified_evidence_review.metric_review,
         segment_disclosures=tuple(item.review for item in segment_reviews),
         segment_table_indexes=(filing_tables,),
         asset_claim_table_indexes=(filing_tables,),
@@ -577,6 +578,7 @@ async def collect_sec_greenwald_research(
         capital_structure_risk=capital_structure_risk,
         dimensional_taxonomy=dimensional_reviews,
         metric_candidates=metric_candidates,
+        unified_metric_candidates=unified_evidence_review.metric_review,
         margin_review=margin_review,
         segment_disclosures=segment_reviews,
         segment_table_indexes=(filing_tables,),
