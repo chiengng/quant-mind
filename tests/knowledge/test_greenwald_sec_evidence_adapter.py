@@ -211,3 +211,33 @@ def test_inline_unresolved_numeric_transform_is_excluded():
     )
     assert result.observations == ()
     assert "validated Decimal transformation" in result.exclusions[0].reason
+
+
+def test_adapter_uses_explicit_instant_metric_mapping_for_note_end_date():
+    evidence = _evidence(
+        evidence_id="note-instant",
+        source_kind="financial_statement_notes",
+        period_start=None,
+        period_end="2025-12-31",
+        period_instant=None,
+        context_ref=None,
+    )
+    instant_mapping = replace(
+        DEFAULT_METRIC_DEFINITIONS[0],
+        metric="total_assets",
+        tag="Assets",
+        period_type="instant",
+    )
+    candidate = replace(
+        _review(evidence).candidates[0],
+        metric="total_assets",
+        mapping=instant_mapping,
+    )
+    review = SecUnifiedGreenwaldMetricCandidateReview(
+        candidates=(candidate,),
+        warnings=(),
+    )
+    result = adapt_sec_metric_candidates_for_greenwald_comparison(review)
+    assert result.observations[0].period_kind == "instant"
+    assert result.observations[0].period_start.isoformat() == "2025-12-31"
+    assert result.observations[0].period_end.isoformat() == "2025-12-31"
