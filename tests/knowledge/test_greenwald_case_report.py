@@ -123,7 +123,9 @@ def _archive() -> GreenwaldCaseBundleArchive:
                     unresolved_comparison_ids=("cash-period-change",),
                     quantitative_artifacts=("comparison:cash-period-change",),
                     external_research_required=True,
-                    limitations=("Maintenance capex is not yet independently reviewed.",),
+                    limitations=(
+                        "Maintenance capex is not yet independently reviewed.",
+                    ),
                 ),
             ),
         ),
@@ -202,14 +204,20 @@ class GreenwaldCaseReportTests(unittest.TestCase):
         self.assertIn("research://market-price/example", report)
         self.assertIn("c" * 64, report)
         self.assertIn("Company facts returned zero records in this scope.", report)
-        self.assertIn("https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json", report)
+        self.assertIn(
+            "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
+            report,
+        )
         self.assertIn("d" * 64, report)
         self.assertIn("SEC collection retained a warning.", report)
 
     def test_report_does_not_add_valuation_conclusions(self):
         report = render_greenwald_case_report(_archive())
 
-        self.assertIn("performs no calculations, issuer selection or accounting judgments", report)
+        self.assertIn(
+            "performs no calculations, issuer selection or accounting judgments",
+            report,
+        )
         self.assertNotIn("BUY", report)
         self.assertNotIn("SELL", report)
 
