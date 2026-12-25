@@ -371,7 +371,6 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             )
         )
 
-
     def test_xbrl_unit_without_resolved_measure_qname_is_not_comparable(self):
         original = _inline()
         document = original.documents[0]
