@@ -144,6 +144,26 @@ class GreenwaldEvidenceReviewTests(unittest.TestCase):
         ):
             type(review).model_validate(payload)
 
+    def test_deserialized_review_rejects_omitted_conflict_from_unresolved_ids(
+        self,
+    ):
+        review = build_greenwald_evidence_review(
+            _normalization(),
+            [
+                _observation("fact:fy25", "100", 2025),
+                _observation("filing:fy25", "95", 2025),
+            ],
+        )
+        payload = review.model_dump()
+        payload["unresolved_comparison_ids"] = ["comparison:previous-review"]
+        payload["normalization"]["unresolved_comparison_ids"] = [
+            "comparison:previous-review"
+        ]
+        with self.assertRaisesRegex(
+            ValueError, "must include every conflict or non-comparable"
+        ):
+            type(review).model_validate(payload)
+
     def test_review_round_trips(self):
         review = build_greenwald_evidence_review(
             _normalization(),
