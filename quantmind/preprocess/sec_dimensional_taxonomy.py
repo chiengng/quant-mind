@@ -65,6 +65,7 @@ class SecDimensionalTaxonomyAssessment:
     matches: tuple[SecDimensionalTaxonomyMatch, ...]
     taxonomy_source_urls: tuple[str, ...]
     warnings: tuple[str, ...]
+    period_forever: bool = False
 
 
 @dataclass(frozen=True, slots=True)

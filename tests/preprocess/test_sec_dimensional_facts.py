@@ -128,6 +128,7 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
         self.assertIsNone(observation.period_end)
         self.assertIsNone(observation.period_instant)
 
+
     def test_inventory_does_not_invent_values_or_drop_nil_facts(self):
         context = InlineXbrlContext(
             id="nil-context",

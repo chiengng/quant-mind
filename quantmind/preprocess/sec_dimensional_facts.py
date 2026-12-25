@@ -38,6 +38,7 @@ class SecDimensionalFactObservation:
     period_instant: str | None
     period_forever: bool
     dimensions: tuple[SecDimensionalMember, ...]
+    period_forever: bool = False
 
 
 @dataclass(frozen=True, slots=True)
