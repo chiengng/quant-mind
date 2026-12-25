@@ -189,12 +189,17 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
                 forms=("10-K", "10-K"),
             )
 
-        with self.assertRaisesRegex(ValidationError, "source_urls must be unique"):
+        with self.assertRaisesRegex(
+            ValidationError, "source_urls must be unique"
+        ):
             GreenwaldCaseSourceFamily(
                 source_family="filing_archive",
                 status="collected",
                 records_collected=0,
-                source_urls=("https://sec.example/filing", "https://sec.example/filing"),
+                source_urls=(
+                    "https://sec.example/filing",
+                    "https://sec.example/filing",
+                ),
             )
 
     def test_rejects_artifact_from_another_issuer_or_cutoff(self):
