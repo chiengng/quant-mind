@@ -333,34 +333,59 @@ def test_dossier_rejects_mixed_issuer_narrative_record_inside_matching_index():
 def _table_index(*, table_cik: str, footnote_cik: str) -> SecFilingTableIndex:
     source_record = _narrative_index().sections[0]
     table = SecFilingTableEvidence(
-        table_id="table-1", issuer_cik=table_cik, issuer_name=ISSUER.name,
-        accession_number="0000001234-25-000001", form="10-K",
-        filing_date="2025-02-15", report_date="2024-12-31",
-        filename="annual.htm", source_format="html", table_order=1,
-        element_id="table-1", source_line_start=10, source_line_end=20,
-        section_id=None, section_line_start=None, section_line_end=None,
-        caption="Debt", summary=None, rows=(), truncated=False,
+        table_id="table-1",
+        issuer_cik=table_cik,
+        issuer_name=ISSUER.name,
+        accession_number="0000001234-25-000001",
+        form="10-K",
+        filing_date="2025-02-15",
+        report_date="2024-12-31",
+        filename="annual.htm",
+        source_format="html",
+        table_order=1,
+        element_id="table-1",
+        source_line_start=10,
+        source_line_end=20,
+        section_id=None,
+        section_line_start=None,
+        section_line_end=None,
+        caption="Debt",
+        summary=None,
+        rows=(),
+        truncated=False,
         source_url="https://www.sec.gov/Archives/edgar/data/1234/annual.htm",
         source_sha256="b" * 64,
         source_retrieved_at="2026-12-20T10:00:00+00:00",
         source_record=source_record,
     )
     footnote = SecFilingFootnoteEvidence(
-        footnote_id="fn-1", issuer_cik=footnote_cik, issuer_name=ISSUER.name,
-        accession_number="0000001234-25-000001", form="10-K",
-        filing_date="2025-02-15", report_date="2024-12-31",
-        filename="annual.htm", source_format="html",
-        text="Debt maturity details.", element_id="fn-1",
-        source_line_start=21, source_line_end=22,
-        section_id=None, section_line_start=None, section_line_end=None,
+        footnote_id="fn-1",
+        issuer_cik=footnote_cik,
+        issuer_name=ISSUER.name,
+        accession_number="0000001234-25-000001",
+        form="10-K",
+        filing_date="2025-02-15",
+        report_date="2024-12-31",
+        filename="annual.htm",
+        source_format="html",
+        text="Debt maturity details.",
+        element_id="fn-1",
+        source_line_start=21,
+        source_line_end=22,
+        section_id=None,
+        section_line_start=None,
+        section_line_end=None,
         source_url="https://www.sec.gov/Archives/edgar/data/1234/annual.htm",
         source_sha256="b" * 64,
         source_retrieved_at="2026-12-20T10:00:00+00:00",
         source_record=source_record,
     )
     return SecFilingTableIndex(
-        issuer_cik=ISSUER.cik, issuer_name=ISSUER.name,
-        tables=(table,), footnotes=(footnote,), warnings=(),
+        issuer_cik=ISSUER.cik,
+        issuer_name=ISSUER.name,
+        tables=(table,),
+        footnotes=(footnote,),
+        warnings=(),
     )
 
 
@@ -378,8 +403,6 @@ def test_dossier_rejects_mixed_issuer_table_and_footnote_records(
                 table_cik=table_cik, footnote_cik=footnote_cik
             ),
         )
-
-
 
 def test_insider_and_13f_dataset_association_limits_remain_explicit():
     submission = SecDatasetRow(
