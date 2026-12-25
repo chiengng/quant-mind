@@ -156,26 +156,16 @@ _XBRLI_NAMESPACE = "http://www.xbrl.org/2003/instance"
 _ISO4217_NAMESPACE = "http://www.xbrl.org/2003/iso4217"
 
 
-def _unit_measure_token(
-    lexical: str | None, expanded: str | None
-) -> str | None:
-    """Return a stable token for a known standard measure or exact QName."""
-    if expanded and expanded.startswith("{") and "}" in expanded:
-        namespace, local = expanded[1:].split("}", 1)
-        if namespace == _ISO4217_NAMESPACE:
-            return local
-        if namespace == _XBRLI_NAMESPACE and local in {"pure", "shares"}:
-            return local
-        return expanded
-    if not lexical:
+def _unit_measure_token(expanded: str | None) -> str | None:
+    """Return a stable token only when the measure QName is namespace-resolved."""
+    if not expanded or not expanded.startswith("{") or "}" not in expanded:
         return None
-    prefix, separator, local = lexical.partition(":")
-    if separator and prefix.casefold() == "iso4217":
+    namespace, local = expanded[1:].split("}", 1)
+    if namespace == _ISO4217_NAMESPACE:
         return local
-    if separator and prefix.casefold() in {"xbrli", "xbrl"}:
-        if local in {"pure", "shares"}:
-            return local
-    return lexical
+    if namespace == _XBRLI_NAMESPACE and local in {"pure", "shares"}:
+        return local
+    return expanded
 
 
 def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
@@ -183,7 +173,7 @@ def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
 
     Standard ISO 4217 currencies and XBRL pure/shares measures use their
     Company Facts spellings. Other measures retain their exact expanded
-    QName (or lexical QName when namespace resolution was unavailable).
+    QName. Lexical prefixes alone are insufficient to establish comparability.
     """
     if unit is None:
         return None
@@ -197,17 +187,12 @@ def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
         lexical_values: tuple[str, ...],
         expanded_values: tuple[str | None, ...],
     ) -> tuple[str, ...] | None:
+        if not lexical_values or len(expanded_values) != len(lexical_values):
+            return None
         result = tuple(
             token
-            for index, lexical in enumerate(lexical_values)
-            if (
-                token := _unit_measure_token(
-                    lexical,
-                    expanded_values[index]
-                    if index < len(expanded_values)
-                    else None,
-                )
-            )
+            for expanded in expanded_values
+            if (token := _unit_measure_token(expanded))
         )
         return tuple(sorted(result)) if len(result) == len(lexical_values) else None
 
@@ -406,7 +391,7 @@ def _index_inline(
         ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
-            if fact.unit_ref and unit is None:
+            if fact.unit_ref and _unit_signature(unit) is None:
                 missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
