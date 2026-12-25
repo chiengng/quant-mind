@@ -942,7 +942,6 @@ def test_missing_capex_and_unusual_item_reviews_remain_unknown():
     )
 
 
-
 def test_readiness_counts_unified_metric_mapping_and_discovery_separately():
     dossier = index_sec_greenwald_dossier(
         issuer=ISSUER,
