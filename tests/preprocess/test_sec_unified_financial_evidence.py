@@ -308,6 +308,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         company = index.by_source_kind("company_facts")[0]
         self.assertEqual(company.raw_value, "1000.000")
         self.assertEqual(company.report_date, "2023-12-31")
+        self.assertIsNone(company.period_forever)
         self.assertIsNotNone(company.source)
         self.assertIn("companyfacts", company.source.url)
         self.assertIsInstance(company.source_record, SecFact)
@@ -323,6 +324,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         inline = index.by_source_kind("inline_xbrl")[0]
         self.assertEqual(inline.raw_value, "1,000")
         self.assertEqual(inline.context_ref, "ctx1")
+        self.assertFalse(inline.period_forever)
         self.assertEqual(
             inline.dimensions[0],
             (
@@ -338,11 +340,31 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         native = index.by_source_kind("native_xbrl")[0]
         self.assertEqual(native.raw_value, "1000.0")
         self.assertEqual(native.context_ref, "nctx1")
+        self.assertFalse(native.period_forever)
         self.assertEqual(native.dimensions[0][1], "ex:HardwareMember")
         self.assertIsInstance(native.source_record, XbrlInstanceFact)
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
 
+    def test_forever_period_is_preserved_in_unified_evidence(self):
+        original = _inline()
+        document = original.documents[0]
+        context = replace(document.data.contexts[0], period_forever=True)
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, contexts=(context,)),
+                ),
+            ),
+        )
+        index = index_sec_financial_evidence(inline_xbrl=collection)
+        evidence = index.by_source_kind("inline_xbrl")[0]
+        self.assertTrue(evidence.period_forever)
+        self.assertIsNone(evidence.period_start)
+        self.assertIsNone(evidence.period_end)
+        self.assertIsNone(evidence.period_instant)
     def test_unresolved_xbrl_contexts_remain_unknown_and_warn(self):
         original = _inline()
         document = original.documents[0]
