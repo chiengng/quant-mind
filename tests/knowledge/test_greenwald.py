@@ -318,7 +318,9 @@ class GreenwaldAssessmentTests(unittest.TestCase):
         self.assertEqual(restored.status, "supported")
         self.assertEqual(restored.derived_values[0].value, Decimal("105"))
 
-    def test_assessment_rejects_duplicate_assumptions_and_blank_limitations(self):
+    def test_assessment_rejects_duplicate_assumptions_and_blank_limitations(
+        self,
+    ):
         evidence = [
             GreenwaldEvidenceReference(
                 evidence_id="sec:income",
@@ -346,7 +348,8 @@ class GreenwaldAssessmentTests(unittest.TestCase):
                 assumptions=[assumption, assumption],
             )
         with self.assertRaisesRegex(
-            ValidationError, "assessment limitations must not contain blank values"
+            ValidationError,
+            "assessment limitations must not contain blank values",
         ):
             GreenwaldAssessment(
                 **self._provenance(),
