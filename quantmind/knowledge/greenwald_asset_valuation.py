@@ -41,7 +41,9 @@ class GreenwaldAssetValueInput(BaseModel):
             self.adjustment_assumption_name is not None
             and not self.adjustment_assumption_name.strip()
         ):
-            raise ValueError("asset adjustment assumption name must not be blank")
+            raise ValueError(
+                "asset adjustment assumption name must not be blank"
+            )
         changed = self.adjusted_value != self.reported_value
         if changed and not (self.adjustment_rationale or "").strip():
             raise ValueError(
