@@ -224,7 +224,7 @@ def _index_company_facts(
             "source in SecFinancials.sources; source provenance is unavailable."
         )
 
-    for ordinal, fact in enumerate(collection.facts, start=1):
+    for ordinal, fact in enumerate(sorted(collection.facts, key=repr), start=1):
         filing = filings.get(fact.accession_number or "")
         evidence.append(
             SecFinancialEvidence(
@@ -269,7 +269,7 @@ def _index_notes(
 ) -> None:
     """Add joined Financial Statement and Notes observations."""
     warnings.extend(collection.warnings)
-    for ordinal, fact in enumerate(collection.facts, start=1):
+    for ordinal, fact in enumerate(sorted(collection.facts, key=repr), start=1):
         source = SecSource(
             url=fact.source_url,
             sha256=fact.source_sha256,
@@ -331,7 +331,9 @@ def _index_inline(
         )
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
-        for ordinal, fact in enumerate(document.data.facts, start=1):
+        for ordinal, fact in enumerate(
+            sorted(document.data.facts, key=repr), start=1
+        ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
             evidence.append(
