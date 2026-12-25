@@ -67,7 +67,9 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
         f"- Manifest SHA-256: `{case.content_sha256}`",
         f"- Bundle format: `{archive.bundle_format_version}`",
         "",
-        "> This report reproduces supplied evidence, assumptions, validation states and typed artifacts. It performs no calculations, issuer selection or accounting judgments.",
+        "> This report reproduces supplied evidence, assumptions, validation states "
+        "and typed artifacts. It performs no calculations, issuer selection or "
+        "accounting judgments.",
         "",
         "## Source collection scope",
         "",
@@ -342,7 +344,8 @@ def render_greenwald_case_report(archive: GreenwaldCaseBundleArchive) -> str:
 
     lines.extend(["", "---", ""])
     lines.append(
-        "Unknown counts remain unknown; a collected count of zero remains explicitly zero. "
+        "Unknown counts remain unknown; a collected count of zero remains "
+        "explicitly zero. "
         "Conflicted and not-comparable states are preserved as supplied."
     )
     return "\n".join(lines).rstrip() + "\n"
