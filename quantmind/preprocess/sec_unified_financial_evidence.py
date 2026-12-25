@@ -75,6 +75,7 @@ class SecFinancialEvidence:
     context: SecFinancialContext | None = None
     unit_definition: SecFinancialUnit | None = None
     period_forever: bool | None = None
+    dimension_identity: tuple[tuple[str, str], ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,6 +233,46 @@ def _dimensions_from_instance(
     return tuple(
         (item.axis, item.member, item.kind) for item in context.dimensions
     )
+
+
+def _dimension_identity_from_inline(
+    context: InlineXbrlContext | None,
+) -> tuple[tuple[str, str], ...] | None:
+    """Return expanded dimension QNames only when every axis/member resolves."""
+    if context is None:
+        return None
+    if not context.dimensions:
+        return ()
+    identity: list[tuple[str, str]] = []
+    for item in context.dimensions:
+        if (
+            item.kind != "explicit"
+            or item.axis_expanded is None
+            or item.member_expanded is None
+        ):
+            return None
+        identity.append((item.axis_expanded, item.member_expanded))
+    return tuple(identity)
+
+
+def _dimension_identity_from_instance(
+    context: XbrlInstanceContext | None,
+) -> tuple[tuple[str, str], ...] | None:
+    """Return expanded dimension QNames only when every axis/member resolves."""
+    if context is None:
+        return None
+    if not context.dimensions:
+        return ()
+    identity: list[tuple[str, str]] = []
+    for item in context.dimensions:
+        if (
+            item.kind != "explicit"
+            or item.axis_expanded is None
+            or item.member_expanded is None
+        ):
+            return None
+        identity.append((item.axis_expanded, item.member_expanded))
+    return tuple(identity)
 
 
 def _issuer_identity(
@@ -445,6 +486,7 @@ def _index_inline(
                     period_forever=(
                         context.period_forever if context else None
                     ),
+                    dimension_identity=_dimension_identity_from_inline(context),
                 )
             )
         if missing_context_refs:
@@ -529,6 +571,9 @@ def _index_native(
                     unit_definition=unit,
                     period_forever=(
                         context.period_forever if context else None
+                    ),
+                    dimension_identity=_dimension_identity_from_instance(
+                        context
                     ),
                 )
             )
