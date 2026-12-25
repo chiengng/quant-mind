@@ -8,7 +8,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 | ID | Work item | Status | Owner / branch | File scope | Acceptance / dependency |
 |---|---|---|---|---|---|
 | G-AUTO-01 | Bounded live E2E for full collect_sec_greenwald_research orchestration | Done | PR #267 merged as 0fab8612e885ffdfa1287f776e102123567307bd | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml; quantmind/preprocess/sec_financial_statement_notes.py; tests/preprocess/test_sec_financial_statement_notes.py | Verify issuer identity, source families, hashes, scopes, coverage, warnings, dossier/readiness and review-bundle linkage; SEC requests sequential; no issuer valuation inputs |
-| G-AUTO-02 | Audit and implement reusable research-case/run manifest | Needs design audit | Unclaimed | Existing KO case is issuer-specific; audit quantmind/knowledge/greenwald*.py, flow outputs and serialization contracts; reserve new module only if needed | Pin issuer/cutoff/period/basis, source snapshot, selected evidence, assumptions, outputs, validation and unresolved items; stable replay; do not reuse hard-coded KO inputs or duplicate existing models. |
+| G-AUTO-02 | Audit and design reusable research-case/run manifest | In progress | Current implementation session / docs/greenwald-case-bundle-design-v1 | docs/engineering/greenwald-case-bundle-design.md (design audit only; no product files) | Audit existing typed artifacts, source bundle, validator and serialization; specify a non-duplicative, provenance-preserving case contract before implementation. Pin issuer/cutoff/period/basis, source snapshot, selected evidence, assumptions, outputs, validation and unresolved items; stable replay; do not reuse hard-coded KO inputs or duplicate existing models. |
 | G-AUTO-03 | Integrate existing cross-artifact validator into a reusable case/report workflow | Needs integration audit | Unclaimed | Existing quantmind/knowledge/greenwald_validation.py and tests/knowledge/test_greenwald_validation.py; new integration only if gap demonstrated | Validator already checks company/cutoff/period/unit/share basis/preferred claims/NAV/currency; do not duplicate it. Verify integration and lineage reporting. |
 | G-AUTO-04 | Provider-neutral external evidence and market-data adapters | Blocked: provider/scope approval | Unclaimed | New provider adapter modules only after interface/spec approval | Source licensing/access, identifiers, timestamp, currency/unit, provenance and fixture contract must be approved first |
 | G-AUTO-05 | Versioned persistence, export and replay of complete case bundle | Needs design audit | Unclaimed | LocalKnowledgeLibrary currently supports canonical BaseKnowledge and paper artifacts, not the complete Greenwald bundle; audit serialization needs first | Stable content hashes, schema version, immutable source lineage, round-trip and replay tests |
@@ -29,7 +29,9 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 
 ## Active work claims
 
-No implementation task is currently claimed. Claim a task here before starting new work; remove the claim only after the task is merged or explicitly abandoned.
+G-AUTO-02 design audit is active on docs/greenwald-case-bundle-design-v1. No other implementation task is claimed.
+
+| G-AUTO-02 | Current implementation session | docs/greenwald-case-bundle-design-v1 | 6b357da9864051ba324c1cb208057c0278ed72db | docs/engineering/greenwald-case-bundle-design.md | 2026-12-25 | Design audit in progress; no product code changes |
 
 ## Update protocol
 
