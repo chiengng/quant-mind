@@ -413,7 +413,8 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
     ) -> "GreenwaldAccountingNormalization":
         """Validate all selections and adjustments against attached provenance."""
         evidence_ids = {item.evidence_id for item in self.evidence}
-        assumption_names = {item.name for item in self.assumptions}
+        assumptions_by_name = {item.name: item for item in self.assumptions}
+        assumption_names = set(assumptions_by_name)
         if len(evidence_ids) != len(self.evidence):
             raise ValueError("evidence references must have unique evidence_id")
         if len(assumption_names) != len(self.assumptions):
@@ -467,6 +468,17 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
                         f"evidence={sorted(missing_evidence)}, "
                         f"assumptions={sorted(missing_assumptions)}"
                     )
+                for assumption_name in adjustment.assumption_names:
+                    assumption = assumptions_by_name[assumption_name]
+                    if (
+                        assumption.unit is None
+                        or assumption.unit.strip().casefold()
+                        != adjustment.unit.strip().casefold()
+                    ):
+                        raise ValueError(
+                            f"adjustment assumption {assumption_name!r} "
+                            f"must use unit {adjustment.unit!r}"
+                        )
         if len(self.unresolved_comparison_ids) != len(
             set(self.unresolved_comparison_ids)
         ):
