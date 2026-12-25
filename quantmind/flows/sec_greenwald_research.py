@@ -67,13 +67,13 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceCoverageReport,
     index_sec_evidence_coverage,
 )
-from quantmind.preprocess.sec_filing_narratives import (
-    SecFilingNarrativeIndex,
-    index_sec_filing_narratives,
-)
 from quantmind.preprocess.sec_fact_version_history import (
     SecFactVersionHistory,
     index_sec_fact_version_history,
+)
+from quantmind.preprocess.sec_filing_narratives import (
+    SecFilingNarrativeIndex,
+    index_sec_filing_narratives,
 )
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableIndex,
