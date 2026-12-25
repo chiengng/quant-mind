@@ -22,6 +22,7 @@ def fact(
     cik: str = "0000000001",
     tag: str = "Revenues",
     unit: str = "USD",
+    fiscal_year: int = 2024,
 ):
     return SecFact(
         cik=cik,
@@ -35,7 +36,7 @@ def fact(
         accession_number=accession,
         form=form,
         filed=filed,
-        fiscal_year=2024,
+        fiscal_year=fiscal_year,
         fiscal_period=fiscal_period,
         frame=None,
     )
