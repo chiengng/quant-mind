@@ -160,6 +160,7 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
                 for warning in inventory.warnings
             )
         )
+
     def test_inventory_preserves_forever_period_context(self):
         context = InlineXbrlContext(
             id="forever-context",
