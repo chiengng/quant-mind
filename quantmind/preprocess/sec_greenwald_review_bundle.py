@@ -180,6 +180,11 @@ def build_sec_greenwald_review_bundle(
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     tax_rate_review: SecGreenwaldTaxRateReview | None = None,
     readiness: SecGreenwaldReadinessReport | None = None,
+    fact_version_history: SecFactVersionHistory | None = None,
+    capex_reinvestment: SecCapexReinvestmentReview | None = None,
+    unusual_items: SecUnusualItemReview | None = None,
+    narrative_unusual_items: SecNarrativeUnusualItemReview | None = None,
+    narrative_capex_intent: SecCapexIntentNarrativeReview | None = None,
     taxonomies_by_accession: Mapping[str, TaxonomyData] | None = None,
     narrative_sections: tuple[SecFilingNarrativeSection, ...] = (),
 ) -> SecGreenwaldReviewBundle:
@@ -298,7 +303,16 @@ def build_sec_greenwald_review_bundle(
             "SEC segment disclosure review",
         )
 
-    version_history = index_sec_fact_version_history(facts)
+    version_history = (
+        index_sec_fact_version_history(facts)
+        if fact_version_history is None
+        else fact_version_history
+    )
+    issuer_cik = _merge_review_issuer_cik(
+        issuer_cik,
+        tuple(item.cik for item in version_history.versions),
+        "SEC fact version history",
+    )
     discrete_quarters = derive_sec_discrete_quarter_candidates(facts)
     if ltm_candidates is None:
         ltm_candidates = build_sec_greenwald_ltm_candidates(
@@ -394,15 +408,41 @@ def build_sec_greenwald_review_bundle(
             segment_disclosures=segment_reviews,
             ltm_review=ltm_candidates,
         )
-    capex_reinvestment = assess_sec_capex_reinvestment(facts)
-    unusual_items = index_sec_unusual_item_leads(
-        facts, taxonomies_by_accession=taxonomies_by_accession
+    if capex_reinvestment is None:
+        capex_reinvestment = assess_sec_capex_reinvestment(facts)
+    issuer_cik = _merge_review_issuer_cik(
+        issuer_cik,
+        tuple(item.cik for item in capex_reinvestment.candidates),
+        "SEC capex reinvestment review",
     )
-    narrative_unusual_items = index_sec_narrative_unusual_item_leads(
-        narrative_sections
+    if unusual_items is None:
+        unusual_items = index_sec_unusual_item_leads(
+            facts, taxonomies_by_accession=taxonomies_by_accession
+        )
+    issuer_cik = _merge_review_issuer_cik(
+        issuer_cik,
+        tuple(item.fact.cik for item in unusual_items.leads),
+        "SEC unusual-item review",
     )
-    narrative_capex_intent = index_sec_capex_intent_narrative_leads(
-        narrative_sections
+    if narrative_unusual_items is None:
+        narrative_unusual_items = index_sec_narrative_unusual_item_leads(
+            narrative_sections
+        )
+    issuer_cik = _merge_review_issuer_cik(
+        issuer_cik,
+        tuple(
+            item.section.issuer_cik for item in narrative_unusual_items.leads
+        ),
+        "SEC narrative unusual-item review",
+    )
+    if narrative_capex_intent is None:
+        narrative_capex_intent = index_sec_capex_intent_narrative_leads(
+            narrative_sections
+        )
+    issuer_cik = _merge_review_issuer_cik(
+        issuer_cik,
+        tuple(item.section.issuer_cik for item in narrative_capex_intent.leads),
+        "SEC narrative capex-intent review",
     )
     issuer_cik = _merge_review_issuer_cik(
         issuer_cik,

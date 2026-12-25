@@ -4,10 +4,17 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
+from quantmind.preprocess.sec_capex_intent_narrative import (
+    SecCapexIntentNarrativeReview,
+)
+from quantmind.preprocess.sec_capex_reinvestment import (
+    SecCapexReinvestmentReview,
+)
 from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
 )
 from quantmind.preprocess.sec_edgar import SecFact, SecFiling, SecSource
+from quantmind.preprocess.sec_fact_version_history import SecFactVersionHistory
 from quantmind.preprocess.sec_filing_narratives import SecFilingNarrativeSection
 from quantmind.preprocess.sec_filing_tables import SecFilingTableIndex
 from quantmind.preprocess.sec_greenwald_margins import (
@@ -33,6 +40,10 @@ from quantmind.preprocess.sec_greenwald_tax_rate import (
     SecGreenwaldTaxRateReview,
     build_sec_greenwald_tax_rate_review,
 )
+from quantmind.preprocess.sec_narrative_unusual_items import (
+    SecNarrativeUnusualItemReview,
+)
+from quantmind.preprocess.sec_unusual_items import SecUnusualItemReview
 
 
 def fact(cik: str = "1", tag: str = "GoodwillImpairmentLoss") -> SecFact:
@@ -429,6 +440,57 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         ):
             build_sec_greenwald_review_bundle(
                 (fact("1"),), segment_disclosures=(segment_review,)
+            )
+
+    def test_preserves_supplied_specialist_reviews_without_recomputing(self):
+        version_history = SecFactVersionHistory(
+            versions=(),
+            revision_candidates=(),
+            same_accession_conflicts=(),
+            warnings=(),
+        )
+        capex_review = SecCapexReinvestmentReview(
+            candidates=(), warnings=("capex",)
+        )
+        unusual_review = SecUnusualItemReview(leads=(), warnings=("unusual",))
+        narrative_unusual_review = SecNarrativeUnusualItemReview(
+            leads=(), section_count=0, warnings=("narrative unusual",)
+        )
+        narrative_capex_review = SecCapexIntentNarrativeReview(
+            leads=(), section_count=0, warnings=("narrative capex",)
+        )
+
+        bundle = build_sec_greenwald_review_bundle(
+            (fact(),),
+            fact_version_history=version_history,
+            capex_reinvestment=capex_review,
+            unusual_items=unusual_review,
+            narrative_unusual_items=narrative_unusual_review,
+            narrative_capex_intent=narrative_capex_review,
+        )
+
+        self.assertIs(bundle.fact_version_history, version_history)
+        self.assertIs(bundle.capex_reinvestment, capex_review)
+        self.assertIs(bundle.unusual_items, unusual_review)
+        self.assertIs(bundle.narrative_unusual_items, narrative_unusual_review)
+        self.assertIs(bundle.narrative_capex_intent, narrative_capex_review)
+        for warning in (
+            "capex",
+            "unusual",
+            "narrative unusual",
+            "narrative capex",
+        ):
+            self.assertIn(warning, bundle.warnings)
+
+    def test_rejects_supplied_specialist_review_from_another_issuer(self):
+        foreign_fact = fact("2")
+        unusual_review = SecUnusualItemReview(
+            leads=(type("Lead", (), {"fact": foreign_fact})(),),
+            warnings=(),
+        )
+        with self.assertRaisesRegex(ValueError, "unusual-item review CIK"):
+            build_sec_greenwald_review_bundle(
+                (fact("1"),), unusual_items=unusual_review
             )
 
     def test_preserves_capital_structure_risk_and_enforces_issuer_scope(self):
