@@ -195,9 +195,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.dossier is dossier
     assert bundle.readiness is readiness
     assert bundle.review_bundle is review_bundle
-    readiness_kwargs = sync_mocks[
-        "assess_sec_greenwald_readiness"
-    ].call_args.kwargs
+    readiness_kwargs = sync_mocks["assess_sec_greenwald_readiness"].call_args.kwargs
     assert readiness_kwargs["fact_version_history"] is fact_history
     assert readiness_kwargs["capex_reinvestment"] is capex_review
     assert readiness_kwargs["unusual_items"] is unusual_review
