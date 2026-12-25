@@ -350,6 +350,42 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
         )
         self.assertEqual(restored, normalization)
 
+    def test_normalization_rejects_assumption_cutoff_mismatch(self):
+        with self.assertRaisesRegex(ValueError, "must match normalization cutoff"):
+            GreenwaldAccountingNormalization(
+                **_provenance(),
+                company="Example Co",
+                evidence=[
+                    GreenwaldEvidenceReference(
+                        evidence_id="sec:operating-income",
+                        relationship="supports",
+                        interpretation="Reported FY2025 operating income.",
+                    )
+                ],
+                assumptions=[
+                    GreenwaldAnalystAssumption(
+                        name="Tax normalization",
+                        value="0.25",
+                        unit="ratio",
+                        rationale="Through-cycle analyst estimate.",
+                        as_of=datetime(2026, 12, 19, tzinfo=timezone.utc),
+                        source=SourceRef(
+                            kind="manual", uri="research://tax-normalization"
+                        ),
+                    )
+                ],
+                metrics=[
+                    GreenwaldNormalizedMetric(
+                        name="Operating earnings",
+                        reported_value=Decimal("100"),
+                        unit="USD millions",
+                        period="FY2025",
+                        evidence_ids=["sec:operating-income"],
+                        selection_rationale="Selected the filed annual statement.",
+                    )
+                ],
+            )
+
     def test_adjustment_requires_evidence_or_assumption_provenance(self):
         with self.assertRaises(ValidationError):
             GreenwaldAccountingAdjustment(
