@@ -72,7 +72,9 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
         elif candidate.metric is None:
             reason = "No explicit canonical metric is assigned."
         elif evidence.unit is None or not evidence.unit.strip():
-            reason = "Resolved unit is unavailable; unit comparability is unknown."
+            reason = (
+                "Resolved unit is unavailable; unit comparability is unknown."
+            )
         elif evidence.context_ref is not None and evidence.context is None:
             reason = "Referenced XBRL context is unresolved."
         elif evidence.dimensions and evidence.dimension_identity is None:
@@ -144,7 +146,10 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
             period_end = _parse_date(evidence.period_end)
             if period_start is None or period_end is None:
                 exclusions.append(
-                    _exclusion(evidence.evidence_id, "Resolved duration boundaries are unavailable or invalid.")
+                    _exclusion(
+                        evidence.evidence_id,
+                        "Resolved duration boundaries are unavailable or invalid.",
+                    )
                 )
                 continue
             period_kind = "duration"
