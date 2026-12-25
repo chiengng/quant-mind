@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from quantmind.knowledge import GreenwaldCaseMarketObservation, SourceRef
 from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseSourceFamily,
     GreenwaldResearchCase,
@@ -55,6 +56,18 @@ def _case() -> GreenwaldResearchCase:
                 warnings=("Optional source not collected.",),
             ),
         ),
+        market_observations=(
+            GreenwaldCaseMarketObservation(
+                price=Decimal("12.3400"),
+                currency="USD",
+                observed_at=datetime(2026, 1, 6, 15, 30, tzinfo=timezone.utc),
+                source=SourceRef(
+                    kind="manual",
+                    uri="research://market-observation/example",
+                ),
+                source_sha256="d" * 64,
+            ),
+        ),
     )
 
 
@@ -73,6 +86,10 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
         self.assertEqual(replayed.canonical_json(), case.canonical_json())
         self.assertEqual(replayed.content_sha256, case.content_sha256)
         self.assertEqual(replayed.information_cutoff, date(2025, 12, 31))
+        self.assertEqual(
+            replayed.market_observations[0].price,
+            Decimal("12.3400"),
+        )
         self.assertEqual(replayed.source_families[0].records_collected, 0)
         self.assertEqual(replayed.source_families[1].records_collected, None)
         self.assertEqual(
