@@ -198,9 +198,13 @@ class GreenwaldResearchCase(BaseModel):
     source_families: tuple[GreenwaldCaseSourceFamily, ...] = Field(min_length=1)
     evidence: tuple[greenwald.GreenwaldEvidenceReference, ...] = ()
     assumptions: tuple[greenwald.GreenwaldAnalystAssumption, ...] = ()
-    external_requirements: tuple[greenwald.GreenwaldExternalRequirement, ...] = ()
+    external_requirements: tuple[
+        greenwald.GreenwaldExternalRequirement, ...
+    ] = ()
     artifacts: tuple[GreenwaldCaseArtifactReference, ...] = ()
-    validation_report: greenwald_validation.GreenwaldValidationReport | None = None
+    validation_report: greenwald_validation.GreenwaldValidationReport | None = (
+        None
+    )
     unresolved_items: tuple[GreenwaldCaseIssue, ...] = ()
     market_observations: tuple[GreenwaldCaseMarketObservation, ...] = ()
     warnings: tuple[str, ...] = ()
