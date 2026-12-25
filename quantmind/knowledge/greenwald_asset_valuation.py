@@ -31,8 +31,17 @@ class GreenwaldAssetValueInput(BaseModel):
     @model_validator(mode="after")
     def validate_adjustment_provenance(self) -> "GreenwaldAssetValueInput":
         """Require a rationale and named assumption for non-reported values."""
+        if not self.name.strip():
+            raise ValueError("asset input name must not be blank")
+        if any(not evidence_id.strip() for evidence_id in self.evidence_ids):
+            raise ValueError("asset evidence_ids must not contain blank values")
         if len(self.evidence_ids) != len(set(self.evidence_ids)):
             raise ValueError("asset evidence_ids must be unique")
+        if (
+            self.adjustment_assumption_name is not None
+            and not self.adjustment_assumption_name.strip()
+        ):
+            raise ValueError("asset adjustment assumption name must not be blank")
         changed = self.adjusted_value != self.reported_value
         if changed and not (self.adjustment_rationale or "").strip():
             raise ValueError(
