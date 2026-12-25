@@ -81,7 +81,10 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     readiness = object()
     metric_review = SimpleNamespace(candidates=())
     unified_review = SimpleNamespace(
-        warnings=(), observations=(), comparisons=(), exclusions=()
+        warnings=("unified review warning",),
+        observations=(),
+        comparisons=(),
+        exclusions=(),
     )
     review_bundle = SimpleNamespace(warnings=())
 
@@ -212,6 +215,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "ownership documents warning",
         "insider warning",
         "13F warning",
+        "unified review warning",
         "coverage warning",
         "dossier warning",
         "No Inline or native XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
