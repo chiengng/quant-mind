@@ -120,11 +120,20 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
             period_kind = "forever"
             period_start = None
             period_end = None
-        elif evidence.period_instant is not None:
-            instant = _parse_date(evidence.period_instant)
+        elif evidence.period_instant is not None or (
+            candidate.mapping.period_type == "instant"
+            and evidence.period_start is None
+            and evidence.period_end is not None
+        ):
+            instant = _parse_date(
+                evidence.period_instant or evidence.period_end
+            )
             if instant is None:
                 exclusions.append(
-                    _exclusion(evidence.evidence_id, "Instant period date is missing or invalid.")
+                    _exclusion(
+                        evidence.evidence_id,
+                        "Instant period date is missing or invalid.",
+                    )
                 )
                 continue
             period_kind = "instant"
