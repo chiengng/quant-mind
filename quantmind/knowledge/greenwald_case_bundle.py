@@ -12,7 +12,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from quantmind.knowledge.greenwald import GreenwaldAccountingNormalization
-from quantmind.knowledge.greenwald_asset_valuation import GreenwaldAssetValueBridge
+from quantmind.knowledge.greenwald_asset_valuation import (
+    GreenwaldAssetValueBridge,
+)
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
 )
@@ -26,7 +28,9 @@ from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseArtifactReference,
     GreenwaldResearchCase,
 )
-from quantmind.knowledge.greenwald_scenarios import GreenwaldValuationScenarioResult
+from quantmind.knowledge.greenwald_scenarios import (
+    GreenwaldValuationScenarioResult,
+)
 from quantmind.knowledge.greenwald_valuation import GreenwaldEarningsPowerBridge
 
 _ARTIFACT_MODEL_TYPES: dict[str, type[BaseModel]] = {
@@ -76,7 +80,9 @@ class GreenwaldCaseBundleArtifact(BaseModel):
         if len(self.content_sha256) != 64 or any(
             char not in "0123456789abcdef" for char in self.content_sha256
         ):
-            raise ValueError("artifact content_sha256 must be lowercase SHA-256")
+            raise ValueError(
+                "artifact content_sha256 must be lowercase SHA-256"
+            )
         if (
             hashlib.sha256(self.payload_json.encode("utf-8")).hexdigest()
             != self.content_sha256
@@ -151,7 +157,8 @@ class GreenwaldCaseBundleArchive(BaseModel):
             return self
 
         references = {
-            reference.artifact_id: reference for reference in self.case.artifacts
+            reference.artifact_id: reference
+            for reference in self.case.artifacts
         }
         typed_references = {
             artifact_id: reference
@@ -185,7 +192,9 @@ class GreenwaldCaseBundleArchive(BaseModel):
                 company is not None
                 and company.casefold() != self.case.issuer_name.casefold()
             ):
-                raise ValueError("bundle artifact company does not match case issuer")
+                raise ValueError(
+                    "bundle artifact company does not match case issuer"
+                )
             issuer_cik = getattr(payload, "issuer_cik", None)
             if issuer_cik is not None and issuer_cik != self.case.issuer_cik:
                 raise ValueError(
@@ -249,7 +258,8 @@ class GreenwaldCaseBundleArchive(BaseModel):
                 )
             artifact_assumptions = set(getattr(payload, "assumption_names", ()))
             artifact_assumptions.update(
-                assumption.name for assumption in getattr(payload, "assumptions", ())
+                assumption.name
+                for assumption in getattr(payload, "assumptions", ())
             )
             if not artifact_assumptions.issubset(assumption_names):
                 raise ValueError(
