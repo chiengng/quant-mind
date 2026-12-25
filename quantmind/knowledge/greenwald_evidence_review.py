@@ -35,6 +35,11 @@ class GreenwaldEvidenceReview(BaseModel):
                 "review observations reference evidence not attached to "
                 f"the normalization: {sorted(missing)}"
             )
+        expected_comparisons = compare_greenwald_evidence(self.observations)
+        if self.comparisons != expected_comparisons:
+            raise ValueError(
+                "review comparisons must match the attached observations"
+            )
         comparison_ids = [item.comparison_id for item in self.comparisons]
         if len(comparison_ids) != len(set(comparison_ids)):
             raise ValueError("review comparison IDs must be unique")
