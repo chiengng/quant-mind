@@ -175,6 +175,23 @@ class GreenwaldCaseBundleArchive(BaseModel):
         assumption_names = {item.name for item in self.case.assumptions}
         for artifact in self.artifacts:
             reference = typed_references[artifact.artifact_id]
+            if (
+                reference.reporting_period is not None
+                and reference.reporting_period != self.case.reporting_period
+            ):
+                raise ValueError(
+                    "bundle artifact reporting period does not match case"
+                )
+            if (
+                reference.currency is not None
+                and reference.currency != self.case.currency
+            ):
+                raise ValueError("bundle artifact currency does not match case")
+            if (
+                reference.share_unit is not None
+                and reference.share_unit != self.case.share_unit
+            ):
+                raise ValueError("bundle artifact share unit does not match case")
             if artifact.artifact_type != reference.artifact_type:
                 raise ValueError(
                     "bundle artifact type does not match manifest reference"
