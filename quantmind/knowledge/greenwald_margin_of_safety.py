@@ -75,7 +75,9 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
         if not self.market_price_evidence_id.strip():
             raise ValueError("market_price_evidence_id must not be blank")
         if not self.margin_of_safety_assumption.name.strip():
-            raise ValueError("margin-of-safety assumption name must not be blank")
+            raise ValueError(
+                "margin-of-safety assumption name must not be blank"
+            )
         if (
             self.market_price_as_of is not None
             and self.market_price_as_of < self.as_of
