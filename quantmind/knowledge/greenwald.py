@@ -288,6 +288,7 @@ class GreenwaldAssessment(FlattenKnowledge):
                     "derived value references evidence not attached to "
                     f"the assessment: {sorted(missing)}"
                 )
+        evidence_by_id = {item.evidence_id: item for item in self.evidence}
         for requirement in self.external_requirements:
             missing = set(requirement.evidence_ids) - evidence_ids
             if missing:
@@ -295,21 +296,24 @@ class GreenwaldAssessment(FlattenKnowledge):
                     "external requirement references evidence not attached "
                     f"to the assessment: {sorted(missing)}"
                 )
-        if self.status == "supported" and not (
-            any(item.relationship == "supports" for item in self.evidence)
-            or self.derived_values
+            if requirement.status == "provided" and not any(
+                evidence_by_id[evidence_id].relationship == "supports"
+                for evidence_id in requirement.evidence_ids
+            ):
+                raise ValueError(
+                    "provided external requirements require supporting evidence"
+                )
+        if self.status == "supported" and not any(
+            item.relationship == "supports" for item in self.evidence
         ):
             raise ValueError(
-                "supported assessments require supporting evidence "
-                "or derived values"
+                "supported assessments require supporting evidence"
             )
-        if self.status == "contradicted" and not (
-            any(item.relationship == "contradicts" for item in self.evidence)
-            or self.derived_values
+        if self.status == "contradicted" and not any(
+            item.relationship == "contradicts" for item in self.evidence
         ):
             raise ValueError(
-                "contradicted assessments require contradicting evidence "
-                "or derived values"
+                "contradicted assessments require contradicting evidence"
             )
         return self
 
