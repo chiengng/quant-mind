@@ -228,13 +228,29 @@ class GreenwaldCaseBundleArchive(BaseModel):
                     "bundle artifact share unit does not match manifest reference"
                 )
             artifact_evidence_ids = set(getattr(payload, "evidence_ids", ()))
-            for field_name in ("left_evidence_id", "right_evidence_id"):
+            for evidence in getattr(payload, "evidence", ()):
+                evidence_id = getattr(evidence, "evidence_id", None)
+                if evidence_id is not None:
+                    artifact_evidence_ids.add(evidence_id)
+            for field_name in (
+                "left_evidence_id",
+                "right_evidence_id",
+                "market_price_evidence_id",
+            ):
                 value = getattr(payload, field_name, None)
                 if value is not None:
                     artifact_evidence_ids.add(value)
+            artifact_evidence_ids.update(
+                getattr(payload, "valuation_evidence_ids", ())
+            )
             if not artifact_evidence_ids.issubset(evidence_ids):
-                raise ValueError("bundle artifact references evidence absent from case")
+                raise ValueError(
+                    "bundle artifact references evidence absent from case"
+                )
             artifact_assumptions = set(getattr(payload, "assumption_names", ()))
+            artifact_assumptions.update(
+                assumption.name for assumption in getattr(payload, "assumptions", ())
+            )
             if not artifact_assumptions.issubset(assumption_names):
                 raise ValueError(
                     "bundle artifact references assumptions absent from case"
