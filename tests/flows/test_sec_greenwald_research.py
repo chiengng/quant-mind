@@ -87,7 +87,10 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         comparisons=(),
         exclusions=(),
     )
-    review_bundle = SimpleNamespace(warnings=())
+    review_bundle = SimpleNamespace(
+        warnings=(),
+        unified_metric_candidates=unified_review.metric_review,
+    )
 
     async_mocks = {
         "collect_sec_financials": AsyncMock(return_value=financials),
@@ -176,6 +179,10 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.financial_statement_notes_index is notes_index
     assert bundle.financial_evidence is financial_evidence
     assert bundle.unified_evidence_review is unified_review
+    assert (
+        bundle.review_bundle.unified_metric_candidates
+        is unified_review.metric_review
+    )
     assert bundle.filing_narratives is narrative_index
     assert bundle.filing_tables is table_index
     assert bundle.capital_structure_risk is risk_index
