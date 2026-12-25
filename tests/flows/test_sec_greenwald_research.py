@@ -81,6 +81,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     readiness = object()
     metric_review = SimpleNamespace(candidates=())
     unified_review = SimpleNamespace(
+        metric_review=SimpleNamespace(),
         warnings=("unified review warning",),
         observations=(),
         comparisons=(),
@@ -283,6 +284,20 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "0000000001-25-000001": taxonomy_document.data
     }
 
+    readiness_kwargs = sync_mocks[
+        "assess_sec_greenwald_readiness"
+    ].call_args
+    assert (
+        readiness_kwargs.kwargs["unified_metric_candidates"]
+        is unified_review.metric_review
+    )
+    review_bundle_kwargs = sync_mocks[
+        "build_sec_greenwald_review_bundle"
+    ].call_args
+    assert (
+        review_bundle_kwargs.kwargs["unified_metric_candidates"]
+        is unified_review.metric_review
+    )
     unified_review_kwargs = sync_mocks[
         "review_sec_unified_evidence_for_greenwald"
     ].call_args
