@@ -142,6 +142,32 @@ def build_greenwald_validation_report(
                 f"readiness company {company!r}"
             )
 
+    if (
+        normalization is not None
+        and earnings_power is not None
+        and earnings_power.normalized_metric is not None
+    ):
+        selected_metric = earnings_power.normalized_metric
+        attached_metrics = [
+            metric
+            for metric in normalization.metrics
+            if (
+                metric.name,
+                metric.period,
+                metric.unit,
+            )
+            == (
+                selected_metric.name,
+                selected_metric.period,
+                selected_metric.unit,
+            )
+        ]
+        if len(attached_metrics) != 1 or attached_metrics[0] != selected_metric:
+            raise ValueError(
+                "earnings power normalized metric must match a metric "
+                "attached to the supplied normalization"
+            )
+
     scenario_items = scenarios or []
     all_cutoffs = [
         normalization.as_of if normalization else None,
