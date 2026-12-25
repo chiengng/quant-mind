@@ -3,10 +3,6 @@ from decimal import Decimal
 
 import pytest
 
-from quantmind.preprocess.sec_evidence_coverage import (
-    SecEvidenceArtifactFingerprint,
-    SecEvidenceCoverageReport,
-)
 from quantmind.preprocess.sec_edgar import (
     SecFact,
     SecFiling,
@@ -15,6 +11,10 @@ from quantmind.preprocess.sec_edgar import (
     SecFilingDocument,
     SecIssuer,
     SecSource,
+)
+from quantmind.preprocess.sec_evidence_coverage import (
+    SecEvidenceArtifactFingerprint,
+    SecEvidenceCoverageReport,
 )
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
