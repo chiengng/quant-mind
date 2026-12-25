@@ -173,12 +173,15 @@ class GreenwaldResearchCase(BaseModel):
     information_cutoff: date
     valuation_date: date
     reporting_period: str = Field(min_length=1)
+    period_type: Literal[
+        "fiscal_year", "quarter", "interim", "ltm", "calendar_year", "other"
+    ]
     currency: str
     monetary_unit: str = Field(min_length=1)
     share_unit: str = Field(min_length=1)
     source_snapshot_sha256: str
     source_manifest_sha256: str
-    source_families: tuple[GreenwaldCaseSourceFamily, ...]
+    source_families: tuple[GreenwaldCaseSourceFamily, ...] = Field(min_length=1)
     evidence: tuple[GreenwaldEvidenceReference, ...] = ()
     assumptions: tuple[GreenwaldAnalystAssumption, ...] = ()
     external_requirements: tuple[GreenwaldExternalRequirement, ...] = ()
@@ -227,7 +230,20 @@ class GreenwaldResearchCase(BaseModel):
                 )
 
         evidence_ids = {item.evidence_id for item in self.evidence}
+        source_names_set = set(source_names)
+        for requirement in self.external_requirements:
+            if not set(requirement.evidence_ids).issubset(evidence_ids):
+                raise ValueError(
+                    "external requirement evidence IDs must be present in case evidence"
+                )
         for issue in self.unresolved_items:
+            if (
+                issue.source_family is not None
+                and issue.source_family not in source_names_set
+            ):
+                raise ValueError(
+                    f"unresolved issue {issue.issue_id!r} references an unknown source family"
+                )
             if not set(issue.evidence_ids).issubset(evidence_ids):
                 raise ValueError(
                     f"unresolved issue {issue.issue_id!r} references unknown evidence"
