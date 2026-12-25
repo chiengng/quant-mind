@@ -63,7 +63,7 @@ class RenderGreenwaldCaseReportCliTests(unittest.TestCase):
                     "render_greenwald_case_report",
                     return_value="# Verified report\n",
                 ),
-                patch("scripts.render_greenwald_case_report.sys.stdout") as stdout,
+                patch(\n                    "scripts.render_greenwald_case_report.sys.stdout"\n                ) as stdout,
             ):
                 self.assertEqual(main(["--input", str(source)]), 0)
                 stdout.write.assert_called_once_with("# Verified report\n")
