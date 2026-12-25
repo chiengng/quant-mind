@@ -308,6 +308,38 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 accession="  ",
             )
 
+    def test_observations_reject_non_finite_values(self):
+        for value in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(
+                    ValidationError, "value must be finite"
+                ):
+                    _observation(
+                        "non-finite",
+                        value,
+                        date(2025, 1, 1),
+                        date(2025, 12, 31),
+                    )
+
+    def test_comparisons_reject_non_finite_change_values(self):
+        base = {
+            "comparison_id": "left::right",
+            "metric_name": "Operating income",
+            "unit": "USD millions",
+            "left_evidence_id": "left",
+            "right_evidence_id": "right",
+            "status": "conflict",
+            "explanation": "Conflicting reported values.",
+        }
+        for field_name in ("value_delta", "percentage_change"):
+            with self.subTest(field_name=field_name):
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must be finite"
+                ):
+                    GreenwaldEvidenceComparison(
+                        **base, **{field_name: Decimal("NaN")}
+                    )
+
     def test_observations_require_valid_periods(self):
         with self.assertRaises(ValidationError):
             _observation(
