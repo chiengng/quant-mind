@@ -3,21 +3,22 @@ from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
 
-from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
-    SecUnifiedGreenwaldMetricCandidate,
-    SecUnifiedGreenwaldMetricCandidateReview,
-)
 from quantmind.flows.greenwald_sec_evidence_adapter import (
     adapt_sec_metric_candidates_for_greenwald_comparison,
 )
 from quantmind.knowledge.greenwald_evidence_comparison import (
     compare_greenwald_evidence,
 )
-
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
 )
-from quantmind.preprocess.sec_unified_financial_evidence import SecFinancialEvidence
+from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
+    SecUnifiedGreenwaldMetricCandidate,
+    SecUnifiedGreenwaldMetricCandidateReview,
+)
+from quantmind.preprocess.sec_unified_financial_evidence import (
+    SecFinancialEvidence,
+)
 
 
 def _evidence(**changes):
