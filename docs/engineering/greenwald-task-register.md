@@ -1,6 +1,7 @@
 # Greenwald automation task register
 
-Baseline: master 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
+Baseline at plan creation: 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
+Current master: 6b357da9864051ba324c1cb208057c0278ed72db
 Last reconciled: 2026-12-25
 Rule: This file is the coordination ledger. Update it in the same PR as code. A task without an owner and exact file scope is not active.
 
@@ -23,17 +24,12 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 - PR #267 E2E findings: (1) SEC Notes archives use .tsv table members, so parser support for both .txt and .tsv was added with regression coverage; (2) a live TXT row exceeded Python csv's default 131072-character field limit, so parsing now applies a bounded 10 MB field limit under a lock and restores the previous process-global limit, with a 150000-character regression test. PR #267 merged as 0fab8612e885ffdfa1287f776e102123567307bd from tested head c8b32b9a1167e21c9ff53b3237f5f701cc187851. Exact-head CI, PR-title and SEC EDGAR E2E all passed. Live result: 9 scoped source families, 67 hashed source records, 7676 dossier records, 659 unified observations, 2497 comparisons and 1950 visible warnings; warning states were retained rather than suppressed. The full-flow test uses the repository's existing AAPL smoke fixture and creates no valuation inputs. An earlier date-bound workaround was removed after confirming the SEC's published archive is a completed November 2026 monthly set.
 - Existing offline orchestration coverage: tests/flows/test_sec_greenwald_research.py.
 - Existing live SEC smoke entrypoint: scripts/verify_sec_edgar_e2e.py.
-- Existing workflow: .github/workflows/e2e.yml; current SEC E2E component job is named sec-edgar. Confirm actual path filters and check runs when implementing G-AUTO-01/G-AUTO-06.
+- Existing workflow: .github/workflows/e2e.yml; current SEC E2E component job is named sec-edgar. Confirm actual path filters and check runs when implementing G-AUTO-06.
 - Existing first valuation readiness, runbook and input ledger docs are canonical for human evidence/decision gates; do not duplicate them.
 
 ## Active work claims
 
-G-AUTO-01 full-flow E2E is merged and verified. G-AUTO-07 initial coordination is merged. No implementation task is currently claimed.
-
-| Task ID | Agent / instance | Branch | Start SHA | Owned files | Started | Last update |
-|---|---|---|---|---|---|---|
-| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml; quantmind/preprocess/sec_financial_statement_notes.py; tests/preprocess/test_sec_financial_statement_notes.py | 2026-12-25 | PR #267 merged as 0fab8612e885ffdfa1287f776e102123567307bd; tested head c8b32b9a1167e21c9ff53b3237f5f701cc187851; CI, PR-title and SEC E2E passed |
-
+No implementation task is currently claimed. Claim a task here before starting new work; remove the claim only after the task is merged or explicitly abandoned.
 
 ## Update protocol
 
