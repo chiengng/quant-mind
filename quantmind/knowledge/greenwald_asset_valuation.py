@@ -110,6 +110,14 @@ class GreenwaldAssetValueBridge(BaseModel):
             values = getattr(self, field_name)
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
+        has_adjusted_assets = any(
+            asset.adjusted_value != asset.reported_value
+            for asset in self.valuation.assets
+        )
+        if has_adjusted_assets and not self.asset_inputs:
+            raise ValueError(
+                "adjusted asset values require per-asset input lineage"
+            )
         if self.asset_inputs:
             if len(self.asset_inputs) != len(self.valuation.assets):
                 raise ValueError(
