@@ -31,6 +31,12 @@ class GreenwaldCaseSourceFamily(BaseModel):
     records_collected: int | None = Field(default=None, ge=0)
     source_hashes: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    forms: tuple[str, ...] = ()
+    start_date: date | None = None
+    end_date: date | None = None
+    record_limit: int | None = Field(default=None, ge=0)
+    source_urls: tuple[str, ...] = ()
+    auto_discovered: bool = False
 
     @model_validator(mode="after")
     def validate_collection_state(self) -> "GreenwaldCaseSourceFamily":
@@ -54,6 +60,16 @@ class GreenwaldCaseSourceFamily(BaseModel):
             )
         if len(self.source_hashes) != len(set(self.source_hashes)):
             raise ValueError("source_hashes must be unique")
+        if any(not value.strip() for value in self.forms):
+            raise ValueError("forms must not contain blank values")
+        if len(self.forms) != len(set(self.forms)):
+            raise ValueError("forms must be unique")
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValueError("source start_date must not follow end_date")
+        if any(not value.strip() for value in self.source_urls):
+            raise ValueError("source_urls must not contain blank values")
+        if len(self.source_urls) != len(set(self.source_urls)):
+            raise ValueError("source_urls must be unique")
         if any(not warning.strip() for warning in self.warnings):
             raise ValueError("source warnings must not be blank")
         return self
@@ -179,7 +195,7 @@ class GreenwaldResearchCase(BaseModel):
         extra="forbid", frozen=True, arbitrary_types_allowed=True
     )
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.1"] = "1.1"
     case_id: str = Field(min_length=1)
     created_at: datetime
     issuer_cik: str
