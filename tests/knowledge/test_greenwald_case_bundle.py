@@ -12,16 +12,27 @@ from pydantic import ValidationError
 from quantmind.knowledge import GreenwaldCaseMarketObservation, SourceRef
 from quantmind.knowledge.greenwald_case_bundle import (
     GreenwaldCaseBundleArchive,
+    GreenwaldCaseBundleArtifact,
     export_greenwald_case_bundle,
     load_greenwald_case_bundle,
+    load_greenwald_case_bundle_archive,
+)
+from quantmind.knowledge.greenwald_evidence_comparison import (
+    GreenwaldEvidenceComparison,
 )
 from quantmind.knowledge.greenwald_research_case import (
+    GreenwaldCaseArtifactReference,
     GreenwaldCaseSourceFamily,
+    GreenwaldEvidenceReference,
     GreenwaldResearchCase,
 )
 
 
-def _case() -> GreenwaldResearchCase:
+def _case(
+    *,
+    evidence: tuple[GreenwaldEvidenceReference, ...] = (),
+    artifacts: tuple[GreenwaldCaseArtifactReference, ...] = (),
+) -> GreenwaldResearchCase:
     return GreenwaldResearchCase(
         schema_version="1.1",
         case_id="example-co-fy2025",
@@ -56,6 +67,8 @@ def _case() -> GreenwaldResearchCase:
                 warnings=("Optional source not collected.",),
             ),
         ),
+        evidence=evidence,
+        artifacts=artifacts,
         market_observations=(
             GreenwaldCaseMarketObservation(
                 price=Decimal("12.3400"),
@@ -140,6 +153,166 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "not in canonical form"):
                 load_greenwald_case_bundle(source)
+
+    def test_typed_artifact_payload_round_trips_with_manifest_reference(self):
+        evidence = (
+            GreenwaldEvidenceReference(
+                evidence_id="sec:cash:2025",
+                relationship="supports",
+                interpretation="As-filed cash observation.",
+            ),
+            GreenwaldEvidenceReference(
+                evidence_id="sec:cash:2024",
+                relationship="context",
+                interpretation="Prior-period cash observation.",
+            ),
+        )
+        comparison = GreenwaldEvidenceComparison(
+            comparison_id="cash-period-change",
+            metric_name="Cash and equivalents",
+            unit="USD millions",
+            left_evidence_id="sec:cash:2025",
+            right_evidence_id="sec:cash:2024",
+            status="period_change",
+            value_delta=Decimal("1.2300"),
+            percentage_change=Decimal("0.0450"),
+            explanation="Different fiscal periods; not an accounting conflict.",
+        )
+        artifact = GreenwaldCaseBundleArtifact.from_model(
+            artifact_type="evidence_comparison",
+            artifact_id="comparison:cash-period-change",
+            payload=comparison,
+        )
+        reference = GreenwaldCaseArtifactReference(
+            artifact_type="evidence_comparison",
+            artifact_id=artifact.artifact_id,
+            content_sha256=artifact.content_sha256,
+            issuer_cik="0000000123",
+            information_cutoff=date(2025, 12, 31),
+            reporting_period="FY2025",
+            currency="USD",
+            unit="USD millions",
+            share_unit="million shares",
+        )
+        case = _case(evidence=evidence, artifacts=(reference,))
+        archive = GreenwaldCaseBundleArchive(
+            case_sha256=case.content_sha256,
+            case=case,
+            artifacts=(artifact,),
+        )
+
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "case.json"
+            export_greenwald_case_bundle(
+                case, destination, artifacts=(artifact,)
+            )
+            replayed = load_greenwald_case_bundle_archive(destination)
+
+        payload = replayed.artifacts[0].model_payload()
+        self.assertIsInstance(payload, GreenwaldEvidenceComparison)
+        self.assertEqual(payload.value_delta, Decimal("1.2300"))
+        self.assertEqual(payload.percentage_change, Decimal("0.0450"))
+        self.assertEqual(replayed.case.content_sha256, case.content_sha256)
+        self.assertEqual(replayed.artifacts, archive.artifacts)
+
+    def test_typed_manifest_reference_requires_matching_payload(self):
+        artifact = GreenwaldCaseBundleArtifact.from_model(
+            artifact_type="evidence_comparison",
+            artifact_id="comparison:cash",
+            payload=GreenwaldEvidenceComparison(
+                comparison_id="cash",
+                metric_name="Cash",
+                unit="USD millions",
+                left_evidence_id="evidence:left",
+                right_evidence_id="evidence:right",
+                status="consistent",
+                explanation="The same-period observations agree.",
+            ),
+        )
+        evidence = (
+            GreenwaldEvidenceReference(
+                evidence_id="evidence:left",
+                relationship="supports",
+                interpretation="First filed observation.",
+            ),
+            GreenwaldEvidenceReference(
+                evidence_id="evidence:right",
+                relationship="supports",
+                interpretation="Second filed observation.",
+            ),
+        )
+        reference = GreenwaldCaseArtifactReference(
+            artifact_type="evidence_comparison",
+            artifact_id=artifact.artifact_id,
+            content_sha256=artifact.content_sha256,
+            issuer_cik="0000000123",
+            information_cutoff=date(2025, 12, 31),
+            reporting_period="FY2025",
+            unit="USD millions",
+        )
+        case = _case(evidence=evidence, artifacts=(reference,))
+        with self.assertRaisesRegex(
+            ValidationError, "must cover exactly the typed manifest references"
+        ):
+            GreenwaldCaseBundleArchive(
+                case_sha256=case.content_sha256,
+                case=case,
+            )
+
+    def test_typed_artifact_unit_must_match_manifest_reference(self):
+        evidence = (
+            GreenwaldEvidenceReference(
+                evidence_id="evidence:left",
+                relationship="supports",
+                interpretation="First filed observation.",
+            ),
+            GreenwaldEvidenceReference(
+                evidence_id="evidence:right",
+                relationship="supports",
+                interpretation="Second filed observation.",
+            ),
+        )
+        comparison = GreenwaldEvidenceComparison(
+            comparison_id="cash",
+            metric_name="Cash",
+            unit="USD millions",
+            left_evidence_id="evidence:left",
+            right_evidence_id="evidence:right",
+            status="consistent",
+            explanation="The same-period observations agree.",
+        )
+        artifact = GreenwaldCaseBundleArtifact.from_model(
+            artifact_type="evidence_comparison",
+            artifact_id="comparison:cash",
+            payload=comparison,
+        )
+        reference = GreenwaldCaseArtifactReference(
+            artifact_type="evidence_comparison",
+            artifact_id=artifact.artifact_id,
+            content_sha256=artifact.content_sha256,
+            issuer_cik="0000000123",
+            information_cutoff=date(2025, 12, 31),
+            reporting_period="FY2025",
+            unit="shares",
+        )
+        case = _case(evidence=evidence, artifacts=(reference,))
+        with self.assertRaisesRegex(
+            ValidationError, "bundle artifact unit does not match"
+        ):
+            GreenwaldCaseBundleArchive(
+                case_sha256=case.content_sha256,
+                case=case,
+                artifacts=(artifact,),
+            )
+
+    def test_v1_archive_without_typed_payloads_remains_readable(self):
+        case = _case()
+        archive = GreenwaldCaseBundleArchive(
+            bundle_format_version="1.0",
+            case_sha256=case.content_sha256,
+            case=case,
+        )
+        self.assertNotIn('"artifacts"', archive.canonical_json())
 
     def test_import_rejects_caller_expected_hash_mismatch(self):
         case = _case()
