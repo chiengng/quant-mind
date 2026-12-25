@@ -16,13 +16,16 @@ from quantmind.preprocess.sec_unified_financial_evidence import (
 
 
 def _taxonomy(
-    *, qname="{http://fasb.org/us-gaap/2026}Revenues", period="duration"
+    *,
+    name="Revenues",
+    qname="{http://fasb.org/us-gaap/2026}Revenues",
+    period="duration",
 ):
     return TaxonomyData(
         schema_urls=("https://example.test/taxonomy.xsd",),
         concepts=(
             TaxonomyConcept(
-                name="Revenues",
+                name=name,
                 qname=qname,
                 element_id=None,
                 type_qname=None,
@@ -163,3 +166,39 @@ def test_custom_mapping_requires_explicit_namespace_and_exact_concept():
     )
     assert review.candidates[0].status == "mapped"
     assert review.candidates[0].metric == "revenue"
+
+
+def test_financial_statement_note_instant_uses_taxonomy_period_type():
+    evidence = _evidence(
+        "financial_statement_notes",
+        concept="Assets",
+        taxonomy="us-gaap/2025",
+        start=None,
+        end="2025-12-31",
+    )
+    taxonomy = _taxonomy(
+        name="Assets",
+        qname="{http://fasb.org/us-gaap/2025}Assets",
+        period="instant",
+    )
+    review = map_sec_unified_greenwald_metric_candidates(
+        _index(evidence),
+        taxonomies_by_accession={evidence.accession_number: taxonomy},
+    )
+    assert review.candidates[0].status == "mapped"
+    assert review.candidates[0].metric == "total_assets"
+
+
+def test_end_only_observation_is_not_assumed_instant_for_duration_concept():
+    evidence = _evidence(
+        "financial_statement_notes",
+        concept="Revenues",
+        taxonomy="us-gaap/2025",
+        start=None,
+        end="2025-12-31",
+    )
+    review = map_sec_unified_greenwald_metric_candidates(
+        _index(evidence),
+        taxonomies_by_accession={evidence.accession_number: _taxonomy()},
+    )
+    assert review.candidates[0].status == "period_type_unavailable"
