@@ -218,7 +218,7 @@ def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
 
     numerator_text = " * ".join(top)
     if denominator:
-        return f"{numerator_text} / {chr(42).join(bottom)}"
+        return f"{numerator_text} / {' * '.join(bottom)}"
     return numerator_text
 
 def _dimensions_from_inline(
@@ -400,11 +400,14 @@ def _index_inline(
         )
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
+        missing_unit_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
+            if fact.unit_ref and unit is None:
+                missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -445,6 +448,13 @@ def _index_inline(
                     unit_definition=unit,
                 )
             )
+        if missing_unit_refs:
+            warnings.append(
+                f"{document.filing.accession_number}: "
+                f"{len(missing_unit_refs)} fact unit reference(s) could not "
+                "be resolved; original references were retained and unit "
+                "comparability is unknown."
+            )
 
 
 def _index_native(
@@ -461,11 +471,14 @@ def _index_native(
         )
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
+        missing_unit_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
+            if fact.unit_ref and unit is None:
+                missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -505,6 +518,13 @@ def _index_native(
                     context=context,
                     unit_definition=unit,
                 )
+            )
+        if missing_unit_refs:
+            warnings.append(
+                f"{document.filing.accession_number}/{document.filename}: "
+                f"{len(missing_unit_refs)} fact unit reference(s) could not "
+                "be resolved; original references were retained and unit "
+                "comparability is unknown."
             )
 
 

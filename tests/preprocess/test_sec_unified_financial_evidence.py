@@ -345,6 +345,30 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
 
+    def test_unresolved_xbrl_units_remain_unknown_and_warn(self):
+        original = _inline()
+        document = original.documents[0]
+        fact = replace(document.data.facts[0], unit_ref="missing-unit")
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, facts=(fact,)),
+                ),
+            ),
+        )
+        index = index_sec_financial_evidence(inline_xbrl=collection)
+        evidence = index.evidence[0]
+        self.assertIsNone(evidence.unit)
+        self.assertIsNone(evidence.unit_definition)
+        self.assertEqual(evidence.unit_ref, "missing-unit")
+        self.assertTrue(
+            any(
+                "unit comparability is unknown" in warning
+                for warning in index.warnings
+            )
+        )
     def test_keeps_duplicate_source_observations_and_accession_lookup(self):
         original = _company_facts()
         facts = SecFinancials(
