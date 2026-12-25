@@ -171,3 +171,26 @@ def test_review_pipeline_exposes_custom_taxonomy_label_leads_without_mapping():
     assert review.observations == ()
     assert review.comparisons == ()
     assert review.exclusions[0].evidence_id == "inline:custom"
+
+
+def test_review_pipeline_keeps_forever_context_out_of_duration_metric_comparisons():
+    evidence = replace(
+        _evidence("inline:forever", "inline_xbrl", "100"),
+        period_start=None,
+        period_end=None,
+        period_forever=True,
+    )
+    index = SecUnifiedFinancialEvidenceIndex(
+        issuer_cik="0000000123",
+        issuer_name="Example Corp",
+        evidence=(evidence,),
+        warnings=(),
+    )
+    review = review_sec_unified_evidence_for_greenwald(
+        index,
+        taxonomies_by_accession={evidence.accession_number: _taxonomy()},
+    )
+    assert review.metric_review.candidates[0].status == "period_type_unavailable"
+    assert review.observations == ()
+    assert review.comparisons == ()
+    assert review.exclusions[0].evidence_id == "inline:forever"
