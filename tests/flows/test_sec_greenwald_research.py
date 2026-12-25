@@ -80,7 +80,17 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     dossier = SimpleNamespace(warnings=("dossier warning",))
     readiness = object()
     metric_review = SimpleNamespace(candidates=())
-    review_bundle = SimpleNamespace(warnings=())
+    unified_review = SimpleNamespace(
+        metric_review=SimpleNamespace(),
+        warnings=("unified review warning",),
+        observations=(),
+        comparisons=(),
+        exclusions=(),
+    )
+    review_bundle = SimpleNamespace(
+        warnings=(),
+        unified_metric_candidates=unified_review.metric_review,
+    )
 
     async_mocks = {
         "collect_sec_financials": AsyncMock(return_value=financials),
@@ -120,6 +130,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
             return_value=narrative_capex_review
         ),
         "map_sec_greenwald_metric_candidates": Mock(return_value=metric_review),
+        "review_sec_unified_evidence_for_greenwald": Mock(
+            return_value=unified_review
+        ),
         "build_sec_greenwald_tax_rate_review": Mock(
             return_value=SimpleNamespace(warnings=("tax warning",))
         ),
@@ -165,6 +178,11 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.form13f is form13f
     assert bundle.financial_statement_notes_index is notes_index
     assert bundle.financial_evidence is financial_evidence
+    assert bundle.unified_evidence_review is unified_review
+    assert (
+        bundle.review_bundle.unified_metric_candidates
+        is unified_review.metric_review
+    )
     assert bundle.filing_narratives is narrative_index
     assert bundle.filing_tables is table_index
     assert bundle.capital_structure_risk is risk_index
@@ -205,6 +223,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "ownership documents warning",
         "insider warning",
         "13F warning",
+        "unified review warning",
         "coverage warning",
         "dossier warning",
         "No Inline or native XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
@@ -272,6 +291,25 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "0000000001-25-000001": taxonomy_document.data
     }
 
+    readiness_kwargs = sync_mocks["assess_sec_greenwald_readiness"].call_args
+    assert (
+        readiness_kwargs.kwargs["unified_metric_candidates"]
+        is unified_review.metric_review
+    )
+    review_bundle_kwargs = sync_mocks[
+        "build_sec_greenwald_review_bundle"
+    ].call_args
+    assert (
+        review_bundle_kwargs.kwargs["unified_metric_candidates"]
+        is unified_review.metric_review
+    )
+    unified_review_kwargs = sync_mocks[
+        "review_sec_unified_evidence_for_greenwald"
+    ].call_args
+    assert unified_review_kwargs.args == (financial_evidence,)
+    assert unified_review_kwargs.kwargs["taxonomies_by_accession"] == {
+        "0000000001-25-000001": taxonomy_document.data
+    }
     metric_kwargs = sync_mocks["map_sec_greenwald_metric_candidates"].call_args
     assert metric_kwargs.args == (financials.facts,)
     assert metric_kwargs.kwargs["taxonomies_by_accession"] == {
