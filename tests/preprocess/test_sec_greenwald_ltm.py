@@ -314,7 +314,8 @@ def test_amended_q1_versions_remain_separate_conflicting_ltm_candidates():
         item.status == "conflicting_candidates" for item in result.candidates
     )
     q1_observations = [
-        item for item in result.quarter_observations
+        item
+        for item in result.quarter_observations
         if item.fiscal_period == "Q1"
     ]
     assert {item.accessions[0] for item in q1_observations} == {
