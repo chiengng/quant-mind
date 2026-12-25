@@ -59,6 +59,9 @@ from quantmind.knowledge.greenwald_case_bundle import (
     load_greenwald_case_bundle,
     load_greenwald_case_bundle_archive,
 )
+from quantmind.knowledge.greenwald_case_report import (
+    render_greenwald_case_report,
+)
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
     GreenwaldEvidenceObservation,
@@ -200,6 +203,7 @@ __all__ = [
     "export_greenwald_case_bundle",
     "load_greenwald_case_bundle",
     "load_greenwald_case_bundle_archive",
+    "render_greenwald_case_report",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
