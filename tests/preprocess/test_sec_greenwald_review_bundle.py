@@ -25,6 +25,9 @@ from quantmind.preprocess.sec_greenwald_margins import (
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
+    SecUnifiedGreenwaldMetricCandidateReview,
+)
 from quantmind.preprocess.sec_greenwald_review_bundle import (
     SecGreenwaldSegmentReview,
     build_sec_greenwald_review_bundle,
@@ -159,6 +162,10 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             unmapped_facts=(),
             warnings=("metric warning",),
         )
+        unified_metric_review = SecUnifiedGreenwaldMetricCandidateReview(
+            candidates=(),
+            warnings=("unified metric warning",),
+        )
         filing = SecFiling(
             cik="0000000001",
             accession_number="0000000001-25-000001",
@@ -186,11 +193,14 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
         bundle = build_sec_greenwald_review_bundle(
             (fact(),),
             metric_candidates=metric_review,
+            unified_metric_candidates=unified_metric_review,
             segment_disclosures=(segment_review,),
         )
         self.assertIs(bundle.metric_candidates, metric_review)
+        self.assertIs(bundle.unified_metric_candidates, unified_metric_review)
         self.assertEqual(bundle.segment_disclosures, (segment_review,))
         self.assertIn("metric warning", bundle.warnings)
+        self.assertIn("unified metric warning", bundle.warnings)
         self.assertIn("segment warning", bundle.warnings)
 
     def test_preserves_reported_tax_rate_review(self):

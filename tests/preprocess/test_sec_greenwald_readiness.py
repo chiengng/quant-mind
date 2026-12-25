@@ -37,6 +37,11 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
+    SecUnifiedGreenwaldMetricCandidate,
+    SecUnifiedGreenwaldMetricCandidateReview,
+    SecUnifiedGreenwaldMetricDiscoveryCandidate,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     assess_sec_greenwald_readiness,
 )
@@ -934,4 +939,63 @@ def test_missing_capex_and_unusual_item_reviews_remain_unknown():
     assert any(
         "lead and section coverage is unknown" in item
         for item in automated.warnings
+    )
+
+
+def test_readiness_counts_unified_metric_mapping_and_discovery_separately():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(),
+        coverage_report=_coverage(_asset_sources()),
+    )
+    evidence = _financial_index().evidence[0]
+    definition = SecGreenwaldMetricDefinition(
+        metric="total_assets",
+        taxonomy="us-gaap",
+        tag="Assets",
+        period_type="instant",
+        description="Assets.",
+        mapping_source="test mapping",
+    )
+    mapped = SecUnifiedGreenwaldMetricCandidate(
+        evidence=evidence,
+        metric="total_assets",
+        status="mapped",
+        mapping=definition,
+        taxonomy_concept_qnames=("{http://fasb.org/us-gaap/2025}Assets",),
+        taxonomy_source_urls=("https://example.test/us-gaap.xsd",),
+        warnings=(),
+    )
+    provisional = replace(mapped, status="taxonomy_not_supplied")
+    unmapped = replace(mapped, metric=None, status="unmapped", mapping=None)
+    discovery = SecUnifiedGreenwaldMetricDiscoveryCandidate(
+        evidence=evidence,
+        proposed_metric="revenue",
+        taxonomy_concept_qname="{https://issuer.example/taxonomy}AdjustedRevenue",
+        taxonomy_label="Total revenue",
+        taxonomy_label_source_url="https://example.test/issuer-labels.xml",
+        period_type="duration",
+        warning="Discovery only; manual validation required.",
+    )
+    review = SecUnifiedGreenwaldMetricCandidateReview(
+        candidates=(mapped, provisional, unmapped),
+        warnings=(),
+        discovery_candidates=(discovery,),
+    )
+
+    report = assess_sec_greenwald_readiness(
+        dossier,
+        unified_metric_candidates=review,
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.unified_metric_candidate_count == 3
+    assert automated.unified_mapped_metric_candidate_count == 1
+    assert automated.unified_provisional_metric_candidate_count == 1
+    assert automated.unified_unmapped_metric_candidate_count == 1
+    assert automated.unified_taxonomy_discovery_candidate_count == 1
+    assert any(
+        "not counted as mapped metric inputs" in warning
+        for warning in automated.warnings
     )

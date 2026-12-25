@@ -43,6 +43,9 @@ from quantmind.preprocess.sec_greenwald_dossier import (
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
+    SecUnifiedGreenwaldMetricCandidateReview,
+)
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
@@ -119,6 +122,11 @@ class SecGreenwaldAutomatedInputReadiness:
     mapped_metric_candidate_count: int
     provisional_metric_candidate_count: int
     unmapped_metric_candidate_count: int
+    unified_metric_candidate_count: int
+    unified_mapped_metric_candidate_count: int
+    unified_provisional_metric_candidate_count: int
+    unified_unmapped_metric_candidate_count: int
+    unified_taxonomy_discovery_candidate_count: int
     fact_version_count: int
     amended_fact_version_count: int
     fact_revision_candidate_count: int
@@ -382,6 +390,7 @@ def _criterion_status(
 
 def _automated_input_readiness(
     metric_candidates: SecGreenwaldMetricCandidateReview | None,
+    unified_metric_candidates: SecUnifiedGreenwaldMetricCandidateReview | None,
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...] | None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None,
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None,
@@ -477,6 +486,39 @@ def _automated_input_readiness(
             for item in metric_candidates.candidates
         )
         warnings.extend(metric_candidates.warnings)
+
+    if unified_metric_candidates is None:
+        unified_metric_candidate_count = 0
+        unified_mapped_metric_candidate_count = 0
+        unified_provisional_metric_candidate_count = 0
+        unified_unmapped_metric_candidate_count = 0
+        unified_taxonomy_discovery_candidate_count = 0
+        warnings.append(
+            "Unified SEC metric review was not supplied; cross-source metric "
+            "discovery coverage is unknown."
+        )
+    else:
+        unified_candidates = unified_metric_candidates.candidates
+        unified_metric_candidate_count = len(unified_candidates)
+        unified_mapped_metric_candidate_count = sum(
+            item.status == "mapped" for item in unified_candidates
+        )
+        unified_provisional_metric_candidate_count = sum(
+            item.metric is not None and item.status != "mapped"
+            for item in unified_candidates
+        )
+        unified_unmapped_metric_candidate_count = sum(
+            item.status == "unmapped" for item in unified_candidates
+        )
+        unified_taxonomy_discovery_candidate_count = len(
+            unified_metric_candidates.discovery_candidates
+        )
+        warnings.extend(unified_metric_candidates.warnings)
+        if unified_taxonomy_discovery_candidate_count:
+            warnings.append(
+                "Taxonomy-label discovery leads are unverified research "
+                "candidates and are not counted as mapped metric inputs."
+            )
 
     if segment_disclosures is None:
         segment_candidate_count = 0
@@ -688,6 +730,19 @@ def _automated_input_readiness(
         mapped_metric_candidate_count=mapped_metric_candidate_count,
         provisional_metric_candidate_count=provisional_metric_candidate_count,
         unmapped_metric_candidate_count=unmapped_metric_candidate_count,
+        unified_metric_candidate_count=unified_metric_candidate_count,
+        unified_mapped_metric_candidate_count=(
+            unified_mapped_metric_candidate_count
+        ),
+        unified_provisional_metric_candidate_count=(
+            unified_provisional_metric_candidate_count
+        ),
+        unified_unmapped_metric_candidate_count=(
+            unified_unmapped_metric_candidate_count
+        ),
+        unified_taxonomy_discovery_candidate_count=(
+            unified_taxonomy_discovery_candidate_count
+        ),
         metric_group_count=metric_group_count,
         same_accession_metric_conflict_group_count=(
             same_accession_metric_conflict_group_count
@@ -738,6 +793,8 @@ def assess_sec_greenwald_readiness(
     dossier: SecGreenwaldDossier,
     *,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
+    unified_metric_candidates: SecUnifiedGreenwaldMetricCandidateReview
+    | None = None,
     segment_disclosures: tuple[SecGreenwaldSegmentDisclosureReview, ...]
     | None = None,
     segment_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
@@ -753,8 +810,9 @@ def assess_sec_greenwald_readiness(
 
     The report distinguishes issuer-linked evidence from cross-filer/CUSIP
     candidates, missing source families, empty result sets and known extraction
-    limits. Optional metric and segment reviews add machine-generated input
-    coverage counts without inflating dossier evidence counts. It is
+    limits. Optional Company Facts and unified SEC metric reviews, segment
+    reviews and other automated leads add machine-generated input coverage
+    counts without inflating dossier evidence counts. It is
     intentionally conservative: evidence availability is a research starting
     point, never an assertion that the criterion is met.
     """
@@ -827,6 +885,7 @@ def assess_sec_greenwald_readiness(
 
     automated_inputs = _automated_input_readiness(
         metric_candidates,
+        unified_metric_candidates,
         segment_disclosures,
         segment_table_indexes,
         asset_claim_table_indexes,
