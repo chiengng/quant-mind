@@ -11,13 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ._base import SourceRef
-from .greenwald import (
-    GreenwaldAnalystAssumption,
-    GreenwaldEvidenceReference,
-    GreenwaldExternalRequirement,
-)
-from .greenwald_validation import GreenwaldValidationReport
+from . import _base, greenwald, greenwald_validation
 
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -157,7 +151,7 @@ class GreenwaldCaseMarketObservation(BaseModel):
     price: Decimal
     currency: str
     observed_at: datetime
-    source: SourceRef
+    source: _base.SourceRef
     source_sha256: str
 
     @model_validator(mode="after")
@@ -202,11 +196,11 @@ class GreenwaldResearchCase(BaseModel):
     source_snapshot_sha256: str
     source_manifest_sha256: str
     source_families: tuple[GreenwaldCaseSourceFamily, ...] = Field(min_length=1)
-    evidence: tuple[GreenwaldEvidenceReference, ...] = ()
-    assumptions: tuple[GreenwaldAnalystAssumption, ...] = ()
-    external_requirements: tuple[GreenwaldExternalRequirement, ...] = ()
+    evidence: tuple[greenwald.GreenwaldEvidenceReference, ...] = ()
+    assumptions: tuple[greenwald.GreenwaldAnalystAssumption, ...] = ()
+    external_requirements: tuple[greenwald.GreenwaldExternalRequirement, ...] = ()
     artifacts: tuple[GreenwaldCaseArtifactReference, ...] = ()
-    validation_report: GreenwaldValidationReport | None = None
+    validation_report: greenwald_validation.GreenwaldValidationReport | None = None
     unresolved_items: tuple[GreenwaldCaseIssue, ...] = ()
     market_observations: tuple[GreenwaldCaseMarketObservation, ...] = ()
     warnings: tuple[str, ...] = ()
