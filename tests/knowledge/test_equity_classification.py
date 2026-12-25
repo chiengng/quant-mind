@@ -5,7 +5,7 @@ import unittest
 
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
-from quantmind.knowledge.greenwald_segment_mix import build_greenwald_segment_mix_analysis
+from quantmind.knowledge.greenwald_segment_mix import (\n    build_greenwald_segment_mix_analysis,\n)
 
 from quantmind.knowledge.equity_classification import (
     classify_equity_from_sic,
@@ -64,7 +64,7 @@ class EquityClassificationTests(unittest.TestCase):
         self.assertNotEqual(result.archetype, "reit_candidate")
 
 
-    def test_segment_mix_is_attached_as_context_without_overriding_sic_archetype(self):
+    def test_segment_mix_is_attached_as_context_without_overriding_sic_archetype(\n        self,\n    ):
         as_of = datetime.datetime(2026, 12, 24, tzinfo=datetime.timezone.utc)
         mix = build_greenwald_segment_mix_analysis(
             as_of=as_of,
@@ -111,7 +111,7 @@ class EquityClassificationTests(unittest.TestCase):
         )
         self.assertTrue(result.human_review_required)
 
-    def test_incomplete_segment_mix_stays_incomplete_in_classification_context(self):
+    def test_incomplete_segment_mix_stays_incomplete_in_classification_context(\n        self,\n    ):
         as_of = datetime.datetime(2026, 12, 24, tzinfo=datetime.timezone.utc)
         mix = build_greenwald_segment_mix_analysis(
             as_of=as_of,
