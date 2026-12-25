@@ -83,11 +83,31 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
             exclusions.append(_exclusion(evidence.evidence_id, reason))
             continue
 
+        source_record = evidence.source_record
+        if evidence.source_kind in {"inline_xbrl", "native_xbrl"}:
+            # These parsers expose a Decimal only after applying/validating
+            # Inline transformations, scale and sign, or native fraction logic.
+            source_value = getattr(source_record, "decimal_value", None)
+            if source_value is None:
+                exclusions.append(
+                    _exclusion(
+                        evidence.evidence_id,
+                        "XBRL numeric value has no validated Decimal transformation; raw lexical text is not coerced.",
+                    )
+                )
+                continue
+        elif evidence.source_kind == "company_facts":
+            source_value = getattr(source_record, "value", None)
+        else:
+            source_value = evidence.raw_value
         try:
-            value = Decimal(evidence.raw_value.strip())
-        except (InvalidOperation, AttributeError):
+            value = Decimal(str(source_value).strip())
+        except (InvalidOperation, AttributeError, TypeError):
             exclusions.append(
-                _exclusion(evidence.evidence_id, "Raw value is not a plain Decimal; no numeric transformation was attempted.")
+                _exclusion(
+                    evidence.evidence_id,
+                    "Source value is not a plain Decimal; no numeric transformation was attempted.",
+                )
             )
             continue
         if not value.is_finite():
