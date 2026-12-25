@@ -15,6 +15,12 @@ from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge._flatten import FlattenKnowledge
 
 
+def _require_finite(value: Decimal, field_name: str) -> None:
+    """Reject non-finite numeric inputs before they enter calculations."""
+    if not value.is_finite():
+        raise ValueError(f"{field_name} must be finite")
+
+
 def _share_count_unit(monetary_unit: str) -> str:
     """Return the share-count scale paired with a monetary unit."""
     normalized = monetary_unit.strip().casefold()
@@ -51,7 +57,9 @@ class AssetValueLine(BaseModel):
 
     @model_validator(mode="after")
     def require_rationale_for_adjustment(self) -> "AssetValueLine":
-        """Require an explanation whenever reported value is changed."""
+        """Require finite values and an explanation for every adjustment."""
+        _require_finite(self.reported_value, "reported_value")
+        _require_finite(self.adjusted_value, "adjusted_value")
         if self.adjusted_value != self.reported_value and not (
             self.adjustment_rationale and self.adjustment_rationale.strip()
         ):
@@ -86,6 +94,8 @@ class AssetValuation(FlattenKnowledge):
             raise ValueError("asset valuation period must not be blank")
         if not self.unit.strip():
             raise ValueError("asset valuation unit must not be blank")
+        for field_name in ("total_liabilities", "preferred_claims", "diluted_shares"):
+            _require_finite(getattr(self, field_name), field_name)
         expected_shares_unit = _share_count_unit(self.unit)
         if self.diluted_shares_unit.strip().casefold() != expected_shares_unit:
             raise ValueError(
@@ -125,6 +135,11 @@ class EarningsAdjustment(BaseModel):
     amount: Decimal
     rationale: str = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def require_finite_amount(self) -> "EarningsAdjustment":
+        _require_finite(self.amount, "amount")
+        return self
+
 
 class EarningsPowerValuation(FlattenKnowledge):
     """No-growth earnings-power valuation with explicit normalization inputs.
@@ -148,6 +163,15 @@ class EarningsPowerValuation(FlattenKnowledge):
     def require_company(self) -> "EarningsPowerValuation":
         if not self.company.strip():
             raise ValueError("earnings-power company must not be blank")
+        for field_name in (
+            "reported_operating_earnings",
+            "normalized_tax_rate",
+            "maintenance_capex_after_tax",
+            "capitalization_rate",
+            "net_debt",
+            "diluted_shares",
+        ):
+            _require_finite(getattr(self, field_name), field_name)
         return self
 
     @property
@@ -219,7 +243,8 @@ class GreenwaldDerivedValue(BaseModel):
 
     @model_validator(mode="after")
     def require_unique_inputs(self) -> "GreenwaldDerivedValue":
-        """Reject duplicate source references in a derived calculation."""
+        """Reject non-finite results and duplicate source references."""
+        _require_finite(self.value, "value")
         for field_name in ("name", "unit", "formula", "period"):
             value = getattr(self, field_name)
             if value is not None and not value.strip():
@@ -380,7 +405,8 @@ class GreenwaldAccountingAdjustment(BaseModel):
 
     @model_validator(mode="after")
     def require_provenance(self) -> "GreenwaldAccountingAdjustment":
-        """Require evidence or an explicit analyst assumption for each adjustment."""
+        """Require finite amounts and evidence or an explicit assumption."""
+        _require_finite(self.amount, "amount")
         for field_name in ("description", "unit", "period", "rationale"):
             if not getattr(self, field_name).strip():
                 raise ValueError(f"adjustment {field_name} must not be blank")
@@ -421,7 +447,8 @@ class GreenwaldNormalizedMetric(BaseModel):
 
     @model_validator(mode="after")
     def require_comparable_adjustments(self) -> "GreenwaldNormalizedMetric":
-        """Keep adjustments on the target basis and retain the base period."""
+        """Require finite inputs and adjustments on the same target basis."""
+        _require_finite(self.reported_value, "reported_value")
         for field_name in ("name", "unit", "period", "selection_rationale"):
             if not getattr(self, field_name).strip():
                 raise ValueError(
