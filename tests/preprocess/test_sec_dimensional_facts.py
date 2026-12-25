@@ -124,6 +124,59 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
         self.assertTrue(inventory.observations[0].is_nil)
         self.assertIsNone(inventory.observations[0].value)
 
+    def test_inventory_warns_for_unresolved_fact_unit(self):
+        context = InlineXbrlContext(
+            id="dimension-context",
+            entity_scheme=None,
+            entity_identifier=None,
+            period_start=None,
+            period_end=None,
+            period_instant="2026-09-30",
+            dimensions=(
+                InlineXbrlDimension(
+                    axis="issuer:ProductAxis",
+                    member="issuer:UnknownProductMember",
+                    kind="typed",
+                    location="scenario",
+                ),
+            ),
+        )
+        fact = InlineXbrlFact(
+            id="orphan-unit",
+            name="issuer:SegmentRevenue",
+            fact_type="nonfraction",
+            context_ref="dimension-context",
+            unit_ref="missing-unit",
+            raw_value="100",
+            decimal_value=Decimal("100"),
+            decimals="0",
+            precision=None,
+            scale=0,
+            sign=None,
+            format=None,
+            is_nil=False,
+            hidden=False,
+            continued_at=None,
+            tuple_ref=None,
+            tuple_id=None,
+        )
+        inventory = inventory_inline_dimensional_facts(
+            InlineXbrlData(
+                contexts=(context,),
+                units=(),
+                facts=(fact,),
+                warnings=(),
+            )
+        )
+        self.assertEqual(len(inventory.observations), 1)
+        self.assertEqual(inventory.observations[0].unit_ref, "missing-unit")
+        self.assertTrue(
+            any(
+                "unit comparability is unknown" in warning
+                for warning in inventory.warnings
+            )
+        )
+
     def test_inventory_warns_for_unresolved_fact_context(self):
         fact = InlineXbrlFact(
             id="orphan",
