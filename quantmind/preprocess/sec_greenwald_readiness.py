@@ -11,6 +11,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from quantmind.preprocess.sec_capex_intent_narrative import (
+    SecCapexIntentNarrativeReview,
+)
+from quantmind.preprocess.sec_capex_reinvestment import (
+    SecCapexReinvestmentReview,
+)
 from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
 )
@@ -46,6 +52,10 @@ from quantmind.preprocess.sec_greenwald_segment_table_values import (
 from quantmind.preprocess.sec_greenwald_segment_tables import (
     discover_sec_greenwald_segment_tables,
 )
+from quantmind.preprocess.sec_narrative_unusual_items import (
+    SecNarrativeUnusualItemReview,
+)
+from quantmind.preprocess.sec_unusual_items import SecUnusualItemReview
 
 GreenwaldCriterion = Literal[
     "asset_value",
@@ -137,6 +147,12 @@ class SecGreenwaldAutomatedInputReadiness:
     asset_claim_table_unresolved_footnote_reference_count: int
     capital_structure_risk_lead_count: int
     capital_structure_risk_category_counts: tuple[tuple[str, int], ...]
+    capex_reinvestment_candidate_count: int
+    unusual_item_fact_lead_count: int
+    narrative_unusual_item_lead_count: int
+    narrative_unusual_item_section_count: int
+    narrative_capex_intent_lead_count: int
+    narrative_capex_intent_section_count: int
     warnings: tuple[str, ...]
 
 
@@ -371,6 +387,10 @@ def _automated_input_readiness(
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None,
     fact_version_history: SecFactVersionHistory | None,
+    capex_reinvestment: SecCapexReinvestmentReview | None,
+    unusual_items: SecUnusualItemReview | None,
+    narrative_unusual_items: SecNarrativeUnusualItemReview | None,
+    narrative_capex_intent: SecCapexIntentNarrativeReview | None,
 ) -> SecGreenwaldAutomatedInputReadiness:
     warnings: list[str] = []
     if fact_version_history is None:
@@ -611,6 +631,54 @@ def _automated_input_readiness(
         )
         warnings.extend(capital_structure_risk.warnings)
 
+    if capex_reinvestment is None:
+        capex_reinvestment_candidate_count = 0
+        warnings.append(
+            "Capex/depreciation comparison review was not supplied; "
+            "candidate coverage is unknown."
+        )
+    else:
+        capex_reinvestment_candidate_count = len(capex_reinvestment.candidates)
+        warnings.extend(capex_reinvestment.warnings)
+
+    if unusual_items is None:
+        unusual_item_fact_lead_count = 0
+        warnings.append(
+            "Structured unusual-item review was not supplied; fact-lead "
+            "coverage is unknown."
+        )
+    else:
+        unusual_item_fact_lead_count = len(unusual_items.leads)
+        warnings.extend(unusual_items.warnings)
+
+    if narrative_unusual_items is None:
+        narrative_unusual_item_lead_count = 0
+        narrative_unusual_item_section_count = 0
+        warnings.append(
+            "Narrative unusual-item review was not supplied; lead and section "
+            "coverage is unknown."
+        )
+    else:
+        narrative_unusual_item_lead_count = len(narrative_unusual_items.leads)
+        narrative_unusual_item_section_count = (
+            narrative_unusual_items.section_count
+        )
+        warnings.extend(narrative_unusual_items.warnings)
+
+    if narrative_capex_intent is None:
+        narrative_capex_intent_lead_count = 0
+        narrative_capex_intent_section_count = 0
+        warnings.append(
+            "Narrative capex-intent review was not supplied; lead and section "
+            "coverage is unknown."
+        )
+    else:
+        narrative_capex_intent_lead_count = len(narrative_capex_intent.leads)
+        narrative_capex_intent_section_count = (
+            narrative_capex_intent.section_count
+        )
+        warnings.extend(narrative_capex_intent.warnings)
+
     return SecGreenwaldAutomatedInputReadiness(
         fact_version_count=fact_version_count,
         amended_fact_version_count=amended_fact_version_count,
@@ -656,6 +724,12 @@ def _automated_input_readiness(
         capital_structure_risk_category_counts=(
             capital_structure_risk_category_counts
         ),
+        capex_reinvestment_candidate_count=capex_reinvestment_candidate_count,
+        unusual_item_fact_lead_count=unusual_item_fact_lead_count,
+        narrative_unusual_item_lead_count=narrative_unusual_item_lead_count,
+        narrative_unusual_item_section_count=narrative_unusual_item_section_count,
+        narrative_capex_intent_lead_count=narrative_capex_intent_lead_count,
+        narrative_capex_intent_section_count=narrative_capex_intent_section_count,
         warnings=tuple(dict.fromkeys(warnings)),
     )
 
@@ -670,6 +744,10 @@ def assess_sec_greenwald_readiness(
     asset_claim_table_indexes: tuple[SecFilingTableIndex, ...] | None = None,
     capital_structure_risk: SecCapitalStructureRiskIndex | None = None,
     fact_version_history: SecFactVersionHistory | None = None,
+    capex_reinvestment: SecCapexReinvestmentReview | None = None,
+    unusual_items: SecUnusualItemReview | None = None,
+    narrative_unusual_items: SecNarrativeUnusualItemReview | None = None,
+    narrative_capex_intent: SecCapexIntentNarrativeReview | None = None,
 ) -> SecGreenwaldReadinessReport:
     """Assess criterion coverage from an existing SEC dossier.
 
@@ -754,6 +832,10 @@ def assess_sec_greenwald_readiness(
         asset_claim_table_indexes,
         capital_structure_risk,
         fact_version_history,
+        capex_reinvestment,
+        unusual_items,
+        narrative_unusual_items,
+        narrative_capex_intent,
     )
     warnings = [*dossier.warnings, *automated_inputs.warnings]
     if coverage is None:

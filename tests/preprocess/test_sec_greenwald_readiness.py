@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 from quantmind.preprocess.sec_capital_structure_risk import (
     index_sec_capital_structure_risk,
@@ -872,5 +873,65 @@ def test_missing_fact_version_history_is_reported_as_unknown():
     assert automated.same_accession_fact_conflict_count == 0
     assert any(
         "amendment and revision-conflict coverage is unknown" in item
+        for item in automated.warnings
+    )
+
+
+def test_readiness_counts_capex_and_unusual_item_review_leads():
+    report = assess_sec_greenwald_readiness(
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            financial_evidence=_financial_index(),
+            coverage_report=_coverage(_asset_sources()),
+        ),
+        capex_reinvestment=SimpleNamespace(
+            candidates=(object(), object()), warnings=("capex review warning",)
+        ),
+        unusual_items=SimpleNamespace(
+            leads=(object(),), warnings=("fact lead warning",)
+        ),
+        narrative_unusual_items=SimpleNamespace(
+            leads=(object(), object()), section_count=7, warnings=()
+        ),
+        narrative_capex_intent=SimpleNamespace(
+            leads=(object(),), section_count=5, warnings=()
+        ),
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.capex_reinvestment_candidate_count == 2
+    assert automated.unusual_item_fact_lead_count == 1
+    assert automated.narrative_unusual_item_lead_count == 2
+    assert automated.narrative_unusual_item_section_count == 7
+    assert automated.narrative_capex_intent_lead_count == 1
+    assert automated.narrative_capex_intent_section_count == 5
+    assert "capex review warning" in automated.warnings
+    assert "fact lead warning" in automated.warnings
+
+
+def test_missing_capex_and_unusual_item_reviews_remain_unknown():
+    report = assess_sec_greenwald_readiness(
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            financial_evidence=_financial_index(),
+            coverage_report=_coverage(_asset_sources()),
+        )
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.capex_reinvestment_candidate_count == 0
+    assert automated.unusual_item_fact_lead_count == 0
+    assert automated.narrative_unusual_item_lead_count == 0
+    assert automated.narrative_capex_intent_lead_count == 0
+    assert any(
+        "candidate coverage is unknown" in item for item in automated.warnings
+    )
+    assert any(
+        "fact-lead coverage is unknown" in item for item in automated.warnings
+    )
+    assert any(
+        "lead and section coverage is unknown" in item
         for item in automated.warnings
     )
