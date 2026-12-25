@@ -80,7 +80,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     dossier = SimpleNamespace(warnings=("dossier warning",))
     readiness = object()
     metric_review = SimpleNamespace(candidates=())
-    unified_review = SimpleNamespace(warnings=(), observations=(), comparisons=(), exclusions=())
+    unified_review = SimpleNamespace(
+        warnings=(), observations=(), comparisons=(), exclusions=()
+    )
     review_bundle = SimpleNamespace(warnings=())
 
     async_mocks = {
