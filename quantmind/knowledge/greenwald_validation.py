@@ -7,6 +7,7 @@ competitive advantage, sustainable earnings, or a criterion being satisfied.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal, Protocol
@@ -44,16 +45,28 @@ GreenwaldCriterion = Literal[
 
 
 class _CriterionReadiness(Protocol):
-    criterion: GreenwaldCriterion
-    status: str
-    evidence_count: int
-    limitations: tuple[str, ...]
+    @property
+    def criterion(self) -> GreenwaldCriterion: ...
+
+    @property
+    def status(self) -> str: ...
+
+    @property
+    def evidence_count(self) -> int: ...
+
+    @property
+    def limitations(self) -> tuple[str, ...]: ...
 
 
 class _ReadinessReport(Protocol):
-    issuer_cik: str
-    issuer_name: str
-    criteria: tuple[_CriterionReadiness, ...]
+    @property
+    def issuer_cik(self) -> str: ...
+
+    @property
+    def issuer_name(self) -> str: ...
+
+    @property
+    def criteria(self) -> Sequence[_CriterionReadiness]: ...
 
 
 GreenwaldValidationStatus = Literal[
