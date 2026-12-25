@@ -1,0 +1,108 @@
+# Greenwald automation implementation roadmap
+
+Status snapshot: 2026-12-25
+Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
+Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
+
+This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
+
+## Definition of done
+
+The automatable implementation is complete when a user can provide an explicitly approved issuer identity, valuation information cutoff and reviewed input ledger, then run a deterministic, auditable pipeline that:
+
+1. Collects bounded SEC evidence while respecting SEC request pacing.
+2. Preserves source provenance, issuer scope, accession/form/date, hashes, concepts, dimensions, periods and units.
+3. Builds unified evidence indexes, coverage diagnostics, readiness and conflict/comparability reports.
+4. Accepts only explicitly selected facts and documented assumptions; never silently chooses a filing or fills an unknown with zero.
+5. Validates issuer, cutoff, period, currency, unit, dimension and share-count comparability.
+6. Calculates the implemented NAV, EPV, franchise/scenario and margin-of-safety outputs without inventing inputs or making accounting judgments.
+7. Produces a reproducible case bundle and report linking every number to evidence or a named assumption.
+8. Runs deterministic offline verification and bounded, explicitly configured live SEC E2E checks.
+
+This is an auditable research workbench, not an autonomous accounting adjudicator or investment decision-maker.
+
+## Baseline: implemented capabilities
+
+The following capabilities have corresponding code and tests on the baseline. Their existence does not imply that one complete production run has been verified.
+
+| Capability | Main implementation | Baseline assessment |
+|---|---|---|
+| SEC issuer submissions and Company Facts | quantmind/flows/sec_edgar.py; quantmind/preprocess/sec_edgar.py | Implemented; bounded collectors |
+| Financial statement and notes datasets | sec_financial_statement_notes.py | Implemented; source archive evidence retained |
+| Filing archives, narrative, tables and footnotes | sec_filing_archive.py; sec_filing_narratives.py; sec_filing_tables.py | Implemented; extraction limits remain visible |
+| Inline/native XBRL and taxonomy | sec_inline_xbrl.py; sec_xbrl_instance.py; sec_taxonomy.py | Implemented; custom concepts/dimensions need review |
+| Ownership search, insider and optional 13F | sec_ownership_search.py; sec_ownership_datasets.py | Implemented; 13F requires caller-supplied CUSIP crosswalk |
+| Unified Greenwald orchestration and evidence indexes | quantmind/flows/sec_greenwald_research.py | Implemented; network collection intentionally sequential |
+| Coverage, dossier, readiness and unified metric review | sec_evidence_coverage.py; sec_greenwald_dossier.py; sec_greenwald_readiness.py and review modules | Implemented; discovery labels are not accounting conclusions |
+| Evidence comparison | quantmind/knowledge/greenwald_evidence_comparison.py | Implemented; human adjudication remains required |
+| Accounting normalization and asset/earnings bridges | greenwald.py; greenwald_asset_valuation.py; greenwald_valuation.py | Typed models/calculations implemented; inputs and judgments remain human supplied |
+| Franchise, scenarios, growth fade and margin of safety | greenwald_franchise_value.py; greenwald_scenarios.py; greenwald_growth_fade.py; greenwald_margin_of_safety.py | Calculation primitives implemented; evidence and assumptions remain required |
+| Criterion validation | quantmind/knowledge/greenwald_validation.py | Conservative validation implemented; does not determine that an investment criterion is satisfied |
+
+Detailed evidence readiness and the first-valuation process remain in docs/greenwald_first_valuation_readiness.md, docs/greenwald_first_valuation_runbook.md and docs/greenwald_input_ledger_template.md.
+
+## Remaining automatable work
+
+The item-by-item tracker is greenwald-task-register.md.
+
+### 1. End-to-end orchestration verification
+Add a bounded live E2E path for collect_sec_greenwald_research, or extend the existing SEC E2E harness without weakening current checks. Verify issuer identity consistency across source families, source hashes, coverage scope, warnings, dossier/readiness, unified review and review-bundle linkage. Keep SEC requests sequential. Existing offline orchestration tests are not a substitute for this live integration check.
+
+### 2. Reproducible research-case assembly
+Audit existing typed artifacts and implement a single case/run manifest only where no existing contract already covers it. Pin issuer identity, information cutoff, reporting period, currency/share scale, source snapshot identifiers, selected evidence IDs, named assumptions, calculation outputs, validation results and unresolved items. A rerun against the same immutable inputs should be stable. Do not duplicate existing models or create a second source of truth.
+
+### 3. Cross-artifact validation and report
+Verify whether the current criterion validator is wired across the dossier, selected-input ledger, NAV/EPV bridges, scenarios and market-price comparison. Fill only demonstrated integration gaps. Produce a report with evidence/assumption lineage and explicit unknown/conflict/not-comparable states.
+
+### 4. External evidence and market-data adapters
+No provider is selected by this roadmap. First specify source classes, terms/access, issuer identifiers, timestamps, units, provenance and test fixtures. Then implement provider-neutral interfaces and one adapter at a time after a provider is approved. Market prices, asset replacement evidence, customer/product/industry economics and capex corroboration must not be fabricated or acquired from an unapproved source.
+
+### 5. Packaging, persistence and replay
+Audit existing storage/export support. If needed, implement versioned serialization for the complete research bundle, stable content hashes, schema/version metadata and replay tests. Preserve original source artifacts and make derived artifacts traceable to exact inputs.
+
+### 6. CI and operational acceptance
+Ensure relevant source changes trigger deterministic CI and the appropriate SEC E2E job. Verify PR-title checks, exact-head check conclusions, workflow path filters, secrets/configuration prerequisites and scheduled/manual operation. No merge until all required checks pass on the current exact head and GitHub reports mergeable.
+
+### 7. Documentation and agent coordination
+Keep this roadmap, task register and handover current. Update status only with a commit, PR, test result or explicit blocker. Keep implementation details in canonical component docs rather than duplicating contracts here.
+
+## Parallelization rules
+
+- Parallelize independent offline audits, docs, isolated test suites and changes in disjoint files.
+- One active task/branch owns a given source file. Do not have separate agents edit the same file concurrently.
+- SEC HTTP acquisition is sequential within a research run because clients share a pacing clock. Do not parallelize SEC network calls.
+- After an immutable evidence snapshot exists, independent analysis of asset evidence, earnings normalization and external industry evidence can proceed in parallel, provided all work shares the same issuer, cutoff, period, currency and share-count basis.
+- Cross-cutting case assembly starts after contracts are audited; avoid speculative duplicate models.
+- Every task declares owned files, dependencies, acceptance tests and status in the task register before coding.
+
+## Data and accounting invariants
+
+1. Preserve issuer scope and legal identity; never mix parent, subsidiary, filer or reporting-person records without an explicit relationship.
+2. Preserve source URL, retrieval time, source hash, accession, form, filing date and source locator.
+3. Compare only compatible concepts, dimensions, periods, units, currencies and share-count scales. Otherwise report not comparable.
+4. Distinguish as-filed values, amended values, derived values and analyst adjustments.
+5. Missing, unavailable, uncollected, unresolved and not applicable are distinct states. Unknown is never zero.
+6. Keep assumptions explicit, named, dated, scoped and justified. Do not infer issuer inputs from examples or defaults.
+7. Do not make accounting judgments, silently select authoritative filings, or automatically classify expenses as non-recurring.
+8. Keep valuation cutoff separate from any later market-price observation.
+9. Treat topic matches, unusual-item leads, capex-intent leads and ownership search hits as discovery evidence, not conclusions.
+
+## How agents use this roadmap
+
+1. Read AGENTS.md and the relevant context page.
+2. Read greenwald-task-register.md and agent-handover.md.
+3. Claim one task by adding agent/instance identifier, branch, owned files and start commit to the register.
+4. Confirm no other active task owns those files.
+5. Implement the smallest demonstrated gap and add focused tests.
+6. Update the register with commit, PR, exact head SHA, check outcomes and remaining work.
+7. Release file ownership when the PR is merged or task explicitly abandoned.
+
+## Status vocabulary
+
+- Implemented: code and focused tests exist on baseline.
+- Needs integration verification: components exist, but end-to-end contract is not demonstrated.
+- Ready: specified and safe to implement.
+- In progress: owner, branch and exact file scope are recorded.
+- Blocked: concrete dependency or human decision is recorded.
+- Human-gated: code can validate supplied inputs, but cannot make the underlying judgment.
+- Done: acceptance criteria pass on the merged commit.
