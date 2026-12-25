@@ -152,6 +152,67 @@ def _make_id(
     return ":".join(parts)
 
 
+_XBRLI_NAMESPACE = "http://www.xbrl.org/2003/instance"
+_ISO4217_NAMESPACE = "http://www.xbrl.org/2003/iso4217"
+
+
+def _unit_measure_token(expanded: str | None) -> str | None:
+    """Return a stable token only when the measure QName is namespace-resolved."""
+    if not expanded or not expanded.startswith("{") or "}" not in expanded:
+        return None
+    namespace, local = expanded[1:].split("}", 1)
+    if namespace == _ISO4217_NAMESPACE:
+        return local
+    if namespace == _XBRLI_NAMESPACE and local in {"pure", "shares"}:
+        return local
+    return expanded
+
+
+def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
+    """Render a resolved XBRL unit without performing unit conversion.
+
+    Standard ISO 4217 currencies and XBRL pure/shares measures use their
+    Company Facts spellings. Other measures retain their exact expanded
+    QName. Lexical prefixes alone are insufficient to establish comparability.
+    """
+    if unit is None:
+        return None
+
+    numerator = unit.numerator or unit.measures
+    numerator_expanded = unit.numerator_expanded or unit.measures_expanded
+    denominator = unit.denominator
+    denominator_expanded = unit.denominator_expanded
+
+    def tokens(
+        lexical_values: tuple[str, ...],
+        expanded_values: tuple[str | None, ...],
+    ) -> tuple[str, ...] | None:
+        if not lexical_values or len(expanded_values) != len(lexical_values):
+            return None
+        result = tuple(
+            token
+            for expanded in expanded_values
+            if (token := _unit_measure_token(expanded))
+        )
+        return (
+            tuple(sorted(result))
+            if len(result) == len(lexical_values)
+            else None
+        )
+
+    top = tokens(numerator, numerator_expanded)
+    bottom = tokens(denominator, denominator_expanded)
+    if not top or (denominator and not bottom):
+        return None
+
+    numerator_text = " * ".join(top)
+    if denominator:
+        if bottom is None:
+            return None
+        return f"{numerator_text} / {' * '.join(bottom)}"
+    return numerator_text
+
+
 def _dimensions_from_inline(
     context: InlineXbrlContext | None,
 ) -> tuple[tuple[str, str, str], ...]:
@@ -332,6 +393,7 @@ def _index_inline(
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
         missing_context_refs: set[str] = set()
+        missing_unit_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
@@ -339,6 +401,8 @@ def _index_inline(
             unit = units.get(fact.unit_ref or "")
             if fact.context_ref and context is None:
                 missing_context_refs.add(fact.context_ref)
+            if fact.unit_ref and _unit_signature(unit) is None:
+                missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -361,7 +425,7 @@ def _index_inline(
                     concept=fact.concept_qname or fact.name or "",
                     concept_label=None,
                     raw_value=fact.raw_value,
-                    unit=None,
+                    unit=_unit_signature(unit),
                     period_start=context.period_start if context else None,
                     period_end=context.period_end if context else None,
                     period_instant=(
@@ -387,6 +451,14 @@ def _index_inline(
                 "and period/dimensional context is unknown."
             )
 
+        if missing_unit_refs:
+            warnings.append(
+                f"{document.filing.accession_number}: "
+                f"{len(missing_unit_refs)} fact unit reference(s) could not "
+                "be resolved; original references were retained and unit "
+                "comparability is unknown."
+            )
+
 
 def _index_native(
     collection: SecXbrlInstanceCollection,
@@ -403,6 +475,7 @@ def _index_native(
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
         missing_context_refs: set[str] = set()
+        missing_unit_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
@@ -410,6 +483,8 @@ def _index_native(
             unit = units.get(fact.unit_ref or "")
             if fact.context_ref and context is None:
                 missing_context_refs.add(fact.context_ref)
+            if fact.unit_ref and _unit_signature(unit) is None:
+                missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -432,7 +507,7 @@ def _index_native(
                     concept=fact.concept_qname,
                     concept_label=None,
                     raw_value=fact.raw_value,
-                    unit=None,
+                    unit=_unit_signature(unit),
                     period_start=context.period_start if context else None,
                     period_end=context.period_end if context else None,
                     period_instant=(
@@ -456,6 +531,14 @@ def _index_native(
                 f"{len(missing_context_refs)} fact context reference(s) "
                 "could not be resolved; original references were retained "
                 "and period/dimensional context is unknown."
+            )
+
+        if missing_unit_refs:
+            warnings.append(
+                f"{document.filing.accession_number}/{document.filename}: "
+                f"{len(missing_unit_refs)} fact unit reference(s) could not "
+                "be resolved; original references were retained and unit "
+                "comparability is unknown."
             )
 
 

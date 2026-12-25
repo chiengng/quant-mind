@@ -149,6 +149,7 @@ def _inline() -> SecInlineXbrlCollection:
         measures=("iso4217:USD",),
         numerator=(),
         denominator=(),
+        measures_expanded=("{http://www.xbrl.org/2003/iso4217}USD",),
     )
     fact = InlineXbrlFact(
         id="f1",
@@ -221,7 +222,7 @@ def _native() -> SecXbrlInstanceCollection:
     unit = XbrlInstanceUnit(
         id="nu1",
         measures=("iso4217:USD",),
-        measures_expanded=(None,),
+        measures_expanded=("{http://www.xbrl.org/2003/iso4217}USD",),
         numerator=(),
         numerator_expanded=(),
         denominator=(),
@@ -323,6 +324,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         inline = index.by_source_kind("inline_xbrl")[0]
         self.assertEqual(inline.raw_value, "1,000")
         self.assertEqual(inline.context_ref, "ctx1")
+        self.assertEqual(inline.unit, "USD")
         self.assertEqual(
             inline.dimensions[0],
             (
@@ -338,6 +340,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         native = index.by_source_kind("native_xbrl")[0]
         self.assertEqual(native.raw_value, "1000.0")
         self.assertEqual(native.context_ref, "nctx1")
+        self.assertEqual(native.unit, "USD")
         self.assertEqual(native.dimensions[0][1], "ex:HardwareMember")
         self.assertIsInstance(native.source_record, XbrlInstanceFact)
         self.assertIsInstance(native.context, XbrlInstanceContext)
@@ -365,6 +368,55 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertTrue(
             any(
                 "period/dimensional context is unknown" in warning
+                for warning in index.warnings
+            )
+        )
+
+    def test_unresolved_xbrl_units_remain_unknown_and_warn(self):
+        original = _inline()
+        document = original.documents[0]
+        fact = replace(document.data.facts[0], unit_ref="missing-unit")
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, facts=(fact,)),
+                ),
+            ),
+        )
+        index = index_sec_financial_evidence(inline_xbrl=collection)
+        evidence = index.evidence[0]
+        self.assertIsNone(evidence.unit)
+        self.assertIsNone(evidence.unit_definition)
+        self.assertEqual(evidence.unit_ref, "missing-unit")
+        self.assertTrue(
+            any(
+                "unit comparability is unknown" in warning
+                for warning in index.warnings
+            )
+        )
+
+    def test_xbrl_unit_without_resolved_measure_qname_is_not_comparable(self):
+        original = _inline()
+        document = original.documents[0]
+        unit = replace(document.data.units[0], measures_expanded=(None,))
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, units=(unit,)),
+                ),
+            ),
+        )
+        index = index_sec_financial_evidence(inline_xbrl=collection)
+        evidence = index.evidence[0]
+        self.assertIsNone(evidence.unit)
+        self.assertIs(evidence.unit_definition, unit)
+        self.assertTrue(
+            any(
+                "unit comparability is unknown" in warning
                 for warning in index.warnings
             )
         )
