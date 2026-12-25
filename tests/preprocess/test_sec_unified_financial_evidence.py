@@ -364,7 +364,6 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             index.evidence[1].evidence_id,
         )
 
-
     def test_native_xbrl_evidence_ids_do_not_depend_on_fact_order(self):
         original = _native()
         document = original.documents[0]
@@ -406,7 +405,6 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
             for item in second_index.evidence
         }
         self.assertEqual(first_ids, second_ids)
-
 
     def test_evidence_ids_do_not_depend_on_source_fact_order(self):
         original = _company_facts()
