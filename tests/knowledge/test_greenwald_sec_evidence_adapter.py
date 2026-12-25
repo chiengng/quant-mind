@@ -8,6 +8,10 @@ from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
 from quantmind.knowledge.greenwald_sec_evidence_adapter import (
     adapt_sec_metric_candidates_for_greenwald_comparison,
 )
+from quantmind.knowledge.greenwald_evidence_comparison import (
+    compare_greenwald_evidence,
+)
+
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
 )
@@ -156,3 +160,26 @@ def test_adapter_keeps_unknown_dimension_identity_out_of_comparison():
     )
     assert result.observations == ()
     assert "Dimensional identity is unresolved" in result.exclusions[0].reason
+
+
+def test_adapted_observations_flow_into_existing_comparison_with_provenance():
+    first = _evidence(evidence_id="inline:1")
+    second = _evidence(
+        evidence_id="native:2",
+        source_kind="native_xbrl",
+        raw_value="120.50",
+    )
+    review = SecUnifiedGreenwaldMetricCandidateReview(
+        candidates=(
+            _review(first).candidates[0],
+            _review(second).candidates[0],
+        ),
+        warnings=(),
+    )
+    adapted = adapt_sec_metric_candidates_for_greenwald_comparison(review)
+    comparisons = compare_greenwald_evidence(list(adapted.observations))
+    assert len(comparisons) == 1
+    assert comparisons[0].status == "conflict"
+    assert comparisons[0].left_evidence_id == "inline:1"
+    assert comparisons[0].right_evidence_id == "native:2"
+    assert comparisons[0].value_delta == __import__("decimal").Decimal(" -5.00".strip())
