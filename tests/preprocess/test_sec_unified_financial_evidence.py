@@ -339,10 +339,12 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         )
         self.assertEqual(
             inline.dimension_identity,
-            ((
-                "{http://fasb.org/us-gaap/2026}StatementBusinessSegmentsAxis",
-                "{https://example.com/issuer}IndustrialMember",
-            ),),
+            (
+                (
+                    "{http://fasb.org/us-gaap/2026}StatementBusinessSegmentsAxis",
+                    "{https://example.com/issuer}IndustrialMember",
+                ),
+            ),
         )
         self.assertIsInstance(inline.source_record, InlineXbrlFact)
         self.assertIsInstance(inline.context, InlineXbrlContext)
@@ -356,15 +358,16 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertEqual(native.dimensions[0][1], "ex:HardwareMember")
         self.assertEqual(
             native.dimension_identity,
-            ((
-                "{https://example.com/issuer}ProductAxis",
-                "{https://example.com/issuer}HardwareMember",
-            ),),
+            (
+                (
+                    "{https://example.com/issuer}ProductAxis",
+                    "{https://example.com/issuer}HardwareMember",
+                ),
+            ),
         )
         self.assertIsInstance(native.source_record, XbrlInstanceFact)
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
-
 
     def test_unresolved_dimensions_do_not_get_canonical_identity(self):
         original = _inline()
