@@ -96,6 +96,11 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "collect_sec_insider_transactions": AsyncMock(return_value=insiders),
         "collect_sec_form13f_holdings": AsyncMock(return_value=form13f),
     }
+    fact_history = object()
+    capex_review = SimpleNamespace(warnings=())
+    unusual_review = SimpleNamespace(warnings=())
+    narrative_unusual_review = SimpleNamespace(warnings=())
+    narrative_capex_review = SimpleNamespace(warnings=())
     sync_mocks = {
         "index_sec_financial_statement_notes": Mock(return_value=notes_index),
         "index_sec_financial_evidence": Mock(return_value=financial_evidence),
@@ -105,6 +110,15 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "index_sec_evidence_coverage": Mock(return_value=coverage),
         "index_sec_greenwald_dossier": Mock(return_value=dossier),
         "assess_sec_greenwald_readiness": Mock(return_value=readiness),
+        "index_sec_fact_version_history": Mock(return_value=fact_history),
+        "assess_sec_capex_reinvestment": Mock(return_value=capex_review),
+        "index_sec_unusual_item_leads": Mock(return_value=unusual_review),
+        "index_sec_narrative_unusual_item_leads": Mock(
+            return_value=narrative_unusual_review
+        ),
+        "index_sec_capex_intent_narrative_leads": Mock(
+            return_value=narrative_capex_review
+        ),
         "map_sec_greenwald_metric_candidates": Mock(return_value=metric_review),
         "build_sec_greenwald_tax_rate_review": Mock(
             return_value=SimpleNamespace(warnings=("tax warning",))
@@ -154,10 +168,26 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.filing_narratives is narrative_index
     assert bundle.filing_tables is table_index
     assert bundle.capital_structure_risk is risk_index
+    assert bundle.fact_version_history is fact_history
+    assert bundle.capex_reinvestment is capex_review
+    assert bundle.unusual_items is unusual_review
+    assert bundle.narrative_unusual_items is narrative_unusual_review
+    assert bundle.narrative_capex_intent is narrative_capex_review
     assert bundle.coverage_report is coverage
     assert bundle.dossier is dossier
     assert bundle.readiness is readiness
     assert bundle.review_bundle is review_bundle
+    readiness_kwargs = sync_mocks[
+        "assess_sec_greenwald_readiness"
+    ].call_args.kwargs
+    assert readiness_kwargs["fact_version_history"] is fact_history
+    assert readiness_kwargs["capex_reinvestment"] is capex_review
+    assert readiness_kwargs["unusual_items"] is unusual_review
+    assert (
+        readiness_kwargs["narrative_unusual_items"]
+        is narrative_unusual_review
+    )
+    assert readiness_kwargs["narrative_capex_intent"] is narrative_capex_review
     assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
     assert bundle.source_scopes[0].record_limit is None
@@ -219,6 +249,21 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
     assert review_bundle_kwargs["capital_structure_risk"] is risk_index
     assert review_bundle_kwargs["metric_candidates"] is metric_review
+    assert review_bundle_kwargs["fact_version_history"] is sync_mocks[
+        "index_sec_fact_version_history"
+    ].return_value
+    assert review_bundle_kwargs["capex_reinvestment"] is sync_mocks[
+        "assess_sec_capex_reinvestment"
+    ].return_value
+    assert review_bundle_kwargs["unusual_items"] is sync_mocks[
+        "index_sec_unusual_item_leads"
+    ].return_value
+    assert review_bundle_kwargs["narrative_unusual_items"] is sync_mocks[
+        "index_sec_narrative_unusual_item_leads"
+    ].return_value
+    assert review_bundle_kwargs["narrative_capex_intent"] is sync_mocks[
+        "index_sec_capex_intent_narrative_leads"
+    ].return_value
     assert review_bundle_kwargs["taxonomies_by_accession"] == {
         "0000000001-25-000001": taxonomy_document.data
     }

@@ -144,6 +144,11 @@ class SecGreenwaldResearchBundle:
     filing_narratives: SecFilingNarrativeIndex
     filing_tables: SecFilingTableIndex
     capital_structure_risk: SecCapitalStructureRiskIndex
+    fact_version_history: SecFactVersionHistory
+    capex_reinvestment: SecCapexReinvestmentReview
+    unusual_items: SecUnusualItemReview
+    narrative_unusual_items: SecNarrativeUnusualItemReview
+    narrative_capex_intent: SecCapexIntentNarrativeReview
     ownership_search: SecOwnershipSearchCollection
     ownership_documents: SecOwnershipCandidateDocumentsCollection
     insider_transactions: SecInsiderTransactionsCollection
@@ -405,6 +410,11 @@ async def collect_sec_greenwald_research(
         filing_narratives=filing_narratives,
         filing_tables=filing_tables,
         capital_structure_risk=capital_structure_risk,
+        fact_version_history=fact_version_history,
+        capex_reinvestment=capex_reinvestment,
+        unusual_items=unusual_items,
+        narrative_unusual_items=narrative_unusual_items,
+        narrative_capex_intent=narrative_capex_intent,
         ownership_search=ownership_search,
         ownership_documents=ownership_documents,
         insider_transactions=insider_transactions,
@@ -449,6 +459,17 @@ async def collect_sec_greenwald_research(
     )
     tax_rate_review = build_sec_greenwald_tax_rate_review(metric_candidates)
     margin_review = build_sec_greenwald_margin_review(metric_candidates)
+    fact_version_history = index_sec_fact_version_history(financials.facts)
+    capex_reinvestment = assess_sec_capex_reinvestment(financials.facts)
+    unusual_items = index_sec_unusual_item_leads(
+        financials.facts, taxonomies_by_accession=taxonomies_by_accession
+    )
+    narrative_unusual_items = index_sec_narrative_unusual_item_leads(
+        filing_narratives.sections
+    )
+    narrative_capex_intent = index_sec_capex_intent_narrative_leads(
+        filing_narratives.sections
+    )
     readiness = assess_sec_greenwald_readiness(
         dossier,
         metric_candidates=metric_candidates,
@@ -456,6 +477,11 @@ async def collect_sec_greenwald_research(
         segment_table_indexes=(filing_tables,),
         asset_claim_table_indexes=(filing_tables,),
         capital_structure_risk=capital_structure_risk,
+        fact_version_history=fact_version_history,
+        capex_reinvestment=capex_reinvestment,
+        unusual_items=unusual_items,
+        narrative_unusual_items=narrative_unusual_items,
+        narrative_capex_intent=narrative_capex_intent,
     )
     review_bundle = build_sec_greenwald_review_bundle(
         financials.facts,
@@ -469,6 +495,11 @@ async def collect_sec_greenwald_research(
         asset_claim_table_indexes=(filing_tables,),
         tax_rate_review=tax_rate_review,
         readiness=readiness,
+        fact_version_history=fact_version_history,
+        capex_reinvestment=capex_reinvestment,
+        unusual_items=unusual_items,
+        narrative_unusual_items=narrative_unusual_items,
+        narrative_capex_intent=narrative_capex_intent,
         taxonomies_by_accession=taxonomies_by_accession,
         narrative_sections=filing_narratives.sections,
     )
