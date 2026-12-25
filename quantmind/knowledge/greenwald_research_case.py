@@ -52,8 +52,12 @@ class GreenwaldCaseSourceFamily(BaseModel):
                 "records_collected must remain unknown when a source family "
                 "is unavailable, uncollected or not applicable"
             )
-        if any(not _SHA256_PATTERN.fullmatch(value) for value in self.source_hashes):
-            raise ValueError("source_hashes must contain lowercase SHA-256 values")
+        if any(
+            not _SHA256_PATTERN.fullmatch(value) for value in self.source_hashes
+        ):
+            raise ValueError(
+                "source_hashes must contain lowercase SHA-256 values"
+            )
         if len(self.source_hashes) != len(set(self.source_hashes)):
             raise ValueError("source_hashes must be unique")
         if any(not warning.strip() for warning in self.warnings):
@@ -92,8 +96,15 @@ class GreenwaldCaseArtifactReference(BaseModel):
         if not _SHA256_PATTERN.fullmatch(self.content_sha256):
             raise ValueError("content_sha256 must be a lowercase SHA-256 value")
         if not _CIK_PATTERN.fullmatch(self.issuer_cik):
-            raise ValueError("artifact issuer_cik must be a zero-padded 10-digit CIK")
-        for field_name in ("reporting_period", "currency", "unit", "share_unit"):
+            raise ValueError(
+                "artifact issuer_cik must be a zero-padded 10-digit CIK"
+            )
+        for field_name in (
+            "reporting_period",
+            "currency",
+            "unit",
+            "share_unit",
+        ):
             value = getattr(self, field_name)
             if value is not None and not value.strip():
                 raise ValueError(f"{field_name} must not be blank")
