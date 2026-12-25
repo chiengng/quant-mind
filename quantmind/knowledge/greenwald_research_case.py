@@ -242,12 +242,20 @@ class GreenwaldResearchCase(BaseModel):
                 and issue.source_family not in source_names_set
             ):
                 raise ValueError(
-                    f"unresolved issue {issue.issue_id!r} references an unknown source family"
+                    f"unresolved issue {issue.issue_id!r} references an "
+                    "unknown source family"
                 )
             if not set(issue.evidence_ids).issubset(evidence_ids):
                 raise ValueError(
                     f"unresolved issue {issue.issue_id!r} references unknown evidence"
                 )
+
+        for assumption in self.assumptions:
+            if (
+                assumption.as_of.tzinfo is None
+                or assumption.as_of.utcoffset() is None
+            ):
+                raise ValueError("assumption as_of timestamps must be timezone-aware")
 
         if self.validation_report is not None:
             if self.validation_report.company.casefold() != self.issuer_name.casefold():
@@ -269,7 +277,8 @@ class GreenwaldResearchCase(BaseModel):
             }
             if not report_assumptions.issubset(assumption_names):
                 raise ValueError(
-                    "validation report assumption names must be present in case assumptions"
+                    "validation report assumption names must be present "
+                    "in case assumptions"
                 )
         return self
 
