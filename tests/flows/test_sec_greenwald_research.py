@@ -195,7 +195,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert bundle.dossier is dossier
     assert bundle.readiness is readiness
     assert bundle.review_bundle is review_bundle
-    readiness_kwargs = sync_mocks["assess_sec_greenwald_readiness"].call_args.kwargs
+    readiness_kwargs = sync_mocks[
+        "assess_sec_greenwald_readiness"
+    ].call_args.kwargs
     assert readiness_kwargs["fact_version_history"] is fact_history
     assert readiness_kwargs["capex_reinvestment"] is capex_review
     assert readiness_kwargs["unusual_items"] is unusual_review
@@ -289,9 +291,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "0000000001-25-000001": taxonomy_document.data
     }
 
-    readiness_kwargs = sync_mocks[
-        "assess_sec_greenwald_readiness"
-    ].call_args
+    readiness_kwargs = sync_mocks["assess_sec_greenwald_readiness"].call_args
     assert (
         readiness_kwargs.kwargs["unified_metric_candidates"]
         is unified_review.metric_review
