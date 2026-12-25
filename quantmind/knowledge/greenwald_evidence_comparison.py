@@ -77,7 +77,9 @@ def _dimension_context(
         if identity is not None
         else tuple((axis, member) for axis, member, _ in dimensions)
     )
-    return tuple(sorted((axis.strip(), member.strip()) for axis, member in values))
+    return tuple(
+        sorted((axis.strip(), member.strip()) for axis, member in values)
+    )
 
 
 class GreenwaldEvidenceComparison(BaseModel):
