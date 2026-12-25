@@ -39,6 +39,10 @@ class GreenwaldValuationScenario(BaseModel):
     @model_validator(mode="after")
     def validate_assumption_bindings(self) -> "GreenwaldValuationScenario":
         """Bind each numeric scenario input to a sourced analyst assumption."""
+        if not self.name.strip():
+            raise ValueError("scenario name must not be blank")
+        if not self.rationale.strip():
+            raise ValueError("scenario rationale must not be blank")
         expected_fields = {
             "normalized_earnings_multiplier",
             "normalized_tax_rate",
@@ -59,6 +63,10 @@ class GreenwaldValuationScenario(BaseModel):
             "capitalization_rate",
         }
         for field_name, assumption in self.assumption_bindings.items():
+            if not assumption.name.strip():
+                raise ValueError(
+                    f"assumption for {field_name} must have a nonblank name"
+                )
             expected_units = (
                 _DIMENSIONLESS_UNITS
                 if field_name in dimensionless_fields
@@ -118,8 +126,12 @@ class GreenwaldValuationScenarioResult(BaseModel):
     @model_validator(mode="after")
     def validate_lineage(self) -> "GreenwaldValuationScenarioResult":
         """Keep all scenario lineage references unique."""
+        if not self.scenario_name.strip():
+            raise ValueError("scenario_name must not be blank")
         for field_name in ("evidence_ids", "assumption_names"):
             values = getattr(self, field_name)
+            if any(not value.strip() for value in values):
+                raise ValueError(f"{field_name} must not contain blank values")
             if len(values) != len(set(values)):
                 raise ValueError(f"{field_name} must be unique")
         if set(self.assumption_bindings) != {
