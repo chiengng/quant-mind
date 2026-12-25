@@ -37,7 +37,7 @@ from quantmind.flows.sec_ownership_search import (
     collect_sec_beneficial_ownership_documents,
     search_sec_beneficial_ownership,
 )
-from quantmind.knowledge.greenwald_sec_evidence_review import (
+from quantmind.flows.greenwald_sec_evidence_review import (
     SecGreenwaldEvidenceReview,
     review_sec_unified_evidence_for_greenwald,
 )
