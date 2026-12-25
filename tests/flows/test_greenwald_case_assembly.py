@@ -14,11 +14,11 @@ from quantmind.knowledge import GreenwaldCaseSourceFamily
 from quantmind.knowledge.greenwald_case_bundle import (
     export_greenwald_case_bundle,
 )
-from scripts.render_greenwald_case_report import main as render_case_report
 from quantmind.preprocess.sec_edgar import SecIssuer
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
 )
+from scripts.render_greenwald_case_report import main as render_case_report
 
 
 def _bundle(*, issuer_name="Example Co", source_count=0):
