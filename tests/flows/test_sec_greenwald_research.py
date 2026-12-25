@@ -183,10 +183,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert readiness_kwargs["fact_version_history"] is fact_history
     assert readiness_kwargs["capex_reinvestment"] is capex_review
     assert readiness_kwargs["unusual_items"] is unusual_review
-    assert (
-        readiness_kwargs["narrative_unusual_items"]
-        is narrative_unusual_review
-    )
+    assert readiness_kwargs["narrative_unusual_items"] is narrative_unusual_review
     assert readiness_kwargs["narrative_capex_intent"] is narrative_capex_review
     assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
@@ -249,21 +246,26 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
     assert review_bundle_kwargs["capital_structure_risk"] is risk_index
     assert review_bundle_kwargs["metric_candidates"] is metric_review
-    assert review_bundle_kwargs["fact_version_history"] is sync_mocks[
-        "index_sec_fact_version_history"
-    ].return_value
-    assert review_bundle_kwargs["capex_reinvestment"] is sync_mocks[
-        "assess_sec_capex_reinvestment"
-    ].return_value
-    assert review_bundle_kwargs["unusual_items"] is sync_mocks[
-        "index_sec_unusual_item_leads"
-    ].return_value
-    assert review_bundle_kwargs["narrative_unusual_items"] is sync_mocks[
-        "index_sec_narrative_unusual_item_leads"
-    ].return_value
-    assert review_bundle_kwargs["narrative_capex_intent"] is sync_mocks[
-        "index_sec_capex_intent_narrative_leads"
-    ].return_value
+    assert (
+        review_bundle_kwargs["fact_version_history"]
+        is sync_mocks["index_sec_fact_version_history"].return_value
+    )
+    assert (
+        review_bundle_kwargs["capex_reinvestment"]
+        is sync_mocks["assess_sec_capex_reinvestment"].return_value
+    )
+    assert (
+        review_bundle_kwargs["unusual_items"]
+        is sync_mocks["index_sec_unusual_item_leads"].return_value
+    )
+    assert (
+        review_bundle_kwargs["narrative_unusual_items"]
+        is sync_mocks["index_sec_narrative_unusual_item_leads"].return_value
+    )
+    assert (
+        review_bundle_kwargs["narrative_capex_intent"]
+        is sync_mocks["index_sec_capex_intent_narrative_leads"].return_value
+    )
     assert review_bundle_kwargs["taxonomies_by_accession"] == {
         "0000000001-25-000001": taxonomy_document.data
     }
