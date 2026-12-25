@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
     MetricMappingStatus,
+    _DISCOVERY_LABEL_PATTERNS,
     SecGreenwaldMetricDefinition,
     _mapping_namespace_status,
 )
@@ -31,11 +32,25 @@ class SecUnifiedGreenwaldMetricCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class SecUnifiedGreenwaldMetricDiscoveryCandidate:
+    """Taxonomy-label lead for analyst review, never an accepted mapping."""
+
+    evidence: SecFinancialEvidence
+    proposed_metric: str
+    taxonomy_concept_qname: str
+    taxonomy_label: str
+    taxonomy_label_source_url: str
+    period_type: str | None
+    warning: str
+
+
+@dataclass(frozen=True, slots=True)
 class SecUnifiedGreenwaldMetricCandidateReview:
     """Source-preserving metric review across all unified SEC source families."""
 
     candidates: tuple[SecUnifiedGreenwaldMetricCandidate, ...]
     warnings: tuple[str, ...]
+    discovery_candidates: tuple[SecUnifiedGreenwaldMetricDiscoveryCandidate, ...] = ()
 
 
 def _local_name(concept: str) -> str:
@@ -142,6 +157,7 @@ def map_sec_unified_greenwald_metric_candidates(
         )
     taxonomies = taxonomies_by_accession or {}
     candidates: list[SecUnifiedGreenwaldMetricCandidate] = []
+    discovery_candidates: list[SecUnifiedGreenwaldMetricDiscoveryCandidate] = []
     warnings = list(index.warnings)
 
     for evidence in index.evidence:
@@ -152,6 +168,51 @@ def map_sec_unified_greenwald_metric_candidates(
             else None
         )
         qnames, source_urls = _taxonomy_concepts(evidence, taxonomy)
+        if mapping is None and taxonomy is not None and len(qnames) == 1:
+            concept_qname = qnames[0]
+            concept = next(
+                (
+                    item
+                    for item in taxonomy.concepts
+                    if item.qname == concept_qname
+                ),
+                None,
+            )
+            if concept is not None:
+                for label in taxonomy.labels:
+                    if (
+                        label.concept_qname != concept_qname
+                        or label.language not in {None, "en", "en-US"}
+                        or not label.text.strip()
+                    ):
+                        continue
+                    matches = [
+                        metric
+                        for metric, pattern in _DISCOVERY_LABEL_PATTERNS
+                        if pattern.search(label.text)
+                    ]
+                    if len(matches) == 1:
+                        discovery_candidates.append(
+                            SecUnifiedGreenwaldMetricDiscoveryCandidate(
+                                evidence=evidence,
+                                proposed_metric=matches[0],
+                                taxonomy_concept_qname=concept_qname,
+                                taxonomy_label=label.text,
+                                taxonomy_label_source_url=label.source_url,
+                                period_type=(
+                                    concept.period_type
+                                    if concept.period_type in {"instant", "duration"}
+                                    else None
+                                ),
+                                warning=(
+                                    "Taxonomy-label discovery only: this is not "
+                                    "an explicit mapping, canonical fact selection, "
+                                    "or accounting conclusion. Confirm concept "
+                                    "definition, periodType, dimensions, unit, "
+                                    "context and filing presentation before use."
+                                ),
+                            )
+                        )
         local_warnings: list[str] = []
         if mapping is None:
             status: MetricMappingStatus = "unmapped"
@@ -242,14 +303,21 @@ def map_sec_unified_greenwald_metric_candidates(
             f"{unmapped_count} unified SEC observations have no unique explicit "
             "metric mapping and remain available for review."
         )
+    if discovery_candidates:
+        warnings.append(
+            f"{len(discovery_candidates)} taxonomy-label discovery leads are "
+            "available for review only; none is promoted to an explicit mapping."
+        )
     return SecUnifiedGreenwaldMetricCandidateReview(
         candidates=tuple(candidates),
         warnings=tuple(dict.fromkeys(warnings)),
+        discovery_candidates=tuple(discovery_candidates),
     )
 
 
 __all__ = [
     "SecUnifiedGreenwaldMetricCandidate",
     "SecUnifiedGreenwaldMetricCandidateReview",
+    "SecUnifiedGreenwaldMetricDiscoveryCandidate",
     "map_sec_unified_greenwald_metric_candidates",
 ]
