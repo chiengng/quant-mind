@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from quantmind.knowledge.greenwald_segment_mix import GreenwaldSegmentMixAnalysis
+
 EquityArchetype = Literal[
     "bank",
     "insurer",
@@ -58,6 +60,7 @@ class EquityBusinessClassification(BaseModel):
     confidence: Literal["low", "medium"] = "low"
     classification_basis: Literal["sic_code_only"] = "sic_code_only"
     human_review_required: bool = True
+    segment_mix_analysis: GreenwaldSegmentMixAnalysis | None = None
     rationale: str = Field(min_length=1)
     limitations: list[str] = Field(min_length=1)
 
@@ -422,4 +425,28 @@ def classify_equity_from_sic(
             "No sufficiently specific SIC rule is available; no default "
             "operating-company valuation method is assigned."
         ),
+    )
+
+
+def classify_equity_from_sic(
+    sic_code: str | int,
+    issuer_name: str,
+    *,
+    sic_description: str | None = None,
+    segment_mix_analysis: GreenwaldSegmentMixAnalysis | None = None,
+) -> EquityBusinessClassification:
+    """Classify from SIC while attaching, but not adjudicating, segment evidence.
+
+    A supplied segment mix remains a separate sourced analysis. It is exposed
+    alongside the SIC-based candidate to support analyst review; segment labels
+    or concentration do not silently change the issuer archetype or valuation
+    methods.
+    """
+    classification = _classify_equity_from_sic(
+        sic_code,
+        issuer_name,
+        sic_description=sic_description,
+    )
+    return classification.model_copy(
+        update={"segment_mix_analysis": segment_mix_analysis}
     )
