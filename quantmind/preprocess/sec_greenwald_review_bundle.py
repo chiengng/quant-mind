@@ -54,6 +54,9 @@ from quantmind.preprocess.sec_greenwald_margins import (
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateReview,
 )
+from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
+    SecUnifiedGreenwaldMetricCandidateReview,
+)
 from quantmind.preprocess.sec_greenwald_readiness import (
     SecGreenwaldReadinessReport,
 )
@@ -123,6 +126,7 @@ class SecGreenwaldReviewBundle:
     capital_structure_risk: SecCapitalStructureRiskIndex | None
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
+    unified_metric_candidates: SecUnifiedGreenwaldMetricCandidateReview | None
     margin_review: SecGreenwaldMarginReview | None
     ltm_candidates: SecGreenwaldLtmReview
     valuation_inputs: SecGreenwaldValuationInputReview
@@ -174,6 +178,8 @@ def build_sec_greenwald_review_bundle(
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...]
     | None = None,
     metric_candidates: SecGreenwaldMetricCandidateReview | None = None,
+    unified_metric_candidates: SecUnifiedGreenwaldMetricCandidateReview
+    | None = None,
     margin_review: SecGreenwaldMarginReview | None = None,
     ltm_candidates: SecGreenwaldLtmReview | None = None,
     valuation_inputs: SecGreenwaldValuationInputReview | None = None,
@@ -525,6 +531,14 @@ def build_sec_greenwald_review_bundle(
         )
     else:
         warnings.extend(capital_structure_risk.warnings)
+    if unified_metric_candidates is None:
+        warnings.append(
+            "Unified SEC metric candidate review was not supplied; cross-source "
+            "metric discovery and comparison coverage is unknown."
+        )
+    else:
+        warnings.extend(unified_metric_candidates.warnings)
+
     if readiness is None:
         warnings.append(
             "Greenwald readiness report was not supplied; evidence sufficiency "
@@ -550,6 +564,7 @@ def build_sec_greenwald_review_bundle(
         capital_structure_risk=capital_structure_risk,
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,
+        unified_metric_candidates=unified_metric_candidates,
         margin_review=margin_review,
         ltm_candidates=ltm_candidates,
         valuation_inputs=valuation_inputs,
