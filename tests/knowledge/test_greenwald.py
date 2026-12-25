@@ -301,7 +301,8 @@ class GreenwaldAssessmentTests(unittest.TestCase):
             )
 
         with self.assertRaisesRegex(
-            ValidationError, "contradicted assessments require contradicting evidence"
+            ValidationError,
+            "contradicted assessments require contradicting evidence",
         ):
             GreenwaldAssessment(
                 **self._provenance(),
