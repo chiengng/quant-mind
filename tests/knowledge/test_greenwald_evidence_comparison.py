@@ -229,6 +229,43 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
         self.assertEqual(results[0].status, "conflict")
         self.assertEqual(results[0].dimensions, tuple(sorted(north_america)))
 
+    def test_dimension_label_changes_do_not_change_context_identity(self):
+        results = compare_greenwald_evidence(
+            [
+                _observation(
+                    "label-v1",
+                    "40",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    dimensions=(
+                        (
+                            "us-gaap:StatementBusinessSegmentsAxis",
+                            "us-gaap:NorthAmericaMember",
+                            "North America",
+                        ),
+                    ),
+                ),
+                _observation(
+                    "label-v2",
+                    "40",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    dimensions=(
+                        (
+                            "us-gaap:StatementBusinessSegmentsAxis",
+                            "us-gaap:NorthAmericaMember",
+                            "North American operations",
+                        ),
+                    ),
+                ),
+            ]
+        )
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].status, "consistent")
+        self.assertEqual(
+            results[0].dimensions[0][1], "us-gaap:NorthAmericaMember"
+        )
+
     def test_observations_require_valid_periods(self):
         with self.assertRaises(ValidationError):
             _observation(
