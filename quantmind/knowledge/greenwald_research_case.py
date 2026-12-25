@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import greenwald, greenwald_validation, _base
+from . import _base, greenwald, greenwald_validation
 
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
