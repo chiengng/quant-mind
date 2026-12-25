@@ -53,11 +53,10 @@ async def main() -> int:
     # period is complete. Select only the last fully elapsed calendar month
     # and quarter for those archive-backed source families.
     notes_end_date = date(end_date.year, end_date.month, 1) - timedelta(days=1)
-    quarter = (end_date.month - 1) // 3
-    if quarter == 0:
-        insider_end_date = date(end_date.year - 1, 12, 31)
-    else:
-        insider_end_date = date(end_date.year, quarter * 3, 1) - timedelta(days=1)
+    quarter_start_month = (end_date.month - 1) // 3 * 3 + 1
+    insider_end_date = (
+        date(end_date.year, quarter_start_month, 1) - timedelta(days=1)
+    )
     forms = ("10-K", "10-Q")
     interval = 0.12
 
