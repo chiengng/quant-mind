@@ -343,6 +343,31 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
 
+    def test_unresolved_xbrl_contexts_remain_unknown_and_warn(self):
+        original = _inline()
+        document = original.documents[0]
+        fact = replace(document.data.facts[0], context_ref="missing-context")
+        collection = replace(
+            original,
+            documents=(
+                replace(
+                    document,
+                    data=replace(document.data, facts=(fact,)),
+                ),
+            ),
+        )
+        index = index_sec_financial_evidence(inline_xbrl=collection)
+        evidence = index.evidence[0]
+        self.assertIsNone(evidence.context)
+        self.assertIsNone(evidence.period_start)
+        self.assertIsNone(evidence.period_end)
+        self.assertEqual(evidence.context_ref, "missing-context")
+        self.assertTrue(
+            any(
+                "period/dimensional context is unknown" in warning
+                for warning in index.warnings
+            )
+        )
     def test_keeps_duplicate_source_observations_and_accession_lookup(self):
         original = _company_facts()
         facts = SecFinancials(

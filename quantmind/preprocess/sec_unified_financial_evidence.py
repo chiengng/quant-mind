@@ -331,11 +331,14 @@ def _index_inline(
         )
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
+        missing_context_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
+            if fact.context_ref and context is None:
+                missing_context_refs.add(fact.context_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -376,6 +379,13 @@ def _index_inline(
                     unit_definition=unit,
                 )
             )
+        if missing_context_refs:
+            warnings.append(
+                f"{document.filing.accession_number}: "
+                f"{len(missing_context_refs)} fact context reference(s) "
+                "could not be resolved; original references were retained "
+                "and period/dimensional context is unknown."
+            )
 
 
 def _index_native(
@@ -392,11 +402,14 @@ def _index_native(
         )
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
+        missing_context_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
+            if fact.context_ref and context is None:
+                missing_context_refs.add(fact.context_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -436,6 +449,13 @@ def _index_native(
                     context=context,
                     unit_definition=unit,
                 )
+            )
+        if missing_context_refs:
+            warnings.append(
+                f"{document.filing.accession_number}/{document.filename}: "
+                f"{len(missing_context_refs)} fact context reference(s) "
+                "could not be resolved; original references were retained "
+                "and period/dimensional context is unknown."
             )
 
 
