@@ -487,7 +487,7 @@ def _index_inline(
                     period_forever=(
                         context.period_forever if context else None
                     ),
-                    dimension_identity=_dimension_identity_from_instance(context),                    dimension_identity=_dimension_identity_from_inline(context),
+                    dimension_identity=_dimension_identity_from_inline(context),
                 )
             )
         if missing_context_refs:
@@ -573,6 +573,7 @@ def _index_native(
                     period_forever=(
                         context.period_forever if context else None
                     ),
+                    dimension_identity=_dimension_identity_from_instance(context),
                 )
             )
         if missing_context_refs:
