@@ -1,4 +1,5 @@
 """Tests for unified SEC evidence metric discovery."""
+
 from dataclasses import replace
 
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
@@ -14,7 +15,9 @@ from quantmind.preprocess.sec_unified_financial_evidence import (
 )
 
 
-def _taxonomy(*, qname="{http://fasb.org/us-gaap/2026}Revenues", period="duration"):
+def _taxonomy(
+    *, qname="{http://fasb.org/us-gaap/2026}Revenues", period="duration"
+):
     return TaxonomyData(
         schema_urls=("https://example.test/taxonomy.xsd",),
         concepts=(
@@ -150,7 +153,9 @@ def test_custom_mapping_requires_explicit_namespace_and_exact_concept():
         mapping_source="Approved explicit mapping",
         namespace_uri="https://issuer.example/taxonomy",
     )
-    taxonomy = _taxonomy(qname="{https://issuer.example/taxonomy}AdjustedRevenue")
+    taxonomy = _taxonomy(
+        qname="{https://issuer.example/taxonomy}AdjustedRevenue"
+    )
     review = map_sec_unified_greenwald_metric_candidates(
         _index(evidence),
         taxonomies_by_accession={evidence.accession_number: taxonomy},
