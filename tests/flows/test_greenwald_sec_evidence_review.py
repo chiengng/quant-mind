@@ -5,7 +5,11 @@ from types import SimpleNamespace
 from quantmind.flows.greenwald_sec_evidence_review import (
     review_sec_unified_evidence_for_greenwald,
 )
-from quantmind.preprocess.sec_taxonomy import TaxonomyConcept, TaxonomyData
+from quantmind.preprocess.sec_taxonomy import (
+    TaxonomyConcept,
+    TaxonomyData,
+    TaxonomyLabel,
+)
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecFinancialEvidence,
     SecUnifiedFinancialEvidenceIndex,
@@ -109,3 +113,62 @@ def test_review_pipeline_keeps_provisional_facts_out_of_comparisons():
     assert review.observations == ()
     assert review.comparisons == ()
     assert review.exclusions[0].evidence_id == "inline:1"
+
+
+def test_review_pipeline_exposes_custom_taxonomy_label_leads_without_mapping():
+    evidence = _evidence(
+        "inline:custom",
+        "inline_xbrl",
+        "100",
+    )
+    evidence = evidence.__class__(
+        **{
+            **evidence.__dict__,
+            "concept": "{https://issuer.example/taxonomy}AdjustedRevenue",
+        }
+    )
+    taxonomy = TaxonomyData(
+        schema_urls=("https://example.test/issuer.xsd",),
+        concepts=(
+            TaxonomyConcept(
+                name="AdjustedRevenue",
+                qname="{https://issuer.example/taxonomy}AdjustedRevenue",
+                element_id=None,
+                type_qname=None,
+                substitution_group=None,
+                period_type="duration",
+                balance=None,
+                abstract=False,
+                nillable=True,
+                source_url="https://example.test/issuer.xsd",
+            ),
+        ),
+        relationships=(),
+        labels=(
+            TaxonomyLabel(
+                concept_qname="{https://issuer.example/taxonomy}AdjustedRevenue",
+                concept_href=None,
+                role=None,
+                language="en",
+                text="Total revenue",
+                source_url="https://example.test/issuer-labels.xml",
+            ),
+        ),
+        warnings=(),
+    )
+    index = SecUnifiedFinancialEvidenceIndex(
+        issuer_cik="0000000123",
+        issuer_name="Example Corp",
+        evidence=(evidence,),
+        warnings=(),
+    )
+    review = review_sec_unified_evidence_for_greenwald(
+        index,
+        taxonomies_by_accession={evidence.accession_number: taxonomy},
+    )
+    assert review.metric_review.candidates[0].status == "unmapped"
+    assert review.metric_review.candidates[0].metric is None
+    assert review.metric_review.discovery_candidates[0].proposed_metric == "revenue"
+    assert review.observations == ()
+    assert review.comparisons == ()
+    assert review.exclusions[0].evidence_id == "inline:custom"
