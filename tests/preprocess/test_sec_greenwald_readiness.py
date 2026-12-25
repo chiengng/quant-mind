@@ -36,6 +36,9 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
 from quantmind.preprocess.sec_greenwald_readiness import (
     assess_sec_greenwald_readiness,
 )
+from quantmind.preprocess.sec_fact_version_history import (
+    index_sec_fact_version_history,
+)
 from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     SecGreenwaldSegmentDisclosureReview,
 )
@@ -795,4 +798,74 @@ def test_missing_capital_structure_risk_index_remains_unknown():
     assert any(
         "category-level coverage is unknown" in warning
         for warning in automated.warnings
+    )
+
+
+def test_readiness_reports_amendment_and_fact_version_conflicts():
+    dossier = index_sec_greenwald_dossier(
+        issuer=ISSUER,
+        financial_evidence=_financial_index(),
+        coverage_report=_coverage(_asset_sources()),
+    )
+    original = SecFact(
+        cik=ISSUER.cik,
+        taxonomy="us-gaap",
+        tag="Revenues",
+        label="Revenue",
+        value=Decimal("100"),
+        unit="USD",
+        start=date(2025, 1, 1),
+        end=date(2025, 12, 31),
+        accession_number="0000001234-26-000001",
+        form="10-K",
+        filed=date(2026, 2, 15),
+        fiscal_year=2025,
+        fiscal_period="FY",
+        frame="CY2025",
+    )
+    amended = replace(
+        original,
+        value=Decimal("110"),
+        accession_number="0000001234-26-000009",
+        form="10-K/A",
+        filed=date(2026, 3, 1),
+    )
+    amended_duplicate = replace(amended, value=Decimal("115"))
+    history = index_sec_fact_version_history(
+        (original, amended, amended_duplicate)
+    )
+
+    report = assess_sec_greenwald_readiness(
+        dossier,
+        fact_version_history=history,
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.fact_version_count == 3
+    assert automated.amended_fact_version_count == 2
+    assert automated.fact_revision_candidate_count == 1
+    assert automated.same_accession_fact_conflict_count == 1
+    assert any("no filing version is preferred" in item for item in automated.warnings)
+    assert any("competing observations remain unresolved" in item for item in automated.warnings)
+
+
+def test_missing_fact_version_history_is_reported_as_unknown():
+    report = assess_sec_greenwald_readiness(
+        index_sec_greenwald_dossier(
+            issuer=ISSUER,
+            financial_evidence=_financial_index(),
+            coverage_report=_coverage(_asset_sources()),
+        )
+    )
+
+    automated = report.automated_inputs
+    assert automated is not None
+    assert automated.fact_version_count == 0
+    assert automated.amended_fact_version_count == 0
+    assert automated.fact_revision_candidate_count == 0
+    assert automated.same_accession_fact_conflict_count == 0
+    assert any(
+        "amendment and revision-conflict coverage is unknown" in item
+        for item in automated.warnings
     )
