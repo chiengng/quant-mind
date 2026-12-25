@@ -23,6 +23,10 @@ from quantmind.configs.sec_edgar import (
 from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
+from quantmind.flows.greenwald_sec_evidence_review import (
+    SecGreenwaldEvidenceReview,
+    review_sec_unified_evidence_for_greenwald,
+)
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
     collect_sec_financial_statement_notes,
@@ -162,6 +166,7 @@ class SecGreenwaldResearchBundle:
     native_xbrl: SecXbrlInstanceCollection
     taxonomy: SecTaxonomyCollection
     financial_evidence: SecUnifiedFinancialEvidenceIndex
+    unified_evidence_review: SecGreenwaldEvidenceReview
     filing_narratives: SecFilingNarrativeIndex
     filing_tables: SecFilingTableIndex
     capital_structure_risk: SecCapitalStructureRiskIndex
@@ -478,6 +483,7 @@ async def collect_sec_greenwald_research(
     )
     capital_structure_risk = index_sec_capital_structure_risk(
         financial_evidence=financial_evidence,
+        unified_evidence_review=unified_evidence_review,
         filing_narratives=filing_narratives,
     )
 
@@ -522,6 +528,10 @@ async def collect_sec_greenwald_research(
     taxonomies_by_accession = {
         item.filing.accession_number: item.data for item in taxonomy.documents
     }
+    unified_evidence_review = review_sec_unified_evidence_for_greenwald(
+        financial_evidence,
+        taxonomies_by_accession=taxonomies_by_accession,
+    )
     company_facts_source = next(
         (
             source
@@ -701,6 +711,7 @@ async def collect_sec_greenwald_research(
         coverage_report.warnings,
         dossier.warnings,
         dimensional_warnings,
+        unified_evidence_review.warnings,
         review_bundle.warnings,
     ):
         warnings.extend(source_warnings)
