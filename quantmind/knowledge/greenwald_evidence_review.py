@@ -61,6 +61,19 @@ class GreenwaldEvidenceReview(BaseModel):
             raise ValueError(
                 "review and normalization unresolved comparison IDs must match"
             )
+        required_unresolved_ids = {
+            item.comparison_id
+            for item in self.comparisons
+            if item.status in {"conflict", "not_comparable"}
+        }
+        missing_unresolved_ids = required_unresolved_ids - set(
+            self.unresolved_comparison_ids
+        )
+        if missing_unresolved_ids:
+            raise ValueError(
+                "unresolved_comparison_ids must include every conflict or "
+                f"non-comparable comparison: {sorted(missing_unresolved_ids)}"
+            )
         return self
 
 
