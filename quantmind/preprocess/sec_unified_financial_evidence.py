@@ -207,6 +207,8 @@ def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
 
     numerator_text = " * ".join(top)
     if denominator:
+        if bottom is None:
+            return None
         return f"{numerator_text} / {' * '.join(bottom)}"
     return numerator_text
 
