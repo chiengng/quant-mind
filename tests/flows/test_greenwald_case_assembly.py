@@ -201,8 +201,7 @@ class GreenwaldCaseAssemblyTests(unittest.TestCase):
                 report,
             )
             self.assertIn(
-                "https://data.sec.gov/api/xbrl/companyfacts/"
-                "CIK0000000123.json",
+                "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
                 report,
             )
 
