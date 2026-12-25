@@ -183,7 +183,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     assert readiness_kwargs["fact_version_history"] is fact_history
     assert readiness_kwargs["capex_reinvestment"] is capex_review
     assert readiness_kwargs["unusual_items"] is unusual_review
-    assert readiness_kwargs["narrative_unusual_items"] is narrative_unusual_review
+    assert (
+        readiness_kwargs["narrative_unusual_items"] is narrative_unusual_review
+    )
     assert readiness_kwargs["narrative_capex_intent"] is narrative_capex_review
     assert len(bundle.source_scopes) == 10
     assert bundle.source_scopes[0].forms == ("10-K", "10-Q")
