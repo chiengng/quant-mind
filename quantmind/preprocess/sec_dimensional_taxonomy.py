@@ -59,6 +59,7 @@ class SecDimensionalTaxonomyAssessment:
     period_start: str | None
     period_end: str | None
     period_instant: str | None
+    period_forever: bool
     dimension: SecDimensionalMember
     status: DimensionAssessmentStatus
     matches: tuple[SecDimensionalTaxonomyMatch, ...]
@@ -285,6 +286,7 @@ def assess_dimensional_facts_against_taxonomy(
                     period_start=observation.period_start,
                     period_end=observation.period_end,
                     period_instant=observation.period_instant,
+                    period_forever=observation.period_forever,
                     dimension=dimension,
                     status=status,
                     matches=tuple(matches),
