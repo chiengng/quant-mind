@@ -349,7 +349,13 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
     def test_forever_period_is_preserved_in_unified_evidence(self):
         original = _inline()
         document = original.documents[0]
-        context = replace(document.data.contexts[0], period_forever=True)
+        context = replace(
+            document.data.contexts[0],
+            period_start=None,
+            period_end=None,
+            period_instant=None,
+            period_forever=True,
+        )
         collection = replace(
             original,
             documents=(
