@@ -370,6 +370,8 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
                 for warning in index.warnings
             )
         )
+
+
     def test_xbrl_unit_without_resolved_measure_qname_is_not_comparable(self):
         original = _inline()
         document = original.documents[0]
@@ -393,6 +395,8 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
                 for warning in index.warnings
             )
         )
+
+
     def test_keeps_duplicate_source_observations_and_accession_lookup(self):
         original = _company_facts()
         facts = SecFinancials(

@@ -210,6 +210,7 @@ def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
         return f"{numerator_text} / {' * '.join(bottom)}"
     return numerator_text
 
+
 def _dimensions_from_inline(
     context: InlineXbrlContext | None,
 ) -> tuple[tuple[str, str, str], ...]:
