@@ -604,7 +604,9 @@ def test_dossier_compares_coverage_snapshots_without_calling_missing_data_delete
     assert len(diff.changed_artifacts) == 1
     assert diff.changed_artifacts[0].previous_sha256 == "a" * 64
     assert diff.changed_artifacts[0].current_sha256 == "c" * 64
-    assert any("must not be interpreted as deleted" in item for item in diff.warnings)
+    assert any(
+        "must not be interpreted as deleted" in item for item in diff.warnings
+    )
 
 
 def test_dossier_does_not_infer_refresh_changes_without_current_coverage():
@@ -631,4 +633,6 @@ def test_dossier_does_not_infer_refresh_changes_without_current_coverage():
     )
 
     assert dossier.coverage_refresh_diff is None
-    assert any("refresh changes are unknown" in item for item in dossier.warnings)
+    assert any(
+        "refresh changes are unknown" in item for item in dossier.warnings
+    )
