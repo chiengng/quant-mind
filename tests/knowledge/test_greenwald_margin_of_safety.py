@@ -138,6 +138,24 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         self.assertEqual(result.status, "not_assessed")
         self.assertIsNone(result.maximum_entry_price_per_share)
 
+    def test_market_price_currency_must_be_three_letters(self):
+        for currency in ("US", "USDD", "U$D", "123"):
+            with self.subTest(currency=currency):
+                with self.assertRaises(ValidationError):
+                    _price(currency=currency)
+
+    def test_serialized_analysis_currency_must_be_three_letters(self):
+        result = build_greenwald_margin_of_safety_analysis(
+            _valuation(),
+            _price(),
+            reference_basis="earnings_power",
+            margin_of_safety_assumption=_margin_assumption(),
+        )
+        payload = result.model_dump()
+        payload["currency"] = "U$D"
+        with self.assertRaises(ValidationError):
+            GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
+
     def test_currency_code_must_match_exactly(self):
         with self.assertRaisesRegex(ValueError, "currency must match"):
             build_greenwald_margin_of_safety_analysis(
