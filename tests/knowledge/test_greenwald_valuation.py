@@ -189,6 +189,17 @@ class GreenwaldEpvBridgeTests(unittest.TestCase):
         ):
             type(bridge).model_validate(payload)
 
+    def test_bridge_rejects_whitespace_identity_fields(self):
+        bridge = self._build()
+        for field_name in ("metric_name", "period", "unit"):
+            with self.subTest(field_name=field_name):
+                payload = bridge.model_dump()
+                payload[field_name] = "  "
+                with self.assertRaisesRegex(
+                    ValueError, f"{field_name} must not be blank"
+                ):
+                    type(bridge).model_validate(payload)
+
     def test_serialized_bridge_rejects_blank_lineage_values(self):
         bridge = self._build()
         for field_name in (
