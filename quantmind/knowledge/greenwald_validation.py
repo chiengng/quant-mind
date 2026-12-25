@@ -51,6 +51,7 @@ class _CriterionReadiness(Protocol):
 
 
 class _ReadinessReport(Protocol):
+    issuer_cik: str
     issuer_name: str
     criteria: tuple[_CriterionReadiness, ...]
 
@@ -122,6 +123,10 @@ def build_greenwald_validation_report(
             "readiness report contains duplicate Greenwald criteria"
         )
     company = readiness.issuer_name
+    if not readiness.issuer_cik.strip():
+        raise ValueError("readiness issuer CIK must not be blank")
+    if not company.strip():
+        raise ValueError("readiness issuer name must not be blank")
     artifacts = [
         item
         for item in (normalization, asset_value, earnings_power)
