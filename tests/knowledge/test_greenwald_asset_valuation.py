@@ -121,6 +121,15 @@ class GreenwaldAssetValueBridgeTests(unittest.TestCase):
         self.assertEqual(restored, bridge)
         self.assertEqual(restored.diluted_shares_unit, "million shares")
 
+    def test_adjusted_asset_values_require_per_asset_input_lineage(self):
+        bridge = build_greenwald_asset_value_bridge(**_inputs())
+        payload = bridge.model_dump()
+        payload["asset_inputs"] = []
+        with self.assertRaisesRegex(
+            ValueError, "adjusted asset values require per-asset input lineage"
+        ):
+            type(bridge).model_validate(payload)
+
     def test_asset_input_lineage_must_match_nested_valuation(self):
         bridge = build_greenwald_asset_value_bridge(**_inputs())
         payload = bridge.model_dump()

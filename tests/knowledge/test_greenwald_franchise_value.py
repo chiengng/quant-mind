@@ -12,6 +12,7 @@ from quantmind.knowledge.greenwald import (
 )
 from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueBridge,
+    GreenwaldAssetValueInput,
 )
 from quantmind.knowledge.greenwald_franchise_value import (
     build_greenwald_franchise_value_analysis,
@@ -55,6 +56,22 @@ def _asset_value() -> GreenwaldAssetValueBridge:
             preferred_claims=Decimal("5"),
             diluted_shares=Decimal("10"),
         ),
+        asset_inputs=[
+            GreenwaldAssetValueInput(
+                name="Property and equipment",
+                reported_value=Decimal("100"),
+                adjusted_value=Decimal("135"),
+                adjustment_rationale="Replacement-cost estimate.",
+                evidence_ids=["sec:ppe"],
+                adjustment_assumption_name="replacement-cost-uplift",
+            ),
+            GreenwaldAssetValueInput(
+                name="Cash",
+                reported_value=Decimal("40"),
+                adjusted_value=Decimal("40"),
+                evidence_ids=["sec:cash"],
+            ),
+        ],
         evidence_ids=["sec:ppe", "sec:cash", "sec:liabilities"],
         assumption_names=["replacement-cost-uplift"],
         unresolved_comparison_ids=["comparison:assets"],
