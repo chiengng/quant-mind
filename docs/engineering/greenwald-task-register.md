@@ -1,7 +1,7 @@
 # Greenwald automation task register
 
 Baseline at plan creation: 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-Current master: 89acd2958c881ac91ad26738e8f196f2bcdd9af4
+Current master: 7a23af933d76d902bb6af486bb092635d213673b
 Last reconciled: 2026-12-25
 Rule: This file is the coordination ledger. Update it in the same PR as code. A task without an owner and exact file scope is not active.
 
@@ -13,6 +13,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 | G-AUTO-04 | Provider-neutral external evidence and market-data adapters | Blocked: provider/scope approval | Unclaimed | New provider adapter modules only after interface/spec approval | Source licensing/access, identifiers, timestamp, currency/unit, provenance and fixture contract must be approved first |
 | G-AUTO-05 | Versioned export and replay of the case manifest | Done | PR #277 merged as 8e6de9d0754268735b795f58d89f04a291e18b3b | quantmind/knowledge/greenwald_case_bundle.py; quantmind/knowledge/__init__.py; tests/knowledge/test_greenwald_case_bundle.py | Portable versioned JSON archive of the canonical case manifest; atomic export/import; canonical manifest SHA-256 integrity check; unsupported-version/noncanonical/tamper rejection; exact Decimal/date/timestamp/unknown-state round-trip. Exact-head CI and PR-title passed on 3565b53d34e6d2362b43ebfc0176f31cc3cfda70. G-AUTO-08 subsequently added caller-supplied typed calculation/review payloads with reference, hash and lineage verification. SQLite case persistence intentionally deferred; raw SEC files remain in immutable source archive and are referenced by hashes. |
 | G-AUTO-06 | CI/E2E path-filter and operational acceptance audit | Done | Verified on PR #267 tested head c8b32b9a1167e21c9ff53b3237f5f701cc187851 | .github/workflows/e2e.yml and SEC verification scripts | PR-title, CI and SEC E2E passed on exact head; workflow supports PR/push/manual/daily schedule; SEC_USER_AGENT available; workflow-file edits conservatively trigger all component E2Es. |
+| G-AUTO-09 | Deterministic human-readable report from the replayable case bundle | In progress | Current implementation session / feat/greenwald-case-report-v2 | quantmind/knowledge/greenwald_case_report.py; quantmind/knowledge/__init__.py; tests/knowledge/test_greenwald_case_report.py; docs/engineering/greenwald-task-register.md | Render only supplied manifest and typed artifact data into deterministic Markdown; include issuer/cutoff/period/units, source-family states and hashes/URLs, evidence and assumptions, validation findings, unresolved/conflict/not-comparable states, market observations, warnings and typed artifact payloads with lineage. Preserve unknown as unknown; no calculations or accounting judgments. |
 | G-AUTO-08 | Package typed valuation/review artifact payloads into a complete replayable case bundle | Done | PR #279 merged as 89acd2958c881ac91ad26738e8f196f2bcdd9af4 | quantmind/knowledge/greenwald_case_bundle.py; quantmind/knowledge/greenwald_research_case.py; quantmind/knowledge/__init__.py; tests/knowledge/test_greenwald_case_bundle.py | Archive format 1.1 embeds caller-supplied typed normalization, asset-value, earnings-power, franchise, scenario, margin-of-safety and evidence-comparison payloads; verifies canonical payload hashes, exact manifest reference coverage, issuer/period/currency/unit/share basis and evidence/assumption lineage. Preserves 1.0 manifest-only import. Exact-head CI and PR-title passed on f6918caaa66b0416e151a463c163a779ab3f8cc2. No calculations or accounting judgments; raw SEC files remain immutable external references. |
 | G-AUTO-07 | Initial roadmap, task register, handover and AGENTS coordination rules | Done | PR #266 merged as e0af65ba65621611faa463e4a073d0cce9ce3201 | docs/engineering/greenwald-automation-roadmap.md; docs/engineering/greenwald-task-register.md; docs/engineering/agent-handover.md; AGENTS.md | Initial coordination system merged; keep the task register current in future implementation PRs |
 
@@ -36,9 +37,12 @@ G-AUTO-09 deterministic case report rendering is active on feat/greenwald-case-r
 
 
 - PR #275 merged case assembly as 65b1019be1bbc2119c792058d4511d0fa4ca9ad2 from tested head f73dde93581bb5a93607c6d0689a1af784fab05b; exact-head CI, PR-title and bounded SEC EDGAR E2E passed.
-- PR #277 merged portable case-manifest export/replay as 8e6de9d0754268735b795f58d89f04a291e18b3b from tested head 3565b53d34e6d2362b43ebfc0176f31cc3cfda70; exact-head CI and PR-title passed. The archive is versioned canonical JSON with atomic file export/import and case-hash verification; it deliberately references rather than duplicates raw SEC snapshots. The manifest's valuation/review artifacts remain hash references rather than embedded typed payloads; G-AUTO-08 records this remaining bundle-completeness task.
+- PR #277 merged portable case-manifest export/replay as 8e6de9d0754268735b795f58d89f04a291e18b3b from tested head 3565b53d34e6d2362b43ebfc0176f31cc3cfda70; exact-head CI and PR-title passed. The archive is versioned canonical JSON with atomic file export/import and case-hash verification; it deliberately references rather than duplicates raw SEC snapshots.
+- PR #279 completed typed artifact packaging as 89acd2958c881ac91ad26738e8f196f2bcdd9af4 from tested head f6918caaa66b0416e151a463c163a779ab3f8cc2; exact-head CI and PR-title passed. Archive format 1.1 embeds supplied typed calculation/review artifacts and verifies canonical hashes, manifest references, issuer/period/currency/unit/share basis, evidence and assumption lineage. Version 1.0 manifest-only archives remain readable.
 
 
+
+| G-AUTO-09 | Current implementation session | feat/greenwald-case-report-v2 | 7a23af933d76d902bb6af486bb092635d213673b | quantmind/knowledge/greenwald_case_report.py; quantmind/knowledge/__init__.py; tests/knowledge/test_greenwald_case_report.py; docs/engineering/greenwald-task-register.md | 2026-12-25 | Deterministic Markdown report from the typed case bundle; preserve provenance and explicit unknown/comparability states; no generated accounting conclusions |
 
 ## Update protocol
 
