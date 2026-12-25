@@ -169,6 +169,34 @@ class GreenwaldResearchCaseTests(unittest.TestCase):
                 records_collected=0,
             )
 
+    def test_source_family_scope_bounds_and_urls_are_validated(self):
+        with self.assertRaisesRegex(
+            ValidationError, "start_date must not follow end_date"
+        ):
+            GreenwaldCaseSourceFamily(
+                source_family="filing_archive",
+                status="collected",
+                records_collected=0,
+                start_date=date(2025, 12, 31),
+                end_date=date(2025, 1, 1),
+            )
+
+        with self.assertRaisesRegex(ValidationError, "forms must be unique"):
+            GreenwaldCaseSourceFamily(
+                source_family="filing_archive",
+                status="collected",
+                records_collected=0,
+                forms=("10-K", "10-K"),
+            )
+
+        with self.assertRaisesRegex(ValidationError, "source_urls must be unique"):
+            GreenwaldCaseSourceFamily(
+                source_family="filing_archive",
+                status="collected",
+                records_collected=0,
+                source_urls=("https://sec.example/filing", "https://sec.example/filing"),
+            )
+
     def test_rejects_artifact_from_another_issuer_or_cutoff(self):
         wrong_issuer = GreenwaldCaseArtifactReference(
             artifact_type="asset_value",
