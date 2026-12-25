@@ -502,9 +502,7 @@ async def collect_sec_greenwald_research(
         dimensional_reviews,
         segment_reviews,
         dimensional_warnings,
-    ) = _index_dimensional_taxonomy_reviews(
-        inline_xbrl, taxonomy, native_xbrl
-    )
+    ) = _index_dimensional_taxonomy_reviews(inline_xbrl, taxonomy, native_xbrl)
     taxonomies_by_accession = {
         item.filing.accession_number: item.data for item in taxonomy.documents
     }

@@ -295,8 +295,9 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
     )
 
 
-
-def test_native_dimensional_reviews_use_matching_accession_taxonomy(monkeypatch):
+def test_native_dimensional_reviews_use_matching_accession_taxonomy(
+    monkeypatch,
+):
     native_source = SimpleNamespace(url="https://sec.example/instance.xml")
     taxonomy_source = SimpleNamespace(url="https://sec.example/schema.xsd")
     filing = SimpleNamespace(accession_number="0000000001-25-000002")
@@ -321,10 +322,12 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(monkeypatch)
         flow, "assess_dimensional_facts_against_taxonomy", matcher
     )
 
-    reviews, segment_reviews, warnings = flow._index_dimensional_taxonomy_reviews(
-        SimpleNamespace(documents=()),
-        SimpleNamespace(documents=(taxonomy_document,)),
-        SimpleNamespace(documents=(native_document,)),
+    reviews, segment_reviews, warnings = (
+        flow._index_dimensional_taxonomy_reviews(
+            SimpleNamespace(documents=()),
+            SimpleNamespace(documents=(taxonomy_document,)),
+            SimpleNamespace(documents=(native_document,)),
+        )
     )
 
     assert warnings == ()
