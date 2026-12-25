@@ -207,7 +207,7 @@ async def test_collects_and_returns_every_source_family(monkeypatch):
         "13F warning",
         "coverage warning",
         "dossier warning",
-        "No Inline XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
+        "No Inline or native XBRL filing documents were available for dimensional review. This is not evidence that the issuer has no dimensional disclosures.",
     }
     async_mocks["collect_sec_form13f_holdings"].assert_awaited_once_with(
         ("123456789",), cfg=config_values["form13f_cfg"]
