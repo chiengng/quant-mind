@@ -323,9 +323,7 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             "95",
             date(2025, 1, 1),
             date(2025, 12, 31),
-            dimensions=(
-                ("gaap:SegmentsAxis", "ex:NorthMember", "Northern"),
-            ),
+            dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "Northern"),),
             dimension_identity=identity,
         )
         results = compare_greenwald_evidence([left, right])
@@ -354,9 +352,7 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             "95",
             date(2025, 1, 1),
             date(2025, 12, 31),
-            dimensions=(
-                ("gaap:SegmentsAxis", "ex:NorthMember", "North"),
-            ),
+            dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "North"),),
             dimension_identity=identity,
         )
         self.assertEqual(compare_greenwald_evidence([lexical, expanded]), [])
