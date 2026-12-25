@@ -395,6 +395,53 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
                 artifacts=(artifact,),
             )
 
+    def test_typed_artifact_reference_currency_must_match_case(self):
+        evidence = (
+            GreenwaldEvidenceReference(
+                evidence_id="evidence:left",
+                relationship="supports",
+                interpretation="First filed observation.",
+            ),
+            GreenwaldEvidenceReference(
+                evidence_id="evidence:right",
+                relationship="supports",
+                interpretation="Second filed observation.",
+            ),
+        )
+        comparison = GreenwaldEvidenceComparison(
+            comparison_id="cash",
+            metric_name="Cash",
+            unit="USD millions",
+            left_evidence_id="evidence:left",
+            right_evidence_id="evidence:right",
+            status="consistent",
+            explanation="The same-period observations agree.",
+        )
+        artifact = GreenwaldCaseBundleArtifact.from_model(
+            artifact_type="evidence_comparison",
+            artifact_id="comparison:cash",
+            payload=comparison,
+        )
+        reference = GreenwaldCaseArtifactReference(
+            artifact_type="evidence_comparison",
+            artifact_id=artifact.artifact_id,
+            content_sha256=artifact.content_sha256,
+            issuer_cik="0000000123",
+            information_cutoff=date(2025, 12, 31),
+            reporting_period="FY2025",
+            currency="EUR",
+            unit="USD millions",
+        )
+        case = _case(evidence=evidence, artifacts=(reference,))
+        with self.assertRaisesRegex(
+            ValidationError, "bundle artifact currency does not match case"
+        ):
+            GreenwaldCaseBundleArchive(
+                case_sha256=case.content_sha256,
+                case=case,
+                artifacts=(artifact,),
+            )
+
     def test_artifact_type_requires_matching_domain_model(self):
         comparison = GreenwaldEvidenceComparison(
             comparison_id="cash",
