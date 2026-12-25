@@ -846,8 +846,13 @@ def test_readiness_reports_amendment_and_fact_version_conflicts():
     assert automated.amended_fact_version_count == 2
     assert automated.fact_revision_candidate_count == 1
     assert automated.same_accession_fact_conflict_count == 1
-    assert any("no filing version is preferred" in item for item in automated.warnings)
-    assert any("competing observations remain unresolved" in item for item in automated.warnings)
+    assert any(
+        "no filing version is preferred" in item for item in automated.warnings
+    )
+    assert any(
+        "competing observations remain unresolved" in item
+        for item in automated.warnings
+    )
 
 
 def test_missing_fact_version_history_is_reported_as_unknown():
