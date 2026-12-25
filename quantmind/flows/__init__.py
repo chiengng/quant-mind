@@ -26,6 +26,10 @@ from quantmind.flows.paper import (
     PaperStructureError,
     UnsupportedContentTypeError,
 )
+from quantmind.flows.greenwald_case_assembly import (
+    GreenwaldCaseResearchBundle,
+    assemble_greenwald_research_case,
+)
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
     collect_sec_filing_documents,
@@ -51,6 +55,8 @@ __all__ = [
     "PaperFlow",
     "PaperStructureError",
     "UnsupportedContentTypeError",
+    "GreenwaldCaseResearchBundle",
+    "assemble_greenwald_research_case",
     "batch_run",
     "collect_news",
     "search_sec_beneficial_ownership",
