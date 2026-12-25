@@ -20,6 +20,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 - PR #231 merged as dd4657a7a8445784e4a2c2d21e87dfbef5e66027.
 - PR #232 merged as 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62.
 - PRs #264 and #265 were closed without merge after their proposed non-finite Decimal guards proved redundant with existing Pydantic Decimal validation. Do not reopen or duplicate that work without new failing evidence.
+- PR #267's first full-flow E2E attempt failed when the latest in-progress monthly Financial Statement and Notes archive lacked the required SUB table. The E2E now bounds that archive-backed family to the last fully elapsed month and insider transactions to the last completed quarter; the corrected exact head is under test.
 - Existing offline orchestration coverage: tests/flows/test_sec_greenwald_research.py.
 - Existing live SEC smoke entrypoint: scripts/verify_sec_edgar_e2e.py.
 - Existing workflow: .github/workflows/e2e.yml; current SEC E2E component job is named sec-edgar. Confirm actual path filters and check runs when implementing G-AUTO-01/G-AUTO-06.
@@ -31,7 +32,7 @@ G-AUTO-01 is active in PR #267; G-AUTO-07 is active in PR #266. No other impleme
 
 | Task ID | Agent / instance | Branch | Start SHA | Owned files | Started | Last update |
 |---|---|---|---|---|---|---|
-| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml | 2026-12-25 | PR #267; head 7093def90f0d4360d55591f1232d8ec2af29b26d; CI running, PR-title passed, SEC E2E running |
+| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml | 2026-12-25 | PR #267; current head 244111ad91bdd43becebc4e798728eb42ebae1d5; CI and SEC E2E rerunning after a demonstrated current-period DERA ZIP issue; PR-title check to refresh |
 | G-AUTO-07 | Current implementation session | docs/greenwald-automation-roadmap-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | docs/engineering/greenwald-automation-roadmap.md; docs/engineering/greenwald-task-register.md; docs/engineering/agent-handover.md; AGENTS.md | 2026-12-25 | PR #266; current head bd4ba761e01717f53af7e334350ffb646ec311a8; CI running |
 
 ## Update protocol
