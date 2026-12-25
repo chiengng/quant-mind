@@ -352,7 +352,6 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
 
-
     def test_company_facts_duration_keeps_start_and_does_not_set_instant(self):
         original = _company_facts()
         fact = replace(
