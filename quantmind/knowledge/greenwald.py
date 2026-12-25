@@ -414,6 +414,12 @@ class GreenwaldAccountingNormalization(FlattenKnowledge):
             raise ValueError("evidence references must have unique evidence_id")
         if len(assumption_names) != len(self.assumptions):
             raise ValueError("analyst assumption names must be unique")
+        for assumption in self.assumptions:
+            if assumption.as_of != self.as_of:
+                raise ValueError(
+                    f"analyst assumption {assumption.name!r} must match "
+                    "normalization cutoff"
+                )
         metric_keys = [
             (item.name, item.period, item.unit) for item in self.metrics
         ]
