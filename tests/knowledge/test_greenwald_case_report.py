@@ -99,7 +99,9 @@ def _archive() -> GreenwaldCaseBundleArchive:
                 source_urls=(
                     "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
                 ),
-                warnings=("Company facts returned zero records in this scope.",),
+                warnings=(
+                    "Company facts returned zero records in this scope.",
+                ),
             ),
             GreenwaldCaseSourceFamily(
                 source_family="ownership_search",
@@ -196,14 +198,18 @@ class GreenwaldCaseReportTests(unittest.TestCase):
         self.assertIn("not_comparable", report)
         self.assertIn("insufficient_evidence", report)
         self.assertIn("incomplete", report)
-        self.assertIn("Maintenance capex is not yet independently reviewed.", report)
+        self.assertIn(
+            "Maintenance capex is not yet independently reviewed.", report
+        )
 
     def test_report_includes_source_and_market_provenance(self):
         report = render_greenwald_case_report(_archive())
 
         self.assertIn("research://market-price/example", report)
         self.assertIn("c" * 64, report)
-        self.assertIn("Company facts returned zero records in this scope.", report)
+        self.assertIn(
+            "Company facts returned zero records in this scope.", report
+        )
         self.assertIn(
             "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
             report,
