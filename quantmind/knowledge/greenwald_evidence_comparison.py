@@ -24,6 +24,7 @@ class GreenwaldEvidenceObservation(BaseModel):
     accession: str | None = None
     filed_at: datetime | None = None
     dimensions: tuple[tuple[str, str, str], ...] = ()
+    dimension_identity: tuple[tuple[str, str], ...] | None = None
 
     @model_validator(mode="after")
     def validate_period(self) -> "GreenwaldEvidenceObservation":
@@ -47,16 +48,36 @@ class GreenwaldEvidenceObservation(BaseModel):
                     "dimension contexts must contain at most one member per axis"
                 )
             dimension_axes.add(normalized_axis)
+        if self.dimension_identity is not None:
+            if len(self.dimension_identity) != len(self.dimensions):
+                raise ValueError(
+                    "dimension_identity must align with the supplied dimensions"
+                )
+            identity_axes: set[str] = set()
+            for axis, member in self.dimension_identity:
+                if not axis.strip() or not member.strip():
+                    raise ValueError(
+                        "dimension identity axes and members must not be blank"
+                    )
+                if axis.strip() in identity_axes:
+                    raise ValueError(
+                        "dimension identity must contain at most one member per axis"
+                    )
+                identity_axes.add(axis.strip())
         return self
 
 
 def _dimension_context(
     dimensions: tuple[tuple[str, str, str], ...],
+    identity: tuple[tuple[str, str], ...] | None,
 ) -> tuple[tuple[str, str], ...]:
-    """Return dimensional identity, excluding display labels."""
-    return tuple(
-        sorted((axis.strip(), member.strip()) for axis, member, _ in dimensions)
+    """Return canonical dimensional identity, excluding display labels."""
+    values = (
+        identity
+        if identity is not None
+        else tuple((axis, member) for axis, member, _ in dimensions)
     )
+    return tuple(sorted((axis.strip(), member.strip()) for axis, member in values))
 
 
 class GreenwaldEvidenceComparison(BaseModel):
@@ -97,8 +118,10 @@ def compare_greenwald_evidence(
         if (
             left.metric_name != right.metric_name
             or left.unit != right.unit
-            or _dimension_context(left.dimensions)
-            != _dimension_context(right.dimensions)
+            or (left.dimension_identity is None)
+            != (right.dimension_identity is None)
+            or _dimension_context(left.dimensions, left.dimension_identity)
+            != _dimension_context(right.dimensions, right.dimension_identity)
         ):
             continue
 

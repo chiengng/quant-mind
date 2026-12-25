@@ -299,6 +299,62 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 dimensions=((" ", "us-gaap:WaterMember", "Water"),),
             )
 
+
+    def test_expanded_dimension_identity_matches_different_prefixes(self):
+        left = _observation(
+            "prefix-a", "100", date(2025, 1, 1), date(2025, 12, 31),
+            dimensions=(("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),),
+        ).model_copy(update={
+            "dimension_identity": (
+                ("{http://fasb.org/us-gaap/2026}SegmentsAxis",
+                 "{https://example.com/issuer}NorthMember"),
+            )
+        })
+        right = _observation(
+            "prefix-b", "95", date(2025, 1, 1), date(2025, 12, 31),
+            dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "Northern"),),
+        ).model_copy(update={
+            "dimension_identity": (
+                ("{http://fasb.org/us-gaap/2026}SegmentsAxis",
+                 "{https://example.com/issuer}NorthMember"),
+            )
+        })
+        results = compare_greenwald_evidence([left, right])
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].status, "conflict")
+        self.assertEqual(results[0].dimensions[0][0], "us-gaap:SegmentsAxis")
+
+    def test_lexical_and_expanded_dimension_identity_are_not_mixed(self):
+        lexical = _observation(
+            "lexical", "100", date(2025, 1, 1), date(2025, 12, 31),
+            dimensions=(("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),),
+        )
+        expanded = _observation(
+            "expanded", "95", date(2025, 1, 1), date(2025, 12, 31),
+            dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "North"),),
+        ).model_copy(update={
+            "dimension_identity": (
+                ("{http://fasb.org/us-gaap/2026}SegmentsAxis",
+                 "{https://example.com/issuer}NorthMember"),
+            )
+        })
+        self.assertEqual(compare_greenwald_evidence([lexical, expanded]), [])
+
+    def test_dimension_identity_must_align_with_dimensions(self):
+        with self.assertRaisesRegex(ValidationError, "must align"):
+            GreenwaldEvidenceObservation(
+                evidence_id="bad-identity",
+                metric_name="Revenue",
+                value=Decimal("100"),
+                unit="USD",
+                period_kind="duration",
+                period_start=date(2025, 1, 1),
+                period_end=date(2025, 12, 31),
+                source_family="sec_inline_xbrl",
+                dimensions=(("axis", "member", "label"),),
+                dimension_identity=(),
+            )
+
     def test_duplicate_evidence_ids_are_rejected(self):
         observation = _observation(
             "same",
