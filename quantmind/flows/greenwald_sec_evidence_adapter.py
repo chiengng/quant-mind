@@ -1,4 +1,5 @@
 """Convert verified unified SEC metric candidates into comparison observations."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -47,8 +48,12 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
-def _exclusion(evidence_id: str, reason: str) -> GreenwaldEvidenceAdapterExclusion:
-    return GreenwaldEvidenceAdapterExclusion(evidence_id=evidence_id, reason=reason)
+def _exclusion(
+    evidence_id: str, reason: str
+) -> GreenwaldEvidenceAdapterExclusion:
+    return GreenwaldEvidenceAdapterExclusion(
+        evidence_id=evidence_id, reason=reason
+    )
 
 
 def adapt_sec_metric_candidates_for_greenwald_comparison(
@@ -66,21 +71,64 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
 
     for candidate in review.candidates:
         evidence = candidate.evidence
-        reason = None
         if candidate.status != "mapped" or candidate.mapping is None:
-            reason = f"Metric mapping is not validated (status={candidate.status})."
-        elif candidate.metric is None:
-            reason = "No explicit canonical metric is assigned."
-        elif evidence.unit is None or not evidence.unit.strip():
-            reason = "Resolved unit is unavailable; unit comparability is unknown."
-        elif evidence.context_ref is not None and evidence.context is None:
-            reason = "Referenced XBRL context is unresolved."
-        elif evidence.dimensions and evidence.dimension_identity is None:
-            reason = "Dimensional identity is unresolved; comparison is unsafe."
-        elif evidence.dimension_segments and not evidence.dimensions:
-            reason = "Source dimensional segments are present but not parsed."
-        if reason is not None:
-            exclusions.append(_exclusion(evidence.evidence_id, reason))
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    f"Metric mapping is not validated (status={candidate.status}).",
+                )
+            )
+            continue
+        mapping = candidate.mapping
+        if candidate.metric is None:
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    "No explicit canonical metric is assigned.",
+                )
+            )
+            continue
+        metric = candidate.metric
+        if evidence.unit is None or not evidence.unit.strip():
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    "Resolved unit is unavailable; unit comparability is unknown.",
+                )
+            )
+            continue
+        unit = evidence.unit
+        if evidence.context_ref is not None and evidence.context is None:
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    "Referenced XBRL context is unresolved.",
+                )
+            )
+            continue
+        if evidence.dimensions and evidence.dimension_identity is None:
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    "Dimensional identity is unresolved; comparison is unsafe.",
+                )
+            )
+            continue
+        if evidence.dimension_segments and not evidence.dimensions:
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    "Source dimensional segments are present but not parsed.",
+                )
+            )
+            continue
+        if evidence.period_forever is True:
+            exclusions.append(
+                _exclusion(
+                    evidence.evidence_id,
+                    "Forever context does not match an explicit instant/duration metric mapping.",
+                )
+            )
             continue
 
         source_record = evidence.source_record
@@ -116,12 +164,8 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
             )
             continue
 
-        if evidence.period_forever is True:
-            period_kind = "forever"
-            period_start = None
-            period_end = None
-        elif evidence.period_instant is not None or (
-            candidate.mapping.period_type == "instant"
+        if evidence.period_instant is not None or (
+            mapping.period_type == "instant"
             and evidence.period_start is None
             and evidence.period_end is not None
         ):
@@ -144,7 +188,10 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
             period_end = _parse_date(evidence.period_end)
             if period_start is None or period_end is None:
                 exclusions.append(
-                    _exclusion(evidence.evidence_id, "Resolved duration boundaries are unavailable or invalid.")
+                    _exclusion(
+                        evidence.evidence_id,
+                        "Resolved duration boundaries are unavailable or invalid.",
+                    )
                 )
                 continue
             period_kind = "duration"
@@ -161,9 +208,9 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
         observations.append(
             GreenwaldEvidenceObservation(
                 evidence_id=evidence.evidence_id,
-                metric_name=candidate.metric,
+                metric_name=metric,
                 value=value,
-                unit=evidence.unit,
+                unit=unit,
                 period_kind=period_kind,
                 period_start=period_start,
                 period_end=period_end,
