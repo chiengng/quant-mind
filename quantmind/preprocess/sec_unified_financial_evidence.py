@@ -152,6 +152,75 @@ def _make_id(
     return ":".join(parts)
 
 
+_XBRLI_NAMESPACE = "http://www.xbrl.org/2003/instance"
+_ISO4217_NAMESPACE = "http://www.xbrl.org/2003/iso4217"
+
+
+def _unit_measure_token(
+    lexical: str | None, expanded: str | None
+) -> str | None:
+    """Return a stable token for a known standard measure or exact QName."""
+    if expanded and expanded.startswith("{") and "}" in expanded:
+        namespace, local = expanded[1:].split("}", 1)
+        if namespace == _ISO4217_NAMESPACE:
+            return local
+        if namespace == _XBRLI_NAMESPACE and local in {"pure", "shares"}:
+            return local
+        return expanded
+    if not lexical:
+        return None
+    prefix, separator, local = lexical.partition(":")
+    if separator and prefix.casefold() == "iso4217":
+        return local
+    if separator and prefix.casefold() in {"xbrli", "xbrl"}:
+        if local in {"pure", "shares"}:
+            return local
+    return lexical
+
+
+def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
+    """Render a resolved XBRL unit without performing unit conversion.
+
+    Standard ISO 4217 currencies and XBRL pure/shares measures use their
+    Company Facts spellings. Other measures retain their exact expanded
+    QName (or lexical QName when namespace resolution was unavailable).
+    """
+    if unit is None:
+        return None
+
+    numerator = unit.numerator or unit.measures
+    numerator_expanded = unit.numerator_expanded or unit.measures_expanded
+    denominator = unit.denominator
+    denominator_expanded = unit.denominator_expanded
+
+    def tokens(
+        lexical_values: tuple[str, ...],
+        expanded_values: tuple[str | None, ...],
+    ) -> tuple[str, ...] | None:
+        result = tuple(
+            token
+            for index, lexical in enumerate(lexical_values)
+            if (
+                token := _unit_measure_token(
+                    lexical,
+                    expanded_values[index]
+                    if index < len(expanded_values)
+                    else None,
+                )
+            )
+        )
+        return tuple(sorted(result)) if len(result) == len(lexical_values) else None
+
+    top = tokens(numerator, numerator_expanded)
+    bottom = tokens(denominator, denominator_expanded)
+    if not top or (denominator and not bottom):
+        return None
+
+    numerator_text = " * ".join(top)
+    if denominator:
+        return f"{numerator_text} / {chr(42).join(bottom)}"
+    return numerator_text
+
 def _dimensions_from_inline(
     context: InlineXbrlContext | None,
 ) -> tuple[tuple[str, str, str], ...]:
@@ -358,7 +427,7 @@ def _index_inline(
                     concept=fact.concept_qname or fact.name or "",
                     concept_label=None,
                     raw_value=fact.raw_value,
-                    unit=None,
+                    unit=_unit_signature(unit),
                     period_start=context.period_start if context else None,
                     period_end=context.period_end if context else None,
                     period_instant=(
@@ -419,7 +488,7 @@ def _index_native(
                     concept=fact.concept_qname,
                     concept_label=None,
                     raw_value=fact.raw_value,
-                    unit=None,
+                    unit=_unit_signature(unit),
                     period_start=context.period_start if context else None,
                     period_end=context.period_end if context else None,
                     period_instant=(

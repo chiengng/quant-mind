@@ -323,6 +323,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         inline = index.by_source_kind("inline_xbrl")[0]
         self.assertEqual(inline.raw_value, "1,000")
         self.assertEqual(inline.context_ref, "ctx1")
+        self.assertEqual(inline.unit, "USD")
         self.assertEqual(
             inline.dimensions[0],
             (
@@ -338,6 +339,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         native = index.by_source_kind("native_xbrl")[0]
         self.assertEqual(native.raw_value, "1000.0")
         self.assertEqual(native.context_ref, "nctx1")
+        self.assertEqual(native.unit, "USD")
         self.assertEqual(native.dimensions[0][1], "ex:HardwareMember")
         self.assertIsInstance(native.source_record, XbrlInstanceFact)
         self.assertIsInstance(native.context, XbrlInstanceContext)
