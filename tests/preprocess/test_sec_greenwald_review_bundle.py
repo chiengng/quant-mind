@@ -55,7 +55,7 @@ def fact(cik: str = "1", tag: str = "GoodwillImpairmentLoss") -> SecFact:
 
 
 class SecGreenwaldReviewBundleTests(unittest.TestCase):
-    def     def test_bundle_retains_original_and_amended_fact_versions(self):
+    def test_bundle_retains_original_and_amended_fact_versions(self):
         original = fact()
         amended = SecFact(
             cik=original.cik,
