@@ -40,6 +40,7 @@ def inventory(
                 period_start="2026-01-01",
                 period_end="2026-03-31",
                 period_instant=None,
+                period_forever=False,
                 dimensions=(
                     SecDimensionalMember(
                         axis=axis,
@@ -109,6 +110,7 @@ class SecDimensionalTaxonomyAssessmentTests(unittest.TestCase):
         self.assertEqual(assessment.status, "explicit_member_found")
         self.assertEqual(assessment.context_ref, "ctx-1")
         self.assertEqual(assessment.period_end, "2026-03-31")
+        self.assertFalse(assessment.period_forever)
         self.assertEqual(
             assessment.matches[0].primary_item_qname,
             "{https://example.com/issuer}Revenue",

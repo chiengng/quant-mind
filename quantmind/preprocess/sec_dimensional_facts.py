@@ -37,6 +37,7 @@ class SecDimensionalFactObservation:
     period_end: str | None
     period_instant: str | None
     dimensions: tuple[SecDimensionalMember, ...]
+    period_forever: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +91,7 @@ def inventory_inline_dimensional_facts(
                 period_start=context.period_start,
                 period_end=context.period_end,
                 period_instant=context.period_instant,
+                period_forever=context.period_forever,
                 dimensions=tuple(
                     SecDimensionalMember(
                         axis=dimension.axis,

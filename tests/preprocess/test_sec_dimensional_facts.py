@@ -68,6 +68,7 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
         self.assertEqual(observation.value, Decimal("125000000"))
         self.assertEqual(observation.period_start, "2026-01-01")
         self.assertEqual(observation.period_end, "2026-09-30")
+        self.assertFalse(observation.period_forever)
         self.assertEqual(
             observation.dimensions[0].member, "issuer:NorthAmericaMember"
         )
@@ -75,6 +76,57 @@ class SecDimensionalFactInventoryTests(unittest.TestCase):
             inventory.dimension_axes,
             ("us-gaap:StatementBusinessSegmentsAxis",),
         )
+
+    def test_inventory_preserves_forever_period_context(self):
+        context = InlineXbrlContext(
+            id="forever-context",
+            entity_scheme=None,
+            entity_identifier=None,
+            period_start=None,
+            period_end=None,
+            period_instant=None,
+            dimensions=(
+                InlineXbrlDimension(
+                    axis="issuer:ProductAxis",
+                    member="issuer:AllProductsMember",
+                    kind="explicit",
+                    location="segment",
+                ),
+            ),
+            period_forever=True,
+        )
+        fact = InlineXbrlFact(
+            id="forever-fact",
+            name="issuer:ProductCount",
+            fact_type="nonfraction",
+            context_ref="forever-context",
+            unit_ref=None,
+            raw_value="all",
+            decimal_value=None,
+            decimals=None,
+            precision=None,
+            scale=None,
+            sign=None,
+            format=None,
+            is_nil=False,
+            hidden=False,
+            continued_at=None,
+            tuple_ref=None,
+            tuple_id=None,
+        )
+        inventory = inventory_inline_dimensional_facts(
+            InlineXbrlData(
+                contexts=(context,),
+                units=(),
+                facts=(fact,),
+                warnings=(),
+            )
+        )
+        observation = inventory.observations[0]
+        self.assertTrue(observation.period_forever)
+        self.assertIsNone(observation.period_start)
+        self.assertIsNone(observation.period_end)
+        self.assertIsNone(observation.period_instant)
 
     def test_inventory_does_not_invent_values_or_drop_nil_facts(self):
         context = InlineXbrlContext(
