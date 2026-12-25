@@ -398,6 +398,7 @@ def _index_inline(
                 "comparability is unknown."
             )
 
+
 def _index_native(
     collection: SecXbrlInstanceCollection,
     evidence: list[SecFinancialEvidence],
@@ -478,6 +479,7 @@ def _index_native(
                 "be resolved; original references were retained and unit "
                 "comparability is unknown."
             )
+
 
 def index_sec_financial_evidence(
     *,
