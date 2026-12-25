@@ -72,7 +72,8 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         for evidence_id in ("", "  "):
             with self.subTest(evidence_id=evidence_id):
                 with self.assertRaisesRegex(
-                    ValidationError, "market-price evidence_id must not be blank"
+                    ValidationError,
+                    "market-price evidence_id must not be blank",
                 ):
                     _price(evidence_id=evidence_id)
 
@@ -88,7 +89,8 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
                 payload = result.model_dump()
                 payload[field_name] = list(payload[field_name]) + ["  "]
                 with self.assertRaisesRegex(
-                    ValidationError, f"{field_name} must not contain blank values"
+                    ValidationError,
+                    f"{field_name} must not contain blank values",
                 ):
                     GreenwaldMarginOfSafetyAnalysis.model_validate(payload)
             with self.subTest(field_name=field_name, invalid="duplicate"):
