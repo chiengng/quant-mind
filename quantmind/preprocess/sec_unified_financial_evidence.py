@@ -332,6 +332,7 @@ def _index_inline(
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
         missing_context_refs: set[str] = set()
+        missing_unit_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
@@ -339,6 +340,8 @@ def _index_inline(
             unit = units.get(fact.unit_ref or "")
             if fact.context_ref and context is None:
                 missing_context_refs.add(fact.context_ref)
+            if fact.unit_ref and _unit_signature(unit) is None:
+                missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -361,7 +364,7 @@ def _index_inline(
                     concept=fact.concept_qname or fact.name or "",
                     concept_label=None,
                     raw_value=fact.raw_value,
-                    unit=None,
+                    unit=_unit_signature(unit),
                     period_start=context.period_start if context else None,
                     period_end=context.period_end if context else None,
                     period_instant=(
@@ -387,6 +390,13 @@ def _index_inline(
                 "and period/dimensional context is unknown."
             )
 
+        if missing_unit_refs:
+            warnings.append(
+                f"{document.filing.accession_number}: "
+                f"{len(missing_unit_refs)} fact unit reference(s) could not "
+                "be resolved; original references were retained and unit "
+                "comparability is unknown."
+            )
 
 def _index_native(
     collection: SecXbrlInstanceCollection,
@@ -403,6 +413,7 @@ def _index_native(
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
         missing_context_refs: set[str] = set()
+        missing_unit_refs: set[str] = set()
         for ordinal, fact in enumerate(
             sorted(document.data.facts, key=repr), start=1
         ):
@@ -410,6 +421,8 @@ def _index_native(
             unit = units.get(fact.unit_ref or "")
             if fact.context_ref and context is None:
                 missing_context_refs.add(fact.context_ref)
+            if fact.unit_ref and _unit_signature(unit) is None:
+                missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
                     evidence_id=_make_id(
@@ -432,7 +445,7 @@ def _index_native(
                     concept=fact.concept_qname,
                     concept_label=None,
                     raw_value=fact.raw_value,
-                    unit=None,
+                    unit=_unit_signature(unit),
                     period_start=context.period_start if context else None,
                     period_end=context.period_end if context else None,
                     period_instant=(
@@ -458,6 +471,13 @@ def _index_native(
                 "and period/dimensional context is unknown."
             )
 
+        if missing_unit_refs:
+            warnings.append(
+                f"{document.filing.accession_number}/{document.filename}: "
+                f"{len(missing_unit_refs)} fact unit reference(s) could not "
+                "be resolved; original references were retained and unit "
+                "comparability is unknown."
+            )
 
 def index_sec_financial_evidence(
     *,
