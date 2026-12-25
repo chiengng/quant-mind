@@ -27,8 +27,6 @@ ruff format --diff .
 ruff format --check .
 
 echo "==> [2/5] ruff check"
-ruff check --fix quantmind/knowledge/greenwald_research_case.py
-git diff -- quantmind/knowledge/greenwald_research_case.py
 ruff check .
 
 echo "==> [3/5] basedpyright"
