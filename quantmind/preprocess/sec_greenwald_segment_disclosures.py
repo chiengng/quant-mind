@@ -19,8 +19,8 @@ from quantmind.preprocess.sec_dimensional_taxonomy import (
     SecDimensionalTaxonomyReview,
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
-from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceUnit
 from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyLabel
+from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceUnit
 
 SegmentMeasureClassification = Literal[
     "revenue",
