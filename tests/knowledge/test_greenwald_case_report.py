@@ -95,6 +95,10 @@ def _archive() -> GreenwaldCaseBundleArchive:
                 status="collected",
                 records_collected=0,
                 forms=("10-K",),
+                source_hashes=("d" * 64,),
+                source_urls=(
+                    "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
+                ),
                 warnings=("Company facts returned zero records in this scope.",),
             ),
             GreenwaldCaseSourceFamily(
@@ -198,6 +202,8 @@ class GreenwaldCaseReportTests(unittest.TestCase):
         self.assertIn("research://market-price/example", report)
         self.assertIn("c" * 64, report)
         self.assertIn("Company facts returned zero records in this scope.", report)
+        self.assertIn("https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json", report)
+        self.assertIn("d" * 64, report)
         self.assertIn("SEC collection retained a warning.", report)
 
     def test_report_does_not_add_valuation_conclusions(self):
