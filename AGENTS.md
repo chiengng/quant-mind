@@ -169,3 +169,10 @@ For commit, pull-request, or component-implementation tasks, load the
 
 The two copies are identical; when changing the skill, update both in the
 same change.
+
+
+## Greenwald Automation Coordination
+
+Before starting or continuing Greenwald/SEC research automation work, read [docs/engineering/agent-handover.md](docs/engineering/agent-handover.md), the [automation roadmap](docs/engineering/greenwald-automation-roadmap.md), and the [task register](docs/engineering/greenwald-task-register.md). The task register is the shared source of truth across agents and chat instances.
+
+Claim a task ID, branch, exact file scope and base SHA in the register before editing. Check for an existing owner and avoid overlapping file ownership. Update status, commits, PR, exact tested head, check outcomes and blockers in the same PR as implementation. Do not mark work complete until acceptance checks pass on merged code. Preserve source provenance, issuer scope, period/unit/currency/share comparability, explicit assumptions and unknown-not-zero semantics. SEC network acquisition remains sequential within a run to respect request pacing.
