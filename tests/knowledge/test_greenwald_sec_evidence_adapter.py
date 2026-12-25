@@ -1,6 +1,7 @@
 """Tests for the unified SEC to Greenwald comparison adapter."""
 from dataclasses import replace
 from decimal import Decimal
+from types import SimpleNamespace
 
 from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
     SecUnifiedGreenwaldMetricCandidate,
@@ -47,7 +48,7 @@ def _evidence(**changes):
         dimension_segments=None,
         dimensions=(),
         source=None,
-        source_record=object(),
+        source_record=SimpleNamespace(decimal_value=Decimal("125.50")),
         context=object(),
         unit_definition=object(),
         period_forever=None,
@@ -184,3 +185,28 @@ def test_adapted_observations_flow_into_existing_comparison_with_provenance():
     assert comparisons[0].left_evidence_id == "inline:1"
     assert comparisons[0].right_evidence_id == "native:2"
     assert comparisons[0].value_delta == Decimal("-5.00")
+
+
+def test_inline_scale_and_sign_use_parser_validated_decimal_not_lexical_text():
+    evidence = _evidence(
+        evidence_id="scaled-inline",
+        raw_value="1.25",
+        source_record=SimpleNamespace(decimal_value=Decimal("-1250")),
+    )
+    result = adapt_sec_metric_candidates_for_greenwald_comparison(
+        _review(evidence)
+    )
+    assert result.observations[0].value == Decimal("-1250")
+
+
+def test_inline_unresolved_numeric_transform_is_excluded():
+    evidence = _evidence(
+        evidence_id="untransformed-inline",
+        raw_value="1,250",
+        source_record=SimpleNamespace(decimal_value=None),
+    )
+    result = adapt_sec_metric_candidates_for_greenwald_comparison(
+        _review(evidence)
+    )
+    assert result.observations == ()
+    assert "validated Decimal transformation" in result.exclusions[0].reason
