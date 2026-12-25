@@ -1,7 +1,7 @@
 # Greenwald automation implementation roadmap
 
 Status snapshot: 2026-12-25
-Latest completed implementation: PR #277 (case-bundle export/replay), merge commit 8e6de9d0754268735b795f58d89f04a291e18b3b.
+Latest completed implementation: PR #283 (deterministic case report), merge commit 1fbb6e8fee6d2ef7db9672fb2405df738151c8d4.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
 Current master after case-manifest implementation: 9ba578d55645f580dd552e56a9fe2fb42c0fe674
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
@@ -55,7 +55,7 @@ PR #267 added scripts/verify_sec_greenwald_research_e2e.py and wired it into the
 PR #270 established the contract and PR #272 implemented `GreenwaldResearchCase` in quantmind/knowledge/greenwald_research_case.py. It records issuer/cutoff/period/basis, immutable SEC snapshot and source-manifest hashes, source-family collection states, reviewed evidence and assumptions, external requirements, calculation-artifact references, the existing validation report, unresolved states and separately timestamped market observations. Canonical JSON and SHA-256 content hashing are implemented with exact Decimal/date round-trip and issuer/cutoff/provenance regression tests. No persistence adapter or issuer valuation inputs were added.
 
 ### 3. Reproducible case assembly and cross-artifact report integration
-The case manifest model exists, but there is not yet a single orchestration function that assembles it from a `SecGreenwaldResearchBundle`, an explicitly reviewed input ledger and supplied calculation artifacts. Implement only that integration layer. Reuse `build_greenwald_validation_report`; do not rebuild its company, cutoff, period, unit, share-count, preferred-claim, NAV and currency checks. Carry the exact validation report, evidence/assumption lineage, warnings and unknown/conflict/not-comparable states into the case. The KO example remains issuer-specific and must not be copied as generic inputs.
+PR #275 completed this integration. `assemble_greenwald_research_case` reuses the existing validation report and carries the reviewed issuer/cutoff/period basis, source snapshot and family states, selected evidence and assumptions, typed artifact references, warnings and unresolved states into the canonical case manifest. Exact-head CI, PR-title and bounded SEC EDGAR E2E passed on tested head `f73dde93581bb5a93607c6d0689a1af784fab05b`; merge commit `65b1019be1bbc2119c792058d4511d0fa4ca9ad2`. No issuer-specific KO values are promoted into defaults.
 
 ### 4. External evidence and market-data adapters
 No provider is selected by this roadmap. First specify source classes, terms/access, issuer identifiers, timestamps, units, provenance and test fixtures. Then implement provider-neutral interfaces and one adapter at a time after a provider is approved. Market prices, asset replacement evidence, customer/product/industry economics and capex corroboration must not be fabricated or acquired from an unapproved source.
@@ -66,7 +66,13 @@ PR #277 adds the versioned portable JSON archive envelope around the canonical G
 ### 6. CI and operational acceptance — baseline verified
 PR #267 verified exact-head CI, PR-title and SEC E2E checks. The workflow supports pull requests, pushes to configured branches, workflow_dispatch and a daily schedule. The full-flow script and SEC Notes parser/test paths are included in the SEC path filter, and the SEC_USER_AGENT secret is configured. The workflow file itself appears in each component filter, so workflow edits conservatively trigger all E2E component jobs; this is safe but may be optimized later. Continue to require exact-head checks and mergeability for every future PR.
 
-### 7. Documentation and agent coordination
+### 7. Deterministic reporting and command-line replay
+
+PR #283 completed deterministic Markdown rendering from the verified typed case bundle. It preserves issuer/cutoff/period/units, source provenance and collection states, evidence and assumptions, validation findings, unresolved states, market observations and typed artifact lineage without calculations or accounting judgments. Tested head `681cdc118aa66db20554eb1933839a4a2bb2b613`; merge commit `1fbb6e8fee6d2ef7db9672fb2405df738151c8d4`.
+
+PR #284 completed the verified report CLI (tested head `b107d66fb74f2b265dbfb92b7efef911a1cbecf8`; merge commit `8b14d8ad17d6d7d41db8047e98280d55e1d8ad84`). PR #288 completed duplicate assumption-name rejection (tested head `f83600862d296f89ea0aebc9939510bf8d64a8fd`; merge commit `4cd6451aa8c480ba7893c013ef3495cb998535c`). G-AUTO-12 adds a real export-to-CLI integration test proving not-collected source counts remain unknown (PR #289, now based directly on master). The task register records exact branch ownership and check outcomes.
+
+### 8. Documentation and agent coordination
 Keep this roadmap, task register and handover current. Update status only with a commit, PR, test result or explicit blocker. Keep implementation details in canonical component docs rather than duplicating contracts here.
 
 ## Parallelization rules
