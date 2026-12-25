@@ -15,7 +15,7 @@ Read this before starting work. This file is intentionally short and points to c
 
 - Default branch: master
 - Baseline commit at plan creation: 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-- Current master after full-flow E2E merge: 0fab8612e885ffdfa1287f776e102123567307bd
+- Current master after task-register reconciliation: 6b357da9864051ba324c1cb208057c0278ed72db
 - At baseline there were no open PRs/issues. PR #266 (roadmap/task register) merged as e0af65ba65621611faa463e4a073d0cce9ce3201. PR #267 (bounded unified Greenwald SEC E2E) merged as 0fab8612e885ffdfa1287f776e102123567307bd.
 - PR #231 and #232 are merged. PR #264 and #265 are closed without merge; their non-finite Decimal checks duplicated existing Pydantic behavior.
 - Core SEC collectors, unified Greenwald flow, evidence indexes, valuation primitives and offline tests exist.

@@ -45,8 +45,8 @@ Detailed evidence readiness and the first-valuation process remain in docs/green
 
 The item-by-item tracker is greenwald-task-register.md.
 
-### 1. End-to-end orchestration verification
-Add a bounded live E2E path for collect_sec_greenwald_research, or extend the existing SEC E2E harness without weakening current checks. Verify issuer identity consistency across source families, source hashes, coverage scope, warnings, dossier/readiness, unified review and review-bundle linkage. Keep SEC requests sequential. Existing offline orchestration tests are not a substitute for this live integration check.
+### 1. End-to-end orchestration verification — completed
+PR #267 added scripts/verify_sec_greenwald_research_e2e.py and wired it into the SEC E2E job. On exact tested head c8b32b9a1167e21c9ff53b3237f5f701cc187851, the live run passed: 9 scoped source families, 67 source records with hashes, 7676 dossier records, 659 unified observations and 2497 comparisons. It verifies issuer consistency, record bounds, coverage snapshot, dossier/readiness and review-bundle linkage. The existing AAPL smoke fixture is used only for source-pipeline testing; no valuation inputs are generated. Warnings remain visible and are not auto-resolved.
 
 ### 2. Reproducible research-case assembly
 A KO-specific case example exists in quantmind/knowledge/ko_greenwald_case.py, but it contains hard-coded issuer-specific inputs and is not a generic case manifest. Audit existing typed artifacts and implement a single reusable case/run manifest only where no existing contract already covers it. Pin issuer identity, information cutoff, reporting period, currency/share scale, source snapshot identifiers, selected evidence IDs, named assumptions, calculation outputs, validation results and unresolved items. A rerun against the same immutable inputs should be stable. Do not duplicate existing models or create a second source of truth.
@@ -60,8 +60,8 @@ No provider is selected by this roadmap. First specify source classes, terms/acc
 ### 5. Packaging, persistence and replay
 The current LocalKnowledgeLibrary SQLite store supports canonical BaseKnowledge and paper artifacts; it does not persist the complete Greenwald research bundle or arbitrary Greenwald bridge dataclasses. Audit whether JSON/model serialization is sufficient before introducing storage. If persistence is required, implement versioned serialization for the complete research bundle, stable content hashes, schema/version metadata and replay tests. Preserve original source artifacts and make derived artifacts traceable to exact inputs.
 
-### 6. CI and operational acceptance
-Ensure relevant source changes trigger deterministic CI and the appropriate SEC E2E job. Verify PR-title checks, exact-head check conclusions, workflow path filters, secrets/configuration prerequisites and scheduled/manual operation. No merge until all required checks pass on the current exact head and GitHub reports mergeable.
+### 6. CI and operational acceptance — baseline verified
+PR #267 verified exact-head CI, PR-title and SEC E2E checks. The workflow supports pull requests, pushes to configured branches, workflow_dispatch and a daily schedule. The full-flow script and SEC Notes parser/test paths are included in the SEC path filter, and the SEC_USER_AGENT secret is configured. The workflow file itself appears in each component filter, so workflow edits conservatively trigger all E2E component jobs; this is safe but may be optimized later. Continue to require exact-head checks and mergeability for every future PR.
 
 ### 7. Documentation and agent coordination
 Keep this roadmap, task register and handover current. Update status only with a commit, PR, test result or explicit blocker. Keep implementation details in canonical component docs rather than duplicating contracts here.
