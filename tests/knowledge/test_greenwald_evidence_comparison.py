@@ -275,6 +275,7 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 date(2025, 12, 31),
                 period_kind="instant",
             )
+
     def test_expanded_dimension_identity_matches_different_prefixes(self):
         identity = (
             (
