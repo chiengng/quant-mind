@@ -339,6 +339,28 @@ def test_native_dimensional_reviews_use_matching_accession_taxonomy(
     assert reviews[0].taxonomy_sources == (taxonomy_source,)
     assert reviews[0].review is assessment
     matcher.assert_called_once_with(inventory, taxonomy_document.data)
+    segment_assessment = SimpleNamespace(warnings=(), candidates=())
+    segment_matcher = Mock(return_value=segment_assessment)
+    monkeypatch.setattr(
+        flow, "assess_sec_greenwald_segment_disclosures", segment_matcher
+    )
+    # Native dimensional facts must enter the same candidate review path.
+    native_reviews, native_segments, native_warnings = (
+        flow._index_dimensional_taxonomy_reviews(
+            SimpleNamespace(documents=()),
+            SimpleNamespace(documents=(taxonomy_document,)),
+            SimpleNamespace(documents=(native_document,)),
+        )
+    )
+    assert native_warnings == ()
+    assert len(native_reviews) == 1
+    assert len(native_segments) == 1
+    assert native_segments[0].inline_source is None
+    assert native_segments[0].native_source is native_source
+    assert native_segments[0].review is segment_assessment
+    segment_matcher.assert_called_once_with(
+        inventory, assessment, units=(), taxonomy_data=taxonomy_document.data
+    )
 
 
 def test_dimensional_reviews_match_inline_and_taxonomy_by_accession(

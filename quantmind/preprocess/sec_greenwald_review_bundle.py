@@ -102,9 +102,10 @@ class SecGreenwaldSegmentReview:
     """One filing's segment candidates with original filing/source provenance."""
 
     filing: SecFiling
-    inline_source: SecSource
+    inline_source: SecSource | None
     taxonomy_sources: tuple[SecSource, ...]
     review: SecGreenwaldSegmentDisclosureReview
+    native_source: SecSource | None = None
 
 
 @dataclass(frozen=True, slots=True)

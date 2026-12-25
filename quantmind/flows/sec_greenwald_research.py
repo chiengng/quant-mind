@@ -310,6 +310,22 @@ def _index_dimensional_taxonomy_reviews(
                 native_source=native_document.source,
             )
         )
+        segment_review = assess_sec_greenwald_segment_disclosures(
+            inventory,
+            review,
+            units=native_document.data.units,
+            taxonomy_data=taxonomy_document.data,
+        )
+        segment_reviews.append(
+            SecGreenwaldSegmentReview(
+                filing=native_document.filing,
+                inline_source=None,
+                taxonomy_sources=ordered_taxonomy_sources,
+                review=segment_review,
+                native_source=native_document.source,
+            )
+        )
+        warnings.extend(segment_review.warnings)
         if not inventory.observations:
             warnings.append(
                 f"Native XBRL accession {native_document.filing.accession_number} "

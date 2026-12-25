@@ -1,4 +1,4 @@
-"""Conservative segment/business-mix evidence candidates from Inline XBRL.
+"""Conservative segment/business-mix evidence candidates from XBRL.
 
 Dimension names are classified only through an exact, small US-GAAP axis
 registry. This module does not infer reportable segments, aggregate facts, or
@@ -19,6 +19,7 @@ from quantmind.preprocess.sec_dimensional_taxonomy import (
     SecDimensionalTaxonomyReview,
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
+from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceUnit
 from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyLabel
 
 SegmentMeasureClassification = Literal[
@@ -55,7 +56,7 @@ class SecGreenwaldSegmentDisclosureCandidate:
     dimension_kind: str
     dimension_location: str
     taxonomy_assessment: SecDimensionalTaxonomyAssessment
-    unit_definition: InlineXbrlUnit | None
+    unit_definition: InlineXbrlUnit | XbrlInstanceUnit | None
     axis_taxonomy_labels: tuple[TaxonomyLabel, ...]
     member_taxonomy_labels: tuple[TaxonomyLabel, ...]
     warnings: tuple[str, ...]
@@ -145,14 +146,14 @@ def assess_sec_greenwald_segment_disclosures(
     inventory: SecDimensionalFactInventory,
     taxonomy_review: SecDimensionalTaxonomyReview,
     *,
-    units: tuple[InlineXbrlUnit, ...] = (),
+    units: tuple[InlineXbrlUnit | XbrlInstanceUnit, ...] = (),
     taxonomy_data: TaxonomyData | None = None,
 ) -> SecGreenwaldSegmentDisclosureReview:
-    """Create review candidates from observed dimensional Inline XBRL facts.
+    """Create review candidates from observed dimensional Inline or native XBRL facts.
 
     One candidate is emitted per observed fact/dimension pair. The original
     observation and complete taxonomy assessment remain attached. The unit
-    reference is resolved only to its original Inline XBRL unit definition;
+    reference is resolved only to its original source XBRL unit definition;
     no unit conversion, aggregation, annualization, or fact selection occurs.
     """
     unit_by_id = {unit.id: unit for unit in units}
@@ -231,7 +232,7 @@ def assess_sec_greenwald_segment_disclosures(
             )
         if observation.unit_ref and unit_definition is None:
             local_warnings.append(
-                "The Inline XBRL unitRef could not be resolved in the supplied "
+                "The XBRL unitRef could not be resolved in the supplied "
                 "filing unit inventory."
             )
         if assessment.status not in {
@@ -267,7 +268,7 @@ def assess_sec_greenwald_segment_disclosures(
     )
     if not inventory.observations:
         warnings.append(
-            "No dimensional Inline XBRL observations were supplied. Segment "
+            "No dimensional XBRL observations were supplied. Segment "
             "disclosure coverage is unknown, not evidence that segment "
             "disclosures are absent."
         )
