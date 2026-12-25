@@ -23,6 +23,10 @@ from quantmind.configs.sec_edgar import (
 from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
+from quantmind.flows.greenwald_sec_evidence_review import (
+    SecGreenwaldEvidenceReview,
+    review_sec_unified_evidence_for_greenwald,
+)
 from quantmind.flows.sec_edgar import (
     collect_sec_filing_archive,
     collect_sec_financial_statement_notes,
@@ -36,10 +40,6 @@ from quantmind.flows.sec_edgar import (
 from quantmind.flows.sec_ownership_search import (
     collect_sec_beneficial_ownership_documents,
     search_sec_beneficial_ownership,
-)
-from quantmind.flows.greenwald_sec_evidence_review import (
-    SecGreenwaldEvidenceReview,
-    review_sec_unified_evidence_for_greenwald,
 )
 from quantmind.preprocess.sec_capex_intent_narrative import (
     SecCapexIntentNarrativeReview,
