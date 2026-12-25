@@ -8,6 +8,7 @@ from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald import (
     AssetValuation,
     AssetValueLine,
+    EarningsPowerValuation,
     GreenwaldAccountingNormalization,
     GreenwaldAnalystAssumption,
     GreenwaldEvidenceReference,
@@ -23,6 +24,9 @@ from quantmind.knowledge.greenwald_franchise_value import (
 )
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenarioResult,
+)
+from quantmind.knowledge.greenwald_valuation import (
+    GreenwaldEarningsPowerBridge,
 )
 from quantmind.knowledge.greenwald_validation import (
     build_greenwald_validation_report,
@@ -324,6 +328,39 @@ class GreenwaldValidationTests(unittest.TestCase):
                 _readiness(),
                 normalization=self._normalization(),
                 franchise_value=franchise,
+            )
+
+    def test_epv_metric_must_be_attached_to_supplied_normalization(self):
+        normalization = self._normalization()
+        selected_metric = normalization.metrics[0].model_copy(
+            update={"reported_value": Decimal("101")}
+        )
+        valuation = EarningsPowerValuation(
+            as_of=normalization.as_of,
+            source=normalization.source,
+            company=normalization.company,
+            reported_operating_earnings=Decimal("101"),
+            adjustments=[],
+            normalized_tax_rate=Decimal("0.25"),
+            maintenance_capex_after_tax=Decimal("0"),
+            capitalization_rate=Decimal("0.1"),
+            net_debt=Decimal("0"),
+            diluted_shares=Decimal("10"),
+        )
+        earnings_power = GreenwaldEarningsPowerBridge(
+            metric_name=selected_metric.name,
+            period=selected_metric.period,
+            unit=selected_metric.unit,
+            valuation=valuation,
+            normalized_metric=selected_metric,
+            evidence_ids=["sec:income"],
+            assumption_names=["epv-inputs"],
+        )
+        with self.assertRaisesRegex(ValueError, "must match a metric"):
+            build_greenwald_validation_report(
+                _readiness(),
+                normalization=normalization,
+                earnings_power=earnings_power,
             )
 
     def test_company_mismatch_is_rejected(self):
