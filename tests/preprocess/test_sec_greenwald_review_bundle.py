@@ -83,7 +83,14 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
             ["0001", "0001-amended"],
         )
         self.assertEqual([item.form for item in versions], ["10-K", "10-K/A"])
-        self.assertEqual(\n            [item.is_amendment for item in versions], [False, True]\n        )\n        self.assertEqual(\n            len(bundle.fact_version_history.revision_candidates), 1\n        )\n        self.assertEqual(\n            bundle.fact_version_history.revision_candidates[0].distinct_values,
+        self.assertEqual(
+            [item.is_amendment for item in versions], [False, True]
+        )
+        self.assertEqual(
+            len(bundle.fact_version_history.revision_candidates), 1
+        )
+        self.assertEqual(
+            bundle.fact_version_history.revision_candidates[0].distinct_values,
             ("10", "12"),
         )
 
