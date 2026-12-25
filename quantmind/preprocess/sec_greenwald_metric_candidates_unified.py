@@ -6,10 +6,10 @@ from dataclasses import dataclass
 
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
-    MetricMappingStatus,
-    SecGreenwaldMetricDefinition,
     _DISCOVERY_LABEL_PATTERNS,
     _mapping_namespace_status,
+    MetricMappingStatus,
+    SecGreenwaldMetricDefinition,
 )
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unified_financial_evidence import (
