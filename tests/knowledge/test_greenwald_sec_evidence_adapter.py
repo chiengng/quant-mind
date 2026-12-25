@@ -170,6 +170,7 @@ def test_adapted_observations_flow_into_existing_comparison_with_provenance():
         evidence_id="native:2",
         source_kind="native_xbrl",
         raw_value="120.50",
+        source_record=SimpleNamespace(decimal_value=Decimal("120.50")),
     )
     review = SecUnifiedGreenwaldMetricCandidateReview(
         candidates=(
