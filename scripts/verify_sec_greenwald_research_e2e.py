@@ -4,7 +4,7 @@ import asyncio
 import os
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 from quantmind.configs.sec_edgar import (
     SecFilingArchiveCfg,
@@ -49,6 +49,15 @@ async def main() -> int:
     issuer = "AAPL"
     start_date = date(2025, 1, 1)
     end_date = date.today()
+    # SEC monthly/quarterly DERA ZIPs can be published before the current
+    # period is complete. Select only the last fully elapsed calendar month
+    # and quarter for those archive-backed source families.
+    notes_end_date = date(end_date.year, end_date.month, 1) - timedelta(days=1)
+    quarter = (end_date.month - 1) // 3
+    if quarter == 0:
+        insider_end_date = date(end_date.year - 1, 12, 31)
+    else:
+        insider_end_date = date(end_date.year, quarter * 3, 1) - timedelta(days=1)
     forms = ("10-K", "10-Q")
     interval = 0.12
 
@@ -62,7 +71,7 @@ async def main() -> int:
     notes_cfg = SecFinancialStatementNotesCfg(
         user_agent=user_agent,
         start_date=start_date,
-        end_date=end_date,
+        end_date=notes_end_date,
         max_period_archives=1,
         min_request_interval_seconds=interval,
     )
@@ -121,7 +130,7 @@ async def main() -> int:
     insider_cfg = SecInsiderTransactionsCfg(
         user_agent=user_agent,
         start_date=start_date,
-        end_date=end_date,
+        end_date=insider_end_date,
         max_period_archives=1,
         min_request_interval_seconds=interval,
     )
