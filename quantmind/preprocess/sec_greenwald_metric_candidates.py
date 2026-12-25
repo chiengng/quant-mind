@@ -559,6 +559,14 @@ def _mapping_namespace_status(
     return None
 
 
+def mapping_namespace_status(
+    mapping: SecGreenwaldMetricDefinition,
+    concept_qname: str,
+) -> MetricMappingStatus | None:
+    """Public namespace validation for explicit metric mappings."""
+    return _mapping_namespace_status(mapping, concept_qname)
+
+
 def _taxonomy_concepts(
     fact: SecFact,
     taxonomy: TaxonomyData | None,
@@ -810,6 +818,9 @@ _DISCOVERY_LABEL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+DISCOVERY_LABEL_PATTERNS = _DISCOVERY_LABEL_PATTERNS
+
+
 def _taxonomy_metric_discovery_candidates(
     facts: tuple[SecFact, ...],
     taxonomies_by_accession: dict[str, TaxonomyData],
@@ -1038,6 +1049,7 @@ def map_sec_greenwald_metric_candidates(
 
 __all__ = [
     "DEFAULT_METRIC_DEFINITIONS",
+    "DISCOVERY_LABEL_PATTERNS",
     "MetricGroupStatus",
     "MetricMappingStatus",
     "MetricPeriodType",
@@ -1047,4 +1059,5 @@ __all__ = [
     "SecGreenwaldMetricCandidateReview",
     "SecGreenwaldMetricDefinition",
     "map_sec_greenwald_metric_candidates",
+    "mapping_namespace_status",
 ]
