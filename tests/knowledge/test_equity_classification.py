@@ -8,7 +8,6 @@ from quantmind.knowledge.greenwald import GreenwaldAnalystAssumption
 from quantmind.knowledge.greenwald_segment_mix import (
     build_greenwald_segment_mix_analysis,
 )
-
 from quantmind.knowledge.equity_classification import (
     classify_equity_from_sic,
 )
