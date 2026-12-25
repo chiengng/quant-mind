@@ -1,4 +1,5 @@
 """Convert verified unified SEC metric candidates into comparison observations."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -47,8 +48,12 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
-def _exclusion(evidence_id: str, reason: str) -> GreenwaldEvidenceAdapterExclusion:
-    return GreenwaldEvidenceAdapterExclusion(evidence_id=evidence_id, reason=reason)
+def _exclusion(
+    evidence_id: str, reason: str
+) -> GreenwaldEvidenceAdapterExclusion:
+    return GreenwaldEvidenceAdapterExclusion(
+        evidence_id=evidence_id, reason=reason
+    )
 
 
 def adapt_sec_metric_candidates_for_greenwald_comparison(
@@ -68,7 +73,9 @@ def adapt_sec_metric_candidates_for_greenwald_comparison(
         evidence = candidate.evidence
         reason = None
         if candidate.status != "mapped" or candidate.mapping is None:
-            reason = f"Metric mapping is not validated (status={candidate.status})."
+            reason = (
+                f"Metric mapping is not validated (status={candidate.status})."
+            )
         elif candidate.metric is None:
             reason = "No explicit canonical metric is assigned."
         elif evidence.unit is None or not evidence.unit.strip():
