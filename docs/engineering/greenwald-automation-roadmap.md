@@ -2,6 +2,7 @@
 
 Status snapshot: 2026-12-25
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
+Current master after case-manifest implementation: 9ba578d55645f580dd552e56a9fe2fb42c0fe674
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
 
 This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
@@ -38,6 +39,7 @@ The following capabilities have corresponding code and tests on the baseline. Th
 | Accounting normalization and asset/earnings bridges | greenwald.py; greenwald_asset_valuation.py; greenwald_valuation.py | Typed models/calculations implemented; inputs and judgments remain human supplied |
 | Franchise, scenarios, growth fade and margin of safety | greenwald_franchise_value.py; greenwald_scenarios.py; greenwald_growth_fade.py; greenwald_margin_of_safety.py | Calculation primitives implemented; evidence and assumptions remain required |
 | Criterion validation | quantmind/knowledge/greenwald_validation.py | Conservative validation implemented; does not determine that an investment criterion is satisfied |
+| Versioned research-case manifest and deterministic serialization | quantmind/knowledge/greenwald_research_case.py | Implemented in PR #272; packages source snapshot hashes, evidence/assumption refs, artifact refs, validation report, unresolved states and market observations |
 
 Detailed evidence readiness and the first-valuation process remain in docs/greenwald_first_valuation_readiness.md, docs/greenwald_first_valuation_runbook.md and docs/greenwald_input_ledger_template.md.
 
@@ -48,11 +50,11 @@ The item-by-item tracker is greenwald-task-register.md.
 ### 1. End-to-end orchestration verification — completed
 PR #267 added scripts/verify_sec_greenwald_research_e2e.py and wired it into the SEC E2E job. On exact tested head c8b32b9a1167e21c9ff53b3237f5f701cc187851, the live run passed: 9 scoped source families, 67 source records with hashes, 7676 dossier records, 659 unified observations and 2497 comparisons. It verifies issuer consistency, record bounds, coverage snapshot, dossier/readiness and review-bundle linkage. The existing AAPL smoke fixture is used only for source-pipeline testing; no valuation inputs are generated. Warnings remain visible and are not auto-resolved.
 
-### 2. Reproducible research-case assembly
-A KO-specific case example exists in quantmind/knowledge/ko_greenwald_case.py, but it contains hard-coded issuer-specific inputs and is not a generic case manifest. Audit existing typed artifacts and implement a single reusable case/run manifest only where no existing contract already covers it. Pin issuer identity, information cutoff, reporting period, currency/share scale, source snapshot identifiers, selected evidence IDs, named assumptions, calculation outputs, validation results and unresolved items. A rerun against the same immutable inputs should be stable. Do not duplicate existing models or create a second source of truth.
+### 2. Versioned research-case manifest and deterministic serialization — completed
+PR #270 established the contract and PR #272 implemented `GreenwaldResearchCase` in quantmind/knowledge/greenwald_research_case.py. It records issuer/cutoff/period/basis, immutable SEC snapshot and source-manifest hashes, source-family collection states, reviewed evidence and assumptions, external requirements, calculation-artifact references, the existing validation report, unresolved states and separately timestamped market observations. Canonical JSON and SHA-256 content hashing are implemented with exact Decimal/date round-trip and issuer/cutoff/provenance regression tests. No persistence adapter or issuer valuation inputs were added.
 
-### 3. Cross-artifact validation and report
-The cross-artifact validator already exists in quantmind/knowledge/greenwald_validation.py and has focused tests. Audit whether it is wired into a reusable case/report workflow; do not rebuild its company, cutoff, period, unit, share-count, preferred-claim, NAV and currency checks. Fill only demonstrated integration gaps. Produce a report with evidence/assumption lineage and explicit unknown/conflict/not-comparable states.
+### 3. Reproducible case assembly and cross-artifact report integration
+The case manifest model exists, but there is not yet a single orchestration function that assembles it from a `SecGreenwaldResearchBundle`, an explicitly reviewed input ledger and supplied calculation artifacts. Implement only that integration layer. Reuse `build_greenwald_validation_report`; do not rebuild its company, cutoff, period, unit, share-count, preferred-claim, NAV and currency checks. Carry the exact validation report, evidence/assumption lineage, warnings and unknown/conflict/not-comparable states into the case. The KO example remains issuer-specific and must not be copied as generic inputs.
 
 ### 4. External evidence and market-data adapters
 No provider is selected by this roadmap. First specify source classes, terms/access, issuer identifiers, timestamps, units, provenance and test fixtures. Then implement provider-neutral interfaces and one adapter at a time after a provider is approved. Market prices, asset replacement evidence, customer/product/industry economics and capex corroboration must not be fabricated or acquired from an unapproved source.
