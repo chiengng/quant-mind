@@ -284,6 +284,46 @@ def test_53_week_fiscal_year_forms_contiguous_ltm_window_from_reported_dates():
     assert candidate.status == "candidate"
 
 
+def test_amended_q1_versions_remain_separate_conflicting_ltm_candidates():
+    original_q1 = q1_fact()
+    amended_q1 = fact(
+        start=date(2025, 1, 1),
+        end=date(2025, 3, 31),
+        value="12",
+        accession="0000001234-25-q1-amended",
+        fiscal_period="Q1",
+        form="10-Q/A",
+        filed=date(2025, 9, 1),
+    )
+    q2 = derived_quarter("Q2", value="20", current_accession="0000001234-25-q2")
+    q3 = derived_quarter("Q3", value="30", current_accession="0000001234-25-q3")
+    q4 = derived_quarter("FY", value="40", current_accession="0000001234-25-fy")
+
+    result = build_sec_greenwald_ltm_candidates(
+        (original_q1, amended_q1),
+        review(q2, q3, q4),
+    )
+
+    assert len(result.quarter_observations) == 5
+    assert len(result.candidates) == 2
+    assert {item.value for item in result.candidates} == {
+        Decimal("100"),
+        Decimal("102"),
+    }
+    assert all(
+        item.status == "conflicting_candidates" for item in result.candidates
+    )
+    q1_observations = [
+        item for item in result.quarter_observations
+        if item.fiscal_period == "Q1"
+    ]
+    assert {item.accessions[0] for item in q1_observations} == {
+        original_q1.accession_number,
+        amended_q1.accession_number,
+    }
+    assert any("no fact version or LTM value is selected" in item for item in result.warnings)
+
+
 def test_gap_in_quarter_sequence_prevents_ltm():
     q2 = derived_quarter("Q2", value="20", current_accession="0000001234-25-q2")
     q4 = derived_quarter("FY", value="40", current_accession="0000001234-25-fy")
