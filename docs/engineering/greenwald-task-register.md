@@ -28,12 +28,12 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 
 ## Active work claims
 
-G-AUTO-01 is active in PR #267; G-AUTO-07 is active in PR #266. No other implementation task is claimed.
+G-AUTO-01 is active in PR #267. G-AUTO-07's initial coordination system is merged; no other implementation task is claimed.
 
 | Task ID | Agent / instance | Branch | Start SHA | Owned files | Started | Last update |
 |---|---|---|---|---|---|---|
-| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml | 2026-12-25 | PR #267; current head 042c6756885f49cf988cb8262dc0dff0eb9810b4; CI and SEC E2E running after adding .tsv archive support and bounded large-field parsing; PR-title check pending refresh |
-| G-AUTO-07 | Current implementation session | docs/greenwald-automation-roadmap-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | docs/engineering/greenwald-automation-roadmap.md; docs/engineering/greenwald-task-register.md; docs/engineering/agent-handover.md; AGENTS.md | 2026-12-25 | PR #266; current head bd4ba761e01717f53af7e334350ffb646ec311a8; CI running |
+| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml; quantmind/preprocess/sec_financial_statement_notes.py; tests/preprocess/test_sec_financial_statement_notes.py | 2026-12-25 | PR #267; current head 042c6756885f49cf988cb8262dc0dff0eb9810b4; CI and SEC E2E running after .tsv and bounded large-field fixes; PR-title check refreshed |
+
 
 ## Update protocol
 
