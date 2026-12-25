@@ -235,7 +235,6 @@ def _dimensions_from_instance(
     )
 
 
-
 def _dimension_identity_from_inline(
     context: InlineXbrlContext | None,
 ) -> tuple[tuple[str, str], ...] | None:
@@ -245,14 +244,15 @@ def _dimension_identity_from_inline(
     if not context.dimensions:
         return ()
     if any(
-        item.kind != "explicit" or not item.axis_expanded or not item.member_expanded
+        item.kind != "explicit"
+        or not item.axis_expanded
+        or not item.member_expanded
         for item in context.dimensions
     ):
         return None
     return tuple(
         (item.axis_expanded, item.member_expanded)
         for item in context.dimensions
-        if item.axis_expanded is not None and item.member_expanded is not None
     )
 
 
