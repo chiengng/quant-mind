@@ -462,7 +462,7 @@ def _index_native(
         ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
-            if fact.unit_ref and unit is None:
+            if fact.unit_ref and _unit_signature(unit) is None:
                 missing_unit_refs.add(fact.unit_ref)
             evidence.append(
                 SecFinancialEvidence(
