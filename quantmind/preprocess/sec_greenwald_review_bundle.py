@@ -11,6 +11,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
+from quantmind.preprocess.sec_capex_intent_narrative import (
+    SecCapexIntentNarrativeReview,
+    index_sec_capex_intent_narrative_leads,
+)
 from quantmind.preprocess.sec_capex_reinvestment import (
     SecCapexReinvestmentReview,
     assess_sec_capex_reinvestment,
@@ -113,6 +117,7 @@ class SecGreenwaldReviewBundle:
     capex_reinvestment: SecCapexReinvestmentReview
     unusual_items: SecUnusualItemReview
     narrative_unusual_items: SecNarrativeUnusualItemReview
+    narrative_capex_intent: SecCapexIntentNarrativeReview
     capital_structure_risk: SecCapitalStructureRiskIndex | None
     dimensional_taxonomy: tuple[SecGreenwaldDimensionalReview, ...] | None
     metric_candidates: SecGreenwaldMetricCandidateReview | None
@@ -396,6 +401,9 @@ def build_sec_greenwald_review_bundle(
     narrative_unusual_items = index_sec_narrative_unusual_item_leads(
         narrative_sections
     )
+    narrative_capex_intent = index_sec_capex_intent_narrative_leads(
+        narrative_sections
+    )
     issuer_cik = _merge_review_issuer_cik(
         issuer_cik,
         tuple(item.issuer_cik for item in narrative_sections),
@@ -410,6 +418,7 @@ def build_sec_greenwald_review_bundle(
         *capex_reinvestment.warnings,
         *unusual_items.warnings,
         *narrative_unusual_items.warnings,
+        *narrative_capex_intent.warnings,
         *warnings_segment_tables,
         *warnings_segment_values,
         *warnings_asset_claim_tables,
@@ -495,6 +504,7 @@ def build_sec_greenwald_review_bundle(
         capex_reinvestment=capex_reinvestment,
         unusual_items=unusual_items,
         narrative_unusual_items=narrative_unusual_items,
+        narrative_capex_intent=narrative_capex_intent,
         capital_structure_risk=capital_structure_risk,
         dimensional_taxonomy=dimensional_taxonomy,
         metric_candidates=metric_candidates,

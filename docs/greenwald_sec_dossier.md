@@ -408,3 +408,19 @@ costs, a risk, a future possibility or historical context rather than a
 current-period unusual expense. The scanner does not decide recurrence,
 materiality, cash/noncash treatment, tax effects or whether earnings should be
 adjusted. No matching phrase is not evidence that no unusual item exists.
+
+
+### Narrative capex-intent discovery
+
+The SEC narrative review can separately flag explicit phrases such as
+"maintenance capital expenditures", "sustaining capital expenditures",
+"growth capex", "expansion capital expenditures" and "replacement capital
+expenditures". Each lead retains the original filing section, accession,
+source URL/hash, matched source phrases and bounded line-located excerpt.
+
+These phrases are not a maintenance/growth classification. Management labels
+may be incomplete, forward-looking, promotional or inconsistent with actual
+cash expenditure. Reviewers should reconcile the disclosure with cash-flow
+statements, PP&E and intangible-asset roll-forwards, capacity changes,
+acquisitions, disposals and the full filing. The scanner makes no owner-earnings
+adjustment; no matches are not evidence of no maintenance or growth spending.
