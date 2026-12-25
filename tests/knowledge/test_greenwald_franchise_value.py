@@ -15,6 +15,7 @@ from quantmind.knowledge.greenwald_asset_valuation import (
     GreenwaldAssetValueInput,
 )
 from quantmind.knowledge.greenwald_franchise_value import (
+    GreenwaldFranchiseValueAnalysis,
     build_greenwald_franchise_value_analysis,
 )
 from quantmind.knowledge.greenwald_valuation import (
@@ -131,6 +132,23 @@ class GreenwaldFranchiseValueTests(unittest.TestCase):
             analysis.model_dump_json()
         )
         self.assertEqual(restored, analysis)
+
+    def test_serialized_result_rejects_blank_lineage_values(self):
+        analysis = build_greenwald_franchise_value_analysis(
+            _asset_value(), _earnings_power()
+        )
+        for field_name in (
+            "evidence_ids",
+            "assumption_names",
+            "unresolved_comparison_ids",
+        ):
+            with self.subTest(field_name=field_name):
+                payload = analysis.model_dump()
+                payload[field_name] = list(payload[field_name]) + ["  "]
+                with self.assertRaisesRegex(
+                    ValueError, f"{field_name} must not contain blank values"
+                ):
+                    GreenwaldFranchiseValueAnalysis.model_validate(payload)
 
     def test_requires_reproduction_basis(self):
         asset = _asset_value()
