@@ -152,6 +152,65 @@ def _make_id(
     return ":".join(parts)
 
 
+_XBRLI_NAMESPACE = "http://www.xbrl.org/2003/instance"
+_ISO4217_NAMESPACE = "http://www.xbrl.org/2003/iso4217"
+
+
+def _unit_measure_token(expanded: str | None) -> str | None:
+    """Return a stable token only when the measure QName is namespace-resolved."""
+    if not expanded or not expanded.startswith("{") or "}" not in expanded:
+        return None
+    namespace, local = expanded[1:].split("}", 1)
+    if namespace == _ISO4217_NAMESPACE:
+        return local
+    if namespace == _XBRLI_NAMESPACE and local in {"pure", "shares"}:
+        return local
+    return expanded
+
+
+def _unit_signature(unit: SecFinancialUnit | None) -> str | None:
+    """Render a resolved XBRL unit without performing unit conversion.
+
+    Standard ISO 4217 currencies and XBRL pure/shares measures use their
+    Company Facts spellings. Other measures retain their exact expanded
+    QName. Lexical prefixes alone are insufficient to establish comparability.
+    """
+    if unit is None:
+        return None
+
+    numerator = unit.numerator or unit.measures
+    numerator_expanded = unit.numerator_expanded or unit.measures_expanded
+    denominator = unit.denominator
+    denominator_expanded = unit.denominator_expanded
+
+    def tokens(
+        lexical_values: tuple[str, ...],
+        expanded_values: tuple[str | None, ...],
+    ) -> tuple[str, ...] | None:
+        if not lexical_values or len(expanded_values) != len(lexical_values):
+            return None
+        result = tuple(
+            token
+            for expanded in expanded_values
+            if (token := _unit_measure_token(expanded))
+        )
+        return (
+            tuple(sorted(result))
+            if len(result) == len(lexical_values)
+            else None
+        )
+
+    top = tokens(numerator, numerator_expanded)
+    bottom = tokens(denominator, denominator_expanded)
+    if not top or (denominator and not bottom):
+        return None
+
+    numerator_text = " * ".join(top)
+    if denominator:
+        return f"{numerator_text} / {' * '.join(bottom)}"
+    return numerator_text
+
+
 def _dimensions_from_inline(
     context: InlineXbrlContext | None,
 ) -> tuple[tuple[str, str, str], ...]:
