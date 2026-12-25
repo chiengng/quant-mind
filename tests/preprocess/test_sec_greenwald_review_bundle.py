@@ -442,7 +442,6 @@ class SecGreenwaldReviewBundleTests(unittest.TestCase):
                 (fact("1"),), segment_disclosures=(segment_review,)
             )
 
-
     def test_preserves_supplied_specialist_reviews_without_recomputing(self):
         version_history = SecFactVersionHistory(
             versions=(),
