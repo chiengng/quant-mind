@@ -311,7 +311,9 @@ class GreenwaldAssessment(FlattenKnowledge):
         if not self.summary.strip():
             raise ValueError("assessment summary must not be blank")
         if any(not item.strip() for item in self.limitations):
-            raise ValueError("assessment limitations must not contain blank values")
+            raise ValueError(
+                "assessment limitations must not contain blank values"
+            )
         assumption_names = [item.name for item in self.assumptions]
         if len(assumption_names) != len(set(assumption_names)):
             raise ValueError("assessment assumption names must be unique")
