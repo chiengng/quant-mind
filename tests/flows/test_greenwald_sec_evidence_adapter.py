@@ -142,7 +142,7 @@ def test_adapter_does_not_infer_unit_or_accept_unparsed_dimensions():
     assert len(result.exclusions) == 2
 
 
-def test_adapter_preserves_explicit_forever_period():
+def test_adapter_withholds_forever_context_from_instant_duration_metrics():
     evidence = _evidence(
         evidence_id="forever",
         raw_value="10",
@@ -154,9 +154,9 @@ def test_adapter_preserves_explicit_forever_period():
     result = adapt_sec_metric_candidates_for_greenwald_comparison(
         _review(evidence)
     )
-    assert result.observations[0].period_kind == "forever"
-    assert result.observations[0].period_start is None
-    assert result.observations[0].period_end is None
+    assert result.observations == ()
+    assert result.exclusions[0].evidence_id == "forever"
+    assert "Forever context" in result.exclusions[0].reason
 
 
 def test_adapter_keeps_unknown_dimension_identity_out_of_comparison():
