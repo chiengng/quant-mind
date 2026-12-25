@@ -315,7 +315,9 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             "100",
             date(2025, 1, 1),
             date(2025, 12, 31),
-            dimensions=(("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),),
+            dimensions=(
+                ("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),
+            ),
         )
         expanded = _observation(
             "expanded",
