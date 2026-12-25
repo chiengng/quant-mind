@@ -20,7 +20,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 - PR #231 merged as dd4657a7a8445784e4a2c2d21e87dfbef5e66027.
 - PR #232 merged as 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62.
 - PRs #264 and #265 were closed without merge after their proposed non-finite Decimal guards proved redundant with existing Pydantic Decimal validation. Do not reopen or duplicate that work without new failing evidence.
-- PR #267 E2E findings: (1) SEC Notes archives use .tsv table members, so parser support for both .txt and .tsv was added with regression coverage; (2) a live TXT row exceeded Python csv's default 131072-character field limit, so parsing now applies a bounded 10 MB field limit under a lock and restores the previous process-global limit, with a 150000-character regression test. Current head 042c6756885f49cf988cb8262dc0dff0eb9810b4 is under CI and E2E verification. An earlier date-bound workaround was removed after confirming the SEC's published archive is a completed November 2026 monthly set.
+- PR #267 E2E findings: (1) SEC Notes archives use .tsv table members, so parser support for both .txt and .tsv was added with regression coverage; (2) a live TXT row exceeded Python csv's default 131072-character field limit, so parsing now applies a bounded 10 MB field limit under a lock and restores the previous process-global limit, with a 150000-character regression test. Current head c8b32b9a1167e21c9ff53b3237f5f701cc187851 is under CI and E2E verification; a subsequent CI run caught only import ordering, now corrected. An earlier date-bound workaround was removed after confirming the SEC's published archive is a completed November 2026 monthly set.
 - Existing offline orchestration coverage: tests/flows/test_sec_greenwald_research.py.
 - Existing live SEC smoke entrypoint: scripts/verify_sec_edgar_e2e.py.
 - Existing workflow: .github/workflows/e2e.yml; current SEC E2E component job is named sec-edgar. Confirm actual path filters and check runs when implementing G-AUTO-01/G-AUTO-06.
@@ -32,7 +32,7 @@ G-AUTO-01 is active in PR #267. G-AUTO-07's initial coordination system is merge
 
 | Task ID | Agent / instance | Branch | Start SHA | Owned files | Started | Last update |
 |---|---|---|---|---|---|---|
-| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml; quantmind/preprocess/sec_financial_statement_notes.py; tests/preprocess/test_sec_financial_statement_notes.py | 2026-12-25 | PR #267; current head 042c6756885f49cf988cb8262dc0dff0eb9810b4; CI and SEC E2E running after .tsv and bounded large-field fixes; PR-title check refreshed |
+| G-AUTO-01 | Current implementation session | feat/greenwald-full-flow-e2e-v1 | 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62 | scripts/verify_sec_greenwald_research_e2e.py; .github/workflows/e2e.yml; quantmind/preprocess/sec_financial_statement_notes.py; tests/preprocess/test_sec_financial_statement_notes.py | 2026-12-25 | PR #267; current head c8b32b9a1167e21c9ff53b3237f5f701cc187851; CI and SEC E2E running after .tsv, bounded large-field and import-order fixes; PR-title check refresh pending |
 
 
 ## Update protocol
