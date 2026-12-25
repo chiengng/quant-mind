@@ -70,6 +70,11 @@ from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarketPriceObservation,
     build_greenwald_margin_of_safety_analysis,
 )
+from quantmind.knowledge.greenwald_case_bundle import (
+    GreenwaldCaseBundleArchive,
+    export_greenwald_case_bundle,
+    load_greenwald_case_bundle,
+)
 from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseArtifactReference,
     GreenwaldCaseIssue,
@@ -188,6 +193,9 @@ __all__ = [
     "GreenwaldCaseMarketObservation",
     "GreenwaldCaseSourceFamily",
     "GreenwaldResearchCase",
+    "GreenwaldCaseBundleArchive",
+    "export_greenwald_case_bundle",
+    "load_greenwald_case_bundle",
     "GreenwaldAssetValueBridge",
     "GreenwaldAssetValueInput",
     "build_greenwald_asset_value_bridge",
