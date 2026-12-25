@@ -365,6 +365,7 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertIsNone(evidence.period_start)
         self.assertIsNone(evidence.period_end)
         self.assertIsNone(evidence.period_instant)
+
     def test_unresolved_xbrl_contexts_remain_unknown_and_warn(self):
         original = _inline()
         document = original.documents[0]
