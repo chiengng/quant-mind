@@ -10,14 +10,14 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from quantmind.knowledge import GreenwaldCaseMarketObservation, SourceRef
-from quantmind.knowledge.greenwald_research_case import (
-    GreenwaldCaseSourceFamily,
-    GreenwaldResearchCase,
-)
 from quantmind.knowledge.greenwald_case_bundle import (
     GreenwaldCaseBundleArchive,
     export_greenwald_case_bundle,
     load_greenwald_case_bundle,
+)
+from quantmind.knowledge.greenwald_research_case import (
+    GreenwaldCaseSourceFamily,
+    GreenwaldResearchCase,
 )
 
 
