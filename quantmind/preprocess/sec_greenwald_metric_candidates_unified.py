@@ -6,10 +6,10 @@ from dataclasses import dataclass
 
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     DEFAULT_METRIC_DEFINITIONS,
-    _DISCOVERY_LABEL_PATTERNS,
+    DISCOVERY_LABEL_PATTERNS,
     MetricMappingStatus,
     SecGreenwaldMetricDefinition,
-    _mapping_namespace_status,
+    mapping_namespace_status,
 )
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unified_financial_evidence import (
@@ -190,7 +190,7 @@ def map_sec_unified_greenwald_metric_candidates(
                         continue
                     matches = [
                         metric
-                        for metric, pattern in _DISCOVERY_LABEL_PATTERNS
+                        for metric, pattern in DISCOVERY_LABEL_PATTERNS
                         if pattern.search(label.text)
                     ]
                     if len(matches) == 1:
@@ -250,7 +250,7 @@ def map_sec_unified_greenwald_metric_candidates(
                     "The matched taxonomy QName has no corresponding concept record."
                 )
             else:
-                namespace_status = _mapping_namespace_status(
+                namespace_status = mapping_namespace_status(
                     mapping, concept.qname
                 )
                 actual_period = _period_type(evidence, concept.period_type)
