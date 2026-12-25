@@ -5,11 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
-    _DISCOVERY_LABEL_PATTERNS,
-    _mapping_namespace_status,
     DEFAULT_METRIC_DEFINITIONS,
     MetricMappingStatus,
     SecGreenwaldMetricDefinition,
+    _DISCOVERY_LABEL_PATTERNS,
+    _mapping_namespace_status,
 )
 from quantmind.preprocess.sec_taxonomy import TaxonomyData
 from quantmind.preprocess.sec_unified_financial_evidence import (
