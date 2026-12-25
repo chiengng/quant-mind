@@ -6,21 +6,17 @@ from decimal import Decimal
 
 from pydantic import ValidationError
 
-from quantmind.knowledge._base import SourceRef
-from quantmind.knowledge.greenwald import (
+from quantmind.knowledge import (
     GreenwaldAnalystAssumption,
-    GreenwaldEvidenceReference,
-)
-from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseArtifactReference,
     GreenwaldCaseIssue,
     GreenwaldCaseMarketObservation,
     GreenwaldCaseSourceFamily,
-    GreenwaldResearchCase,
-)
-from quantmind.knowledge.greenwald_validation import (
     GreenwaldCriterionValidation,
+    GreenwaldEvidenceReference,
+    GreenwaldResearchCase,
     GreenwaldValidationReport,
+    SourceRef,
 )
 
 
