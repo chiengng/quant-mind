@@ -68,11 +68,15 @@ class GreenwaldValuationTests(unittest.TestCase):
     def test_external_requirements_reject_blank_text_and_evidence_ids(self):
         for field_name in ("description", "reason"):
             with self.subTest(field_name=field_name):
-                with self.assertRaisesRegex(ValidationError, f"{field_name} must not be blank"):
-                    GreenwaldExternalRequirement(
-                        description="Need evidence.", reason="Valid.",
-                        **{field_name: "  "} if field_name == "reason" else {},
-                    )
+                values = {
+                    "description": "Need evidence.",
+                    "reason": "Missing proof.",
+                }
+                values[field_name] = "  "
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must not be blank"
+                ):
+                    GreenwaldExternalRequirement(**values)
         with self.assertRaisesRegex(ValidationError, "evidence_ids must not contain blank"):
             GreenwaldExternalRequirement(
                 description="Need evidence.", reason="Missing proof.",
