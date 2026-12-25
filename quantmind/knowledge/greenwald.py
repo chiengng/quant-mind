@@ -295,21 +295,17 @@ class GreenwaldAssessment(FlattenKnowledge):
                     "external requirement references evidence not attached "
                     f"to the assessment: {sorted(missing)}"
                 )
-        if self.status == "supported" and not (
-            any(item.relationship == "supports" for item in self.evidence)
-            or self.derived_values
+        if self.status == "supported" and not any(
+            item.relationship == "supports" for item in self.evidence
         ):
             raise ValueError(
-                "supported assessments require supporting evidence "
-                "or derived values"
+                "supported assessments require supporting evidence"
             )
-        if self.status == "contradicted" and not (
-            any(item.relationship == "contradicts" for item in self.evidence)
-            or self.derived_values
+        if self.status == "contradicted" and not any(
+            item.relationship == "contradicts" for item in self.evidence
         ):
             raise ValueError(
-                "contradicted assessments require contradicting evidence "
-                "or derived values"
+                "contradicted assessments require contradicting evidence"
             )
         return self
 
