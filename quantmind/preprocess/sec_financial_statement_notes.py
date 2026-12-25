@@ -12,11 +12,14 @@ import io
 import zipfile
 from dataclasses import dataclass
 from datetime import date
+from threading import Lock
 from typing import BinaryIO, Callable
 
 from quantmind.preprocess.sec_edgar import SecIssuer, SecSource
 
 _DATA_TABLES = ("sub", "num", "txt", "tag", "dim", "ren", "pre", "cal")
+_MAX_CSV_FIELD_SIZE = 10_000_000
+_CSV_FIELD_SIZE_LOCK = Lock()
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,9 +126,13 @@ def _find_table_members(
                 f"SEC data-set ZIP contains encrypted member: {member.filename!r}"
             )
         short_name = parts[-1].lower()
-        if short_name not in {f"{name}.txt" for name in _DATA_TABLES}:
+        if short_name not in {
+            f"{name}.{extension}"
+            for name in _DATA_TABLES
+            for extension in ("txt", "tsv")
+        }:
             continue
-        table = short_name[:-4]
+        table = short_name.rsplit(".", 1)[0]
         if table in selected:
             raise ValueError(
                 f"SEC data-set ZIP contains multiple {table.upper()} tables"
@@ -149,42 +156,50 @@ def _read_table(
     max_rows: int,
     include: Callable[[dict[str, str]], bool],
 ) -> tuple[tuple[SecDatasetRow, ...], bool]:
-    """Read selected TSV rows without extracting the ZIP to the filesystem."""
+    """Read selected TSV rows with a bounded allowance for long text blocks."""
     rows: list[SecDatasetRow] = []
     truncated = False
-    with archive.open(member, "r") as binary:
-        with io.TextIOWrapper(
-            binary, encoding="utf-8-sig", errors="strict", newline=""
-        ) as stream:
-            reader = csv.DictReader(stream, delimiter="\t")
-            headers = tuple(
-                str(name).strip().lower()
-                for name in (reader.fieldnames or ())
-                if name is not None
-            )
-            if not headers:
-                raise ValueError(
-                    f"SEC data-set table {member.filename!r} has no header"
-                )
-            for raw in reader:
-                normalized = {
-                    str(key).strip().lower(): (value or "")
-                    for key, value in raw.items()
-                    if key is not None
-                }
-                if not include(normalized):
-                    continue
-                if len(rows) >= max_rows:
-                    truncated = True
-                    break
-                rows.append(
-                    SecDatasetRow(
-                        tuple(
-                            (header, normalized.get(header, ""))
-                            for header in headers
-                        )
+    # csv.field_size_limit is process-global. Serialize changes and restore the
+    # caller's setting so large SEC text blocks do not leak a global side effect.
+    with _CSV_FIELD_SIZE_LOCK:
+        previous_field_limit = csv.field_size_limit()
+        csv.field_size_limit(max(previous_field_limit, _MAX_CSV_FIELD_SIZE))
+        try:
+            with archive.open(member, "r") as binary:
+                with io.TextIOWrapper(
+                    binary, encoding="utf-8-sig", errors="strict", newline=""
+                ) as stream:
+                    reader = csv.DictReader(stream, delimiter="\t")
+                    headers = tuple(
+                        str(name).strip().lower()
+                        for name in (reader.fieldnames or ())
+                        if name is not None
                     )
-                )
+                    if not headers:
+                        raise ValueError(
+                            f"SEC data-set table {member.filename!r} has no header"
+                        )
+                    for raw in reader:
+                        normalized = {
+                            str(key).strip().lower(): (value or "")
+                            for key, value in raw.items()
+                            if key is not None
+                        }
+                        if not include(normalized):
+                            continue
+                        if len(rows) >= max_rows:
+                            truncated = True
+                            break
+                        rows.append(
+                            SecDatasetRow(
+                                tuple(
+                                    (header, normalized.get(header, ""))
+                                    for header in headers
+                                )
+                            )
+                        )
+        finally:
+            csv.field_size_limit(previous_field_limit)
     return tuple(rows), truncated
 
 

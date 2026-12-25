@@ -137,6 +137,7 @@ jobs:
             sec_edgar:
               - '.github/workflows/e2e.yml'
               - 'scripts/verify_sec_edgar_e2e.py'
+              - 'scripts/verify_sec_greenwald_research_e2e.py'
               - 'quantmind/preprocess/sec_edgar.py'
               - 'quantmind/preprocess/sec_financial_statement_notes.py'
               - 'quantmind/preprocess/sec_ownership_datasets.py'
@@ -316,7 +317,7 @@ jobs:
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.sec_edgar == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
 
@@ -343,6 +344,9 @@ jobs:
 
       - name: Run bounded SEC EDGAR smoke test
         run: .venv/bin/python scripts/verify_sec_edgar_e2e.py
+
+      - name: Run bounded unified Greenwald SEC research E2E
+        run: .venv/bin/python scripts/verify_sec_greenwald_research_e2e.py
 
   format-diff-phase12:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.number == 12)

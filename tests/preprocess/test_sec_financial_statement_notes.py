@@ -11,7 +11,9 @@ from quantmind.preprocess.sec_financial_statement_notes import (
 )
 
 
-def _dataset_zip() -> bytes:
+def _dataset_zip(
+    extension: str = ".txt", text_value: str = "Industrial components"
+) -> bytes:
     """Build a compact representative eight-table SEC TSV archive."""
     tables = {
         "sub": (
@@ -28,7 +30,9 @@ def _dataset_zip() -> bytes:
         ),
         "txt": (
             "adsh\ttag\tversion\tddate\tqtrs\tdimh\tiprx\tvalue\n"
-            "0000000123-24-000001\tBusinessDescription\t0000000123-24-000001\t20231231\t0\t0\t1\tIndustrial components\n"
+            "0000000123-24-000001\tBusinessDescription\t0000000123-24-000001\t20231231\t0\t0\t1\t"
+            + text_value
+            + "\n"
         ),
         "tag": (
             "tag\tversion\tcustom\tabstract\tdatatype\tiord\tcrdr\ttlabel\tdoc\n"
@@ -61,7 +65,7 @@ def _dataset_zip() -> bytes:
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, content in tables.items():
-            archive.writestr(f"{name}.txt", content)
+            archive.writestr(f"{name}{extension}", content)
     return output.getvalue()
 
 
@@ -74,6 +78,24 @@ class SecFinancialStatementNotesParserTests(unittest.TestCase):
         return parse_sec_financial_statement_notes_archive(
             io.BytesIO(self.archive), self.issuer, **kwargs
         )
+
+    def test_accepts_long_text_block_fields_within_parser_limit(self):
+        text_value = "x" * 150_000
+        self.archive = _dataset_zip(text_value=text_value)
+        tables, _, _ = self.parse()
+
+        text_table = next(table for table in tables if table.name == "txt")
+        self.assertEqual(
+            len(text_table.rows[0].get("value") or ""), len(text_value)
+        )
+
+    def test_accepts_tsv_member_names(self):
+        self.archive = _dataset_zip(".tsv")
+        tables, accession_count, warnings = self.parse()
+
+        self.assertEqual(accession_count, 1)
+        self.assertEqual(warnings, ())
+        self.assertIn("sub", {table.name for table in tables})
 
     def test_selects_issuer_accessions_and_joins_related_tables(self):
         tables, accession_count, warnings = self.parse()
