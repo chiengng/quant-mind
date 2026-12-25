@@ -299,12 +299,15 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 dimensions=((" ", "us-gaap:WaterMember", "Water"),),
             )
 
-
     def test_forever_period_equal_values_are_consistent(self):
         results = compare_greenwald_evidence(
             [
-                _observation("forever:1", "100", None, None, period_kind="forever"),
-                _observation("forever:2", "100", None, None, period_kind="forever"),
+                _observation(
+                    "forever:1", "100", None, None, period_kind="forever"
+                ),
+                _observation(
+                    "forever:2", "100", None, None, period_kind="forever"
+                ),
             ]
         )
         self.assertEqual(len(results), 1)
@@ -314,8 +317,12 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
     def test_forever_period_different_values_are_conflicts(self):
         results = compare_greenwald_evidence(
             [
-                _observation("forever:1", "100", None, None, period_kind="forever"),
-                _observation("forever:2", "95", None, None, period_kind="forever"),
+                _observation(
+                    "forever:1", "100", None, None, period_kind="forever"
+                ),
+                _observation(
+                    "forever:2", "95", None, None, period_kind="forever"
+                ),
             ]
         )
         self.assertEqual(results[0].status, "conflict")
@@ -324,8 +331,12 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
     def test_forever_and_dated_periods_are_not_comparable(self):
         results = compare_greenwald_evidence(
             [
-                _observation("forever", "100", None, None, period_kind="forever"),
-                _observation("annual", "100", date(2025, 1, 1), date(2025, 12, 31)),
+                _observation(
+                    "forever", "100", None, None, period_kind="forever"
+                ),
+                _observation(
+                    "annual", "100", date(2025, 1, 1), date(2025, 12, 31)
+                ),
             ]
         )
         self.assertEqual(results[0].status, "not_comparable")
@@ -334,8 +345,11 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
     def test_forever_period_rejects_dated_boundaries(self):
         with self.assertRaisesRegex(ValidationError, "must not have"):
             _observation(
-                "forever-invalid", "100", date(2025, 1, 1),
-                date(2025, 12, 31), period_kind="forever"
+                "forever-invalid",
+                "100",
+                date(2025, 1, 1),
+                date(2025, 12, 31),
+                period_kind="forever"
             )
 
     def test_dated_periods_reject_missing_boundaries(self):
