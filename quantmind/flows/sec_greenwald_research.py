@@ -483,7 +483,6 @@ async def collect_sec_greenwald_research(
     )
     capital_structure_risk = index_sec_capital_structure_risk(
         financial_evidence=financial_evidence,
-        unified_evidence_review=unified_evidence_review,
         filing_narratives=filing_narratives,
     )
 
@@ -736,6 +735,7 @@ async def collect_sec_greenwald_research(
         native_xbrl=native_xbrl,
         taxonomy=taxonomy,
         financial_evidence=financial_evidence,
+        unified_evidence_review=unified_evidence_review,
         filing_narratives=filing_narratives,
         filing_tables=filing_tables,
         capital_structure_risk=capital_structure_risk,
