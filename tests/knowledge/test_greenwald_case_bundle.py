@@ -9,7 +9,11 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from quantmind.knowledge import GreenwaldCaseMarketObservation, SourceRef
+from quantmind.knowledge import (
+    GreenwaldCaseMarketObservation,
+    GreenwaldEvidenceReference,
+    SourceRef,
+)
 from quantmind.knowledge.greenwald_case_bundle import (
     GreenwaldCaseBundleArchive,
     GreenwaldCaseBundleArtifact,
@@ -23,7 +27,6 @@ from quantmind.knowledge.greenwald_evidence_comparison import (
 from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseArtifactReference,
     GreenwaldCaseSourceFamily,
-    GreenwaldEvidenceReference,
     GreenwaldResearchCase,
 )
 
