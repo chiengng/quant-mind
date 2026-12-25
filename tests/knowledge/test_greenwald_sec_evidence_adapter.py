@@ -1,5 +1,6 @@
 """Tests for the unified SEC to Greenwald comparison adapter."""
 from dataclasses import replace
+from decimal import Decimal
 
 from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
     SecUnifiedGreenwaldMetricCandidate,
@@ -182,4 +183,4 @@ def test_adapted_observations_flow_into_existing_comparison_with_provenance():
     assert comparisons[0].status == "conflict"
     assert comparisons[0].left_evidence_id == "inline:1"
     assert comparisons[0].right_evidence_id == "native:2"
-    assert comparisons[0].value_delta == __import__("decimal").Decimal(" -5.00".strip())
+    assert comparisons[0].value_delta == Decimal("-5.00")
