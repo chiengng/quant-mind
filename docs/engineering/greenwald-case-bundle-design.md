@@ -1,7 +1,7 @@
 # Greenwald research-case bundle: design audit
 
-**Status:** design proposal; no product code changed by this task  
-**Audit baseline:** master 6b357da9864051ba324c1cb208057c0278ed72db  
+**Status:** design proposal; no product code changed by this task
+**Audit baseline:** master 6b357da9864051ba324c1cb208057c0278ed72db
 **Task:** G-AUTO-02
 
 This note specifies the design audit for a reusable, reproducible Greenwald research-case manifest. It is not approval to create or select issuer inputs. The case assembler should package explicitly reviewed evidence, assumptions and existing calculation artifacts; it must not make accounting judgments.
