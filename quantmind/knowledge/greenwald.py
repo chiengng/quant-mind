@@ -80,6 +80,8 @@ class AssetValuation(FlattenKnowledge):
     @model_validator(mode="after")
     def validate_valuation_units(self) -> "AssetValuation":
         """Keep asset amounts and diluted shares on compatible scales."""
+        if not self.company.strip():
+            raise ValueError("asset valuation company must not be blank")
         if not self.period.strip():
             raise ValueError("asset valuation period must not be blank")
         if not self.unit.strip():
@@ -141,6 +143,12 @@ class EarningsPowerValuation(FlattenKnowledge):
     capitalization_rate: Decimal = Field(gt=0, le=1)
     net_debt: Decimal
     diluted_shares: Decimal = Field(gt=0)
+
+    @model_validator(mode="after")
+    def require_company(self) -> "EarningsPowerValuation":
+        if not self.company.strip():
+            raise ValueError("earnings-power company must not be blank")
+        return self
 
     @property
     def normalized_operating_earnings(self) -> Decimal:

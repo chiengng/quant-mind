@@ -107,6 +107,45 @@ class GreenwaldValuationTests(unittest.TestCase):
                 evidence_ids=["  "],
             )
 
+    def test_asset_and_earnings_valuations_reject_blank_company(self):
+        asset_values = {
+            **_provenance(),
+            "company": "  ",
+            "period": "FY2025",
+            "valuation_basis": "reproduction",
+            "business_viability": "viable",
+            "unit": "USD millions",
+            "diluted_shares_unit": "million shares",
+            "assets": [
+                AssetValueLine(
+                    name="Cash",
+                    reported_value=Decimal("10"),
+                    adjusted_value=Decimal("10"),
+                )
+            ],
+            "total_liabilities": Decimal("0"),
+            "diluted_shares": Decimal("1"),
+        }
+        with self.assertRaisesRegex(
+            ValidationError, "asset valuation company must not be blank"
+        ):
+            AssetValuation(**asset_values)
+
+        epv_values = {
+            **_provenance(),
+            "company": "  ",
+            "reported_operating_earnings": Decimal("10"),
+            "normalized_tax_rate": Decimal("0.25"),
+            "maintenance_capex_after_tax": Decimal("1"),
+            "capitalization_rate": Decimal("0.10"),
+            "net_debt": Decimal("0"),
+            "diluted_shares": Decimal("1"),
+        }
+        with self.assertRaisesRegex(
+            ValidationError, "earnings-power company must not be blank"
+        ):
+            EarningsPowerValuation(**epv_values)
+
     def test_asset_value_uses_explicit_adjustments_and_round_trips(self):
         value = AssetValuation(
             **_provenance(),
