@@ -13,6 +13,9 @@ from quantmind.preprocess.sec_evidence_coverage import (
     SecEvidenceCoverageReport,
     SecEvidenceSourceCoverage,
 )
+from quantmind.preprocess.sec_fact_version_history import (
+    index_sec_fact_version_history,
+)
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
     SecFilingNarrativeSection,
@@ -32,9 +35,6 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricCandidateGroup,
     SecGreenwaldMetricCandidateReview,
     SecGreenwaldMetricDefinition,
-)
-from quantmind.preprocess.sec_fact_version_history import (
-    index_sec_fact_version_history,
 )
 from quantmind.preprocess.sec_greenwald_readiness import (
     assess_sec_greenwald_readiness,
