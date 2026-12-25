@@ -311,6 +311,9 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         company = index.by_source_kind("company_facts")[0]
         self.assertEqual(company.raw_value, "1000.000")
         self.assertEqual(company.report_date, "2023-12-31")
+        self.assertEqual(company.period_instant, "2023-12-31")
+        self.assertIsNone(company.period_start)
+        self.assertEqual(company.period_end, "2023-12-31")
         self.assertIsNone(company.period_forever)
         self.assertIsNotNone(company.source)
         self.assertIn("companyfacts", company.source.url)
@@ -368,6 +371,21 @@ class SecUnifiedFinancialEvidenceTests(unittest.TestCase):
         self.assertIsInstance(native.source_record, XbrlInstanceFact)
         self.assertIsInstance(native.context, XbrlInstanceContext)
         self.assertIsInstance(native.unit_definition, XbrlInstanceUnit)
+
+    def test_company_facts_duration_keeps_start_and_does_not_set_instant(self):
+        original = _company_facts()
+        fact = replace(
+            original.facts[0],
+            start=date(2023, 1, 1),
+            end=date(2023, 12, 31),
+        )
+        collection = replace(original, facts=(fact,))
+        evidence = index_sec_financial_evidence(
+            company_facts=collection
+        ).by_source_kind("company_facts")[0]
+        self.assertEqual(evidence.period_start, "2023-01-01")
+        self.assertEqual(evidence.period_end, "2023-12-31")
+        self.assertIsNone(evidence.period_instant)
 
     def test_unresolved_dimensions_do_not_get_canonical_identity(self):
         original = _inline()
