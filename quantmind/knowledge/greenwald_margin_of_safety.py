@@ -27,6 +27,12 @@ class GreenwaldMarketPriceObservation(BaseModel):
     source: SourceRef
     evidence_id: str = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def validate_evidence_id(self) -> "GreenwaldMarketPriceObservation":
+        if not self.evidence_id.strip():
+            raise ValueError("market-price evidence_id must not be blank")
+        return self
+
 
 class GreenwaldMarginOfSafetyAnalysis(BaseModel):
     """Mechanical price/reference comparison, never a buy/sell recommendation."""
@@ -60,8 +66,16 @@ class GreenwaldMarginOfSafetyAnalysis(BaseModel):
         self,
     ) -> "GreenwaldMarginOfSafetyAnalysis":
         """Prevent directly constructed outputs from contradicting their inputs."""
-        if len(self.assumption_names) != len(set(self.assumption_names)):
-            raise ValueError("assumption_names must be unique")
+        for field_name in ("valuation_evidence_ids", "assumption_names"):
+            values = getattr(self, field_name)
+            if any(not value.strip() for value in values):
+                raise ValueError(f"{field_name} must not contain blank values")
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field_name} must be unique")
+        if not self.market_price_evidence_id.strip():
+            raise ValueError("market_price_evidence_id must not be blank")
+        if not self.margin_of_safety_assumption.name.strip():
+            raise ValueError("margin-of-safety assumption name must not be blank")
         if (
             self.market_price_as_of is not None
             and self.market_price_as_of < self.as_of
