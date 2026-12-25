@@ -23,6 +23,7 @@ def _observation(
     metric_name: str = "Operating income",
     unit: str = "USD millions",
     dimensions: tuple[tuple[str, str, str], ...] = (),
+    dimension_identity: tuple[tuple[str, str], ...] | None = None,
 ):
     return GreenwaldEvidenceObservation(
         evidence_id=evidence_id,
@@ -34,6 +35,7 @@ def _observation(
         period_end=end,
         source_family="sec_companyfacts",
         dimensions=dimensions,
+        dimension_identity=dimension_identity,
     )
 
 
@@ -300,6 +302,12 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             )
 
     def test_expanded_dimension_identity_matches_different_prefixes(self):
+        identity = (
+            (
+                "{http://fasb.org/us-gaap/2026}SegmentsAxis",
+                "{https://example.com/issuer}NorthMember",
+            ),
+        )
         left = _observation(
             "prefix-a",
             "100",
@@ -308,34 +316,30 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             dimensions=(
                 ("us-gaap:SegmentsAxis", "issuer:NorthMember", "North"),
             ),
-        ).model_copy(
-            update={
-                "dimension_identity": (
-                    (
-                        "{http://fasb.org/us-gaap/2026}SegmentsAxis",
-                        "{https://example.com/issuer}NorthMember",
-                    ),
-                )
-            }
+            dimension_identity=identity,
         )
         right = _observation(
             "prefix-b",
             "95",
             date(2025, 1, 1),
             date(2025, 12, 31),
-            dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "Northern"),),
-        ).model_copy(update={
-            "dimension_identity": (
-                ("{http://fasb.org/us-gaap/2026}SegmentsAxis",
-                 "{https://example.com/issuer}NorthMember"),
-            )
-        })
+            dimensions=(
+                ("gaap:SegmentsAxis", "ex:NorthMember", "Northern"),
+            ),
+            dimension_identity=identity,
+        )
         results = compare_greenwald_evidence([left, right])
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0].status, "conflict")
         self.assertEqual(results[0].dimensions[0][0], "us-gaap:SegmentsAxis")
 
     def test_lexical_and_expanded_dimension_identity_are_not_mixed(self):
+        identity = (
+            (
+                "{http://fasb.org/us-gaap/2026}SegmentsAxis",
+                "{https://example.com/issuer}NorthMember",
+            ),
+        )
         lexical = _observation(
             "lexical",
             "100",
@@ -350,13 +354,11 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
             "95",
             date(2025, 1, 1),
             date(2025, 12, 31),
-            dimensions=(("gaap:SegmentsAxis", "ex:NorthMember", "North"),),
-        ).model_copy(update={
-            "dimension_identity": (
-                ("{http://fasb.org/us-gaap/2026}SegmentsAxis",
-                 "{https://example.com/issuer}NorthMember"),
-            )
-        })
+            dimensions=(
+                ("gaap:SegmentsAxis", "ex:NorthMember", "North"),
+            ),
+            dimension_identity=identity,
+        )
         self.assertEqual(compare_greenwald_evidence([lexical, expanded]), [])
 
     def test_dimension_identity_must_align_with_dimensions(self):
