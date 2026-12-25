@@ -239,3 +239,53 @@ class SecDiscreteQuarterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_53_week_445_fiscal_calendar_derives_quarters_without_calendar_year_assumptions(self):
+        # A retail-style 53-week fiscal year: 2023-10-01 through 2024-10-05.
+        q1 = fact(value="80", start=date(2023, 10, 1), end=date(2023, 12, 30),
+                  accession="retail-q1", filed=date(2024, 2, 8),
+                  fiscal_period="Q1", form="10-Q")
+        q2 = fact(value="200", start=date(2023, 10, 1), end=date(2024, 3, 30),
+                  accession="retail-q2", filed=date(2024, 5, 9),
+                  fiscal_period="Q2", form="10-Q")
+        q3 = fact(value="310", start=date(2023, 10, 1), end=date(2024, 6, 29),
+                  accession="retail-q3", filed=date(2024, 8, 8),
+                  fiscal_period="Q3", form="10-Q")
+        fy = fact(value="450", start=date(2023, 10, 1), end=date(2024, 10, 5),
+                  accession="retail-fy", filed=date(2024, 12, 5),
+                  fiscal_period="FY", form="10-K")
+
+        result = derive_sec_discrete_quarter_candidates((q1, q2, q3, fy))
+        self.assertEqual(
+            {(item.fiscal_period, item.discrete_value) for item in result.candidates},
+            {("Q2", Decimal("120")), ("Q3", Decimal("110")), ("FY", Decimal("140"))},
+        )
+        self.assertTrue(all(item.status == "candidate" for item in result.candidates))
+        self.assertTrue(all(item.current_fact.start == date(2023, 10, 1) for item in result.candidates))
+
+    def test_52_week_fiscal_year_is_eligible_even_when_year_end_is_not_december(self):
+        q1 = fact(value="40", start=date(2024, 1, 1), end=date(2024, 3, 31),
+                  accession="f52-q1", filed=date(2024, 5, 1),
+                  fiscal_period="Q1", form="10-Q")
+        q2 = fact(value="90", start=date(2024, 1, 1), end=date(2024, 6, 30),
+                  accession="f52-q2", filed=date(2024, 8, 1),
+                  fiscal_period="Q2", form="10-Q")
+        q3 = fact(value="140", start=date(2024, 1, 1), end=date(2024, 9, 29),
+                  accession="f52-q3", filed=date(2024, 11, 1),
+                  fiscal_period="Q3", form="10-Q")
+        fy = fact(value="200", start=date(2024, 1, 1), end=date(2024, 12, 29),
+                  accession="f52-fy", filed=date(2025, 2, 15),
+                  fiscal_period="FY", form="10-K")
+        result = derive_sec_discrete_quarter_candidates((q1, q2, q3, fy))
+        self.assertEqual(
+            {(item.fiscal_period, item.discrete_value) for item in result.candidates},
+            {("Q2", Decimal("50")), ("Q3", Decimal("50")), ("FY", Decimal("60"))},
+        )
+
+    def test_short_stub_annual_period_is_not_mislabeled_as_a_full_fiscal_year(self):
+        stub = fact(value="125", start=date(2024, 1, 1), end=date(2024, 10, 31),
+                    accession="stub-fy", filed=date(2024, 12, 1),
+                    fiscal_period="FY", form="10-K")
+        result = derive_sec_discrete_quarter_candidates((stub,))
+        self.assertEqual(result.candidates, ())
