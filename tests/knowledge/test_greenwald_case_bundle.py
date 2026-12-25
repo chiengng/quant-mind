@@ -468,7 +468,7 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
             case_sha256=case.content_sha256,
             case=case,
         )
-        self.assertNotIn('"artifacts"', archive.canonical_json())
+        self.assertNotIn("artifacts", json.loads(archive.canonical_json()))
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "legacy-case.json"
             source.write_text(archive.canonical_json(), encoding="utf-8")
