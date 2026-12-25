@@ -27,6 +27,20 @@ class GreenwaldEvidenceObservation(BaseModel):
     dimension_identity: tuple[tuple[str, str], ...] | None = None
 
     @model_validator(mode="after")
+    def validate_identity_fields(self) -> "GreenwaldEvidenceObservation":
+        for field_name in (
+            "evidence_id",
+            "metric_name",
+            "unit",
+            "source_family",
+        ):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"{field_name} must not be blank")
+        if self.accession is not None and not self.accession.strip():
+            raise ValueError("accession must not be blank when supplied")
+        return self
+
+    @model_validator(mode="after")
     def validate_period(self) -> "GreenwaldEvidenceObservation":
         """Ensure reporting period boundaries agree with period kind."""
         if self.period_kind == "forever":
@@ -96,6 +110,22 @@ class GreenwaldEvidenceComparison(BaseModel):
     """Pairwise evidence comparison with conflict and period change separated."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+    @model_validator(mode="after")
+    def validate_identity_fields(self) -> "GreenwaldEvidenceComparison":
+        for field_name in (
+            "comparison_id",
+            "metric_name",
+            "unit",
+            "left_evidence_id",
+            "right_evidence_id",
+            "explanation",
+        ):
+            if not getattr(self, field_name).strip():
+                raise ValueError(f"{field_name} must not be blank")
+        if self.left_evidence_id == self.right_evidence_id:
+            raise ValueError("comparison evidence IDs must be distinct")
+        return self
 
     comparison_id: str = Field(min_length=1)
     metric_name: str = Field(min_length=1)

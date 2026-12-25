@@ -23,6 +23,7 @@ def _observation(
     metric_name: str = "Operating income",
     unit: str = "USD millions",
     dimensions: tuple[tuple[str, str, str], ...] = (),
+    source_family: str = "sec_companyfacts",
 ):
     return GreenwaldEvidenceObservation(
         evidence_id=evidence_id,
@@ -32,7 +33,7 @@ def _observation(
         period_kind=period_kind,
         period_start=start,
         period_end=end,
-        source_family="sec_companyfacts",
+        source_family=source_family,
         dimensions=dimensions,
     )
 
@@ -265,6 +266,47 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
         self.assertEqual(
             results[0].dimensions[0][1], "us-gaap:NorthAmericaMember"
         )
+
+    def test_observation_identity_fields_reject_whitespace(self):
+        for field_name in (
+            "evidence_id",
+            "metric_name",
+            "unit",
+            "source_family",
+        ):
+            with (
+                self.subTest(field=field_name),
+                self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must not be blank"
+                ),
+            ):
+                _observation(
+                    "fact:1" if field_name != "evidence_id" else "  ",
+                    "100",
+                    date(2025, 1, 1),
+                    date(2025, 12, 31),
+                    **(
+                        {field_name: "  "}
+                        if field_name != "evidence_id"
+                        else {}
+                    ),
+                )
+
+    def test_blank_accession_is_rejected_when_supplied(self):
+        with self.assertRaisesRegex(
+            ValidationError, "accession must not be blank"
+        ):
+            GreenwaldEvidenceObservation(
+                evidence_id="fact:1",
+                metric_name="Operating income",
+                value=Decimal("100"),
+                unit="USD millions",
+                period_kind="duration",
+                period_start=date(2025, 1, 1),
+                period_end=date(2025, 12, 31),
+                source_family="sec_companyfacts",
+                accession="  ",
+            )
 
     def test_observations_require_valid_periods(self):
         with self.assertRaises(ValidationError):
