@@ -8,7 +8,11 @@ from quantmind.preprocess.sec_greenwald_metric_candidates import (
 from quantmind.preprocess.sec_greenwald_metric_candidates_unified import (
     map_sec_unified_greenwald_metric_candidates,
 )
-from quantmind.preprocess.sec_taxonomy import TaxonomyConcept, TaxonomyData
+from quantmind.preprocess.sec_taxonomy import (
+    TaxonomyConcept,
+    TaxonomyData,
+    TaxonomyLabel,
+)
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecFinancialEvidence,
     SecUnifiedFinancialEvidenceIndex,
@@ -202,3 +206,40 @@ def test_end_only_observation_is_not_assumed_instant_for_duration_concept():
         taxonomies_by_accession={evidence.accession_number: _taxonomy()},
     )
     assert review.candidates[0].status == "period_type_unavailable"
+
+
+def test_custom_inline_concept_label_is_discovery_only_not_mapped():
+    evidence = _evidence(
+        "inline_xbrl",
+        concept="{https://issuer.example/taxonomy}AdjustedRevenue",
+    )
+    taxonomy = _taxonomy(
+        name="AdjustedRevenue",
+        qname="{https://issuer.example/taxonomy}AdjustedRevenue",
+    )
+    taxonomy = TaxonomyData(
+        schema_urls=taxonomy.schema_urls,
+        concepts=taxonomy.concepts,
+        relationships=taxonomy.relationships,
+        labels=(
+            TaxonomyLabel(
+                concept_qname="{https://issuer.example/taxonomy}AdjustedRevenue",
+                concept_href=None,
+                role=None,
+                language="en",
+                text="Total revenue",
+                source_url="https://example.test/issuer-labels.xml",
+            ),
+        ),
+        warnings=(),
+    )
+    review = map_sec_unified_greenwald_metric_candidates(
+        _index(evidence),
+        taxonomies_by_accession={evidence.accession_number: taxonomy},
+    )
+    assert review.candidates[0].status == "unmapped"
+    assert review.candidates[0].metric is None
+    assert len(review.discovery_candidates) == 1
+    assert review.discovery_candidates[0].proposed_metric == "revenue"
+    assert review.discovery_candidates[0].evidence is evidence
+    assert "not an explicit mapping" in review.discovery_candidates[0].warning
