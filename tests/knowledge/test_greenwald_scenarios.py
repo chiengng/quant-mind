@@ -321,7 +321,7 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
     def test_scenario_rejects_blank_assumption_name(self):
         values = _scenario().model_dump()
         values["assumption_bindings"]["normalized_tax_rate"]["name"] = "  "
-        with self.assertRaisesRegex(ValidationError, "nonblank name"):
+        with self.assertRaisesRegex(ValidationError, "name must not be blank"):
             GreenwaldValuationScenario.model_validate(values)
 
     def test_result_rejects_blank_and_duplicate_lineage(self):
