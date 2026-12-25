@@ -13,8 +13,8 @@ from quantmind.preprocess.sec_greenwald_segment_disclosures import (
     assess_sec_greenwald_segment_disclosures,
 )
 from quantmind.preprocess.sec_inline_xbrl import InlineXbrlUnit
-from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceUnit
 from quantmind.preprocess.sec_taxonomy import TaxonomyData, TaxonomyLabel
+from quantmind.preprocess.sec_xbrl_instance import XbrlInstanceUnit
 
 
 def observation(
