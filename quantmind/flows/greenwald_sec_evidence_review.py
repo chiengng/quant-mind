@@ -3,14 +3,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from quantmind.flows.greenwald_sec_evidence_adapter import (
+    GreenwaldEvidenceAdapterExclusion,
+    adapt_sec_metric_candidates_for_greenwald_comparison,
+)
 from quantmind.knowledge.greenwald_evidence_comparison import (
     GreenwaldEvidenceComparison,
     GreenwaldEvidenceObservation,
     compare_greenwald_evidence,
-)
-from quantmind.flows.greenwald_sec_evidence_adapter import (
-    GreenwaldEvidenceAdapterExclusion,
-    adapt_sec_metric_candidates_for_greenwald_comparison,
 )
 from quantmind.preprocess.sec_greenwald_metric_candidates import (
     SecGreenwaldMetricDefinition,
