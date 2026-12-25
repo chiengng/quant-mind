@@ -33,7 +33,7 @@ Rule: This file is the coordination ledger. Update it in the same PR as code. A 
 
 ## Active work claims
 
-G-AUTO-09 deterministic case report rendering is active on feat/greenwald-case-report-v2. G-AUTO-04 remains blocked pending provider/scope approval. Completed tasks: G-AUTO-01, G-AUTO-02, G-AUTO-03, G-AUTO-05, G-AUTO-06, G-AUTO-07 and G-AUTO-08.
+G-AUTO-09 deterministic case report rendering is active on feat/greenwald-case-report-v2. G-AUTO-10 verified report CLI is active on feat/greenwald-case-report-cli-v1 (child branch; disjoint scripts/tests scope). G-AUTO-04 remains blocked pending provider/scope approval. Completed tasks: G-AUTO-01, G-AUTO-02, G-AUTO-03, G-AUTO-05, G-AUTO-06, G-AUTO-07 and G-AUTO-08.
 
 
 - PR #275 merged case assembly as 65b1019be1bbc2119c792058d4511d0fa4ca9ad2 from tested head f73dde93581bb5a93607c6d0689a1af784fab05b; exact-head CI, PR-title and bounded SEC EDGAR E2E passed.
@@ -42,7 +42,10 @@ G-AUTO-09 deterministic case report rendering is active on feat/greenwald-case-r
 
 
 
+| G-AUTO-10 | Deterministic CLI for verified case-report rendering | In progress | Current implementation session / feat/greenwald-case-report-cli-v1 | scripts/render_greenwald_case_report.py; tests/scripts/test_render_greenwald_case_report.py; docs/engineering/greenwald-task-register.md | Verify the canonical archive and optional expected manifest hash before rendering; support stdout/file output; atomic file replacement; never compute or infer issuer values. Depends on G-AUTO-09 report API. |
 | G-AUTO-09 | Current implementation session | feat/greenwald-case-report-v2 | 7a23af933d76d902bb6af486bb092635d213673b | quantmind/knowledge/greenwald_case_report.py; quantmind/knowledge/__init__.py; tests/knowledge/test_greenwald_case_report.py; docs/engineering/greenwald-task-register.md | 2026-12-25 | Deterministic Markdown report from the typed case bundle; preserve provenance and explicit unknown/comparability states; no generated accounting conclusions |
+
+| G-AUTO-10 | Current implementation session | feat/greenwald-case-report-cli-v1 | 681cdc118aa66db20554eb1933839a4a2bb2b613 | scripts/render_greenwald_case_report.py; tests/scripts/test_render_greenwald_case_report.py; docs/engineering/greenwald-task-register.md | 2026-12-25 | CLI to verify archive/hash and render deterministic report to stdout or atomically to file; depends on G-AUTO-09 |
 
 ## Update protocol
 
