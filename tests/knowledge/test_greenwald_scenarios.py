@@ -163,6 +163,20 @@ class GreenwaldValuationScenarioTests(unittest.TestCase):
         )
         self.assertEqual(result.diluted_shares_unit, "million shares")
 
+    def test_result_rejects_blank_company_and_period(self):
+        asset, epv = _inputs()
+        result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
+            0
+        ]
+        for field_name in ("company", "period"):
+            with self.subTest(field_name=field_name):
+                payload = result.model_dump()
+                payload[field_name] = "  "
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must not be blank"
+                ):
+                    type(result).model_validate(payload)
+
     def test_base_scenario_reconciles_with_franchise_value_bridge(self):
         asset, epv = _inputs()
         result = build_greenwald_valuation_scenarios(asset, epv, [_scenario()])[
