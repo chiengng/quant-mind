@@ -24,10 +24,7 @@ from quantmind.knowledge.greenwald_franchise_value import (
 from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarginOfSafetyAnalysis,
 )
-from quantmind.knowledge.greenwald_research_case import (
-    GreenwaldCaseArtifactReference,
-    GreenwaldResearchCase,
-)
+from quantmind.knowledge.greenwald_research_case import GreenwaldResearchCase
 from quantmind.knowledge.greenwald_scenarios import (
     GreenwaldValuationScenarioResult,
 )
