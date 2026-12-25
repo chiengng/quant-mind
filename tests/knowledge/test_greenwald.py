@@ -32,6 +32,81 @@ def _provenance() -> dict:
 
 
 class GreenwaldValuationTests(unittest.TestCase):
+    def test_core_evidence_and_assumption_fields_reject_whitespace(self):
+        with self.assertRaisesRegex(
+            ValidationError, "evidence_id must not be blank"
+        ):
+            GreenwaldEvidenceReference(
+                evidence_id="  ",
+                relationship="supports",
+                interpretation="Valid.",
+            )
+        with self.assertRaisesRegex(
+            ValidationError, "interpretation must not be blank"
+        ):
+            GreenwaldEvidenceReference(
+                evidence_id="sec:fact",
+                relationship="supports",
+                interpretation="  ",
+            )
+        with self.assertRaisesRegex(ValidationError, "name must not be blank"):
+            GreenwaldAnalystAssumption(
+                name="  ",
+                value="1",
+                unit="ratio",
+                rationale="Valid.",
+                **_provenance(),
+            )
+        with self.assertRaisesRegex(ValidationError, "unit must not be blank"):
+            GreenwaldAnalystAssumption(
+                name="Tax",
+                value="1",
+                unit="  ",
+                rationale="Valid.",
+                **_provenance(),
+            )
+
+    def test_derived_values_reject_blank_lineage_and_period(self):
+        values = {
+            "name": "EBIT",
+            "value": Decimal("10"),
+            "unit": "USD millions",
+            "formula": "reported value",
+            "input_evidence_ids": ["sec:ebit"],
+            "period": "FY2025",
+        }
+        for field_name in ("name", "unit", "formula", "period"):
+            with self.subTest(field_name=field_name):
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must not be blank"
+                ):
+                    GreenwaldDerivedValue(**{**values, field_name: "  "})
+        with self.assertRaisesRegex(
+            ValidationError, "input_evidence_ids must not contain blank"
+        ):
+            GreenwaldDerivedValue(**{**values, "input_evidence_ids": ["  "]})
+
+    def test_external_requirements_reject_blank_text_and_evidence_ids(self):
+        for field_name in ("description", "reason"):
+            with self.subTest(field_name=field_name):
+                values = {
+                    "description": "Need evidence.",
+                    "reason": "Missing proof.",
+                }
+                values[field_name] = "  "
+                with self.assertRaisesRegex(
+                    ValidationError, f"{field_name} must not be blank"
+                ):
+                    GreenwaldExternalRequirement(**values)
+        with self.assertRaisesRegex(
+            ValidationError, "evidence_ids must not contain blank"
+        ):
+            GreenwaldExternalRequirement(
+                description="Need evidence.",
+                reason="Missing proof.",
+                evidence_ids=["  "],
+            )
+
     def test_asset_value_uses_explicit_adjustments_and_round_trips(self):
         value = AssetValuation(
             **_provenance(),
