@@ -37,6 +37,14 @@ from quantmind.flows.sec_ownership_search import (
     collect_sec_beneficial_ownership_documents,
     search_sec_beneficial_ownership,
 )
+from quantmind.preprocess.sec_capex_intent_narrative import (
+    SecCapexIntentNarrativeReview,
+    index_sec_capex_intent_narrative_leads,
+)
+from quantmind.preprocess.sec_capex_reinvestment import (
+    SecCapexReinvestmentReview,
+    assess_sec_capex_reinvestment,
+)
 from quantmind.preprocess.sec_capital_structure_risk import (
     SecCapitalStructureRiskIndex,
     index_sec_capital_structure_risk,
@@ -62,6 +70,10 @@ from quantmind.preprocess.sec_evidence_coverage import (
 from quantmind.preprocess.sec_filing_narratives import (
     SecFilingNarrativeIndex,
     index_sec_filing_narratives,
+)
+from quantmind.preprocess.sec_fact_version_history import (
+    SecFactVersionHistory,
+    index_sec_fact_version_history,
 )
 from quantmind.preprocess.sec_filing_tables import (
     SecFilingTableIndex,
@@ -96,6 +108,10 @@ from quantmind.preprocess.sec_greenwald_segment_disclosures import (
 from quantmind.preprocess.sec_greenwald_tax_rate import (
     build_sec_greenwald_tax_rate_review,
 )
+from quantmind.preprocess.sec_narrative_unusual_items import (
+    SecNarrativeUnusualItemReview,
+    index_sec_narrative_unusual_item_leads,
+)
 from quantmind.preprocess.sec_ownership_datasets import (
     SecForm13FCollection,
     SecInsiderTransactionsCollection,
@@ -111,6 +127,10 @@ from quantmind.preprocess.sec_research_inputs import (
 from quantmind.preprocess.sec_unified_financial_evidence import (
     SecUnifiedFinancialEvidenceIndex,
     index_sec_financial_evidence,
+)
+from quantmind.preprocess.sec_unusual_items import (
+    SecUnusualItemReview,
+    index_sec_unusual_item_leads,
 )
 
 
@@ -410,11 +430,6 @@ async def collect_sec_greenwald_research(
         filing_narratives=filing_narratives,
         filing_tables=filing_tables,
         capital_structure_risk=capital_structure_risk,
-        fact_version_history=fact_version_history,
-        capex_reinvestment=capex_reinvestment,
-        unusual_items=unusual_items,
-        narrative_unusual_items=narrative_unusual_items,
-        narrative_capex_intent=narrative_capex_intent,
         ownership_search=ownership_search,
         ownership_documents=ownership_documents,
         insider_transactions=insider_transactions,
