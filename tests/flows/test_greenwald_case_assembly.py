@@ -111,9 +111,7 @@ class GreenwaldCaseAssemblyTests(unittest.TestCase):
         self.assertEqual(company_facts.record_limit, 10)
         self.assertEqual(
             company_facts.source_urls,
-            (
-                "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",
-            ),
+            ("https://data.sec.gov/api/xbrl/companyfacts/CIK0000000123.json",),
         )
         self.assertFalse(company_facts.auto_discovered)
 
