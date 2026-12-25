@@ -94,7 +94,11 @@ class AssetValuation(FlattenKnowledge):
             raise ValueError("asset valuation period must not be blank")
         if not self.unit.strip():
             raise ValueError("asset valuation unit must not be blank")
-        for field_name in ("total_liabilities", "preferred_claims", "diluted_shares"):
+        for field_name in (
+            "total_liabilities",
+            "preferred_claims",
+            "diluted_shares",
+        ):
             _require_finite(getattr(self, field_name), field_name)
         expected_shares_unit = _share_count_unit(self.unit)
         if self.diluted_shares_unit.strip().casefold() != expected_shares_unit:
