@@ -321,7 +321,7 @@ def test_amended_q1_versions_remain_separate_conflicting_ltm_candidates():
         original_q1.accession_number,
         amended_q1.accession_number,
     }
-    assert any("no fact version or LTM value is selected" in item for item in result.warnings)
+    assert any(\n        "no fact version or LTM value is selected" in item\n        for item in result.warnings\n    )
 
 
 def test_gap_in_quarter_sequence_prevents_ltm():
