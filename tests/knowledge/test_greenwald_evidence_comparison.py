@@ -349,7 +349,7 @@ class GreenwaldEvidenceComparisonTests(unittest.TestCase):
                 "100",
                 date(2025, 1, 1),
                 date(2025, 12, 31),
-                period_kind="forever"
+                period_kind="forever",
             )
 
     def test_dated_periods_reject_missing_boundaries(self):
