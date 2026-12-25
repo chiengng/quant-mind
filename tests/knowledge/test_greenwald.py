@@ -514,9 +514,7 @@ class GreenwaldAccountingNormalizationTests(unittest.TestCase):
         for field_name, value, message in cases:
             with self.subTest(field_name=field_name):
                 with self.assertRaisesRegex(ValidationError, message):
-                    GreenwaldAccountingAdjustment(
-                        **{**base, field_name: value}
-                    )
+                    GreenwaldAccountingAdjustment(**{**base, field_name: value})
 
     def test_normalized_metric_rejects_blank_identity_and_lineage(self):
         base = {
