@@ -327,6 +327,36 @@ class GreenwaldAssessmentTests(unittest.TestCase):
                 ],
             )
 
+    def test_provided_requirement_requires_supporting_evidence(self):
+        for relationship in ("contradicts", "context"):
+            with self.subTest(relationship=relationship):
+                with self.assertRaisesRegex(
+                    ValidationError,
+                    "provided external requirements require supporting evidence",
+                ):
+                    GreenwaldAssessment(
+                        **self._provenance(),
+                        company="Example Co",
+                        criterion="asset_value",
+                        status="incomplete",
+                        summary="The external requirement is not yet resolved.",
+                        evidence=[
+                            GreenwaldEvidenceReference(
+                                evidence_id="research:asset-condition",
+                                relationship=relationship,
+                                interpretation="This source does not establish completion.",
+                            )
+                        ],
+                        external_requirements=[
+                            GreenwaldExternalRequirement(
+                                description="Confirm asset condition.",
+                                reason="A condition report is needed.",
+                                status="provided",
+                                evidence_ids=["research:asset-condition"],
+                            )
+                        ],
+                    )
+
     def test_provided_external_requirement_requires_evidence(self):
         with self.assertRaises(ValidationError):
             GreenwaldExternalRequirement(
