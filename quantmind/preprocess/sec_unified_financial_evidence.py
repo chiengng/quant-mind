@@ -331,7 +331,9 @@ def _index_inline(
         )
         contexts = {item.id: item for item in document.data.contexts}
         units = {item.id: item for item in document.data.units}
-        for ordinal, fact in enumerate(sorted(document.data.facts, key=repr), start=1):
+        for ordinal, fact in enumerate(
+            sorted(document.data.facts, key=repr), start=1
+        ):
             context = contexts.get(fact.context_ref or "")
             unit = units.get(fact.unit_ref or "")
             evidence.append(
