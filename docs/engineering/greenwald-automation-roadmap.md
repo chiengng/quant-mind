@@ -1,6 +1,7 @@
 # Greenwald automation implementation roadmap
 
 Status snapshot: 2026-12-25
+Latest completed implementation: PR #277 (case-bundle export/replay), merge commit 8e6de9d0754268735b795f58d89f04a291e18b3b.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
 Current master after case-manifest implementation: 9ba578d55645f580dd552e56a9fe2fb42c0fe674
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
@@ -59,8 +60,8 @@ The case manifest model exists, but there is not yet a single orchestration func
 ### 4. External evidence and market-data adapters
 No provider is selected by this roadmap. First specify source classes, terms/access, issuer identifiers, timestamps, units, provenance and test fixtures. Then implement provider-neutral interfaces and one adapter at a time after a provider is approved. Market prices, asset replacement evidence, customer/product/industry economics and capex corroboration must not be fabricated or acquired from an unapproved source.
 
-### 5. Packaging, persistence and replay
-The current LocalKnowledgeLibrary SQLite store supports canonical BaseKnowledge and paper artifacts; it does not persist the complete Greenwald research bundle or arbitrary Greenwald bridge dataclasses. Audit whether JSON/model serialization is sufficient before introducing storage. If persistence is required, implement versioned serialization for the complete research bundle, stable content hashes, schema/version metadata and replay tests. Preserve original source artifacts and make derived artifacts traceable to exact inputs.
+### 5. Packaging, persistence and replay — portable archive completed
+PR #277 adds `quantmind/knowledge/greenwald_case_bundle.py`: a versioned portable JSON archive envelope around the canonical Greenwald case manifest, with atomic export, strict import, embedded case SHA-256 verification, optional caller-pinned expected hash, canonical-form enforcement and unsupported-version rejection. Tests cover exact manifest round-trip, Decimal precision, dates/timestamps, unknown/not-collected states, tampering and version mismatch. Raw SEC files remain in the immutable source archive and are referenced by their source snapshot/manifest/artifact hashes. Dedicated SQLite persistence is deliberately deferred: `LocalKnowledgeLibrary` is scoped to canonical `BaseKnowledge` and paper artifacts, and no separate case-query requirement has been demonstrated. Revisit only when a concrete retrieval/query requirement exists.
 
 ### 6. CI and operational acceptance — baseline verified
 PR #267 verified exact-head CI, PR-title and SEC E2E checks. The workflow supports pull requests, pushes to configured branches, workflow_dispatch and a daily schedule. The full-flow script and SEC Notes parser/test paths are included in the SEC path filter, and the SEC_USER_AGENT secret is configured. The workflow file itself appears in each component filter, so workflow edits conservatively trigger all E2E component jobs; this is safe but may be optimized later. Continue to require exact-head checks and mergeability for every future PR.
