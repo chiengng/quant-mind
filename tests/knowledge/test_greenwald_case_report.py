@@ -210,6 +210,8 @@ class GreenwaldCaseReportTests(unittest.TestCase):
         )
         self.assertIn("d" * 64, report)
         self.assertIn("SEC collection retained a warning.", report)
+        self.assertIn("Source snapshot SHA-256", report)
+        self.assertIn("Source manifest SHA-256", report)
 
     def test_report_does_not_add_valuation_conclusions(self):
         report = render_greenwald_case_report(_archive())
