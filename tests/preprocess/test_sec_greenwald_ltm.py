@@ -1,5 +1,6 @@
 """Tests for rolling LTM candidate derivation."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -220,6 +221,67 @@ def test_different_units_do_not_combine():
 
     assert result.candidates == ()
     assert any("No rolling LTM candidate" in item for item in result.warnings)
+
+
+def test_53_week_fiscal_year_forms_contiguous_ltm_window_from_reported_dates():
+    fiscal_start = date(2023, 10, 1)
+    q1_end = date(2023, 12, 30)
+    q2_end = date(2024, 3, 30)
+    q3_end = date(2024, 6, 29)
+    q4_end = date(2024, 10, 5)
+
+    q1 = replace(
+        q1_fact(),
+        start=fiscal_start,
+        end=q1_end,
+        fiscal_year=2024,
+    )
+
+    def shifted_quarter(
+        quarter: str,
+        value: str,
+        accession: str,
+        prior_end: date,
+        period_end: date,
+    ) -> SecDiscreteQuarterCandidate:
+        original = derived_quarter(
+            quarter,
+            value=value,
+            current_accession=accession,
+        )
+        return replace(
+            original,
+            fiscal_year=2024,
+            period_start=fiscal_start,
+            period_end=period_end,
+            prior_period_end=prior_end,
+            current_fact=replace(
+                original.current_fact,
+                start=fiscal_start,
+                end=period_end,
+                fiscal_year=2024,
+            ),
+            prior_fact=replace(
+                original.prior_fact,
+                start=fiscal_start,
+                end=prior_end,
+                fiscal_year=2024,
+            ),
+        )
+
+    q2 = shifted_quarter("Q2", "20", "retail-q2", q1_end, q2_end)
+    q3 = shifted_quarter("Q3", "30", "retail-q3", q2_end, q3_end)
+    q4 = shifted_quarter("FY", "40", "retail-fy", q3_end, q4_end)
+
+    result = build_sec_greenwald_ltm_candidates((q1,), review(q2, q3, q4))
+
+    assert len(result.candidates) == 1
+    candidate = result.candidates[0]
+    assert candidate.period_start == fiscal_start
+    assert candidate.period_end == q4_end
+    assert (candidate.period_end - candidate.period_start).days + 1 == 371
+    assert candidate.value == Decimal("100")
+    assert candidate.status == "candidate"
 
 
 def test_gap_in_quarter_sequence_prevents_ltm():
