@@ -23,7 +23,6 @@ from quantmind.preprocess.sec_capex_reinvestment import (
 from quantmind.preprocess.sec_narrative_unusual_items import (
     SecNarrativeUnusualItemReview,
 )
-from quantmind.preprocess.sec_unusual_items import SecUnusualItemReview
 from quantmind.preprocess.sec_evidence_coverage import (
     CoverageSourceKind,
     SecEvidenceCoverageReport,
@@ -56,6 +55,10 @@ from quantmind.preprocess.sec_greenwald_segment_table_values import (
 from quantmind.preprocess.sec_greenwald_segment_tables import (
     discover_sec_greenwald_segment_tables,
 )
+from quantmind.preprocess.sec_narrative_unusual_items import (
+    SecNarrativeUnusualItemReview,
+)
+from quantmind.preprocess.sec_unusual_items import SecUnusualItemReview
 
 GreenwaldCriterion = Literal[
     "asset_value",
