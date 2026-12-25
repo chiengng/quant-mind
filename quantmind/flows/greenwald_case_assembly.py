@@ -1,5 +1,4 @@
-"""Assemble reviewed SEC research and valuation artifacts into a Greenwald case.
-"""
+"""Assemble reviewed SEC research and valuation artifacts into a Greenwald case."""
 
 from __future__ import annotations
 
