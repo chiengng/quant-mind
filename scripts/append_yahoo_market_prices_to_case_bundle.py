@@ -47,7 +47,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.input,
             expected_case_sha256=args.expected_case_sha256,
         )
-        if args.issuer_name.strip().casefold() != archive.case.issuer_name.casefold():
+        if (
+            args.issuer_name.strip().casefold()
+            != archive.case.issuer_name.casefold()
+        ):
             raise ValueError(
                 "--issuer-name must exactly match the issuer in the case bundle"
             )
@@ -69,7 +72,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (MarketDataError, OSError, ValueError) as error:
         parser.error(str(error))
 
-    added = len(exported.case.market_observations) - len(archive.case.market_observations)
+    added = len(exported.case.market_observations) - len(
+        archive.case.market_observations
+    )
     print(
         f"Appended {added} market observations; "
         f"case SHA-256: {exported.case_sha256}"
