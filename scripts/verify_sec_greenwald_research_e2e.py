@@ -156,7 +156,9 @@ def _verify_case_report(
         subprocess.run(
             [
                 sys.executable,
-                str(Path(__file__).with_name("render_greenwald_case_report.py")),
+                str(
+                    Path(__file__).with_name("render_greenwald_case_report.py")
+                ),
                 "--input",
                 str(archive_path),
                 "--output",
