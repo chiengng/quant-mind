@@ -157,8 +157,8 @@ def _archive() -> GreenwaldCaseBundleArchive:
                 ),
                 source_sha256="c" * 64,
                 price_basis="raw_close",
-                provider_close=Decimal("100"),
-                adjusted_close=Decimal("98"),
+                provider_close=Decimal("42.5000"),
+                adjusted_close=Decimal("41.7500"),
                 provider_symbol="TEST",
                 exchange="NMS",
                 exchange_timezone="America/New_York",
@@ -218,8 +218,8 @@ class GreenwaldCaseReportTests(unittest.TestCase):
         self.assertIn("raw_close", report)
         self.assertIn("Provider close", report)
         self.assertIn("Adjusted close", report)
-        self.assertIn("100", report)
-        self.assertIn("98", report)
+        self.assertIn("42.5000", report)
+        self.assertIn("41.7500", report)
         self.assertIn("TEST", report)
         self.assertIn("NMS", report)
         self.assertIn("America/New_York", report)
