@@ -109,8 +109,12 @@ class AppendMarketBarsTests(unittest.TestCase):
 
     def test_identical_retrieval_is_idempotent(self):
         archive = _archive()
-        once = append_market_bars_to_case_archive(archive, (_bar(),))
-        twice = append_market_bars_to_case_archive(once, (_bar(),))
+        once = append_market_bars_to_case_archive(
+            archive, (_bar(),), price_basis="raw_close"
+        )
+        twice = append_market_bars_to_case_archive(
+            once, (_bar(),), price_basis="raw_close"
+        )
         self.assertEqual(len(twice.case.market_observations), 1)
         self.assertEqual(twice.case.content_sha256, once.case.content_sha256)
 
