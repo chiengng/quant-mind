@@ -30,7 +30,7 @@ def _bar():
 
 
 class GreenwaldMarketDataMappingTests(unittest.TestCase):
-    def test_raw_close_is_explicit_default_and_provenance_is_retained(self):
+    def test_raw_close_can_be_selected_and_provenance_is_retained(self):
         observation = market_bar_to_greenwald_observation(
             _bar(), company="Example Co", price_basis="raw_close"
         )
@@ -84,9 +84,7 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
                 _bar(), company="Example Co", price_basis=invalid_basis
             )
         with self.assertRaisesRegex(ValueError, "price_basis must be"):
-            market_bar_to_case_observation(
-                _bar(), price_basis=invalid_basis
-            )
+            market_bar_to_case_observation(_bar(), price_basis=invalid_basis)
 
     def test_adjusted_close_is_not_substituted_when_missing(self):
         bar = _bar()
