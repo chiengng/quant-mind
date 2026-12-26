@@ -56,13 +56,12 @@ The provider adapter must not decide which price basis is economically appropria
 
 ## Implementation plan
 
-1. Obtain and record Yahoo's express prior permission or a supported licensed Yahoo data agreement. Until then, automated Yahoo acquisition is blocked.
-2. Only after that gate, implement a bounded, optional Yahoo acquisition function returning a frozen preprocessing dataclass; keep provider imports optional and avoid network calls at import time.
-3. Map that acquisition result into the existing Greenwald observation models at the application boundary; retain backwards compatibility for old serialized observations.
-4. Add offline mocked tests for success, empty results, missing metadata, provider exceptions, timezone and adjustment semantics.
-5. Add a focused example and a bounded live smoke script. Keep the smoke out of deterministic `scripts/verify.sh`; wire it into the existing E2E workflow and catalog only after implementation.
-6. Refactor the existing market-price path to remove duplicated conversion/validation while preserving existing public fields and archived case compatibility.
-7. Compare a representative sample against Google Sheets manually before treating the adapter as accepted for routine use.
+1. The user reports Yahoo's express prior permission by email. Retain the email privately and verify that it covers the yfinance access method, personal-research purpose, target markets/date ranges, request limits and local retention before any live smoke or routine collection.
+2. PR #297 implements bounded optional Yahoo daily-history acquisition in a frozen preprocessing dataclass; imports are lazy and module import makes no network calls. Intraday quote snapshots remain out of scope for this first adapter increment.
+3. PR #298 maps the acquisition result into the existing Greenwald observation models, preserving timezone and corporate actions with additive backwards-compatible fields; it also renders those fields in the deterministic report.
+4. PR #299 adds a verified case-bundle append flow and CLI. The caller must explicitly confirm issuer name, provider symbol, date range and price basis; the flow checks currency, makes identical appends idempotent, rejects changed provider responses for an existing observation key, and preserves typed artifacts.
+5. Offline mocked tests cover provider success/failure, empty history, metadata/action/timezone errors, price-basis validation, archive replay and report provenance. Keep live provider smoke outside deterministic `scripts/verify.sh`; run only after the email scope has been checked.
+6. Complete the end-to-end refactor, test archived-case compatibility, and manually compare representative observations with Google Sheets before routine acceptance.
 
 ## Refactor boundaries
 
@@ -80,5 +79,7 @@ The repository already has:
 - `GreenwaldCaseMarketObservation` for dated market observations in a research-case manifest.
 - Margin-of-safety validation that separates a later market-price observation from the valuation information cutoff.
 - A deterministic report that renders supplied market observations with price basis, provider symbol, exchange/timezone, corporate actions, retrieval timestamp, source URI and hash (dependent PR #298; validation pending).
+
+The current Yahoo adapter returns daily history bars, not a separately timestamped intraday quote. Do not describe the latest daily bar as a real-time quote. The append CLI and archive/report replay are implemented on dependent draft PR #299; exact-head CI and merge remain pending.
 
 The new adapter should populate and strengthen this foundation, not duplicate it.

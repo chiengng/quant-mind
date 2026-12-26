@@ -25,7 +25,7 @@ def main() -> None:
     parser.add_argument(
         "--price-basis",
         choices=("raw_close", "adjusted_close"),
-        default="raw_close",
+        required=True,
     )
     args = parser.parse_args()
 
