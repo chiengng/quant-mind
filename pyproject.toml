@@ -41,6 +41,9 @@ dev = [
     "respx>=0.21",
     "pre-commit>=3.0",
 ]
+market-data = [
+    "yfinance>=0.2.65,<2",
+]
 full = [
     "marker-pdf>=0.2.0",
     "beautifulsoup4>=4.12.0",
