@@ -110,6 +110,8 @@ class AppendYahooMarketPricesCliTests(unittest.TestCase):
                     "2025-01-01",
                     "--end",
                     "2025-02-01",
+                    "--price-basis",
+                    "raw_close",
                 ]
             )
         self.assertEqual(raised.exception.code, 2)

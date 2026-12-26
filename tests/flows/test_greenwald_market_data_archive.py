@@ -115,10 +115,14 @@ class AppendMarketBarsTests(unittest.TestCase):
         self.assertEqual(twice.case.content_sha256, once.case.content_sha256)
 
     def test_changed_response_for_existing_key_is_a_conflict(self):
-        once = append_market_bars_to_case_archive(_archive(), (_bar(),))
+        once = append_market_bars_to_case_archive(
+            _archive(), (_bar(),), price_basis="raw_close"
+        )
         changed = replace(_bar(), content_sha256="d" * 64)
         with self.assertRaisesRegex(ValueError, "conflicts with an existing"):
-            append_market_bars_to_case_archive(once, (changed,))
+            append_market_bars_to_case_archive(
+                once, (changed,), price_basis="raw_close"
+            )
 
     def test_invalid_price_basis_is_rejected(self):
         invalid_basis = cast(Literal["raw_close", "adjusted_close"], "close")
@@ -130,7 +134,7 @@ class AppendMarketBarsTests(unittest.TestCase):
     def test_currency_must_match_case_currency(self):
         with self.assertRaisesRegex(ValueError, "does not match case currency"):
             append_market_bars_to_case_archive(
-                _archive(), (_bar(currency="EUR"),)
+                _archive(), (_bar(currency="EUR"),), price_basis="raw_close"
             )
 
 

@@ -38,7 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--price-basis",
         choices=("raw_close", "adjusted_close"),
-        default="raw_close",
+        required=True,
     )
     args = parser.parse_args(argv)
 
