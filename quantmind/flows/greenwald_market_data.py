@@ -25,7 +25,9 @@ def market_bar_to_greenwald_observation(
         raise ValueError("company must not be blank")
     if price_basis == "adjusted_close":
         if bar.adjusted_close is None:
-            raise ValueError("adjusted close is unavailable for this observation")
+            raise ValueError(
+                "adjusted close is unavailable for this observation"
+            )
         price = bar.adjusted_close
     else:
         price = bar.close

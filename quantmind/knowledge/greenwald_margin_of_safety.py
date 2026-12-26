@@ -37,7 +37,10 @@ class GreenwaldMarketPriceObservation(BaseModel):
             raise ValueError("market-price company must not be blank")
         if not self.evidence_id.strip():
             raise ValueError("market-price evidence_id must not be blank")
-        if self.provider_symbol is not None and not self.provider_symbol.strip():
+        if (
+            self.provider_symbol is not None
+            and not self.provider_symbol.strip()
+        ):
             raise ValueError("provider_symbol must not be blank")
         if self.exchange is not None and not self.exchange.strip():
             raise ValueError("exchange must not be blank")

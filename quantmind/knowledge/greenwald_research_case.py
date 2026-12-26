@@ -193,7 +193,10 @@ class GreenwaldCaseMarketObservation(BaseModel):
             )
         if not _SHA256_PATTERN.fullmatch(self.source_sha256):
             raise ValueError("source_sha256 must be a lowercase SHA-256 value")
-        if self.provider_symbol is not None and not self.provider_symbol.strip():
+        if (
+            self.provider_symbol is not None
+            and not self.provider_symbol.strip()
+        ):
             raise ValueError("market provider_symbol must not be blank")
         if self.exchange is not None and not self.exchange.strip():
             raise ValueError("market exchange must not be blank")

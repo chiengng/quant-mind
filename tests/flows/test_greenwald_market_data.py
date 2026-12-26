@@ -48,7 +48,6 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         self.assertEqual(observation.price_per_share, Decimal("98"))
         self.assertEqual(observation.price_basis, "adjusted_close")
 
-
     def test_case_manifest_mapping_retains_price_basis_and_provenance(self):
         observation = market_bar_to_case_observation(
             _bar(), price_basis="adjusted_close"
@@ -61,10 +60,10 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
 
     def test_adjusted_close_is_not_substituted_when_missing(self):
         bar = _bar()
-        bar = MarketPriceBar(
-            **{**bar.__dict__, "adjusted_close": None}
-        )
-        with self.assertRaisesRegex(ValueError, "adjusted close is unavailable"):
+        bar = MarketPriceBar(**{**bar.__dict__, "adjusted_close": None})
+        with self.assertRaisesRegex(
+            ValueError, "adjusted close is unavailable"
+        ):
             market_bar_to_greenwald_observation(
                 bar, company="Example Co", price_basis="adjusted_close"
             )

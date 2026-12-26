@@ -82,11 +82,15 @@ class YahooFinanceMarketDataClient:
             )
             info = ticker.get_info()
         except Exception as exc:
-            raise MarketDataError(f"Yahoo history request failed for {symbol}") from exc
+            raise MarketDataError(
+                f"Yahoo history request failed for {symbol}"
+            ) from exc
 
         currency = str(info.get("currency") or "").upper()
         if len(currency) != 3 or not currency.isalpha():
-            raise MarketDataError(f"Yahoo did not return a valid currency for {symbol}")
+            raise MarketDataError(
+                f"Yahoo did not return a valid currency for {symbol}"
+            )
         exchange = info.get("exchange")
         exchange = str(exchange).strip() if exchange else None
         timezone_name = info.get("exchangeTimezoneName") or "UTC"
@@ -127,14 +131,22 @@ class YahooFinanceMarketDataClient:
                 ) from exc
             if not close.is_finite() or close <= 0:
                 continue
-            if adjusted is not None and (not adjusted.is_finite() or adjusted <= 0):
+            if adjusted is not None and (
+                not adjusted.is_finite() or adjusted <= 0
+            ):
                 adjusted = None
             if not dividends.is_finite():
                 dividends = Decimal("0")
 
-            stamp = index.to_pydatetime() if hasattr(index, "to_pydatetime") else index
+            stamp = (
+                index.to_pydatetime()
+                if hasattr(index, "to_pydatetime")
+                else index
+            )
             if not isinstance(stamp, datetime):
-                raise MarketDataError("Yahoo history index is not datetime-like")
+                raise MarketDataError(
+                    "Yahoo history index is not datetime-like"
+                )
             observed_at = (
                 stamp.replace(tzinfo=market_tz)
                 if stamp.tzinfo is None
@@ -146,7 +158,8 @@ class YahooFinanceMarketDataClient:
             split_value = row.get("Stock Splits")
             split_text = (
                 None
-                if split_value is None or _is_missing(split_value)
+                if split_value is None
+                or _is_missing(split_value)
                 or Decimal(str(split_value)) == 0
                 else str(split_value)
             )
@@ -156,12 +169,16 @@ class YahooFinanceMarketDataClient:
                 "currency": currency,
                 "observed_at": observed_at.isoformat(),
                 "close": str(close),
-                "adjusted_close": str(adjusted) if adjusted is not None else None,
+                "adjusted_close": str(adjusted)
+                if adjusted is not None
+                else None,
                 "dividends": str(dividends),
                 "stock_splits": split_text,
             }
             digest = hashlib.sha256(
-                json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
+                json.dumps(
+                    canonical, sort_keys=True, separators=(",", ":")
+                ).encode()
             ).hexdigest()
             bars.append(
                 MarketPriceBar(

@@ -70,9 +70,7 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
             tickers.append(ticker)
             return ticker
 
-        bars = YahooFinanceMarketDataClient(
-            ticker_factory=factory
-        ).history(
+        bars = YahooFinanceMarketDataClient(ticker_factory=factory).history(
             "TEST",
             start=date(2025, 1, 1),
             end=date(2025, 1, 5),
@@ -123,9 +121,7 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
             def history(self, **kwargs):
                 return EmptyFrame()
 
-        bars = YahooFinanceMarketDataClient(
-            ticker_factory=EmptyTicker
-        ).history(
+        bars = YahooFinanceMarketDataClient(ticker_factory=EmptyTicker).history(
             "TEST",
             start=date(2025, 1, 1),
             end=date(2025, 1, 5),
@@ -138,9 +134,7 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
                 raise OSError("network unavailable")
 
         with self.assertRaisesRegex(MarketDataError, "history request failed"):
-            YahooFinanceMarketDataClient(
-                ticker_factory=FailingTicker
-            ).history(
+            YahooFinanceMarketDataClient(ticker_factory=FailingTicker).history(
                 "TEST",
                 start=date(2025, 1, 1),
                 end=date(2025, 1, 5),
@@ -154,7 +148,9 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
                     "exchangeTimezoneName": "Not/A_Timezone",
                 }
 
-        with self.assertRaisesRegex(MarketDataError, "invalid exchange timezone"):
+        with self.assertRaisesRegex(
+            MarketDataError, "invalid exchange timezone"
+        ):
             YahooFinanceMarketDataClient(
                 ticker_factory=InvalidTimezoneTicker
             ).history(
