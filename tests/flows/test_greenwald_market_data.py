@@ -3,6 +3,7 @@
 import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
+from typing import Literal, cast
 
 from quantmind.flows.greenwald_market_data import (
     market_bar_to_case_observation,
@@ -73,6 +74,17 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         self.assertIsNone(legacy.exchange_timezone)
         self.assertIsNone(legacy.dividends)
         self.assertIsNone(legacy.stock_splits)
+
+    def test_invalid_price_basis_is_rejected_by_both_mappers(self):
+        invalid_basis = cast(Literal["raw_close", "adjusted_close"], "close")
+        with self.assertRaisesRegex(ValueError, "price_basis must be"):
+            market_bar_to_greenwald_observation(
+                _bar(), company="Example Co", price_basis=invalid_basis
+            )
+        with self.assertRaisesRegex(ValueError, "price_basis must be"):
+            market_bar_to_case_observation(
+                _bar(), price_basis=invalid_basis
+            )
 
     def test_adjusted_close_is_not_substituted_when_missing(self):
         bar = _bar()
