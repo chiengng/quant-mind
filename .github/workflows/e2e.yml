@@ -9,6 +9,7 @@ on:
       - '.github/workflows/e2e.yml'
       - 'scripts/verify_news_e2e.py'
       - 'scripts/verify_sec_edgar_e2e.py'
+      - 'scripts/verify_sec_greenwald_research_e2e.py'
       - 'quantmind/preprocess/sec_edgar.py'
       - 'quantmind/preprocess/sec_financial_statement_notes.py'
       - 'quantmind/preprocess/sec_ownership_datasets.py'
