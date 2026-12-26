@@ -134,6 +134,10 @@ def append_market_bars_to_case_archive(
         observation = market_bar_to_case_observation(
             bar, price_basis=price_basis
         )
+        if observation.provider_symbol is None:
+            raise ValueError(
+                "provider symbol is required for market observation deduplication"
+            )
         key = (
             observation.provider_symbol,
             observation.observed_at,
