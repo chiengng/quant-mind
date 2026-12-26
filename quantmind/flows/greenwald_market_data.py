@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
+from quantmind.knowledge.greenwald_case_bundle import (
+    GreenwaldCaseBundleArchive,
+)
+
 from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarketPriceObservation,
@@ -90,4 +94,65 @@ def market_bar_to_case_observation(
         dividends=bar.dividends,
         stock_splits=bar.stock_splits,
         retrieved_at=bar.retrieved_at,
+    )
+
+
+def append_market_bars_to_case_archive(
+    archive: GreenwaldCaseBundleArchive,
+    bars: tuple[MarketPriceBar, ...],
+    *,
+    price_basis: Literal["raw_close", "adjusted_close"] = "raw_close",
+) -> GreenwaldCaseBundleArchive:
+    """Append validated market bars without overwriting conflicting observations.
+
+    Repeated retrievals with the same symbol, observation timestamp, price
+    basis and content hash are idempotent. A changed provider response for an
+    existing observation key is surfaced as a conflict for analyst review.
+    """
+    existing = list(archive.case.market_observations)
+    by_key = {
+        (item.provider_symbol, item.observed_at, item.price_basis): item
+        for item in existing
+        if item.provider_symbol is not None
+    }
+    added: list[GreenwaldCaseMarketObservation] = []
+    for bar in bars:
+        if bar.currency != archive.case.currency:
+            raise ValueError(
+                f"market currency {bar.currency} does not match case "
+                f"currency {archive.case.currency}"
+            )
+        observation = market_bar_to_case_observation(
+            bar, price_basis=price_basis
+        )
+        key = (
+            observation.provider_symbol,
+            observation.observed_at,
+            observation.price_basis,
+        )
+        previous = by_key.get(key)
+        if previous is not None:
+            if previous.source_sha256 != observation.source_sha256:
+                raise ValueError(
+                    "market observation conflicts with an existing provider "
+                    "symbol/date/price-basis record"
+                )
+            continue
+        by_key[key] = observation
+        added.append(observation)
+
+    if not added:
+        return archive
+
+    payload = archive.case.model_dump(mode="python")
+    payload["market_observations"] = [
+        *existing,
+        *added,
+    ]
+    updated_case = type(archive.case).model_validate(payload)
+    return GreenwaldCaseBundleArchive(
+        bundle_format_version=archive.bundle_format_version,
+        case_sha256=updated_case.content_sha256,
+        case=updated_case,
+        artifacts=archive.artifacts,
     )
