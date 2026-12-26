@@ -82,7 +82,8 @@ proceed in parallel, then converge on one shared cutoff and reporting period.
 - [First issuer valuation runbook](greenwald_first_valuation_runbook.md) defines
   the sequential SEC acquisition, parallel analyst workstreams, convergence
   controls and exit gate.
-- [Issuer input ledger template](greenwald_input_ledger_template.md) provides
+- [Issuer input ledger template](greenwald_input_ledger_template.md)
+- [Market-data source decision and adapter contract](engineering/greenwald-market-data-design.md) provides
   blank registers for source facts, adjudication, asset marks, normalized
   earnings, EPV assumptions, franchise research and market-price observations.
 
