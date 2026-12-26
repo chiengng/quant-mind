@@ -12,6 +12,7 @@ import json
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
+from importlib import import_module
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -47,10 +48,10 @@ class YahooFinanceMarketDataClient:
         if self._ticker_factory is not None:
             return self._ticker_factory
         try:
-            import yfinance
+            yfinance = import_module("yfinance")
         except ImportError as exc:
             raise MarketDataError(
-                "Yahoo acquisition requires the optional 'market-data' extra"
+                "Yahoo acquisition requires installing the optional yfinance package"
             ) from exc
         return yfinance.Ticker
 
