@@ -115,6 +115,54 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
                 end=date(2025, 1, 5),
             )
 
+    def test_empty_history_returns_no_observations(self):
+        class EmptyFrame:
+            empty = True
+
+        class EmptyTicker(_Ticker):
+            def history(self, **kwargs):
+                return EmptyFrame()
+
+        bars = YahooFinanceMarketDataClient(
+            ticker_factory=EmptyTicker
+        ).history(
+            "TEST",
+            start=date(2025, 1, 1),
+            end=date(2025, 1, 5),
+        )
+        self.assertEqual(bars, ())
+
+    def test_provider_failure_is_wrapped(self):
+        class FailingTicker(_Ticker):
+            def history(self, **kwargs):
+                raise OSError("network unavailable")
+
+        with self.assertRaisesRegex(MarketDataError, "history request failed"):
+            YahooFinanceMarketDataClient(
+                ticker_factory=FailingTicker
+            ).history(
+                "TEST",
+                start=date(2025, 1, 1),
+                end=date(2025, 1, 5),
+            )
+
+    def test_invalid_exchange_timezone_is_not_guessed(self):
+        class InvalidTimezoneTicker(_Ticker):
+            def get_info(self):
+                return {
+                    "currency": "USD",
+                    "exchangeTimezoneName": "Not/A_Timezone",
+                }
+
+        with self.assertRaisesRegex(MarketDataError, "invalid exchange timezone"):
+            YahooFinanceMarketDataClient(
+                ticker_factory=InvalidTimezoneTicker
+            ).history(
+                "TEST",
+                start=date(2025, 1, 1),
+                end=date(2025, 1, 5),
+            )
+
     def test_blank_symbol_is_rejected(self):
         client = YahooFinanceMarketDataClient(
             ticker_factory=lambda _: self.fail("provider must not be called")
