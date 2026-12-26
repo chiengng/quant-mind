@@ -13,11 +13,6 @@ from quantmind.preprocess.clean import (
     dedupe_lines,
     normalize_unicode,
 )
-from quantmind.preprocess.greenwald_market_data import (
-    MarketDataError,
-    MarketPriceBar,
-    YahooFinanceMarketDataClient,
-)
 from quantmind.preprocess.fetch import (
     ArxivIdParseError,
     CrossrefMetadata,
@@ -44,6 +39,11 @@ from quantmind.preprocess.format import (
     html_to_markdown,
     parse_pdf,
     pdf_to_markdown,
+)
+from quantmind.preprocess.greenwald_market_data import (
+    MarketDataError,
+    MarketPriceBar,
+    YahooFinanceMarketDataClient,
 )
 from quantmind.preprocess.news import (
     BodySource,
