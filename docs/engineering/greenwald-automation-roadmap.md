@@ -125,5 +125,6 @@ temporary smoke artifact records collection provenance and source-family
 states only; it deliberately contains no selected evidence, analyst
 assumptions, typed valuation artifacts or investment conclusions. The task is
 on branch `feat/greenwald-live-case-report-e2e-v1` from master
-`c0a21c8b33d050d7fab7397eaa894d4287d064bb`. Completion requires exact-head
-offline CI, PR-title and the live SEC E2E to pass.
+`c0a21c8b33d050d7fab7397eaa894d4287d064bb`. The SEC component job is triggered
+by the existing `e2e.yml` pull-request path filter and its per-job path filter.
+Completion requires exact-head offline CI, PR-title and the live SEC E2E to pass.
