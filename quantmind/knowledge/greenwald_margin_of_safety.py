@@ -26,6 +26,10 @@ class GreenwaldMarketPriceObservation(BaseModel):
     currency: str = Field(pattern=r"^[A-Za-z]{3}$")
     source: SourceRef
     evidence_id: str
+    price_basis: Literal["raw_close", "adjusted_close"] = "raw_close"
+    provider_symbol: str | None = None
+    exchange: str | None = None
+    retrieved_at: datetime | None = None
 
     @model_validator(mode="after")
     def validate_evidence_id(self) -> "GreenwaldMarketPriceObservation":
@@ -33,6 +37,18 @@ class GreenwaldMarketPriceObservation(BaseModel):
             raise ValueError("market-price company must not be blank")
         if not self.evidence_id.strip():
             raise ValueError("market-price evidence_id must not be blank")
+        if (
+            self.provider_symbol is not None
+            and not self.provider_symbol.strip()
+        ):
+            raise ValueError("provider_symbol must not be blank")
+        if self.exchange is not None and not self.exchange.strip():
+            raise ValueError("exchange must not be blank")
+        if self.retrieved_at is not None and (
+            self.retrieved_at.tzinfo is None
+            or self.retrieved_at.utcoffset() is None
+        ):
+            raise ValueError("retrieved_at must be timezone-aware")
         return self
 
 

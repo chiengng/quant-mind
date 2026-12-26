@@ -83,6 +83,21 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         ):
             _price(company="  ")
 
+    def test_legacy_market_price_payload_defaults_new_provenance_fields(self):
+        payload = _price().model_dump()
+        for field in (
+            "price_basis",
+            "provider_symbol",
+            "exchange",
+            "retrieved_at",
+        ):
+            payload.pop(field, None)
+        legacy = GreenwaldMarketPriceObservation.model_validate(payload)
+        self.assertEqual(legacy.price_basis, "raw_close")
+        self.assertIsNone(legacy.provider_symbol)
+        self.assertIsNone(legacy.exchange)
+        self.assertIsNone(legacy.retrieved_at)
+
     def test_serialized_analysis_rejects_blank_company(self):
         result = build_greenwald_margin_of_safety_analysis(
             _valuation(),
