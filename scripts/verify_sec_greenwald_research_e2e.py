@@ -24,10 +24,10 @@ from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
 from quantmind.flows import collect_sec_greenwald_research
-from quantmind.flows.sec_greenwald_research import SecGreenwaldResearchBundle
 from quantmind.flows.greenwald_case_assembly import (
     assemble_greenwald_research_case,
 )
+from quantmind.flows.sec_greenwald_research import SecGreenwaldResearchBundle
 from quantmind.knowledge import GreenwaldCaseSourceFamily
 from quantmind.knowledge.greenwald_case_bundle import (
     export_greenwald_case_bundle,
