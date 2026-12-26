@@ -1,6 +1,6 @@
 """Fetch and normalize a bounded Yahoo daily-price history.
 
-Install with: pip install -e ".[market-data]"
+Install the optional client with: pip install "yfinance>=0.2.65,<2"
 Run manually; this example makes live Yahoo requests.
 """
 
