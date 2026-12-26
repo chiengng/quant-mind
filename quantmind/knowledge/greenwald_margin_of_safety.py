@@ -60,8 +60,13 @@ class GreenwaldMarketPriceObservation(BaseModel):
                 raise ValueError(f"{field_name} must be finite and positive")
         if self.price_basis == "raw_close" and self.provider_close is not None:
             if self.price_per_share != self.provider_close:
-                raise ValueError("price must equal provider_close for raw_close")
-        if self.price_basis == "adjusted_close" and self.adjusted_close is not None:
+                raise ValueError(
+                    "price must equal provider_close for raw_close"
+                )
+        if (
+            self.price_basis == "adjusted_close"
+            and self.adjusted_close is not None
+        ):
             if self.price_per_share != self.adjusted_close:
                 raise ValueError(
                     "price must equal adjusted_close for adjusted_close basis"

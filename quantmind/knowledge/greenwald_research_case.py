@@ -213,11 +213,18 @@ class GreenwaldCaseMarketObservation(BaseModel):
         for field_name in ("provider_close", "adjusted_close"):
             value = getattr(self, field_name)
             if value is not None and (not value.is_finite() or value <= 0):
-                raise ValueError(f"market {field_name} must be finite and positive")
+                raise ValueError(
+                    f"market {field_name} must be finite and positive"
+                )
         if self.price_basis == "raw_close" and self.provider_close is not None:
             if self.price != self.provider_close:
-                raise ValueError("market price must equal provider_close for raw_close")
-        if self.price_basis == "adjusted_close" and self.adjusted_close is not None:
+                raise ValueError(
+                    "market price must equal provider_close for raw_close"
+                )
+        if (
+            self.price_basis == "adjusted_close"
+            and self.adjusted_close is not None
+        ):
             if self.price != self.adjusted_close:
                 raise ValueError(
                     "market price must equal adjusted_close for adjusted_close basis"
