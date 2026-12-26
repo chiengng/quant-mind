@@ -11,6 +11,18 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+_MARKET_OBSERVATION_ADDITIVE_FIELDS = (
+    "price_basis",
+    "provider_close",
+    "adjusted_close",
+    "provider_symbol",
+    "exchange",
+    "exchange_timezone",
+    "dividends",
+    "stock_splits",
+    "retrieved_at",
+)
+
 from . import _base, greenwald, greenwald_validation
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -393,9 +405,22 @@ class GreenwaldResearchCase(BaseModel):
         return self
 
     def canonical_json(self) -> str:
-        """Return deterministic JSON with Pydantic's exact Decimal/date encoding."""
+        """Return canonical JSON while preserving legacy observation hashes.
+
+        Optional market-provenance fields are emitted only when they were
+        present in the input model. This keeps pre-provenance case archives'
+        canonical bytes and SHA-256 values stable after model evolution.
+        """
+        payload = self.model_dump(mode="json")
+        serialized_observations = payload.get("market_observations", [])
+        for observation, serialized in zip(
+            self.market_observations, serialized_observations, strict=True
+        ):
+            for field_name in _MARKET_OBSERVATION_ADDITIVE_FIELDS:
+                if field_name not in observation.model_fields_set:
+                    serialized.pop(field_name, None)
         return json.dumps(
-            self.model_dump(mode="json"),
+            payload,
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,
