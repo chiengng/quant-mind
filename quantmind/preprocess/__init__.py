@@ -13,7 +13,12 @@ from quantmind.preprocess.clean import (
     dedupe_lines,
     normalize_unicode,
 )
-from quantmind.preprocess.greenwald_market_data import (\n    MarketDataError,\n    MarketPriceBar,\n    YahooFinanceMarketDataClient,\n)\nfrom quantmind.preprocess.fetch import (
+from quantmind.preprocess.greenwald_market_data import (
+    MarketDataError,
+    MarketPriceBar,
+    YahooFinanceMarketDataClient,
+)
+from quantmind.preprocess.fetch import (
     ArxivIdParseError,
     CrossrefMetadata,
     FeedItem,
@@ -351,7 +356,10 @@ from quantmind.preprocess.time import (
 )
 
 __all__ = [
-    "ArxivIdParseError",\n    "MarketDataError",\n    "MarketPriceBar",\n    "YahooFinanceMarketDataClient",
+    "ArxivIdParseError",
+    "MarketDataError",
+    "MarketPriceBar",
+    "YahooFinanceMarketDataClient",
     "CoverageSourceKind",
     "SecEvidenceArtifactChange",
     "SecEvidenceArtifactFingerprint",
