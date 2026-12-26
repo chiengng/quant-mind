@@ -16,6 +16,7 @@ from quantmind.preprocess.greenwald_market_data import (
 
 
 def main() -> None:
+    """Fetch and print explicitly requested Yahoo daily market prices."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--symbol", required=True)
     parser.add_argument("--company", required=True)
