@@ -1,0 +1,62 @@
+"""Tests for converting market bars into canonical Greenwald observations."""
+
+import unittest
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from quantmind.flows.greenwald_market_data import (
+    market_bar_to_greenwald_observation,
+)
+from quantmind.preprocess.greenwald_market_data import MarketPriceBar
+
+
+def _bar():
+    return MarketPriceBar(
+        symbol="TEST",
+        exchange="NMS",
+        currency="USD",
+        observed_at=datetime(2025, 1, 2, 21, tzinfo=timezone.utc),
+        retrieved_at=datetime(2025, 1, 3, 8, tzinfo=timezone.utc),
+        close=Decimal("100"),
+        adjusted_close=Decimal("98"),
+        dividends=Decimal("1"),
+        stock_splits=None,
+        source_uri="https://finance.yahoo.com/quote/TEST/history/",
+        content_sha256="a" * 64,
+    )
+
+
+class GreenwaldMarketDataMappingTests(unittest.TestCase):
+    def test_raw_close_is_explicit_default_and_provenance_is_retained(self):
+        observation = market_bar_to_greenwald_observation(
+            _bar(), company="Example Co"
+        )
+        self.assertEqual(observation.price_per_share, Decimal("100"))
+        self.assertEqual(observation.price_basis, "raw_close")
+        self.assertEqual(observation.provider_symbol, "TEST")
+        self.assertEqual(observation.exchange, "NMS")
+        self.assertEqual(observation.as_of, _bar().observed_at)
+        self.assertEqual(observation.retrieved_at, _bar().retrieved_at)
+        self.assertEqual(observation.source.content_hash, "a" * 64)
+        self.assertIn("raw_close", observation.evidence_id)
+
+    def test_adjusted_close_requires_explicit_selection(self):
+        observation = market_bar_to_greenwald_observation(
+            _bar(), company="Example Co", price_basis="adjusted_close"
+        )
+        self.assertEqual(observation.price_per_share, Decimal("98"))
+        self.assertEqual(observation.price_basis, "adjusted_close")
+
+    def test_adjusted_close_is_not_substituted_when_missing(self):
+        bar = _bar()
+        bar = MarketPriceBar(
+            **{**bar.__dict__, "adjusted_close": None}
+        )
+        with self.assertRaisesRegex(ValueError, "adjusted close is unavailable"):
+            market_bar_to_greenwald_observation(
+                bar, company="Example Co", price_basis="adjusted_close"
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
