@@ -22,18 +22,11 @@ The shortlist is not a provider mandate. Do not add a second vendor simply to cr
 
 ## Required access and terms gate
 
-Yahoo's current Terms of Service prohibit accessing or collecting data from Yahoo Services using automated means without Yahoo's express, prior permission (Section 2(d)(9)). The user's approval of Yahoo as the preferred source does not constitute that permission. The `yfinance` project explicitly says it is not affiliated with, endorsed by, or vetted by Yahoo; it uses Yahoo's publicly available APIs and says the API is intended for personal use only. That disclaimer does not override Yahoo's Terms of Service.
+Yahoo's current Terms of Service prohibit automated collection without express prior permission (Section 2(d)(9)). The user reports that Yahoo itself granted express permission by email. Retain the email privately; do not commit the correspondence or personal contact details to this public repository. Before routine rollout, verify that the email covers the yfinance access method used here, the intended personal-research purpose, target markets/date ranges, request limits, and local retention. Do not broaden collection or redistribute data beyond that permission's scope.
 
-The user reports that Yahoo has now granted express prior permission by email. Keep a private copy of that email and confirm its scope covers the access method used here, personal research, requested markets/date ranges, and local retention. Do not broaden collection or redistribute data beyond that scope.
+The implementation uses the optional `yfinance` package, which is not affiliated with or endorsed by Yahoo and is not an official Yahoo SDK. The permission email, not the package's personal-use disclaimer, is the asserted authorization basis. No API key is required by this route. Keep requests bounded and sequential unless the permission expressly allows otherwise; respect any Yahoo-imposed rate, market, retention, or use restrictions.
 
-1. Yahoo provides express prior permission that covers this automated personal-research use and local retention; or
-2. Yahoo offers a supported licensed data product with applicable written terms that cover the intended use.
-
-If neither is available, keep Yahoo automation disabled. Ask the user to approve a different licensed provider before implementing that provider. Do not treat personal use, low request volume, or use of `yfinance` as a substitute for Yahoo's required permission. Do not redistribute raw market data or expose it in public artifacts.
-
-After permission is established, still confirm practical request limits, throttling behavior, market coverage, delisted-symbol behavior, and historical-correction behavior.
-
-No API key or credential is required by the common `yfinance` route; do not solicit or store credentials unless the selected access method later requires them.
+Google Finance remains a manual/Sheets cross-check only. EODHD, Tiingo and Alpha Vantage remain unapproved; do not silently switch providers. Do not redistribute raw market data or expose it in public artifacts.
 
 ## Observation contract
 
