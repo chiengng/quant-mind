@@ -3,7 +3,7 @@
 Status snapshot: 2026-12-26
 Latest completed implementation: PR #293 (live SEC-to-case-report replay), merge commit 9d57c9504b219842e52342f806f6dde3fd9bdcc6.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-Current master after PR #293 (live SEC replay) and PR #294 (provider shortlist documentation): 44652c808e4b6acdcb2ccc41b33a21fde76f1b0b
+Current master after PR #293 (live SEC replay), PR #294 (provider shortlist documentation) and PR #295 (completion reconciliation): 20c15dc97a5808aa948f4b68e154b6bbd8d9b961
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
 
 This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
