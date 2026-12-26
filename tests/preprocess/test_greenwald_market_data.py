@@ -82,11 +82,22 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
         self.assertEqual(bars[0].dividends, Decimal("1.0"))
         self.assertEqual(bars[0].currency, "USD")
         self.assertEqual(bars[0].exchange, "NMS")
+        self.assertEqual(bars[0].exchange_timezone, "America/New_York")
         self.assertEqual(bars[0].observed_at.tzinfo, timezone.utc)
         self.assertEqual(len(bars[0].content_sha256), 64)
         self.assertEqual(tickers[0].calls[0]["auto_adjust"], False)
         self.assertEqual(tickers[0].calls[0]["actions"], True)
         self.assertEqual(tickers[0].calls[0]["interval"], "1d")
+
+    def test_invalid_metadata_shape_is_rejected(self):
+        class InvalidMetadataTicker(_Ticker):
+            def get_info(self):
+                return None
+
+        with self.assertRaisesRegex(MarketDataError, "invalid metadata"):
+            YahooFinanceMarketDataClient(ticker_factory=InvalidMetadataTicker).history(
+                "TEST", start=date(2025, 1, 1), end=date(2025, 1, 5)
+            )
 
     def test_invalid_date_range_is_rejected_before_provider_call(self):
         client = YahooFinanceMarketDataClient(
@@ -138,6 +149,27 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
                 "TEST",
                 start=date(2025, 1, 1),
                 end=date(2025, 1, 5),
+            )
+
+    def test_invalid_stock_split_is_reported(self):
+        class InvalidSplitFrame:
+            empty = False
+
+            def iterrows(self):
+                return [
+                    (_Index(datetime(2025, 1, 2, 16, tzinfo=timezone.utc)), {
+                        "Close": 100.0, "Adj Close": 98.0,
+                        "Dividends": 0.0, "Stock Splits": "not-a-ratio",
+                    })
+                ]
+
+        class InvalidSplitTicker(_Ticker):
+            def history(self, **kwargs):
+                return InvalidSplitFrame()
+
+        with self.assertRaisesRegex(MarketDataError, "invalid stock split"):
+            YahooFinanceMarketDataClient(ticker_factory=InvalidSplitTicker).history(
+                "TEST", start=date(2025, 1, 1), end=date(2025, 1, 5)
             )
 
     def test_invalid_exchange_timezone_is_not_guessed(self):

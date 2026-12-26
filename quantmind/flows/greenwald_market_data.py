@@ -50,6 +50,9 @@ def market_bar_to_greenwald_observation(
         price_basis=price_basis,
         provider_symbol=bar.symbol,
         exchange=bar.exchange,
+        exchange_timezone=bar.exchange_timezone,
+        dividends=bar.dividends,
+        stock_splits=bar.stock_splits,
         retrieved_at=bar.retrieved_at,
     )
 
@@ -81,5 +84,8 @@ def market_bar_to_case_observation(
         price_basis=price_basis,
         provider_symbol=bar.symbol,
         exchange=bar.exchange,
+        exchange_timezone=bar.exchange_timezone,
+        dividends=bar.dividends,
+        stock_splits=bar.stock_splits,
         retrieved_at=bar.retrieved_at,
     )

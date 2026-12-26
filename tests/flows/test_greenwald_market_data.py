@@ -15,6 +15,7 @@ def _bar():
     return MarketPriceBar(
         symbol="TEST",
         exchange="NMS",
+        exchange_timezone="America/New_York",
         currency="USD",
         observed_at=datetime(2025, 1, 2, 21, tzinfo=timezone.utc),
         retrieved_at=datetime(2025, 1, 3, 8, tzinfo=timezone.utc),
@@ -36,6 +37,9 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         self.assertEqual(observation.price_basis, "raw_close")
         self.assertEqual(observation.provider_symbol, "TEST")
         self.assertEqual(observation.exchange, "NMS")
+        self.assertEqual(observation.exchange_timezone, "America/New_York")
+        self.assertEqual(observation.dividends, Decimal("1"))
+        self.assertIsNone(observation.stock_splits)
         self.assertEqual(observation.as_of, _bar().observed_at)
         self.assertEqual(observation.retrieved_at, _bar().retrieved_at)
         self.assertEqual(observation.source.content_hash, "a" * 64)
@@ -57,6 +61,18 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         self.assertEqual(observation.provider_symbol, "TEST")
         self.assertEqual(observation.retrieved_at, _bar().retrieved_at)
         self.assertEqual(observation.source_sha256, "a" * 64)
+        self.assertEqual(observation.exchange_timezone, "America/New_York")
+        self.assertEqual(observation.dividends, Decimal("1"))
+
+    def test_case_market_observation_legacy_payload_defaults_new_fields(self):
+        observation = market_bar_to_case_observation(_bar())
+        payload = observation.model_dump()
+        for field in ("exchange_timezone", "dividends", "stock_splits"):
+            payload.pop(field, None)
+        legacy = type(observation).model_validate(payload)
+        self.assertIsNone(legacy.exchange_timezone)
+        self.assertIsNone(legacy.dividends)
+        self.assertIsNone(legacy.stock_splits)
 
     def test_adjusted_close_is_not_substituted_when_missing(self):
         bar = _bar()

@@ -29,6 +29,9 @@ class GreenwaldMarketPriceObservation(BaseModel):
     price_basis: Literal["raw_close", "adjusted_close"] = "raw_close"
     provider_symbol: str | None = None
     exchange: str | None = None
+    exchange_timezone: str | None = None
+    dividends: Decimal | None = None
+    stock_splits: str | None = None
     retrieved_at: datetime | None = None
 
     @model_validator(mode="after")
@@ -44,6 +47,14 @@ class GreenwaldMarketPriceObservation(BaseModel):
             raise ValueError("provider_symbol must not be blank")
         if self.exchange is not None and not self.exchange.strip():
             raise ValueError("exchange must not be blank")
+        if self.exchange_timezone is not None and not self.exchange_timezone.strip():
+            raise ValueError("exchange_timezone must not be blank")
+        if self.dividends is not None and (
+            not self.dividends.is_finite() or self.dividends < 0
+        ):
+            raise ValueError("dividends must be a finite non-negative amount")
+        if self.stock_splits is not None and not self.stock_splits.strip():
+            raise ValueError("stock_splits must not be blank")
         if self.retrieved_at is not None and (
             self.retrieved_at.tzinfo is None
             or self.retrieved_at.utcoffset() is None
