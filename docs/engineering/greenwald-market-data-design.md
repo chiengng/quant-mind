@@ -79,6 +79,6 @@ The repository already has:
 - `GreenwaldMarketPriceObservation` for price, currency, observation timestamp, source and evidence ID.
 - `GreenwaldCaseMarketObservation` for dated market observations in a research-case manifest.
 - Margin-of-safety validation that separates a later market-price observation from the valuation information cutoff.
-- A deterministic report that renders supplied market observations with source URI and hash.
+- A deterministic report that renders supplied market observations with price basis, provider symbol, exchange/timezone, corporate actions, retrieval timestamp, source URI and hash (dependent PR #298; validation pending).
 
 The new adapter should populate and strengthen this foundation, not duplicate it.

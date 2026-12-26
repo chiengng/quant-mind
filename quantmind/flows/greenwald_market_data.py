@@ -18,11 +18,13 @@ def market_bar_to_greenwald_observation(
     bar: MarketPriceBar,
     *,
     company: str,
-    price_basis: Literal["raw_close", "adjusted_close"] = "raw_close",
+    price_basis: Literal["raw_close", "adjusted_close"],
 ) -> GreenwaldMarketPriceObservation:
     """Map one explicit Yahoo price basis into the existing knowledge model."""
     if not company.strip():
         raise ValueError("company must not be blank")
+    if price_basis not in ("raw_close", "adjusted_close"):
+        raise ValueError("price_basis must be raw_close or adjusted_close")
     if price_basis == "adjusted_close":
         if bar.adjusted_close is None:
             raise ValueError(
@@ -48,8 +50,13 @@ def market_bar_to_greenwald_observation(
             f"{price_basis}:{bar.content_sha256}"
         ),
         price_basis=price_basis,
+        provider_close=bar.close,
+        adjusted_close=bar.adjusted_close,
         provider_symbol=bar.symbol,
         exchange=bar.exchange,
+        exchange_timezone=bar.exchange_timezone,
+        dividends=bar.dividends,
+        stock_splits=bar.stock_splits,
         retrieved_at=bar.retrieved_at,
     )
 
@@ -57,9 +64,11 @@ def market_bar_to_greenwald_observation(
 def market_bar_to_case_observation(
     bar: MarketPriceBar,
     *,
-    price_basis: Literal["raw_close", "adjusted_close"] = "raw_close",
+    price_basis: Literal["raw_close", "adjusted_close"],
 ) -> GreenwaldCaseMarketObservation:
     """Map one explicit Yahoo price basis into the existing case manifest."""
+    if price_basis not in ("raw_close", "adjusted_close"):
+        raise ValueError("price_basis must be raw_close or adjusted_close")
     if price_basis == "adjusted_close":
         if bar.adjusted_close is None:
             raise ValueError(
@@ -81,7 +90,12 @@ def market_bar_to_case_observation(
         ),
         source_sha256=bar.content_sha256,
         price_basis=price_basis,
+        provider_close=bar.close,
+        adjusted_close=bar.adjusted_close,
         provider_symbol=bar.symbol,
         exchange=bar.exchange,
+        exchange_timezone=bar.exchange_timezone,
+        dividends=bar.dividends,
+        stock_splits=bar.stock_splits,
         retrieved_at=bar.retrieved_at,
     )

@@ -27,6 +27,7 @@ class MarketPriceBar:
 
     symbol: str
     exchange: str | None
+    exchange_timezone: str | None
     currency: str
     observed_at: datetime
     retrieved_at: datetime
@@ -86,6 +87,11 @@ class YahooFinanceMarketDataClient:
                 f"Yahoo history request failed for {symbol}"
             ) from exc
 
+        if not isinstance(info, dict):
+            raise MarketDataError(
+                f"Yahoo returned invalid metadata for {symbol}"
+            )
+
         currency = str(info.get("currency") or "").upper()
         if len(currency) != 3 or not currency.isalpha():
             raise MarketDataError(
@@ -93,9 +99,9 @@ class YahooFinanceMarketDataClient:
             )
         exchange = info.get("exchange")
         exchange = str(exchange).strip() if exchange else None
-        timezone_name = info.get("exchangeTimezoneName") or "UTC"
+        timezone_name = info.get("exchangeTimezoneName")
         try:
-            market_tz = ZoneInfo(str(timezone_name))
+            market_tz = ZoneInfo(str(timezone_name)) if timezone_name else None
         except Exception as exc:
             raise MarketDataError(
                 f"Yahoo returned an invalid exchange timezone for {symbol}"
@@ -135,8 +141,10 @@ class YahooFinanceMarketDataClient:
                 not adjusted.is_finite() or adjusted <= 0
             ):
                 adjusted = None
-            if not dividends.is_finite():
-                dividends = Decimal("0")
+            if not dividends.is_finite() or dividends < 0:
+                raise MarketDataError(
+                    f"Yahoo returned invalid dividends for {symbol}"
+                )
 
             stamp = (
                 index.to_pydatetime()
@@ -147,25 +155,51 @@ class YahooFinanceMarketDataClient:
                 raise MarketDataError(
                     "Yahoo history index is not datetime-like"
                 )
+            if stamp.tzinfo is None and market_tz is None:
+                raise MarketDataError(
+                    f"Yahoo omitted exchange timezone for naive daily bars: {symbol}"
+                )
             observed_at = (
                 stamp.replace(tzinfo=market_tz)
                 if stamp.tzinfo is None
                 else stamp
             ).astimezone(timezone.utc)
-            if not (start <= observed_at.astimezone(market_tz).date() < end):
+            session_date = (
+                observed_at.astimezone(market_tz).date()
+                if market_tz is not None
+                else stamp.date()
+            )
+            if not (start <= session_date < end):
                 continue
 
             split_value = row.get("Stock Splits")
+            try:
+                split_ratio = (
+                    None
+                    if split_value is None or _is_missing(split_value)
+                    else Decimal(str(split_value))
+                )
+            except (InvalidOperation, ValueError) as exc:
+                raise MarketDataError(
+                    f"Yahoo returned an invalid stock split for {symbol}"
+                ) from exc
+            if split_ratio is not None and (
+                not split_ratio.is_finite() or split_ratio < 0
+            ):
+                raise MarketDataError(
+                    f"Yahoo returned an invalid stock split for {symbol}"
+                )
             split_text = (
                 None
-                if split_value is None
-                or _is_missing(split_value)
-                or Decimal(str(split_value)) == 0
-                else str(split_value)
+                if split_ratio is None or split_ratio == 0
+                else str(split_ratio)
             )
             canonical = {
                 "symbol": symbol,
                 "exchange": exchange,
+                "exchange_timezone": str(timezone_name)
+                if timezone_name
+                else None,
                 "currency": currency,
                 "observed_at": observed_at.isoformat(),
                 "close": str(close),
@@ -184,6 +218,9 @@ class YahooFinanceMarketDataClient:
                 MarketPriceBar(
                     symbol=symbol,
                     exchange=exchange,
+                    exchange_timezone=(
+                        str(timezone_name) if timezone_name else None
+                    ),
                     currency=currency,
                     observed_at=observed_at,
                     retrieved_at=retrieved_at,

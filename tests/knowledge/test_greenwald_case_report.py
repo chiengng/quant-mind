@@ -156,6 +156,15 @@ def _archive() -> GreenwaldCaseBundleArchive:
                     uri="research://market-price/example",
                 ),
                 source_sha256="c" * 64,
+                price_basis="raw_close",
+                provider_close=Decimal("42.5000"),
+                adjusted_close=Decimal("41.7500"),
+                provider_symbol="TEST",
+                exchange="NMS",
+                exchange_timezone="America/New_York",
+                dividends=Decimal("0.50"),
+                stock_splits="2.0",
+                retrieved_at=datetime(2026, 1, 6, 16, 0, tzinfo=timezone.utc),
             ),
         ),
         warnings=("SEC collection retained a warning.",),
@@ -206,6 +215,17 @@ class GreenwaldCaseReportTests(unittest.TestCase):
         report = render_greenwald_case_report(_archive())
 
         self.assertIn("research://market-price/example", report)
+        self.assertIn("raw_close", report)
+        self.assertIn("Provider close", report)
+        self.assertIn("Adjusted close", report)
+        self.assertIn("42.5000", report)
+        self.assertIn("41.7500", report)
+        self.assertIn("TEST", report)
+        self.assertIn("NMS", report)
+        self.assertIn("America/New_York", report)
+        self.assertIn("0.50", report)
+        self.assertIn("2.0", report)
+        self.assertIn("2026-01-06T16:00:00+00:00", report)
         self.assertIn("c" * 64, report)
         self.assertIn(
             "Company facts returned zero records in this scope.", report
