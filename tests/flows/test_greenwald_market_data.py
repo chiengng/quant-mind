@@ -75,8 +75,11 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         )
         payload = observation.model_dump()
         for field in (
-            "exchange_timezone", "dividends", "stock_splits",
-            "provider_close", "adjusted_close",
+            "exchange_timezone",
+            "dividends",
+            "stock_splits",
+            "provider_close",
+            "adjusted_close",
         ):
             payload.pop(field, None)
         legacy = type(observation).model_validate(payload)
