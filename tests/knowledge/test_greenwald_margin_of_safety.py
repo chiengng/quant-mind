@@ -93,6 +93,8 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
             "exchange_timezone",
             "dividends",
             "stock_splits",
+            "provider_close",
+            "adjusted_close",
         ):
             payload.pop(field, None)
         legacy = GreenwaldMarketPriceObservation.model_validate(payload)
@@ -103,6 +105,8 @@ class GreenwaldMarginOfSafetyTests(unittest.TestCase):
         self.assertIsNone(legacy.exchange_timezone)
         self.assertIsNone(legacy.dividends)
         self.assertIsNone(legacy.stock_splits)
+        self.assertIsNone(legacy.provider_close)
+        self.assertIsNone(legacy.adjusted_close)
 
     def test_serialized_analysis_rejects_blank_company(self):
         result = build_greenwald_margin_of_safety_analysis(
