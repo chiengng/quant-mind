@@ -4,6 +4,7 @@ Install with: pip install -e ".[market-data]"
 Run manually; this example makes live Yahoo requests.
 """
 
+import argparse
 from datetime import date
 
 from quantmind.flows.greenwald_market_data import (
@@ -15,17 +16,28 @@ from quantmind.preprocess.greenwald_market_data import (
 
 
 def main() -> None:
-    client = YahooFinanceMarketDataClient()
-    bars = client.history(
-        "AAPL",
-        start=date(2025, 1, 2),
-        end=date(2025, 1, 10),
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--symbol", required=True)
+    parser.add_argument("--company", required=True)
+    parser.add_argument("--start", type=date.fromisoformat, required=True)
+    parser.add_argument("--end", type=date.fromisoformat, required=True)
+    parser.add_argument(
+        "--price-basis",
+        choices=("raw_close", "adjusted_close"),
+        default="raw_close",
+    )
+    args = parser.parse_args()
+
+    bars = YahooFinanceMarketDataClient().history(
+        args.symbol,
+        start=args.start,
+        end=args.end,
     )
     for bar in bars:
         observation = market_bar_to_greenwald_observation(
             bar,
-            company="Apple Inc.",
-            price_basis="raw_close",
+            company=args.company,
+            price_basis=args.price_basis,
         )
         print(observation.model_dump_json())
 
