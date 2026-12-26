@@ -164,3 +164,4 @@ point estimate.
 - [EPV bridge](greenwald_epv_bridge.md)
 - [Valuation scenarios](greenwald-valuation-scenarios.md)
 - [Margin-of-safety comparison](greenwald-margin-of-safety.md)
+- [Market-data source decision and adapter contract](engineering/greenwald-market-data-design.md)
