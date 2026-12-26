@@ -165,9 +165,9 @@ def append_market_bars_to_case_archive(
     if not added:
         return archive
 
-    payload = archive.case.model_dump(mode="python")
-    payload["market_observations"] = [*existing, *added]
-    updated_case = type(archive.case).model_validate(payload)
+    updated_case = archive.case.model_copy(
+        update={"market_observations": tuple([*existing, *added])}
+    )
     return GreenwaldCaseBundleArchive(
         bundle_format_version=archive.bundle_format_version,
         case_sha256=updated_case.content_sha256,
