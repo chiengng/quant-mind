@@ -23,6 +23,7 @@ from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
 from quantmind.flows import collect_sec_greenwald_research
+from quantmind.flows.sec_greenwald_research import SecGreenwaldResearchBundle
 from quantmind.flows.greenwald_case_assembly import (
     assemble_greenwald_research_case,
 )
@@ -45,7 +46,9 @@ def _assert_source_hashes(name: str, sources: tuple[object, ...]) -> int:
     return len(sources)
 
 
-def _verify_case_report(bundle: object, *, start_date: date, end_date: date) -> None:
+def _verify_case_report(
+    bundle: SecGreenwaldResearchBundle, *, start_date: date, end_date: date
+) -> None:
     """Exercise live SEC bundle -> case assembly -> archive -> report CLI."""
     source_groups = (
         ("company_facts_and_submissions", bundle.financials.sources),
@@ -83,7 +86,19 @@ def _verify_case_report(bundle: object, *, start_date: date, end_date: date) -> 
     )
     source_manifest = {
         "source_scopes": [
-            scope.model_dump(mode="json") for scope in bundle.source_scopes
+            {
+                "source_family": scope.source_family,
+                "forms": list(scope.forms),
+                "start_date": (
+                    scope.start_date.isoformat() if scope.start_date else None
+                ),
+                "end_date": scope.end_date.isoformat() if scope.end_date else None,
+                "record_limit": scope.record_limit,
+                "records_collected": scope.records_collected,
+                "source_urls": list(scope.source_urls),
+                "auto_discovered": scope.auto_discovered,
+            }
+            for scope in bundle.source_scopes
         ],
         "source_hashes": sorted(set(hashes_by_url.values())),
     }
