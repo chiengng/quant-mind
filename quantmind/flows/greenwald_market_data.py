@@ -27,6 +27,8 @@ def market_bar_to_greenwald_observation(
     """Map one explicit Yahoo price basis into the existing knowledge model."""
     if not company.strip():
         raise ValueError("company must not be blank")
+    if price_basis not in ("raw_close", "adjusted_close"):
+        raise ValueError("price_basis must be raw_close or adjusted_close")
     if price_basis == "adjusted_close":
         if bar.adjusted_close is None:
             raise ValueError(
@@ -67,6 +69,8 @@ def market_bar_to_case_observation(
     price_basis: Literal["raw_close", "adjusted_close"] = "raw_close",
 ) -> GreenwaldCaseMarketObservation:
     """Map one explicit Yahoo price basis into the existing case manifest."""
+    if price_basis not in ("raw_close", "adjusted_close"):
+        raise ValueError("price_basis must be raw_close or adjusted_close")
     if price_basis == "adjusted_close":
         if bar.adjusted_close is None:
             raise ValueError(
@@ -109,6 +113,8 @@ def append_market_bars_to_case_archive(
     basis and content hash are idempotent. A changed provider response for an
     existing observation key is surfaced as a conflict for analyst review.
     """
+    if price_basis not in ("raw_close", "adjusted_close"):
+        raise ValueError("price_basis must be raw_close or adjusted_close")
     existing = list(archive.case.market_observations)
     by_key = {
         (item.provider_symbol, item.observed_at, item.price_basis): item

@@ -4,6 +4,7 @@ import unittest
 from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from typing import Literal, cast
 
 from quantmind.flows.greenwald_market_data import (
     append_market_bars_to_case_archive,
@@ -88,6 +89,13 @@ class AppendMarketBarsTests(unittest.TestCase):
         changed = replace(_bar(), content_sha256="d" * 64)
         with self.assertRaisesRegex(ValueError, "conflicts with an existing"):
             append_market_bars_to_case_archive(once, (changed,))
+
+    def test_invalid_price_basis_is_rejected(self):
+        invalid_basis = cast(Literal["raw_close", "adjusted_close"], "close")
+        with self.assertRaisesRegex(ValueError, "price_basis must be"):
+            append_market_bars_to_case_archive(
+                _archive(), (_bar(),), price_basis=invalid_basis
+            )
 
     def test_currency_must_match_case_currency(self):
         with self.assertRaisesRegex(ValueError, "does not match case currency"):
