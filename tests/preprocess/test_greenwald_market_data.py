@@ -3,7 +3,6 @@
 import unittest
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from types import SimpleNamespace
 
 from quantmind.preprocess.greenwald_market_data import (
     MarketDataError,
