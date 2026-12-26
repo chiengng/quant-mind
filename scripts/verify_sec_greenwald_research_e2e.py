@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from datetime import date, datetime, timezone
@@ -31,7 +32,6 @@ from quantmind.knowledge import GreenwaldCaseSourceFamily
 from quantmind.knowledge.greenwald_case_bundle import (
     export_greenwald_case_bundle,
 )
-from scripts.render_greenwald_case_report import main as render_case_report
 
 
 def _assert_source_hashes(name: str, sources: tuple[object, ...]) -> int:
@@ -153,18 +153,19 @@ def _verify_case_report(
         archive_path = Path(directory) / "case.json"
         report_path = Path(directory) / "case.md"
         export_greenwald_case_bundle(case, archive_path)
-        result = render_case_report(
+        subprocess.run(
             [
+                sys.executable,
+                str(Path(__file__).with_name("render_greenwald_case_report.py")),
                 "--input",
                 str(archive_path),
                 "--output",
                 str(report_path),
                 "--expected-case-sha256",
                 case.content_sha256,
-            ]
+            ],
+            check=True,
         )
-        if result != 0:
-            raise AssertionError("Greenwald case report CLI returned a failure")
         report = report_path.read_text(encoding="utf-8")
 
     if bundle.issuer.name not in report:
