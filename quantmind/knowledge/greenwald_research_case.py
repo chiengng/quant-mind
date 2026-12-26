@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from . import _base, greenwald, greenwald_validation
+
 _MARKET_OBSERVATION_ADDITIVE_FIELDS = (
     "price_basis",
     "provider_close",
@@ -22,8 +24,6 @@ _MARKET_OBSERVATION_ADDITIVE_FIELDS = (
     "stock_splits",
     "retrieved_at",
 )
-
-from . import _base, greenwald, greenwald_validation
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _CIK_PATTERN = re.compile(r"^\d{10}$")
