@@ -1,10 +1,10 @@
 # Greenwald market-data source decision and adapter contract
 
-Status: Yahoo automation blocked pending express prior permission from Yahoo; maintainer review required. Last reviewed: 2026-12-26. Last reviewed: 2026-12-26.
+Status: Yahoo email permission reported by user; adapter implemented, validation and maintainer review pending. Last reviewed: 2026-12-26.
 
 ## Approved scope
 
-The user approved Yahoo Finance as the preferred candidate primary automated source for current and historical market-price observations, with Google Finance as a manual/Sheets cross-check, for private research exclusively for their own investment decisions. This is the user's preferred source choice, not authorization from Yahoo. No other provider integration is approved.
+The user approved Yahoo Finance as the preferred candidate primary automated source for current and historical market-price observations, with Google Finance as a manual/Sheets cross-check, for private research exclusively for their own investment decisions. The user reports that Yahoo itself granted express permission for automated collection by email. The email is not copied into the public repository; retain it privately with the user's records. The implementation is limited to the scope granted by that email. No other provider integration is approved.
 
 This approval is limited to market prices. It does not authorize collection of replacement-cost evidence, customer or supplier data, industry research, competitor economics, analyst estimates, or any other external evidence family.
 
@@ -12,7 +12,7 @@ This approval is limited to market prices. It does not authorize collection of r
 
 | Source | Intended role | Access and coverage assessment | Decision |
 |---|---|---|---|
-| Yahoo Finance | Candidate automated primary | Common Python access uses the independent `yfinance` package, which wraps Yahoo's publicly available endpoints; it is not an official Yahoo-supported Finance SDK or service contract. Convenient current and historical OHLC data, but endpoint stability, throttling, adjusted-price behavior and Yahoo's personal-use terms must be reviewed and tested. | Blocked for automated use unless Yahoo grants express prior permission. User approval alone does not satisfy Yahoo's terms. No adapter implemented. |
+| Yahoo Finance | Candidate automated primary | Common Python access uses the independent `yfinance` package, which wraps Yahoo's publicly available endpoints; it is not an official Yahoo-supported Finance SDK or service contract. Convenient current and historical OHLC data, but endpoint stability, throttling, adjusted-price behavior and Yahoo's personal-use terms must be reviewed and tested. | Approved by Yahoo via express permission reported by the user; implementation uses the optional yfinance package. Confirm that the permission covers this access method, the requested markets/date ranges, personal research, and local retention before broad operational rollout. |
 | Google Finance | Manual cross-check | `GOOGLEFINANCE` in Google Sheets can show current and historical prices, but historical formula results cannot be retrieved through the Sheets API or Apps Script. Quotes may be delayed and market coverage is not universal. | Manual/Sheets cross-check only; not an automated fallback. |
 | EOD Historical Data | Alternative for later evaluation | Published API product with broad exchange coverage and historical OHLCV; paid plan and licensing terms would need review. | Not approved; do not integrate. |
 | Tiingo | Alternative for later evaluation | Published API and individual-use pricing; coverage, adjustment methodology and license would need evaluation against target markets. | Not approved; do not integrate. |
@@ -24,7 +24,7 @@ The shortlist is not a provider mandate. Do not add a second vendor simply to cr
 
 Yahoo's current Terms of Service prohibit accessing or collecting data from Yahoo Services using automated means without Yahoo's express, prior permission (Section 2(d)(9)). The user's approval of Yahoo as the preferred source does not constitute that permission. The `yfinance` project explicitly says it is not affiliated with, endorsed by, or vetted by Yahoo; it uses Yahoo's publicly available APIs and says the API is intended for personal use only. That disclaimer does not override Yahoo's Terms of Service.
 
-Therefore, do not implement or run an automated Yahoo adapter unless one of the following is documented:
+The user reports that Yahoo has now granted express prior permission by email. Keep a private copy of that email and confirm its scope covers the access method used here, personal research, requested markets/date ranges, and local retention. Do not broaden collection or redistribute data beyond that scope.
 
 1. Yahoo provides express prior permission that covers this automated personal-research use and local retention; or
 2. Yahoo offers a supported licensed data product with applicable written terms that cover the intended use.
