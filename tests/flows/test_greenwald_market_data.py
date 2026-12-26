@@ -32,7 +32,7 @@ def _bar():
 class GreenwaldMarketDataMappingTests(unittest.TestCase):
     def test_raw_close_is_explicit_default_and_provenance_is_retained(self):
         observation = market_bar_to_greenwald_observation(
-            _bar(), company="Example Co"
+            _bar(), company="Example Co", price_basis="raw_close"
         )
         self.assertEqual(observation.price_per_share, Decimal("100"))
         self.assertEqual(observation.price_basis, "raw_close")
@@ -66,7 +66,9 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         self.assertEqual(observation.dividends, Decimal("1"))
 
     def test_case_market_observation_legacy_payload_defaults_new_fields(self):
-        observation = market_bar_to_case_observation(_bar())
+        observation = market_bar_to_case_observation(
+            _bar(), price_basis="raw_close"
+        )
         payload = observation.model_dump()
         for field in ("exchange_timezone", "dividends", "stock_splits"):
             payload.pop(field, None)

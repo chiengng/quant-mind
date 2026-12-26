@@ -18,7 +18,7 @@ def market_bar_to_greenwald_observation(
     bar: MarketPriceBar,
     *,
     company: str,
-    price_basis: Literal["raw_close", "adjusted_close"] = "raw_close",
+    price_basis: Literal["raw_close", "adjusted_close"],
 ) -> GreenwaldMarketPriceObservation:
     """Map one explicit Yahoo price basis into the existing knowledge model."""
     if not company.strip():
@@ -62,7 +62,7 @@ def market_bar_to_greenwald_observation(
 def market_bar_to_case_observation(
     bar: MarketPriceBar,
     *,
-    price_basis: Literal["raw_close", "adjusted_close"] = "raw_close",
+    price_basis: Literal["raw_close", "adjusted_close"],
 ) -> GreenwaldCaseMarketObservation:
     """Map one explicit Yahoo price basis into the existing case manifest."""
     if price_basis not in ("raw_close", "adjusted_close"):
