@@ -1,10 +1,14 @@
 """Bounded live E2E for the unified Greenwald SEC research orchestration."""
 
 import asyncio
+import hashlib
+import json
 import os
 import re
 import sys
-from datetime import date
+import tempfile
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 from quantmind.configs.sec_edgar import (
     SecFilingArchiveCfg,
@@ -19,6 +23,14 @@ from quantmind.configs.sec_ownership_search import (
     SecBeneficialOwnershipSearchCfg,
 )
 from quantmind.flows import collect_sec_greenwald_research
+from quantmind.flows.greenwald_case_assembly import (
+    assemble_greenwald_research_case,
+)
+from quantmind.knowledge import GreenwaldCaseSourceFamily
+from quantmind.knowledge.greenwald_case_bundle import (
+    export_greenwald_case_bundle,
+)
+from scripts.render_greenwald_case_report import main as render_case_report
 
 
 def _assert_source_hashes(name: str, sources: tuple[object, ...]) -> int:
@@ -31,6 +43,131 @@ def _assert_source_hashes(name: str, sources: tuple[object, ...]) -> int:
                 f"{name} source is missing a valid SHA-256: {url}"
             )
     return len(sources)
+
+
+def _verify_case_report(bundle: object, *, start_date: date, end_date: date) -> None:
+    """Exercise live SEC bundle -> case assembly -> archive -> report CLI."""
+    source_groups = (
+        ("company_facts_and_submissions", bundle.financials.sources),
+        ("financial_statement_notes", bundle.financial_statement_notes.sources),
+        ("filing_archive", bundle.filing_archive.sources),
+        ("inline_xbrl", bundle.inline_xbrl.sources),
+        ("native_xbrl", bundle.native_xbrl.sources),
+        ("taxonomy", bundle.taxonomy.sources),
+        ("beneficial_ownership_search", bundle.ownership_search.sources),
+        ("beneficial_ownership_filing_documents", bundle.ownership_documents.sources),
+        ("insider_transactions", bundle.insider_transactions.sources),
+    )
+    hashes_by_url = {
+        source.url: source.sha256
+        for _, sources in source_groups
+        for source in sources
+        if source.url and re.fullmatch(r"[0-9a-f]{64}", str(source.sha256 or ""))
+    }
+    source_family_states = tuple(
+        GreenwaldCaseSourceFamily(
+            source_family=scope.source_family,
+            status="collected",
+            records_collected=scope.records_collected,
+            source_hashes=tuple(
+                sorted(
+                    {
+                        hashes_by_url[url]
+                        for url in scope.source_urls
+                        if url in hashes_by_url
+                    }
+                )
+            ),
+        )
+        for scope in bundle.source_scopes
+    )
+    source_manifest = {
+        "source_scopes": [
+            scope.model_dump(mode="json") for scope in bundle.source_scopes
+        ],
+        "source_hashes": sorted(set(hashes_by_url.values())),
+    }
+    source_manifest_sha256 = hashlib.sha256(
+        json.dumps(
+            source_manifest,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    ).hexdigest()
+    snapshot_sha256 = bundle.coverage_report.snapshot_sha256
+    if not re.fullmatch(r"[0-9a-f]{64}", snapshot_sha256):
+        raise AssertionError("SEC coverage snapshot is not a valid SHA-256")
+
+    # AAPL is only the existing public SEC smoke fixture. The generated case
+    # is ephemeral and deliberately contains no selected evidence, assumptions
+    # or valuation artifacts; the dates describe the bounded collection test.
+    case = assemble_greenwald_research_case(
+        bundle,
+        case_id=f"aapl-sec-smoke-{end_date.isoformat()}",
+        created_at=datetime.now(timezone.utc),
+        valuation_date=end_date,
+        information_cutoff=end_date,
+        reporting_period=(
+            f"SEC collection smoke window {start_date.isoformat()} "
+            f"through {end_date.isoformat()}"
+        ),
+        period_type="other",
+        currency="USD",
+        monetary_unit="USD (smoke test only)",
+        share_unit="shares (smoke test only)",
+        source_snapshot_sha256=snapshot_sha256,
+        source_manifest_sha256=source_manifest_sha256,
+        source_family_states=source_family_states,
+        additional_warnings=(
+            "Smoke-test artifact only; no valuation inputs, evidence selections, "
+            "analyst assumptions or investment conclusions were created.",
+        ),
+    )
+
+    with tempfile.TemporaryDirectory(prefix="quantmind-greenwald-e2e-") as directory:
+        archive_path = Path(directory) / "case.json"
+        report_path = Path(directory) / "case.md"
+        export_greenwald_case_bundle(case, archive_path)
+        result = render_case_report(
+            [
+                "--input",
+                str(archive_path),
+                "--output",
+                str(report_path),
+                "--expected-case-sha256",
+                case.content_sha256,
+            ]
+        )
+        if result != 0:
+            raise AssertionError("Greenwald case report CLI returned a failure")
+        report = report_path.read_text(encoding="utf-8")
+
+    if bundle.issuer.name not in report:
+        raise AssertionError("Rendered case report lost the live SEC issuer")
+    if "Smoke-test artifact only" not in report:
+        raise AssertionError("Rendered report lost the smoke-test limitation")
+    if "No evidence references supplied." not in report:
+        raise AssertionError("Smoke report unexpectedly contains selected evidence")
+    if "No analyst assumptions supplied." not in report:
+        raise AssertionError("Smoke report unexpectedly contains analyst assumptions")
+    for scope in bundle.source_scopes:
+        if scope.source_family not in report:
+            raise AssertionError(
+                f"Rendered report omitted source family {scope.source_family!r}"
+            )
+        for url in scope.source_urls:
+            if url not in report:
+                raise AssertionError(
+                    f"Rendered report omitted source URL {url!r}"
+                )
+
+    print(
+        "PASS: live SEC collection -> case assembly -> hash-verified bundle "
+        "export -> deterministic report CLI; no valuation inputs or "
+        "accounting judgments were generated"
+    )
 
 
 async def main() -> int:
@@ -250,6 +387,7 @@ async def main() -> int:
         "INFO: empty source families and warnings remain visible; this E2E "
         "does not interpret missing evidence as zero or make accounting judgments"
     )
+    _verify_case_report(bundle, start_date=start_date, end_date=end_date)
     return 0
 
 
