@@ -58,14 +58,18 @@ def _verify_case_report(
         ("native_xbrl", bundle.native_xbrl.sources),
         ("taxonomy", bundle.taxonomy.sources),
         ("beneficial_ownership_search", bundle.ownership_search.sources),
-        ("beneficial_ownership_filing_documents", bundle.ownership_documents.sources),
+        (
+            "beneficial_ownership_filing_documents",
+            bundle.ownership_documents.sources,
+        ),
         ("insider_transactions", bundle.insider_transactions.sources),
     )
     hashes_by_url = {
         source.url: source.sha256
         for _, sources in source_groups
         for source in sources
-        if source.url and re.fullmatch(r"[0-9a-f]{64}", str(source.sha256 or ""))
+        if source.url
+        and re.fullmatch(r"[0-9a-f]{64}", str(source.sha256 or ""))
     }
     source_family_states = tuple(
         GreenwaldCaseSourceFamily(
@@ -92,7 +96,9 @@ def _verify_case_report(
                 "start_date": (
                     scope.start_date.isoformat() if scope.start_date else None
                 ),
-                "end_date": scope.end_date.isoformat() if scope.end_date else None,
+                "end_date": scope.end_date.isoformat()
+                if scope.end_date
+                else None,
                 "record_limit": scope.record_limit,
                 "records_collected": scope.records_collected,
                 "source_urls": list(scope.source_urls),
@@ -141,7 +147,9 @@ def _verify_case_report(
         ),
     )
 
-    with tempfile.TemporaryDirectory(prefix="quantmind-greenwald-e2e-") as directory:
+    with tempfile.TemporaryDirectory(
+        prefix="quantmind-greenwald-e2e-"
+    ) as directory:
         archive_path = Path(directory) / "case.json"
         report_path = Path(directory) / "case.md"
         export_greenwald_case_bundle(case, archive_path)
@@ -164,9 +172,13 @@ def _verify_case_report(
     if "Smoke-test artifact only" not in report:
         raise AssertionError("Rendered report lost the smoke-test limitation")
     if "No evidence references supplied." not in report:
-        raise AssertionError("Smoke report unexpectedly contains selected evidence")
+        raise AssertionError(
+            "Smoke report unexpectedly contains selected evidence"
+        )
     if "No analyst assumptions supplied." not in report:
-        raise AssertionError("Smoke report unexpectedly contains analyst assumptions")
+        raise AssertionError(
+            "Smoke report unexpectedly contains analyst assumptions"
+        )
     for scope in bundle.source_scopes:
         if scope.source_family not in report:
             raise AssertionError(
