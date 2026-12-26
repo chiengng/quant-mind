@@ -1,9 +1,9 @@
 # Greenwald automation implementation roadmap
 
-Status snapshot: 2026-12-25
+Status snapshot: 2026-12-26
 Latest completed implementation: PR #291 (SEC-case assembly-to-report integration), merge commit 6319837742950aefc6e2ac96b8888646bfdcf3eb.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-Current master after assembly-to-report integration: 6319837742950aefc6e2ac96b8888646bfdcf3eb
+Current master after documentation reconciliation (PR #292): c0a21c8b33d050d7fab7397eaa894d4287d064bb
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
 
 This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
@@ -115,3 +115,15 @@ Keep this roadmap, task register and handover current. Update status only with a
 - Blocked: concrete dependency or human decision is recorded.
 - Human-gated: code can validate supplied inputs, but cannot make the underlying judgment.
 - Done: acceptance criteria pass on the merged commit.
+
+
+### 9. Live SEC-to-report replay verification — in progress
+
+G-AUTO-14 extends the existing bounded, sequential SEC collection E2E through
+case assembly, portable archive export and the real hash-pinned report CLI. The
+temporary smoke artifact records collection provenance and source-family
+states only; it deliberately contains no selected evidence, analyst
+assumptions, typed valuation artifacts or investment conclusions. The task is
+on branch `feat/greenwald-live-case-report-e2e-v1` from master
+`c0a21c8b33d050d7fab7397eaa894d4287d064bb`. Completion requires exact-head
+offline CI, PR-title and the live SEC E2E to pass.
