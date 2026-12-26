@@ -49,12 +49,12 @@ contracts from the canonical layer shown in the catalog.
 
 | Source | Source selection | Operation | Live-network component smoke test |
 |---|---|---|---|
-| SEC EDGAR | Ticker or CIK via SEC submissions and Company Facts JSON | `collect_sec_financials` | `python scripts/verify_sec_edgar_e2e.py` (set `SEC_USER_AGENT`) |
+| SEC EDGAR and Greenwald research | Ticker or CIK via SEC submissions, Company Facts and bounded filing datasets | `collect_sec_financials`; `collect_sec_greenwald_research` | `python scripts/verify_sec_edgar_e2e.py` and `python scripts/verify_sec_greenwald_research_e2e.py` (set `SEC_USER_AGENT`) |
 | PR Newswire | `NewsWindow(source="pr-newswire", ...)` | `collect_news` | `python scripts/verify_news_e2e.py` |
 | arXiv Transformer PDF | `ArxivIdentifier(id="1706.03762v7")` | `PaperFlow(PaperSemanticCfg).build`, persistence, reopen, search, and resolution | `python scripts/verify_pdf_rag_e2e.py` |
 | Golden paper PDF (structure) | `LocalFilePath(...golden/paper.pdf)` | `PaperFlow.build`, standalone `put`/`open_structure`, and `AgenticRetriever.retrieve` | `python scripts/verify_structure_e2e.py` |
 
-The SEC smoke test checks a bounded AAPL filing/facts collection against the public SEC APIs. Set `SEC_USER_AGENT` to an application name and monitored contact email; the script skips cleanly when it is absent.
+The SEC smoke tests check a bounded AAPL filing/facts collection and the unified Greenwald SEC-to-case-report path against the public SEC APIs. The Greenwald run keeps SEC requests sequential, exports an ephemeral hash-verified case bundle, and exercises the report CLI without creating valuation inputs. Set `SEC_USER_AGENT` to an application name and monitored contact email; the script skips cleanly when it is absent.
 
 The PR Newswire smoke test checks the public RSS feed, a complete preceding
 24-hour listing window, and ticker-hint recall on a bounded sample of up to 25
