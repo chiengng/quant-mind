@@ -80,6 +80,8 @@ class AppendMarketBarsTests(unittest.TestCase):
         observation = updated.case.market_observations[0]
         self.assertEqual(observation.price, Decimal("98"))
         self.assertEqual(observation.price_basis, "adjusted_close")
+        self.assertEqual(observation.provider_close, Decimal("100"))
+        self.assertEqual(observation.adjusted_close, Decimal("98"))
         self.assertEqual(observation.provider_symbol, "TEST")
         self.assertEqual(observation.exchange_timezone, "America/New_York")
         self.assertEqual(observation.dividends, Decimal("1"))
@@ -99,6 +101,10 @@ class AppendMarketBarsTests(unittest.TestCase):
 
         report = render_greenwald_case_report(restored)
         self.assertIn("adjusted_close", report)
+        self.assertIn("Provider close", report)
+        self.assertIn("Adjusted close", report)
+        self.assertIn("100", report)
+        self.assertIn("98", report)
         self.assertIn("TEST", report)
         self.assertIn("NMS", report)
         self.assertIn("America/New_York", report)

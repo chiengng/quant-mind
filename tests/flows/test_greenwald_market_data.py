@@ -36,6 +36,8 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         )
         self.assertEqual(observation.price_per_share, Decimal("100"))
         self.assertEqual(observation.price_basis, "raw_close")
+        self.assertEqual(observation.provider_close, Decimal("100"))
+        self.assertEqual(observation.adjusted_close, Decimal("98"))
         self.assertEqual(observation.provider_symbol, "TEST")
         self.assertEqual(observation.exchange, "NMS")
         self.assertEqual(observation.exchange_timezone, "America/New_York")
@@ -52,6 +54,8 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         )
         self.assertEqual(observation.price_per_share, Decimal("98"))
         self.assertEqual(observation.price_basis, "adjusted_close")
+        self.assertEqual(observation.provider_close, Decimal("100"))
+        self.assertEqual(observation.adjusted_close, Decimal("98"))
 
     def test_case_manifest_mapping_retains_price_basis_and_provenance(self):
         observation = market_bar_to_case_observation(
@@ -70,12 +74,17 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
             _bar(), price_basis="raw_close"
         )
         payload = observation.model_dump()
-        for field in ("exchange_timezone", "dividends", "stock_splits"):
+        for field in (
+            "exchange_timezone", "dividends", "stock_splits",
+            "provider_close", "adjusted_close",
+        ):
             payload.pop(field, None)
         legacy = type(observation).model_validate(payload)
         self.assertIsNone(legacy.exchange_timezone)
         self.assertIsNone(legacy.dividends)
         self.assertIsNone(legacy.stock_splits)
+        self.assertIsNone(legacy.provider_close)
+        self.assertIsNone(legacy.adjusted_close)
 
     def test_invalid_price_basis_is_rejected_by_both_mappers(self):
         invalid_basis = cast(Literal["raw_close", "adjusted_close"], "close")

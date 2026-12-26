@@ -54,6 +54,8 @@ def market_bar_to_greenwald_observation(
             f"{price_basis}:{bar.content_sha256}"
         ),
         price_basis=price_basis,
+        provider_close=bar.close,
+        adjusted_close=bar.adjusted_close,
         provider_symbol=bar.symbol,
         exchange=bar.exchange,
         exchange_timezone=bar.exchange_timezone,
@@ -92,6 +94,8 @@ def market_bar_to_case_observation(
         ),
         source_sha256=bar.content_sha256,
         price_basis=price_basis,
+        provider_close=bar.close,
+        adjusted_close=bar.adjusted_close,
         provider_symbol=bar.symbol,
         exchange=bar.exchange,
         exchange_timezone=bar.exchange_timezone,

@@ -174,6 +174,8 @@ class GreenwaldCaseMarketObservation(BaseModel):
     source: _base.SourceRef
     source_sha256: str
     price_basis: Literal["raw_close", "adjusted_close"] = "raw_close"
+    provider_close: Decimal | None = None
+    adjusted_close: Decimal | None = None
     provider_symbol: str | None = None
     exchange: str | None = None
     exchange_timezone: str | None = None
@@ -208,6 +210,18 @@ class GreenwaldCaseMarketObservation(BaseModel):
             and not self.exchange_timezone.strip()
         ):
             raise ValueError("market exchange_timezone must not be blank")
+        for field_name in ("provider_close", "adjusted_close"):
+            value = getattr(self, field_name)
+            if value is not None and (not value.is_finite() or value <= 0):
+                raise ValueError(f"market {field_name} must be finite and positive")
+        if self.price_basis == "raw_close" and self.provider_close is not None:
+            if self.price != self.provider_close:
+                raise ValueError("market price must equal provider_close for raw_close")
+        if self.price_basis == "adjusted_close" and self.adjusted_close is not None:
+            if self.price != self.adjusted_close:
+                raise ValueError(
+                    "market price must equal adjusted_close for adjusted_close basis"
+                )
         if self.dividends is not None and (
             not self.dividends.is_finite() or self.dividends < 0
         ):
