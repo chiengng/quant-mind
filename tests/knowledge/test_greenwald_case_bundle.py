@@ -151,7 +151,7 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "case.json"
             source.write_text(
-                json.dumps(archive.model_dump(mode="json"), indent=2),
+                json.dumps(json.loads(archive.canonical_json()), indent=2),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "not in canonical form"):
@@ -475,6 +475,52 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
             replayed = load_greenwald_case_bundle_archive(source)
         self.assertEqual(replayed.bundle_format_version, "1.0")
         self.assertEqual(replayed.case.content_sha256, case.content_sha256)
+
+    def test_legacy_market_observation_archive_keeps_its_original_hash(self):
+        case = _case()
+        legacy_observation = GreenwaldCaseMarketObservation(
+            price=Decimal("10.00"),
+            currency="USD",
+            observed_at=datetime(2026, 1, 6, 16, tzinfo=timezone.utc),
+            source=SourceRef(
+                kind="manual",
+                uri="research://legacy-market-price/example",
+            ),
+            source_sha256="c" * 64,
+        )
+        case = case.model_copy(
+            update={"market_observations": (legacy_observation,)}
+        )
+        archive = GreenwaldCaseBundleArchive(
+            bundle_format_version="1.0",
+            case_sha256=case.content_sha256,
+            case=case,
+        )
+        payload = json.loads(archive.canonical_json())
+        observation_payload = payload["case"]["market_observations"][0]
+        for field_name in (
+            "price_basis",
+            "provider_close",
+            "adjusted_close",
+            "provider_symbol",
+            "exchange",
+            "exchange_timezone",
+            "dividends",
+            "stock_splits",
+            "retrieved_at",
+        ):
+            self.assertNotIn(field_name, observation_payload)
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "legacy-market-case.json"
+            source.write_text(archive.canonical_json(), encoding="utf-8")
+            replayed = load_greenwald_case_bundle_archive(source)
+
+        self.assertEqual(replayed.case_sha256, archive.case_sha256)
+        replayed_observation = replayed.case.market_observations[0]
+        self.assertEqual(replayed_observation.price_basis, "raw_close")
+        self.assertIsNone(replayed_observation.provider_close)
+        self.assertIsNone(replayed_observation.adjusted_close)
 
     def test_import_rejects_caller_expected_hash_mismatch(self):
         case = _case()
