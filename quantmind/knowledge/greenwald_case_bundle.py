@@ -286,6 +286,7 @@ class GreenwaldCaseBundleArchive(BaseModel):
     def canonical_json(self) -> str:
         """Return deterministic archive JSON with no volatile export metadata."""
         payload = self.model_dump(mode="json")
+        payload["case"] = json.loads(self.case.canonical_json())
         if self.bundle_format_version == "1.0":
             payload.pop("artifacts", None)
         return json.dumps(
