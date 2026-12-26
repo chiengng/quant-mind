@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
+from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald_case_bundle import (
     GreenwaldCaseBundleArchive,
 )
-
-from quantmind.knowledge._base import SourceRef
 from quantmind.knowledge.greenwald_margin_of_safety import (
     GreenwaldMarketPriceObservation,
 )
