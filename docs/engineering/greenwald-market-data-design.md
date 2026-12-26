@@ -1,6 +1,6 @@
 # Greenwald market-data source decision and adapter contract
 
-Status: Yahoo daily-history adapter and case-archive integration merged; operational acceptance pending. Last reviewed: 2026-12-26.
+Status: Yahoo daily-history code, case-archive integration, mapping refactor and legacy archive-hash compatibility merged; operational acceptance pending. Last reviewed: 2026-12-26.
 
 ## Approved scope
 
@@ -61,7 +61,7 @@ The provider adapter must not decide which price basis is economically appropria
 3. PR #298 merged the acquisition mapping into existing Greenwald observation models, preserving both provider Close and Adj Close, explicit price basis, timezone and corporate actions with additive backwards-compatible fields; the deterministic report renders the complete provenance.
 4. PR #299 merged a verified case-bundle append flow and CLI. The caller must explicitly confirm issuer name, provider symbol, date range and price basis; the flow checks currency, makes identical appends idempotent, rejects changed provider responses for an existing observation key, and preserves typed artifacts.
 5. Offline mocked tests cover provider success/failure, empty history, metadata/action/timezone errors, price-basis validation, archive replay and report provenance. Keep live provider smoke outside deterministic `scripts/verify.sh`; run only after the email scope has been checked.
-6. Complete the shared mapping refactor on the current branch, verify archived-case fixture compatibility, and manually compare representative observations with Google Sheets before routine acceptance.
+6. PR #300 completed the shared mapping refactor and added canonical-hash compatibility for legacy market observations. Remaining operational acceptance: verify Yahoo email scope, run a bounded live smoke, and manually compare representative observations with Google Sheets.
 
 ## Refactor boundaries
 
