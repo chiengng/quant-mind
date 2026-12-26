@@ -51,13 +51,20 @@ class AppendYahooMarketPricesCliTests(unittest.TestCase):
             client_type.return_value.history.return_value = ("bar",)
             result = main(
                 [
-                    "--input", "input.json",
-                    "--output", "output.json",
-                    "--issuer-name", "Example Co",
-                    "--symbol", "EXM",
-                    "--start", "2025-01-01",
-                    "--end", "2025-02-01",
-                    "--price-basis", "adjusted_close",
+                    "--input",
+                    "input.json",
+                    "--output",
+                    "output.json",
+                    "--issuer-name",
+                    "Example Co",
+                    "--symbol",
+                    "EXM",
+                    "--start",
+                    "2025-01-01",
+                    "--end",
+                    "2025-02-01",
+                    "--price-basis",
+                    "adjusted_close",
                 ]
             )
 
@@ -74,7 +81,9 @@ class AppendYahooMarketPricesCliTests(unittest.TestCase):
         print_output.assert_called_once()
 
     def test_rejects_issuer_name_that_does_not_match_case(self):
-        archive = SimpleNamespace(case=SimpleNamespace(issuer_name="Example Co"))
+        archive = SimpleNamespace(
+            case=SimpleNamespace(issuer_name="Example Co")
+        )
         with (
             patch(
                 "scripts.append_yahoo_market_prices_to_case_bundle."
@@ -89,12 +98,18 @@ class AppendYahooMarketPricesCliTests(unittest.TestCase):
         ):
             main(
                 [
-                    "--input", "input.json",
-                    "--output", "output.json",
-                    "--issuer-name", "Other Co",
-                    "--symbol", "EXM",
-                    "--start", "2025-01-01",
-                    "--end", "2025-02-01",
+                    "--input",
+                    "input.json",
+                    "--output",
+                    "output.json",
+                    "--issuer-name",
+                    "Other Co",
+                    "--symbol",
+                    "EXM",
+                    "--start",
+                    "2025-01-01",
+                    "--end",
+                    "2025-02-01",
                 ]
             )
         self.assertEqual(raised.exception.code, 2)
