@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from quantmind.flows.greenwald_market_data import (
+    market_bar_to_case_observation,
     market_bar_to_greenwald_observation,
 )
 from quantmind.preprocess.greenwald_market_data import MarketPriceBar
@@ -46,6 +47,17 @@ class GreenwaldMarketDataMappingTests(unittest.TestCase):
         )
         self.assertEqual(observation.price_per_share, Decimal("98"))
         self.assertEqual(observation.price_basis, "adjusted_close")
+
+
+    def test_case_manifest_mapping_retains_price_basis_and_provenance(self):
+        observation = market_bar_to_case_observation(
+            _bar(), price_basis="adjusted_close"
+        )
+        self.assertEqual(observation.price, Decimal("98"))
+        self.assertEqual(observation.price_basis, "adjusted_close")
+        self.assertEqual(observation.provider_symbol, "TEST")
+        self.assertEqual(observation.retrieved_at, _bar().retrieved_at)
+        self.assertEqual(observation.source_sha256, "a" * 64)
 
     def test_adjusted_close_is_not_substituted_when_missing(self):
         bar = _bar()
