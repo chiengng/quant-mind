@@ -47,7 +47,10 @@ class GreenwaldMarketPriceObservation(BaseModel):
             raise ValueError("provider_symbol must not be blank")
         if self.exchange is not None and not self.exchange.strip():
             raise ValueError("exchange must not be blank")
-        if self.exchange_timezone is not None and not self.exchange_timezone.strip():
+        if (
+            self.exchange_timezone is not None
+            and not self.exchange_timezone.strip()
+        ):
             raise ValueError("exchange_timezone must not be blank")
         if self.dividends is not None and (
             not self.dividends.is_finite() or self.dividends < 0

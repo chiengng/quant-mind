@@ -95,9 +95,9 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
                 return None
 
         with self.assertRaisesRegex(MarketDataError, "invalid metadata"):
-            YahooFinanceMarketDataClient(ticker_factory=InvalidMetadataTicker).history(
-                "TEST", start=date(2025, 1, 1), end=date(2025, 1, 5)
-            )
+            YahooFinanceMarketDataClient(
+                ticker_factory=InvalidMetadataTicker
+            ).history("TEST", start=date(2025, 1, 1), end=date(2025, 1, 5))
 
     def test_invalid_date_range_is_rejected_before_provider_call(self):
         client = YahooFinanceMarketDataClient(
@@ -157,10 +157,15 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
 
             def iterrows(self):
                 return [
-                    (_Index(datetime(2025, 1, 2, 16, tzinfo=timezone.utc)), {
-                        "Close": 100.0, "Adj Close": 98.0,
-                        "Dividends": 0.0, "Stock Splits": "not-a-ratio",
-                    })
+                    (
+                        _Index(datetime(2025, 1, 2, 16, tzinfo=timezone.utc)),
+                        {
+                            "Close": 100.0,
+                            "Adj Close": 98.0,
+                            "Dividends": 0.0,
+                            "Stock Splits": "not-a-ratio",
+                        },
+                    )
                 ]
 
         class InvalidSplitTicker(_Ticker):
@@ -168,9 +173,9 @@ class YahooFinanceMarketDataTests(unittest.TestCase):
                 return InvalidSplitFrame()
 
         with self.assertRaisesRegex(MarketDataError, "invalid stock split"):
-            YahooFinanceMarketDataClient(ticker_factory=InvalidSplitTicker).history(
-                "TEST", start=date(2025, 1, 1), end=date(2025, 1, 5)
-            )
+            YahooFinanceMarketDataClient(
+                ticker_factory=InvalidSplitTicker
+            ).history("TEST", start=date(2025, 1, 1), end=date(2025, 1, 5))
 
     def test_invalid_exchange_timezone_is_not_guessed(self):
         class InvalidTimezoneTicker(_Ticker):

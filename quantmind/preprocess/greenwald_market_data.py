@@ -88,7 +88,9 @@ class YahooFinanceMarketDataClient:
             ) from exc
 
         if not isinstance(info, dict):
-            raise MarketDataError(f"Yahoo returned invalid metadata for {symbol}")
+            raise MarketDataError(
+                f"Yahoo returned invalid metadata for {symbol}"
+            )
 
         currency = str(info.get("currency") or "").upper()
         if len(currency) != 3 or not currency.isalpha():
@@ -188,12 +190,16 @@ class YahooFinanceMarketDataClient:
                     f"Yahoo returned an invalid stock split for {symbol}"
                 )
             split_text = (
-                None if split_ratio is None or split_ratio == 0 else str(split_ratio)
+                None
+                if split_ratio is None or split_ratio == 0
+                else str(split_ratio)
             )
             canonical = {
                 "symbol": symbol,
                 "exchange": exchange,
-                "exchange_timezone": str(timezone_name) if timezone_name else None,
+                "exchange_timezone": str(timezone_name)
+                if timezone_name
+                else None,
                 "currency": currency,
                 "observed_at": observed_at.isoformat(),
                 "close": str(close),
