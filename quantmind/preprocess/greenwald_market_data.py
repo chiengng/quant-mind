@@ -22,7 +22,7 @@ class MarketDataError(RuntimeError):
 
 @dataclass(frozen=True)
 class MarketPriceBar:
-    """One unadjusted daily close plus its separately labelled adjusted close."""
+    """Yahoo Close series with auto_adjust=False plus separately labelled adjusted close."""
 
     symbol: str
     exchange: str | None
@@ -38,7 +38,7 @@ class MarketPriceBar:
 
 
 class YahooFinanceMarketDataClient:
-    """Fetch daily Yahoo history; never silently adjust or fill missing prices."""
+    """Fetch Yahoo daily history; never silently auto-adjust or fill missing prices."""
 
     def __init__(self, *, ticker_factory: Any | None = None) -> None:
         self._ticker_factory = ticker_factory
