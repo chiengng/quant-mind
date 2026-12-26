@@ -1,9 +1,9 @@
 # Greenwald automation implementation roadmap
 
 Status snapshot: 2026-12-26
-Latest completed implementation: PR #291 (SEC-case assembly-to-report integration), merge commit 6319837742950aefc6e2ac96b8888646bfdcf3eb.
+Latest completed implementation: PR #293 (live SEC-to-case-report replay), merge commit 9d57c9504b219842e52342f806f6dde3fd9bdcc6.
 Baseline: master at 89c1d32ca7dbc6e5f3a7176421f5d26ed36dcc62
-Current master after documentation reconciliation (PR #292): c0a21c8b33d050d7fab7397eaa894d4287d064bb
+Current master after PR #293 (live SEC replay) and PR #294 (provider shortlist documentation): 44652c808e4b6acdcb2ccc41b33a21fde76f1b0b
 Scope: automatable engineering for a reproducible, auditable Greenwald research and valuation pipeline. This is not a company valuation or authorization to select issuer inputs.
 
 This is the durable coordination record for all coding agents and ChatGPT instances. The task register is the live source of task ownership and status. Update it in the same PR as implementation changes. Do not rely on chat history as the project tracker.
@@ -117,14 +117,14 @@ Keep this roadmap, task register and handover current. Update status only with a
 - Done: acceptance criteria pass on the merged commit.
 
 
-### 9. Live SEC-to-report replay verification — in progress
+### 9. Live SEC-to-report replay verification — completed
 
-G-AUTO-14 extends the existing bounded, sequential SEC collection E2E through
-case assembly, portable archive export and the real hash-pinned report CLI. The
-temporary smoke artifact records collection provenance and source-family
-states only; it deliberately contains no selected evidence, analyst
-assumptions, typed valuation artifacts or investment conclusions. The task is
-on branch `feat/greenwald-live-case-report-e2e-v1` from master
-`c0a21c8b33d050d7fab7397eaa894d4287d064bb`. The SEC component job is triggered
-by the existing `e2e.yml` pull-request path filter and its per-job path filter.
-Completion requires exact-head offline CI, PR-title and the live SEC E2E to pass.
+G-AUTO-14 was completed in PR #293 (tested head
+`452d53b80e161aa180ed7c7d6c5cbcb2d25f3546`; merge commit
+`9d57c9504b219842e52342f806f6dde3fd9bdcc6`). The bounded, sequential SEC
+collection E2E now continues through case assembly, portable archive export
+and the real hash-pinned report CLI. Its temporary smoke artifact records
+collection provenance and source-family states only; it contains no selected
+evidence, analyst assumptions, typed valuation artifacts or investment
+conclusions. Exact-head offline CI #1765, PR-title #51912234270 and live SEC
+E2E #892 passed. SEC acquisition remains sequential.
