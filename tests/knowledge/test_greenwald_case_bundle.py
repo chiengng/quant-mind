@@ -151,7 +151,7 @@ class GreenwaldCaseBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "case.json"
             source.write_text(
-                json.dumps(archive.model_dump(mode="json"), indent=2),
+                json.dumps(json.loads(archive.canonical_json()), indent=2),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "not in canonical form"):
