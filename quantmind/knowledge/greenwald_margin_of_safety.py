@@ -46,8 +46,6 @@ class GreenwaldMarketPriceObservation(BaseModel):
             or self.retrieved_at.utcoffset() is None
         ):
             raise ValueError("retrieved_at must be timezone-aware")
-        if self.as_of.tzinfo is None or self.as_of.utcoffset() is None:
-            raise ValueError("market-price as_of must be timezone-aware")
         return self
 
 
