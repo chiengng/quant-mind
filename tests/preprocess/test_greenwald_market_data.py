@@ -1,0 +1,132 @@
+"""Offline tests for Yahoo market-data normalization."""
+
+import unittest
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from types import SimpleNamespace
+
+from quantmind.preprocess.greenwald_market_data import (
+    MarketDataError,
+    YahooFinanceMarketDataClient,
+)
+
+
+class _Index:
+    def __init__(self, value):
+        self.value = value
+
+    def to_pydatetime(self):
+        return self.value
+
+
+class _Frame:
+    empty = False
+
+    def iterrows(self):
+        return [
+            (
+                _Index(datetime(2025, 1, 2, 16, tzinfo=timezone.utc)),
+                {
+                    "Close": 100.0,
+                    "Adj Close": 98.0,
+                    "Dividends": 1.0,
+                    "Stock Splits": 0.0,
+                },
+            ),
+            (
+                _Index(datetime(2025, 1, 3, 16, tzinfo=timezone.utc)),
+                {
+                    "Close": float("nan"),
+                    "Adj Close": float("nan"),
+                    "Dividends": 0.0,
+                    "Stock Splits": 0.0,
+                },
+            ),
+        ]
+
+
+class _Ticker:
+    def __init__(self, symbol):
+        self.symbol = symbol
+        self.calls = []
+
+    def history(self, **kwargs):
+        self.calls.append(kwargs)
+        return _Frame()
+
+    def get_info(self):
+        return {
+            "currency": "USD",
+            "exchange": "NMS",
+            "exchangeTimezoneName": "America/New_York",
+        }
+
+
+class YahooFinanceMarketDataTests(unittest.TestCase):
+    def test_daily_history_preserves_raw_and_adjusted_close_separately(self):
+        tickers = []
+
+        def factory(symbol):
+            ticker = _Ticker(symbol)
+            tickers.append(ticker)
+            return ticker
+
+        bars = YahooFinanceMarketDataClient(
+            ticker_factory=factory
+        ).history(
+            "TEST",
+            start=date(2025, 1, 1),
+            end=date(2025, 1, 5),
+        )
+
+        self.assertEqual(len(bars), 1)
+        self.assertEqual(bars[0].close, Decimal("100.0"))
+        self.assertEqual(bars[0].adjusted_close, Decimal("98.0"))
+        self.assertEqual(bars[0].dividends, Decimal("1.0"))
+        self.assertEqual(bars[0].currency, "USD")
+        self.assertEqual(bars[0].exchange, "NMS")
+        self.assertEqual(bars[0].observed_at.tzinfo, timezone.utc)
+        self.assertEqual(len(bars[0].content_sha256), 64)
+        self.assertEqual(tickers[0].calls[0]["auto_adjust"], False)
+        self.assertEqual(tickers[0].calls[0]["actions"], True)
+        self.assertEqual(tickers[0].calls[0]["interval"], "1d")
+
+    def test_invalid_date_range_is_rejected_before_provider_call(self):
+        client = YahooFinanceMarketDataClient(
+            ticker_factory=lambda _: self.fail("provider must not be called")
+        )
+        with self.assertRaisesRegex(ValueError, "start must be earlier"):
+            client.history(
+                "TEST",
+                start=date(2025, 1, 2),
+                end=date(2025, 1, 2),
+            )
+
+    def test_missing_currency_is_not_guessed(self):
+        class MissingCurrencyTicker(_Ticker):
+            def get_info(self):
+                return {"exchangeTimezoneName": "UTC"}
+
+        with self.assertRaisesRegex(MarketDataError, "valid currency"):
+            YahooFinanceMarketDataClient(
+                ticker_factory=MissingCurrencyTicker
+            ).history(
+                "TEST",
+                start=date(2025, 1, 1),
+                end=date(2025, 1, 5),
+            )
+
+    def test_blank_symbol_is_rejected(self):
+        client = YahooFinanceMarketDataClient(
+            ticker_factory=lambda _: self.fail("provider must not be called")
+        )
+        with self.assertRaisesRegex(ValueError, "symbol must not be blank"):
+            client.history(
+                "  ",
+                start=date(2025, 1, 1),
+                end=date(2025, 1, 5),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
