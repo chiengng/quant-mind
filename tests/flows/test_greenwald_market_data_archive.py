@@ -1,15 +1,24 @@
 """Tests for appending Yahoo market observations to Greenwald case archives."""
 
+import tempfile
 import unittest
 from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal, cast
 
 from quantmind.flows.greenwald_market_data import (
     append_market_bars_to_case_archive,
 )
-from quantmind.knowledge.greenwald_case_bundle import GreenwaldCaseBundleArchive
+from quantmind.knowledge.greenwald_case_bundle import (
+    GreenwaldCaseBundleArchive,
+    export_greenwald_case_bundle,
+    load_greenwald_case_bundle_archive,
+)
+from quantmind.knowledge.greenwald_case_report import (
+    render_greenwald_case_report,
+)
 from quantmind.knowledge.greenwald_research_case import (
     GreenwaldCaseSourceFamily,
     GreenwaldResearchCase,
@@ -76,6 +85,27 @@ class AppendMarketBarsTests(unittest.TestCase):
         self.assertEqual(observation.dividends, Decimal("1"))
         self.assertEqual(observation.stock_splits, "2.0")
         self.assertEqual(observation.retrieved_at, _bar().retrieved_at)
+
+    def test_archive_roundtrip_and_report_preserve_full_market_provenance(self):
+        updated = append_market_bars_to_case_archive(
+            _archive(), (_bar(),), price_basis="adjusted_close"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            archive_path = Path(directory) / "case.json"
+            export_greenwald_case_bundle(
+                updated.case, archive_path, artifacts=updated.artifacts
+            )
+            restored = load_greenwald_case_bundle_archive(archive_path)
+
+        report = render_greenwald_case_report(restored)
+        self.assertIn("adjusted_close", report)
+        self.assertIn("TEST", report)
+        self.assertIn("NMS", report)
+        self.assertIn("America/New_York", report)
+        self.assertIn("1", report)
+        self.assertIn("2.0", report)
+        self.assertIn("https://finance.yahoo.com/quote/TEST/history/", report)
+        self.assertIn("a" * 64, report)
 
     def test_identical_retrieval_is_idempotent(self):
         archive = _archive()
